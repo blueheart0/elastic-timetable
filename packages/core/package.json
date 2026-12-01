@@ -1,0 +1,37 @@
+{
+  "name": "@elastic-timetable/core",
+  "version": "0.0.0",
+  "description": "Framework-agnostic layout engine for elastic timetables: rows grow to stack concurrent items.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@elastic-timetable/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": [
+    "timetable",
+    "schedule",
+    "calendar",
+    "layout",
+    "resource",
+    "booking"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blueheart0/elastic-timetable.git",
+    "directory": "packages/core"
+  }
+}

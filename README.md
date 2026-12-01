@@ -1,0 +1,159 @@
+# elastic-timetable
+
+[한국어](./README.ko.md)
+
+A timetable layout for **dense, multi-resource scheduling**: time rows have a fixed step, and when several items fall into the same row, **the row grows** — in every column at once — and stacks them in order. Cards never get squeezed side by side or hidden behind each other.
+
+```
+         │      Room A       │      Room B       │
+  09:00  │ [1. Kim · Fitting]│ [1. Lee · Review] │  ← 3 items here, so this row is 3 lines tall
+         │ [2. Park · Setup] │                   │    (in every column, so times stay aligned)
+         │ [3. Cho · Consult]│                   │
+  09:10  │ [1. Han · Shoot]  │                   │  ← 1 item, default height
+  09:20  │                   │ [1. Oh · Wrap-up] │
+```
+
+Typical calendars keep the time axis fixed and split overlapping events into ever-narrower columns. That breaks down when many short bookings pile up on the same resources — clinics, studios, salons, meeting rooms, labs. elastic-timetable keeps every card full width and readable, and lets the axis stretch instead.
+
+> **Status:** early development (v0.x). The API may change. Not published to npm yet.
+
+## Features
+
+- **Elastic rows** — a row is as tall as its busiest cell; all columns in that row grow together.
+- **Stable stacking** — items in a cell are ordered by `order` (e.g. registration order), then input order.
+- **Two modes for long items**
+  - `"start"`: one card where the item starts, plus a duration bar alongside the rows it covers
+  - `"repeat"`: the card repeats in every row it covers
+- **Nested columns** — e.g. days × rooms, with a multi-level header.
+- **Headless core** — `@elastic-timetable/core` is framework-agnostic, dependency-free TypeScript.
+- **Flexible time input** — minutes, `"HH:mm"`, ISO strings, `Date`, or `Temporal` objects.
+- **Accessible by default** — table semantics, real buttons for clickable items and cells, screen-reader time ranges.
+- **Themeable** — plain CSS with `--et-*` custom properties, light and dark.
+
+## Packages
+
+| Package                                        | Description                                          |
+| ---------------------------------------------- | ---------------------------------------------------- |
+| [`@elastic-timetable/core`](./packages/core)   | Layout engine: items + columns → rows and placements |
+| [`@elastic-timetable/react`](./packages/react) | React component and default styles (re-exports core) |
+
+## Usage (React)
+
+```tsx
+import { ElasticTimetable } from "@elastic-timetable/react";
+import "@elastic-timetable/react/styles.css";
+
+const columns = [
+  { id: "a", label: "Room A" },
+  { id: "b", label: "Room B" },
+];
+
+const items = [
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2 },
+  { id: "3", column: "b", start: "09:10", end: "09:20", title: "Lee · Review" },
+];
+
+export function Schedule() {
+  return (
+    <ElasticTimetable
+      items={items}
+      columns={columns}
+      start="09:00"
+      end="18:00"
+      step={10}
+      mode="start"
+      now={new Date()}
+      onItemClick={(item) => console.log(item)}
+      onCellClick={({ column, start }) => console.log(column, start)}
+      renderItem={({ item }) => <strong>{item.title}</strong>}
+    />
+  );
+}
+```
+
+Nested columns:
+
+```ts
+const columns = [
+  {
+    id: "mon",
+    label: "Mon",
+    children: [
+      { id: "mon/a", label: "Room A" },
+      { id: "mon/b", label: "Room B" },
+    ],
+  },
+  { id: "tue", label: "Tue", children: [{ id: "tue/a", label: "Room A" }] },
+];
+// items then use leaf ids: { column: "mon/a", ... }
+```
+
+### Props
+
+| Prop                 | Type                                    | Default                   |                                                               |
+| -------------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
+| `items`              | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
+| `columns`            | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
+| `start` / `end`      | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
+| `step`               | `number`                                | —                         | Row size in minutes                                           |
+| `mode`               | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
+| `minLines`           | `number`                                | `1`                       | Minimum lines per row                                         |
+| `now`                | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
+| `renderItem`         | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
+| `renderTime`         | `(row) => ReactNode`                    | `"HH:mm"`                 | Time label                                                    |
+| `renderColumnHeader` | `(cell) => ReactNode`                   | `cell.label`              | Header content                                                |
+| `onItemClick`        | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
+| `onCellClick`        | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
+
+### Theming
+
+Override any custom property on `.et` or a parent:
+
+```css
+.my-schedule .et {
+  --et-line-height: 1.5rem;
+  --et-column-min-width: 12rem;
+  --et-card-bg: #fff3bf;
+  --et-bar: #f59f00;
+}
+```
+
+## Using the core directly
+
+```ts
+import { computeLayout } from "@elastic-timetable/core";
+
+const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10, mode: "start" });
+layout.rows; // [{ index, start, end, lines }]  — `lines` is the row height in items
+layout.placements; // cards { row, line, columnIndex, ... } and bars { rowStart, rowEnd, lane, ... }
+layout.skipped; // items outside the range or in unknown columns
+```
+
+Render it with anything — DOM, canvas, another framework.
+
+## Development
+
+Requires Node 22+ and pnpm.
+
+```bash
+pnpm install
+pnpm dev        # demo app with hot reload of the library sources
+pnpm test       # unit tests (Vitest)
+pnpm typecheck
+pnpm lint       # Biome
+pnpm build      # build the packages
+```
+
+## Roadmap
+
+- [x] Layout engine with elastic rows, stacking order and two span modes
+- [x] React renderer with nested columns, now-row highlight, accessible clicks
+- [ ] Drag to move items between rows and columns, resize by rows
+- [ ] Keyboard navigation (arrow keys, `role="grid"`)
+- [ ] Limiting duration-bar lanes in very busy columns
+- [ ] Documentation site and npm release
+
+## License
+
+[MIT](./LICENSE)

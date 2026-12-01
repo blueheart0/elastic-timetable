@@ -1,0 +1,74 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { ElasticTimetable } from "./ElasticTimetable";
+
+const items = [
+  { id: "a1", column: "a", start: "09:00", end: "09:30", title: "Long", order: 1 },
+  { id: "a2", column: "a", start: "09:00", end: "09:10", title: "Short", order: 2 },
+  { id: "b1", column: "b", start: "09:10", end: "09:20", title: "Other" },
+];
+
+const render = (extra: Partial<Parameters<typeof ElasticTimetable>[0]> = {}) =>
+  renderToStaticMarkup(
+    <ElasticTimetable
+      items={items}
+      columns={[
+        { id: "a", label: "Room A" },
+        { id: "b", label: "Room B" },
+      ]}
+      start="09:00"
+      end="10:00"
+      step={10}
+      {...extra}
+    />,
+  );
+
+describe("ElasticTimetable", () => {
+  it("renders a table with headers, time labels and cards", () => {
+    const html = render();
+    expect(html).toContain('role="table"');
+    expect(html).toContain("Room A");
+    expect(html).toContain("09:00");
+    expect(html).toContain("09:50");
+    expect(html).toContain(">Long<");
+    expect(html).toContain(">Other<");
+  });
+
+  it("stacks concurrent items in the same cell in order", () => {
+    const html = render();
+    const cell = html.match(/data-column="a" data-row="0"[^>]*>(.*?)<\/div><div role="cell"/)?.[1] ?? "";
+    expect(cell.indexOf("Long")).toBeGreaterThan(-1);
+    expect(cell.indexOf("Long")).toBeLessThan(cell.indexOf("Short"));
+  });
+
+  it("passes the row's line count to every cell in that row", () => {
+    const html = render();
+    const row0 = [...html.matchAll(/data-row="0" style="([^"]*)"/g)].map((m) => m[1]);
+    expect(row0).toHaveLength(2);
+    expect(row0.every((s) => s?.includes("--et-lines:2"))).toBe(true);
+  });
+
+  it("draws a duration bar in start mode and repeats cards in repeat mode", () => {
+    expect(render()).toContain('class="et-bar"');
+    const repeated = render({ mode: "repeat" });
+    expect(repeated).not.toContain('class="et-bar"');
+    expect(repeated.match(/data-item="a1"/g)).toHaveLength(3);
+  });
+
+  it("highlights the current row", () => {
+    expect(render({ now: "09:15" })).toMatch(/class="et-cell et-cell--now"[^>]*data-row="1"/);
+  });
+
+  it("gives screen readers the time range without hiding the card's own content", () => {
+    const html = render();
+    expect(html).toContain('<span class="et-sr-only">09:00–09:30 </span>Long');
+    expect(html).not.toMatch(/class="et-card[^"]*"[^>]*aria-label=/);
+  });
+
+  it("uses real buttons only when items or cells are clickable", () => {
+    expect(render()).not.toContain("<button");
+    const clickable = render({ onItemClick: () => {}, onCellClick: () => {} });
+    expect(clickable).toMatch(/<button type="button" class="et-card"[^>]*data-item="a1"/);
+    expect(clickable).toContain('<button type="button" class="et-cell-hit" aria-label="Room B, 09:10">');
+  });
+});

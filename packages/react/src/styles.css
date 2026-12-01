@@ -1,0 +1,211 @@
+/* elastic-timetable default theme. Override any --et-* variable on .et or a parent. */
+.et {
+  --et-time-width: 4.5rem;
+  --et-column-min-width: 9rem;
+  --et-line-height: 1.75rem;
+  --et-line-gap: 2px;
+  --et-cell-padding: 2px;
+  --et-bar-width: 4px;
+  --et-bar-gap: 3px;
+  --et-font: inherit;
+  --et-font-size: 0.8125rem;
+
+  --et-bg: #ffffff;
+  --et-fg: #1f2328;
+  --et-muted: #6a737d;
+  --et-border: #e1e4e8;
+  --et-header-bg: #f6f8fa;
+  --et-card-bg: #e8f0fe;
+  --et-card-fg: #1a3a6b;
+  --et-card-border: #b6cdf7;
+  --et-bar: #5b8def;
+  --et-now: #fff4e5;
+  --et-now-accent: #f08c00;
+  --et-focus: #0969da;
+
+  display: grid;
+  position: relative;
+  background: var(--et-bg);
+  color: var(--et-fg);
+  font-family: var(--et-font);
+  font-size: var(--et-font-size);
+  border-top: 1px solid var(--et-border);
+  border-left: 1px solid var(--et-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  .et:not(.et--light) {
+    --et-bg: #0d1117;
+    --et-fg: #e6edf3;
+    --et-muted: #8b949e;
+    --et-border: #30363d;
+    --et-header-bg: #161b22;
+    --et-card-bg: #1c2d4a;
+    --et-card-fg: #cfe0ff;
+    --et-card-border: #2f4f86;
+    --et-bar: #6ea2ff;
+    --et-now: #2b2111;
+  }
+}
+
+.et-row {
+  display: contents;
+}
+
+.et-corner,
+.et-header,
+.et-time,
+.et-cell {
+  border-right: 1px solid var(--et-border);
+  border-bottom: 1px solid var(--et-border);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.et-corner,
+.et-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--et-header-bg);
+}
+
+.et-corner {
+  left: 0;
+  z-index: 4;
+}
+
+.et-header {
+  padding: 0.375rem 0.5rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.et-time {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--et-header-bg);
+  color: var(--et-muted);
+  padding: var(--et-cell-padding) 0.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  line-height: var(--et-line-height);
+}
+
+.et-time--now {
+  color: var(--et-now-accent);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--et-now-accent);
+}
+
+.et-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--et-line-gap);
+  padding: var(--et-cell-padding);
+  /* Leaves room on the left for duration bars ("start" mode). */
+  padding-left: calc(var(--et-cell-padding) + var(--et-bar-lanes, 0) * (var(--et-bar-width) + var(--et-bar-gap)));
+  min-height: calc(
+    var(--et-lines, 1) *
+    var(--et-line-height) +
+    (var(--et-lines, 1) - 1) *
+    var(--et-line-gap) +
+    2 *
+    var(--et-cell-padding)
+  );
+}
+
+.et-cell--now {
+  background: var(--et-now);
+}
+
+/* Clickable empty space behind the cards (rendered when onCellClick is set). */
+.et-cell-hit {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.et-cell-hit:hover {
+  background: color-mix(in srgb, var(--et-focus) 6%, transparent);
+}
+
+.et-cell-hit:focus-visible {
+  outline: 2px solid var(--et-focus);
+  outline-offset: -2px;
+}
+
+.et-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.et-card {
+  /* Above the cell's click area. */
+  position: relative;
+  min-height: var(--et-line-height);
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  border: 1px solid var(--et-card-border);
+  border-radius: 4px;
+  background: var(--et-card-bg);
+  color: var(--et-card-fg);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+button.et-card {
+  width: 100%;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.et-card:focus-visible {
+  outline: 2px solid var(--et-focus);
+  outline-offset: 1px;
+}
+
+/* "repeat" mode: visually join the copies of an item across rows. */
+.et-card--continued {
+  border-top-style: dashed;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.et-card--continues {
+  border-bottom-style: dashed;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.et-bar {
+  z-index: 1;
+  justify-self: start;
+  width: var(--et-bar-width);
+  margin: var(--et-cell-padding) 0;
+  margin-left: calc(var(--et-cell-padding) + var(--et-bar-lane, 0) * (var(--et-bar-width) + var(--et-bar-gap)));
+  border-radius: var(--et-bar-width);
+  background: var(--et-bar);
+  pointer-events: none;
+}

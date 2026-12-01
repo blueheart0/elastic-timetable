@@ -1,0 +1,178 @@
+import { flattenColumns } from "./columns";
+import { toMinutes } from "./time";
+import type {
+  BarPlacement,
+  CardPlacement,
+  ColumnDef,
+  LayoutOptions,
+  Placement,
+  Row,
+  TimetableItem,
+  TimetableLayout,
+} from "./types";
+
+interface Span {
+  readonly item: TimetableItem;
+  readonly inputIndex: number;
+  readonly columnIndex: number;
+  /** Rows on the full (unclipped) axis. */
+  readonly firstRow: number;
+  readonly lastRow: number;
+  /** Rows after clipping to the visible axis. */
+  readonly rowStart: number;
+  readonly rowEnd: number;
+}
+
+function compareOrder(a: Span, b: Span): number {
+  const ao = a.item.order ?? Number.POSITIVE_INFINITY;
+  const bo = b.item.order ?? Number.POSITIVE_INFINITY;
+  if (ao !== bo) return ao < bo ? -1 : 1;
+  return a.inputIndex - b.inputIndex;
+}
+
+/**
+ * Lays out items on an elastic timetable.
+ *
+ * Rows have a fixed time step. When several items fall into the same row, the row grows
+ * (in every column at once) and the items are stacked top to bottom by `order`,
+ * so cards never overlap or get narrower.
+ */
+export function computeLayout(
+  items: readonly TimetableItem[],
+  columnDefs: readonly ColumnDef[],
+  options: LayoutOptions,
+): TimetableLayout {
+  const mode = options.mode ?? "start";
+  const step = options.step;
+  if (!(step > 0)) throw new RangeError(`step must be greater than 0 (got ${step})`);
+  const axisStart = toMinutes(options.start);
+  const axisEnd = toMinutes(options.end);
+  if (!(axisEnd > axisStart)) throw new RangeError("end must be after start");
+  const minLines = Math.max(0, Math.floor(options.minLines ?? 1));
+
+  const { leaves, header, headerRowCount } = flattenColumns(columnDefs);
+  const columnIndexById = new Map(leaves.map((c) => [c.id, c.index]));
+  const rowCount = Math.ceil((axisEnd - axisStart) / step);
+
+  const skipped: { itemId: string; reason: "out-of-range" | "unknown-column" }[] = [];
+  const spans: Span[] = [];
+  items.forEach((item, inputIndex) => {
+    const columnIndex = columnIndexById.get(item.column);
+    if (columnIndex === undefined) {
+      skipped.push({ itemId: item.id, reason: "unknown-column" });
+      return;
+    }
+    const s = toMinutes(item.start);
+    const e = toMinutes(item.end);
+    const firstRow = Math.floor((s - axisStart) / step);
+    // An item ending exactly on a row boundary does not occupy the next row.
+    const lastRow = e > s ? Math.ceil((e - axisStart) / step) - 1 : firstRow;
+    if (lastRow < 0 || firstRow >= rowCount) {
+      skipped.push({ itemId: item.id, reason: "out-of-range" });
+      return;
+    }
+    spans.push({
+      item,
+      inputIndex,
+      columnIndex,
+      firstRow,
+      lastRow,
+      rowStart: Math.max(0, firstRow),
+      rowEnd: Math.min(rowCount - 1, lastRow),
+    });
+  });
+  spans.sort(compareOrder);
+
+  // cells[row][column] = spans shown as cards in that cell, already in stacking order.
+  const cells: Span[][][] = Array.from({ length: rowCount }, () => Array.from({ length: leaves.length }, () => []));
+  const addToCell = (row: number, span: Span) => {
+    const cell = cells[row]?.[span.columnIndex];
+    if (!cell) throw new Error(`Internal: no cell at row ${row}, column ${span.columnIndex}`);
+    cell.push(span);
+  };
+  for (const span of spans) {
+    const lastShownRow = mode === "repeat" ? span.rowEnd : span.rowStart;
+    for (let r = span.rowStart; r <= lastShownRow; r++) addToCell(r, span);
+  }
+
+  const rows: Row[] = cells.map((columns, index) => ({
+    index,
+    start: axisStart + index * step,
+    end: Math.min(axisEnd, axisStart + (index + 1) * step),
+    lines: Math.max(minLines, ...columns.map((c) => c.length)),
+  }));
+
+  const placements: Placement[] = [];
+  cells.forEach((columns, row) => {
+    columns.forEach((list, columnIndex) => {
+      list.forEach((span, line) => {
+        const card: CardPlacement = {
+          kind: "card",
+          itemId: span.item.id,
+          column: span.item.column,
+          columnIndex,
+          row,
+          line,
+          rowSpan: span.rowEnd - span.rowStart + 1,
+          isFirst: mode === "start" || row === span.rowStart,
+          isLast: mode === "start" || row === span.rowEnd,
+          clippedStart: span.firstRow < 0,
+          clippedEnd: span.lastRow >= rowCount,
+        };
+        placements.push(card);
+      });
+    });
+  });
+
+  const barLanes: Record<string, number> = Object.fromEntries(leaves.map((c) => [c.id, 0]));
+  if (mode === "start") {
+    // Greedy interval colouring per column: each bar takes the lowest lane free at its start row.
+    const byColumn = new Map<number, Span[]>();
+    for (const span of spans) {
+      if (span.rowEnd === span.rowStart) continue;
+      const list = byColumn.get(span.columnIndex) ?? [];
+      list.push(span);
+      byColumn.set(span.columnIndex, list);
+    }
+    for (const [columnIndex, list] of byColumn) {
+      list.sort((a, b) => a.rowStart - b.rowStart || compareOrder(a, b));
+      const laneFreeFrom: number[] = [];
+      for (const span of list) {
+        let lane = laneFreeFrom.findIndex((freeFrom) => freeFrom <= span.rowStart);
+        if (lane === -1) lane = laneFreeFrom.length;
+        laneFreeFrom[lane] = span.rowEnd + 1;
+        const bar: BarPlacement = {
+          kind: "bar",
+          itemId: span.item.id,
+          column: span.item.column,
+          columnIndex,
+          rowStart: span.rowStart,
+          rowEnd: span.rowEnd,
+          lane,
+        };
+        placements.push(bar);
+      }
+      const columnId = list[0]?.item.column;
+      if (columnId !== undefined) barLanes[columnId] = laneFreeFrom.length;
+    }
+  }
+
+  return {
+    mode,
+    step,
+    rows,
+    columns: leaves,
+    header,
+    headerRowCount,
+    placements,
+    barLanes,
+    skipped,
+  };
+}
+
+/** Returns the time range covered by a row, e.g. to turn a drop target into a new start time. */
+export function rowRange(layout: TimetableLayout, row: number): { start: number; end: number } {
+  const r = layout.rows[row];
+  if (!r) throw new RangeError(`Row ${row} does not exist`);
+  return { start: r.start, end: r.end };
+}
