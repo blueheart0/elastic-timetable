@@ -42,6 +42,13 @@ Some rules were settled by a decision on an earlier open question; see [Decision
   given as `"23:30"`–`"00:30"`) runs into the next day: its end is read as 24 hours later. On an axis
   that ends at midnight the item is clipped (`clippedEnd`); on an axis that runs past midnight (R4)
   it continues into the rows after 24:00.
+- **P7 – Into the next day's column.** The part of an overnight item after midnight is also drawn in
+  the next day's column, as far as that column's axis reaches, and marked `carriedOver` (and
+  `clippedStart`, since it began the day before). By default, when the outermost columns are groups
+  such as dates, a leaf continues in the leaf at the same position in the next group (room 2 of day 1
+  → room 2 of day 2). `nextDayColumn` sets a custom mapping, or `false` turns this off. Nothing is
+  drawn twice: the next column only gets the part its own axis covers, which starts at its
+  `start` on the next day.
 
 ## Stacking inside a cell
 

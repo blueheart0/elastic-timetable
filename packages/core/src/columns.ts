@@ -58,3 +58,28 @@ export function flattenColumns(defs: readonly ColumnDef[]): {
   header.sort((a, b) => a.headerRow - b.headerRow || a.columnStart - b.columnStart);
   return { leaves, header, headerRowCount };
 }
+
+/**
+ * Maps each leaf to the leaf at the same position in the next outermost group, e.g. room 2 of
+ * day 1 to room 2 of day 2. Leaves outside groups, and leaves of the last group, have no entry.
+ */
+export function nextDayColumns(leaves: readonly LeafColumn[]): Map<string, string> {
+  const groups: { id: string; leaves: LeafColumn[] }[] = [];
+  for (const leaf of leaves) {
+    const top = leaf.path[0];
+    if (top === undefined) continue;
+    const last = groups[groups.length - 1];
+    if (last && last.id === top) last.leaves.push(leaf);
+    else groups.push({ id: top, leaves: [leaf] });
+  }
+  const map = new Map<string, string>();
+  groups.forEach((group, g) => {
+    const next = groups[g + 1];
+    if (!next) return;
+    group.leaves.forEach((leaf, i) => {
+      const target = next.leaves[i];
+      if (target) map.set(leaf.id, target.id);
+    });
+  });
+  return map;
+}

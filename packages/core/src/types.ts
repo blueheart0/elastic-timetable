@@ -52,6 +52,14 @@ export interface LayoutOptions {
   readonly mode?: SpanMode;
   /** Minimum number of lines per row, so empty rows keep a height. Defaults to `1`. */
   readonly minLines?: number;
+  /**
+   * Where the after-midnight part of an overnight item continues. Return the id of the next day's
+   * column for a column id, or `undefined` for none. Pass `false` to never carry items over.
+   *
+   * By default, when the outermost columns are groups (e.g. dates), a leaf continues in the leaf at
+   * the same position inside the next group: room 2 of day 1 continues in room 2 of day 2.
+   */
+  readonly nextDayColumn?: ((columnId: string) => string | undefined) | false;
 }
 
 /** A leaf column after flattening nested definitions. */
@@ -87,8 +95,11 @@ export interface Row {
 
 interface PlacementBase {
   readonly itemId: string;
+  /** Leaf column the placement is drawn in. Differs from the item's column for a carried-over part. */
   readonly column: string;
   readonly columnIndex: number;
+  /** This is the after-midnight part of an overnight item, drawn in the next day's column. */
+  readonly carriedOver: boolean;
 }
 
 /** A card occupying one line of one cell. */

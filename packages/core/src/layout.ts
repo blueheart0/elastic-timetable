@@ -1,4 +1,4 @@
-import { flattenColumns } from "./columns";
+import { flattenColumns, nextDayColumns } from "./columns";
 import { toMinutes } from "./time";
 import type {
   BarPlacement,
@@ -16,7 +16,10 @@ const MINUTES_PER_DAY = 24 * 60;
 interface Span {
   readonly item: TimetableItem;
   readonly inputIndex: number;
+  readonly columnId: string;
   readonly columnIndex: number;
+  /** The part of an overnight item carried over into the next day's column. */
+  readonly carriedOver: boolean;
   /** Rows on the full (unclipped) axis. */
   readonly firstRow: number;
   readonly lastRow: number;
@@ -56,10 +59,44 @@ export function computeLayout(
 
   const { leaves, header, headerRowCount } = flattenColumns(columnDefs);
   const columnIndexById = new Map(leaves.map((c) => [c.id, c.index]));
+  const nextDayOf =
+    options.nextDayColumn === false
+      ? () => undefined
+      : (options.nextDayColumn ?? ((id: string) => autoNextDay.get(id)));
+  const autoNextDay = options.nextDayColumn === undefined ? nextDayColumns(leaves) : new Map<string, string>();
   const rowCount = Math.ceil((axisEnd - axisStart) / step);
 
   const skipped: { itemId: string; reason: "out-of-range" | "unknown-column" }[] = [];
   const spans: Span[] = [];
+  /** Adds the span for [s, e) in one column, or returns false when it misses the axis. */
+  const addSpan = (
+    item: TimetableItem,
+    inputIndex: number,
+    columnId: string,
+    columnIndex: number,
+    s: number,
+    e: number,
+    carriedOver: boolean,
+  ): boolean => {
+    if (carriedOver && e <= s) return false;
+    const firstRow = Math.floor((s - axisStart) / step);
+    // An item ending exactly on a row boundary does not occupy the next row.
+    const lastRow = e > s ? Math.ceil((e - axisStart) / step) - 1 : firstRow;
+    if (lastRow < 0 || firstRow >= rowCount) return false;
+    spans.push({
+      item,
+      inputIndex,
+      columnId,
+      columnIndex,
+      carriedOver,
+      // A carried-over part always began on the previous day, so it counts as clipped at the start.
+      firstRow: carriedOver ? -1 : firstRow,
+      lastRow,
+      rowStart: Math.max(0, firstRow),
+      rowEnd: Math.min(rowCount - 1, lastRow),
+    });
+    return true;
+  };
   const seenIds = new Set<string>();
   items.forEach((item, inputIndex) => {
     if (seenIds.has(item.id)) throw new Error(`Duplicate item id: "${item.id}"`);
@@ -81,22 +118,18 @@ export function computeLayout(
     }
     // An end before the start means the item runs past midnight into the next day.
     if (e < s) e += MINUTES_PER_DAY;
-    const firstRow = Math.floor((s - axisStart) / step);
-    // An item ending exactly on a row boundary does not occupy the next row.
-    const lastRow = e > s ? Math.ceil((e - axisStart) / step) - 1 : firstRow;
-    if (lastRow < 0 || firstRow >= rowCount) {
-      skipped.push({ itemId: item.id, reason: "out-of-range" });
-      return;
+    let placed = addSpan(item, inputIndex, item.column, columnIndex, s, e, false);
+    // The part after midnight also shows in the next day's column, as far as that column's axis reaches.
+    if (e > MINUTES_PER_DAY) {
+      const nextId = nextDayOf(item.column);
+      const nextIndex = nextId === undefined ? undefined : columnIndexById.get(nextId);
+      if (nextId !== undefined && nextIndex !== undefined) {
+        const carriedStart = Math.max(s, axisStart + MINUTES_PER_DAY) - MINUTES_PER_DAY;
+        const carried = addSpan(item, inputIndex, nextId, nextIndex, carriedStart, e - MINUTES_PER_DAY, true);
+        placed = placed || carried;
+      }
     }
-    spans.push({
-      item,
-      inputIndex,
-      columnIndex,
-      firstRow,
-      lastRow,
-      rowStart: Math.max(0, firstRow),
-      rowEnd: Math.min(rowCount - 1, lastRow),
-    });
+    if (!placed) skipped.push({ itemId: item.id, reason: "out-of-range" });
   });
   spans.sort(compareOrder);
 
@@ -126,7 +159,7 @@ export function computeLayout(
         const card: CardPlacement = {
           kind: "card",
           itemId: span.item.id,
-          column: span.item.column,
+          column: span.columnId,
           columnIndex,
           row,
           line,
@@ -135,6 +168,7 @@ export function computeLayout(
           isLast: mode === "start" || row === span.rowEnd,
           clippedStart: span.firstRow < 0,
           clippedEnd: span.lastRow >= rowCount,
+          carriedOver: span.carriedOver,
         };
         placements.push(card);
       });
@@ -161,15 +195,16 @@ export function computeLayout(
         const bar: BarPlacement = {
           kind: "bar",
           itemId: span.item.id,
-          column: span.item.column,
+          column: span.columnId,
           columnIndex,
           rowStart: span.rowStart,
           rowEnd: span.rowEnd,
           lane,
+          carriedOver: span.carriedOver,
         };
         placements.push(bar);
       }
-      const columnId = list[0]?.item.column;
+      const columnId = list[0]?.columnId;
       if (columnId !== undefined) barLanes[columnId] = laneFreeFrom.length;
     }
   }

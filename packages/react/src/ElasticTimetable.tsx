@@ -6,6 +6,7 @@ import {
   computeLayout,
   formatMinutes,
   type HeaderCell,
+  type LayoutOptions,
   type Row,
   type SpanMode,
   type TimeInput,
@@ -38,6 +39,8 @@ export interface ElasticTimetableProps<T extends TimetableItem> {
   readonly mode?: SpanMode;
   /** Minimum lines per row. Defaults to `1`. */
   readonly minLines?: number;
+  /** Where the after-midnight part of an overnight item continues. See `LayoutOptions.nextDayColumn`. */
+  readonly nextDayColumn?: LayoutOptions["nextDayColumn"];
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
   readonly renderItem?: (ctx: RenderItemContext<T>) => ReactNode;
@@ -72,6 +75,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     step,
     mode = "start",
     minLines = 1,
+    nextDayColumn,
     now,
     renderItem = defaultRenderItem,
     renderTime = (row: Row) => formatMinutes(row.start),
@@ -83,8 +87,16 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   } = props;
 
   const layout = useMemo(
-    () => computeLayout(items, columns, { start, end, step, mode, minLines }),
-    [items, columns, start, end, step, mode, minLines],
+    () =>
+      computeLayout(items, columns, {
+        start,
+        end,
+        step,
+        mode,
+        minLines,
+        ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+      }),
+    [items, columns, start, end, step, mode, minLines, nextDayColumn],
   );
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
 
@@ -239,7 +251,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
       {layout.placements.map((p) =>
         p.kind === "bar" ? (
           <div
-            key={`bar:${p.itemId}`}
+            key={`bar:${p.itemId}:${p.columnIndex}`}
             className="et-bar"
             aria-hidden="true"
             data-item={p.itemId}

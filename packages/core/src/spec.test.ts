@@ -4,7 +4,7 @@
  * layout.test.ts, columns.test.ts and time.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { flattenColumns } from "./columns";
+import { flattenColumns, nextDayColumns } from "./columns";
 import { computeLayout } from "./layout";
 import { formatMinutes, toMinutes } from "./time";
 import type { BarPlacement, CardPlacement, ColumnDef, TimetableItem, TimetableLayout } from "./types";
@@ -131,6 +131,85 @@ describe("Which rows an item occupies", () => {
     const layout = computeLayout([item("x", "a", "23:30", "00:30")], columns, { start: 1320, end: 1560, step: 30 });
     expect(cards(layout)).toEqual([expect.objectContaining({ row: 3, rowSpan: 2, clippedEnd: false })]);
     expect(bars(layout).map((b) => [b.rowStart, b.rowEnd])).toEqual([[3, 4]]);
+  });
+});
+
+describe("Overnight items across day columns", () => {
+  const days: ColumnDef[] = [
+    { id: "d1", children: [{ id: "d1-a" }, { id: "d1-b" }] },
+    { id: "d2", children: [{ id: "d2-a" }, { id: "d2-b" }] },
+  ];
+  const night = { start: "00:00", end: "24:00", step: 60 } as const;
+
+  it("P7 maps each leaf to the same position in the next group", () => {
+    const { leaves } = flattenColumns([...days, { id: "solo" }]);
+    expect(Object.fromEntries(nextDayColumns(leaves))).toEqual({ "d1-a": "d2-a", "d1-b": "d2-b" });
+  });
+
+  it("P7 continues the after-midnight part in the next day's column", () => {
+    const layout = computeLayout([item("x", "d1-b", "22:00", "02:00")], days, night);
+    expect(cards(layout).map((c) => [c.column, c.row, c.rowSpan, c.carriedOver, c.clippedStart, c.clippedEnd])).toEqual(
+      [
+        ["d2-b", 0, 2, true, true, false],
+        ["d1-b", 22, 2, false, false, true],
+      ],
+    );
+    expect(bars(layout).map((b) => [b.column, b.rowStart, b.rowEnd, b.carriedOver])).toEqual([
+      ["d1-b", 22, 23, false],
+      ["d2-b", 0, 1, true],
+    ]);
+  });
+
+  it("P7 counts the carried-over card toward the next day's row height", () => {
+    const layout = computeLayout(
+      [item("x", "d1-a", "23:00", "01:00"), item("y", "d2-a", "00:00", "00:30")],
+      days,
+      night,
+    );
+    expect(cardsAt(layout, 0, "d2-a")).toEqual(["x", "y"]);
+    expect(layout.rows[0]?.lines).toBe(2);
+  });
+
+  it("P7 carries over nothing from the last day or when the next day's axis starts later", () => {
+    const last = computeLayout([item("x", "d2-a", "22:00", "02:00")], days, night);
+    expect(cards(last).map((c) => c.column)).toEqual(["d2-a"]);
+    const daytime = computeLayout([item("x", "d1-a", "22:00", "02:00")], days, {
+      start: "09:00",
+      end: "24:00",
+      step: 60,
+    });
+    expect(cards(daytime).map((c) => c.column)).toEqual(["d1-a"]);
+  });
+
+  it("P7 does not repeat in the next column what the same column already shows past midnight", () => {
+    const layout = computeLayout([item("x", "d1-a", "23:00", "03:00")], days, {
+      start: "20:00",
+      end: "02:00",
+      step: 60,
+    });
+    // d1-a shows 23:00-02:00; d2-a's axis starts at 20:00 of day 2, after the item ended.
+    expect(cards(layout).map((c) => [c.column, c.clippedEnd])).toEqual([["d1-a", true]]);
+  });
+
+  it("P7 places an item only in the next day's column when its own column's axis misses it", () => {
+    const layout = computeLayout([item("x", "d1-a", "23:30", "01:00")], days, {
+      start: "00:00",
+      end: "12:00",
+      step: 60,
+    });
+    expect(cards(layout).map((c) => c.column)).toEqual(["d2-a"]);
+    expect(layout.skipped).toEqual([]);
+  });
+
+  it("P7 follows a custom next-day mapping or none at all", () => {
+    const flat: ColumnDef[] = [{ id: "mon" }, { id: "tue" }];
+    const custom = computeLayout([item("x", "mon", "23:00", "01:00")], flat, {
+      ...night,
+      nextDayColumn: (id) => (id === "mon" ? "tue" : undefined),
+    });
+    expect(cards(custom).map((c) => c.column)).toEqual(["tue", "mon"]);
+    const off = computeLayout([item("x", "d1-a", "23:00", "01:00")], days, { ...night, nextDayColumn: false });
+    expect(cards(off).map((c) => c.column)).toEqual(["d1-a"]);
   });
 });
 
