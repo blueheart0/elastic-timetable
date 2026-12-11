@@ -145,6 +145,10 @@ pnpm lint       # Biome
 pnpm build      # build the packages
 ```
 
+The exact layout rules (stacking order, span modes, clipping, …) are written down in
+[docs/behavior.md](./docs/behavior.md). Each rule has an id, and the tests that guard it carry that id
+in their name.
+
 ## Roadmap
 
 - [x] Layout engine with elastic rows, stacking order and two span modes

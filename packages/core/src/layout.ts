@@ -11,6 +11,8 @@ import type {
   TimetableLayout,
 } from "./types";
 
+const MINUTES_PER_DAY = 24 * 60;
+
 interface Span {
   readonly item: TimetableItem;
   readonly inputIndex: number;
@@ -46,7 +48,9 @@ export function computeLayout(
   const step = options.step;
   if (!(step > 0)) throw new RangeError(`step must be greater than 0 (got ${step})`);
   const axisStart = toMinutes(options.start);
-  const axisEnd = toMinutes(options.end);
+  let axisEnd = toMinutes(options.end);
+  // An end before the start means the axis runs past midnight (e.g. "22:00" to "02:00").
+  if (axisEnd < axisStart && typeof options.end !== "number") axisEnd += MINUTES_PER_DAY;
   if (!(axisEnd > axisStart)) throw new RangeError("end must be after start");
   const minLines = Math.max(0, Math.floor(options.minLines ?? 1));
 
@@ -56,14 +60,27 @@ export function computeLayout(
 
   const skipped: { itemId: string; reason: "out-of-range" | "unknown-column" }[] = [];
   const spans: Span[] = [];
+  const seenIds = new Set<string>();
   items.forEach((item, inputIndex) => {
+    if (seenIds.has(item.id)) throw new Error(`Duplicate item id: "${item.id}"`);
+    seenIds.add(item.id);
+    if (item.order !== undefined && !Number.isFinite(item.order)) {
+      throw new RangeError(`order must be a finite number (item "${item.id}" has ${item.order})`);
+    }
     const columnIndex = columnIndexById.get(item.column);
     if (columnIndex === undefined) {
       skipped.push({ itemId: item.id, reason: "unknown-column" });
       return;
     }
-    const s = toMinutes(item.start);
-    const e = toMinutes(item.end);
+    let s = toMinutes(item.start);
+    let e = toMinutes(item.end);
+    // On an axis past midnight, an item starting after midnight belongs to the next day.
+    if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
+      s += MINUTES_PER_DAY;
+      e += MINUTES_PER_DAY;
+    }
+    // An end before the start means the item runs past midnight into the next day.
+    if (e < s) e += MINUTES_PER_DAY;
     const firstRow = Math.floor((s - axisStart) / step);
     // An item ending exactly on a row boundary does not occupy the next row.
     const lastRow = e > s ? Math.ceil((e - axisStart) / step) - 1 : firstRow;

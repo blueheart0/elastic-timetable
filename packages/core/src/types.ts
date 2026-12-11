@@ -24,6 +24,7 @@ export interface TimetableItem {
   /** Id of the leaf column this item belongs to. */
   readonly column: string;
   readonly start: TimeInput;
+  /** An end before `start` means the item runs past midnight into the next day. */
   readonly end: TimeInput;
   /**
    * Stacking order inside a cell (lower comes first). Typically the registration order.

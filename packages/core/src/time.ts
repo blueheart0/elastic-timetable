@@ -1,7 +1,24 @@
 import type { TimeInput } from "./types";
 
 const MINUTES_PER_DAY = 24 * 60;
-const TIME_RE = /(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?/;
+// "HH:mm" or "HH:mm:ss(.sss)", optionally followed by an ISO offset ("Z", "+09:00") or a bracketed zone.
+const TIME_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?(?:Z|[+-]\d{2}(?::?\d{2})?)?(?:\[[^\]]+\])?$/;
+
+function fromParts(hour: number, minute: number, second: number, input: unknown): number {
+  const valid =
+    Number.isInteger(hour) &&
+    Number.isInteger(minute) &&
+    Number.isFinite(second) &&
+    hour >= 0 &&
+    minute >= 0 &&
+    minute < 60 &&
+    second >= 0 &&
+    second < 60 &&
+    // 24:00 is allowed as the end of a day, nothing past it.
+    (hour < 24 || (hour === 24 && minute === 0 && second === 0));
+  if (!valid) throw new RangeError(`Invalid time: ${typeof input === "string" ? `"${input}"` : JSON.stringify(input)}`);
+  return hour * 60 + minute + second / 60;
+}
 
 /** Converts a {@link TimeInput} to minutes since 00:00. Seconds become a fraction of a minute. */
 export function toMinutes(input: TimeInput): number {
@@ -14,7 +31,7 @@ export function toMinutes(input: TimeInput): number {
     const match = TIME_RE.exec(timePart);
     if (!match) throw new RangeError(`Invalid time string: "${input}"`);
     const [, h, m, s] = match;
-    return Number(h) * 60 + Number(m) + (s ? Number(s) / 60 : 0);
+    return fromParts(Number(h), Number(m), s ? Number(s) : 0, input);
   }
   if (input instanceof Date) {
     if (Number.isNaN(input.getTime())) throw new RangeError("Invalid Date");
@@ -22,7 +39,7 @@ export function toMinutes(input: TimeInput): number {
   }
   if (typeof input === "object" && input !== null && "hour" in input && "minute" in input) {
     const second = (input as { second?: number }).second ?? 0;
-    return input.hour * 60 + input.minute + second / 60;
+    return fromParts(input.hour, input.minute, second, input);
   }
   throw new TypeError(`Unsupported time input: ${String(input)}`);
 }

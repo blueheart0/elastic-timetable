@@ -165,7 +165,8 @@ describe("computeLayout — range and validation", () => {
 
   it("rejects invalid options", () => {
     expect(() => computeLayout([], columns, { ...base, step: 0 })).toThrow(RangeError);
-    expect(() => computeLayout([], columns, { start: "10:00", end: "09:00", step: 10 })).toThrow(RangeError);
+    expect(() => computeLayout([], columns, { start: 600, end: 540, step: 10 })).toThrow(RangeError);
+    expect(() => computeLayout([], columns, { start: "09:00", end: "09:00", step: 10 })).toThrow(RangeError);
   });
 
   it("returns the time range of a row", () => {

@@ -32,6 +32,10 @@
 
 사용법, props, 테마 변수, 코어 API, 개발 명령은 [영어 README](./README.md)를 참고하세요.
 
+## 동작 명세
+
+쌓는 순서, 긴 일정 표시 방식, 범위 밖 처리 같은 레이아웃 규칙은 [docs/behavior.ko.md](./docs/behavior.ko.md)에 정리되어 있습니다. 규칙마다 id가 있고, 그 규칙을 지키는 테스트 이름에 같은 id가 붙어 있습니다.
+
 ## 라이선스
 
 [MIT](./LICENSE)
