@@ -2,7 +2,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, plainColumns } from "../helpers";
 
 /** Items that cover several rows — docs/behavior.md M1–M3. */
-const meta: Meta = { title: "Behavior/M - Items that cover several rows" };
+const meta: Meta = {
+  title: "Behavior/M - Items that cover several rows",
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          '`mode="start"` shows one card and a duration bar; bars share lanes. `mode="repeat"` shows the card in every row. Rules M1–M3 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#items-that-cover-several-rows).',
+      },
+    },
+  },
+};
 export default meta;
 type Story = StoryObj;
 

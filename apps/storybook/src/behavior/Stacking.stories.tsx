@@ -2,7 +2,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, plainColumns } from "../helpers";
 
 /** Stacking inside a cell — docs/behavior.md S1–S4. */
-const meta: Meta = { title: "Behavior/S - Stacking inside a cell" };
+const meta: Meta = {
+  title: "Behavior/S - Stacking inside a cell",
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Cards in the same cell are stacked full width, one per line, ordered by `order` and then input order. They never sit side by side. Rules S1–S4 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#stacking-inside-a-cell) (S3, line numbering without gaps, is covered by unit tests).",
+      },
+    },
+  },
+};
 export default meta;
 type Story = StoryObj;
 

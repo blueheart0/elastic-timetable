@@ -1,0 +1,81 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Special cases" />
+
+export const Go = ({ to, children }) => (
+  <a href={`./?path=/${to}`} target="_top">
+    {children}
+  </a>
+);
+
+# Special cases
+
+elastic-timetable is not a general calendar. It comes from booking screens where many short appointments pile up on
+the same rooms at the same minutes, and where the screen must still show **every** booking readable, in a fixed order,
+with times aligned across rooms. The cases below are what makes it different. Each one is a rule in
+[docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md) with an id, a test that
+carries the id, and a story.
+
+## Busy rows grow, in every column
+
+When three bookings start in the same 10-minute row of one room, that row becomes three lines tall, and so does the
+same row in every other room. Cards are never split into narrow side-by-side columns, and an empty room still lines up
+with the busy one.
+
+- <Go to="docs/behavior-r-rows-and-the-time-axis--docs">R2 · Elastic height shared by the row</Go>,
+  <Go to="docs/behavior-v-react-rendering--docs">V1 · Aligned rows</Go>
+- <Go to="docs/behavior-s-stacking-inside-a-cell--docs">S1 · Full width, never side by side</Go>
+
+## The order inside a cell is yours
+
+Cards in a cell are ordered by `order` (for example registration order), then by input order. Start time inside the
+row does not reorder them.
+
+- <Go to="docs/behavior-s-stacking-inside-a-cell--docs">S2 · Stacking order</Go>
+
+## Items snap to rows
+
+The axis is a list of fixed rows, not a continuous scale. A booking at 09:07 sits in the 09:00 row; one that ends at
+09:10 does not touch the 09:10 row; a zero-length reminder still gets a row.
+
+- <Go to="docs/behavior-p-which-rows-an-item-occupies--docs">P1 · Start row, P2 · End is exclusive, P3 · Zero length</Go>
+
+## Long items: one card and a bar, or a card in every row
+
+`mode="start"` shows one card where the item starts and a thin bar beside every row it covers, so a long session does
+not make every row it crosses taller. Bars share lanes. `mode="repeat"` repeats the card instead, and each row packs
+its own cell (a long item can move to another line).
+
+- <Go to="docs/behavior-m-items-that-cover-several-rows--docs">M1 · Start mode, M2 · Bar lanes, M3 · Repeat mode</Go>
+- <Go to="docs/behavior-s-stacking-inside-a-cell--docs">S4 · Repeat mode re-packs lines per row</Go>
+
+## Night shifts and overnight bookings
+
+An axis can run past midnight (`start="22:00" end="02:00"`). An item given as `"23:30"`–`"00:30"` is overnight, not
+an error. With day columns, the part after midnight is also drawn in the same room on the next day.
+
+- <Go to="docs/behavior-r-rows-and-the-time-axis--docs">R4 · Axis past midnight</Go>
+- <Go to="docs/behavior-p-which-rows-an-item-occupies--docs">P6 · Overnight items, P7 · Carried into the next day's column</Go>
+
+## Days × rooms
+
+Columns nest (dates → rooms, or building → floor → room). The date of an item comes from its column, not its time.
+Items in unknown columns are listed as skipped instead of crashing the screen.
+
+- <Go to="docs/behavior-c-columns--docs">C1 · Nested columns, C2 · Header with uneven depth</Go>
+- <Go to="docs/behavior-p-which-rows-an-item-occupies--docs">P4 · Clipping and out-of-range, P5 · Unknown column</Go>
+
+## Bad data fails loudly
+
+Malformed times (`"25:99"`), duplicate item ids and a `NaN` order throw, instead of quietly drawing a wrong schedule.
+
+- <Go to="docs/behavior-t-i-time-input-and-validation--docs">T3, I1, I2</Go>
+
+## A week of 5-minute rows
+
+7 days × 6 rooms in 5-minute rows is over 12,000 cells. From 1,500 cells the table renders only what is near the
+visible area, still placed by CSS Grid, and Ctrl+F / Cmd+F still finds bookings that are not rendered.
+
+- <Go to="story/large-tables-virtualization--rows-and-columns">Large tables / Virtualization</Go>
+- <Go to="story/large-tables-find-in-page--far-away-item">Large tables / Find in page</Go> (open the story in its own
+  tab with "Open canvas in new tab", then search)

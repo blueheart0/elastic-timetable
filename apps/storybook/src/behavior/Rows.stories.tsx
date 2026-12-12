@@ -3,7 +3,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, plainColumns, Throws } from "../helpers";
 
 /** Rows and the time axis — docs/behavior.md R1–R4. */
-const meta: Meta = { title: "Behavior/R - Rows and the time axis" };
+const meta: Meta = {
+  title: "Behavior/R - Rows and the time axis",
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Rows have a fixed step and grow to fit their busiest cell. The row height is shared by every column, and the axis can run past midnight. Rules R1–R4 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#rows-and-the-time-axis).",
+      },
+    },
+  },
+};
 export default meta;
 type Story = StoryObj;
 

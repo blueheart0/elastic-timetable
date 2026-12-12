@@ -2,8 +2,9 @@
 
 [한국어](./storybook.ko.md)
 
-`apps/storybook` shows every rule in [behavior.md](./behavior.md) and the large-table features
-(virtualization, find in page) as stories, so they can be checked by eye in a real browser.
+`apps/storybook` is the place to see and try elastic-timetable: an introduction and getting-started guide, every prop
+with live controls, and every rule in [behavior.md](./behavior.md) and the large-table features (virtualization, find in
+page) as stories, so they can be checked by eye in a real browser.
 
 ```sh
 pnpm install
@@ -17,6 +18,11 @@ Stories use the packages' TypeScript sources directly (no build step), like the 
 
 | Section                                      | Covers                                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `Introduction`                               | what the table is for, principles, a map of the Storybook (`src/docs/Introduction.mdx`)    |
+| `Getting started`                            | install, the smallest example, items, time input, columns, core without React              |
+| `Special cases`                              | the behaviors that make this table different, each linked to the stories that show it      |
+| `ElasticTimetable`                           | every prop with Controls and a props table; click handlers in the Actions panel            |
+| `Theming`                                    | the `--et-*` custom properties as controls, `et--light`                                    |
 | `Behavior/R - Rows and the time axis`        | R1–R4                                                                                      |
 | `Behavior/P - Which rows an item occupies`   | P1–P7 (skipped items are listed under the table)                                           |
 | `Behavior/S - Stacking inside a cell`        | S1, S2, S4                                                                                 |
@@ -28,7 +34,12 @@ Stories use the packages' TypeScript sources directly (no build step), like the 
 | `Large tables/Find in page`                  | Ctrl+F / Cmd+F on items that are not rendered, `getItemText`, `findInPage={false}`         |
 | `Playground`                                 | all options together                                                                       |
 
-Each story starts with a note that says what to look at.
+Each story starts with a note that says what to look at. The `Behavior` groups, `ElasticTimetable` and `Theming` also
+have a **Docs** page that shows all their stories with a description of the rules.
+
+The props table is written by hand in [`apps/storybook/src/argTypes.ts`](../apps/storybook/src/argTypes.ts), because
+Storybook reads component types with the TypeScript 6 compiler API and this repository uses TypeScript 7. Update it
+when a prop changes. The sidebar order is `storySorts` in `.storybook/main.ts`.
 
 ## Browser checks
 
@@ -39,6 +50,7 @@ browser. Both take the Storybook URL as an argument (default `http://localhost:6
 - [`apps/storybook/scripts/browser-checks.cjs`](../apps/storybook/scripts/browser-checks.cjs) (`pnpm --filter storybook test:browser`),
   headless Chromium:
   - every story renders without Storybook's error screen or an uncaught error;
+  - every docs page (the guides and the Docs pages) renders, and its links to other pages point to entries that exist;
   - `Large tables/Virtualization`: only rows near the view are in the DOM above the threshold and all of them below
     it, content moves with the scroll without jumping, scrolling reaches the last row (`23:55`), only nearby columns
     are rendered, and scrolling sideways does not change row heights (also with wrapping cards).

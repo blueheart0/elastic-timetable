@@ -1,0 +1,49 @@
+import { Canvas, Meta } from "@storybook/addon-docs/blocks";
+import * as TimetableStories from "../ElasticTimetable.stories";
+
+<Meta title="Introduction" />
+
+# elastic-timetable
+
+A timetable layout for **dense, multi-resource scheduling**: time rows have a fixed step, and when several items fall
+into the same row, **the row grows** (in every column at once) and stacks them in order. Cards never get squeezed side
+by side or hidden behind each other.
+
+<Canvas of={TimetableStories.Basic} />
+
+Typical calendars keep the time axis fixed and split overlapping events into ever-narrower columns. That breaks down
+when many short bookings pile up on the same resources: clinics, studios, salons, meeting rooms, labs.
+elastic-timetable keeps every card full width and readable, and lets the axis stretch instead.
+
+> **Status:** early development (v0.x). The API may change. Not published to npm yet.
+
+## What you will find here
+
+| Section                                                                    | What it shows                                                                    |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| <a href="./?path=/docs/getting-started--docs" target="_top">Getting started</a> | Install, the smallest example, the shape of items and columns                    |
+| <a href="./?path=/docs/special-cases--docs" target="_top">Special cases</a>     | The behaviors that make this table different, each with the story that shows it |
+| <a href="./?path=/docs/elastictimetable--docs" target="_top">ElasticTimetable</a> | Every prop, with controls to try them                                            |
+| <a href="./?path=/docs/theming--docs" target="_top">Theming</a>                 | The `--et-*` custom properties, with live controls                               |
+| **Behavior**                                                               | One page per group of layout rules (R, P, S, M, C, T/I, V)                       |
+| **Large tables**                                                           | Automatic virtualization and find in page (Ctrl+F / Cmd+F) on 12,000-cell tables |
+| <a href="./?path=/story/playground--playground" target="_top">Playground</a>    | All options together on generated data                                           |
+
+Each story has a short note above the table that says what to look at.
+
+## Principles
+
+- **Rows grow, cards stay full width.** A row is as tall as its busiest cell; every column in that row grows with it,
+  so times stay aligned.
+- **Placement is CSS.** The headless core (`@elastic-timetable/core`) computes row, column and line indices only. The
+  React renderer passes them to CSS Grid (`grid-row`, `grid-column`, `--et-lines`) and never measures the DOM to place
+  a card. This was measured to be faster than JavaScript positioning at every size.
+- **Exact rules.** Every behavior has an id (R1, P4, …) in
+  [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md), and the tests and
+  stories that guard it carry that id.
+
+## Links
+
+- Source and README: [github.com/blueheart0/elastic-timetable](https://github.com/blueheart0/elastic-timetable)
+- Layout rules: [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
+- Performance measurements: [docs/performance.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/performance.md)

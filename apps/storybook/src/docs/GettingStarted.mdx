@@ -1,0 +1,113 @@
+import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
+import * as TimetableStories from "../ElasticTimetable.stories";
+
+<Meta title="Getting started" />
+
+# Getting started
+
+## Install
+
+> Not published to npm yet. Until then, clone the repository and use the workspace packages.
+
+```sh
+npm install @elastic-timetable/react
+```
+
+`@elastic-timetable/react` needs React 19 and re-exports everything from `@elastic-timetable/core`. Use the core alone
+when you render with something else.
+
+## The smallest table
+
+<Source
+  language="tsx"
+  dark
+  code={`import { ElasticTimetable } from "@elastic-timetable/react";
+import "@elastic-timetable/react/styles.css";
+
+const columns = [
+  { id: "a", label: "Studio A" },
+  { id: "b", label: "Studio B" },
+];
+
+const items = [
+  { id: "1", column: "a", start: "09:00", end: "09:40", title: "Kim · Profile shoot", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Check-in", order: 2 },
+  { id: "3", column: "b", start: "09:00", end: "09:20", title: "Lee · Family shoot" },
+];
+
+export function Schedule() {
+  return <ElasticTimetable items={items} columns={columns} start="09:00" end="18:00" step={10} />;
+}`}
+/>
+
+<Canvas of={TimetableStories.Basic} sourceState="none" />
+
+## Items
+
+| Field    | Type        |                                                                                    |
+| -------- | ----------- | ---------------------------------------------------------------------------------- |
+| `id`     | `string`    | Unique. Duplicates throw.                                                          |
+| `column` | `string`    | A **leaf** column id. Unknown ids and group ids are skipped, not thrown.           |
+| `start`  | `TimeInput` | Inclusive.                                                                         |
+| `end`    | `TimeInput` | Exclusive. An `end` before `start` is an overnight item that continues past 24:00. |
+| `order`  | `number?`   | Stacking order inside a cell. Items without it come last, in input order.          |
+
+Add any other fields you need. The default card shows `title` (or the `id`); pass `renderItem` to show something else.
+
+## Time input
+
+Every time is reduced to minutes since 00:00. These are all 09:30:
+
+```ts
+570; // minutes
+"09:30"; // or "9:30", "09:30:00"
+"2026-12-14T09:30:00+09:00"; // ISO date-time: only the time of day is used
+new Date(2026, 11, 14, 9, 30); // local time of day
+Temporal.PlainTime.from("09:30"); // any { hour, minute } object
+```
+
+The date an item belongs to comes from its **column** (e.g. a day group), not from its time. Malformed strings such as
+`"25:99"` throw a `RangeError`.
+
+## Columns
+
+Columns with `children` are groups, and items go into the leaves. The header gets one row per level, and an overnight
+item continues in the same room on the next day.
+
+<Canvas of={TimetableStories.NestedColumns} sourceState="none" />
+
+```ts
+const columns = [
+  {
+    id: "mon",
+    label: "Mon",
+    children: [
+      { id: "mon/a", label: "Studio A" },
+      { id: "mon/b", label: "Studio B" },
+    ],
+  },
+  { id: "tue", label: "Tue", children: [{ id: "tue/a", label: "Studio A" }] },
+];
+// items use leaf ids: { column: "mon/a", ... }
+```
+
+## Clicks and keyboard
+
+Pass `onItemClick` and `onCellClick` to make cards and empty cell space real buttons (Tab to reach them, Enter or
+Space to activate). Without handlers the table has no buttons.
+
+## Large tables
+
+From 1,500 body cells the table renders only the rows and columns near the visible area, and find in page still finds
+items that are not rendered. See **Large tables** in the sidebar.
+
+## Without React
+
+```ts
+import { computeLayout } from "@elastic-timetable/core";
+
+const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10 });
+layout.rows; // [{ index, start, end, lines }]: lines is the row height in cards
+layout.placements; // cards { row, line, columnIndex, ... } and bars { rowStart, rowEnd, lane, ... }
+layout.skipped; // items outside the axis or in unknown columns, with a reason
+```

@@ -4,7 +4,18 @@ import { useState } from "react";
 import { Example, item, plainColumns, type TitledItem } from "../helpers";
 
 /** React rendering — docs/behavior.md V1–V2. */
-const meta: Meta = { title: "Behavior/V - React rendering" };
+const meta: Meta = {
+  title: "Behavior/V - React rendering",
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Every column in a row gets the row's line count, so times stay aligned. Table roles are always used; buttons only appear with click handlers. Rules V1–V2 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#react-rendering).",
+      },
+    },
+  },
+};
 export default meta;
 type Story = StoryObj;
 

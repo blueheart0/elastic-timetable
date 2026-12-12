@@ -2,8 +2,9 @@
 
 [English](./storybook.md)
 
-`apps/storybook`은 [behavior.ko.md](./behavior.ko.md)의 모든 규칙과 큰 표 기능(가상화, 페이지 내 찾기)을
-story로 보여줘요. 실제 브라우저에서 눈으로 확인할 수 있어요.
+`apps/storybook`은 elastic-timetable을 보고 직접 써 보는 곳이에요. 소개와 시작하기 안내, 모든 props를 바로 바꿔 보는
+controls, 그리고 [behavior.ko.md](./behavior.ko.md)의 모든 규칙과 큰 표 기능(가상화, 페이지 내 찾기)을 story로
+보여줘요. 실제 브라우저에서 눈으로 확인할 수 있어요.
 
 ```sh
 pnpm install
@@ -15,20 +16,30 @@ pnpm build-storybook    # 정적 빌드: apps/storybook/storybook-static
 
 ## 구성
 
-| 구역                                         | 다루는 규칙                                                              |
-| -------------------------------------------- | ------------------------------------------------------------------------ |
-| `Behavior/R - Rows and the time axis`        | R1–R4                                                                    |
-| `Behavior/P - Which rows an item occupies`   | P1–P7 (배치되지 않은 항목은 표 아래에 표시)                              |
-| `Behavior/S - Stacking inside a cell`        | S1, S2, S4                                                               |
-| `Behavior/M - Items that cover several rows` | M1–M3                                                                    |
-| `Behavior/C - Columns`                       | C1–C4                                                                    |
-| `Behavior/T, I - Time input and validation`  | T1–T3, I1–I2 (오류는 글로 표시)                                          |
-| `Behavior/V - React rendering`               | V1–V2                                                                    |
-| `Large tables/Virtualization`                | 1,500칸 기준 자동 켜짐/꺼짐, 행·열 가상화, 줄바꿈 카드, 페이지 스크롤    |
-| `Large tables/Find in page`                  | 그려지지 않은 항목의 Ctrl+F / Cmd+F, `getItemText`, `findInPage={false}` |
-| `Playground`                                 | 모든 옵션 조합                                                           |
+| 구역                                         | 다루는 규칙                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `Introduction`                               | 이 표가 무엇을 위한 것인지, 원칙, Storybook 안내 (`src/docs/Introduction.mdx`) |
+| `Getting started`                            | 설치, 가장 작은 예제, 항목 형태, 시간 입력, 열, React 없이 core 쓰기           |
+| `Special cases`                              | 이 표를 다르게 만드는 동작들, 각각 보여주는 story로 연결                       |
+| `ElasticTimetable`                           | 모든 props를 Controls와 props 표로, 클릭 핸들러는 Actions 패널에               |
+| `Theming`                                    | `--et-*` CSS 변수를 controls로, `et--light`                                    |
+| `Behavior/R - Rows and the time axis`        | R1–R4                                                                          |
+| `Behavior/P - Which rows an item occupies`   | P1–P7 (배치되지 않은 항목은 표 아래에 표시)                                    |
+| `Behavior/S - Stacking inside a cell`        | S1, S2, S4                                                                     |
+| `Behavior/M - Items that cover several rows` | M1–M3                                                                          |
+| `Behavior/C - Columns`                       | C1–C4                                                                          |
+| `Behavior/T, I - Time input and validation`  | T1–T3, I1–I2 (오류는 글로 표시)                                                |
+| `Behavior/V - React rendering`               | V1–V2                                                                          |
+| `Large tables/Virtualization`                | 1,500칸 기준 자동 켜짐/꺼짐, 행·열 가상화, 줄바꿈 카드, 페이지 스크롤          |
+| `Large tables/Find in page`                  | 그려지지 않은 항목의 Ctrl+F / Cmd+F, `getItemText`, `findInPage={false}`       |
+| `Playground`                                 | 모든 옵션 조합                                                                 |
 
-각 story 위에 무엇을 보면 되는지 적은 설명이 있어요.
+각 story 위에 무엇을 보면 되는지 적은 설명이 있어요. `Behavior` 그룹, `ElasticTimetable`, `Theming`에는 모든 story를
+규칙 설명과 함께 보여주는 **Docs** 페이지도 있어요.
+
+props 표는 [`apps/storybook/src/argTypes.ts`](../apps/storybook/src/argTypes.ts)에 직접 적어요. Storybook은 TypeScript 6
+컴파일러 API로 컴포넌트 타입을 읽는데 이 저장소는 TypeScript 7을 쓰기 때문이에요. prop이 바뀌면 이 파일도 고쳐요.
+사이드바 순서는 `.storybook/main.ts`의 `storySorts`에 있어요.
 
 ## 브라우저 검사
 
@@ -38,6 +49,7 @@ CI(`.github/workflows/ci.yml`의 `browser` 작업)는 Storybook을 빌드해서 
 - [`apps/storybook/scripts/browser-checks.cjs`](../apps/storybook/scripts/browser-checks.cjs) (`pnpm --filter storybook test:browser`),
   헤드리스 Chromium:
   - 모든 story가 Storybook 오류 화면이나 잡히지 않은 오류 없이 그려지는지
+  - 모든 문서 페이지(안내 페이지와 Docs 페이지)가 그려지고, 다른 페이지로 가는 링크가 실제 있는 항목을 가리키는지
   - `Large tables/Virtualization`: 기준 이상이면 화면 근처 행만, 기준 미만이면 모든 행이 DOM에 있는지, 스크롤할 때 내용이
     튀지 않고 따라 움직이는지, 마지막 행(`23:55`)까지 스크롤되는지, 근처 열만 그려지는지, 가로 스크롤해도 행 높이가
     바뀌지 않는지(줄바꿈 카드 포함)

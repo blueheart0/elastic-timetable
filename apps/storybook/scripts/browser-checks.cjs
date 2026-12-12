@@ -1,6 +1,7 @@
 // Browser checks on the built Storybook, in headless Chromium (Playwright). CI runs this on every push.
 //
-//   1. Every story renders without an error (Storybook error screen or uncaught page error).
+//   1. Every story and docs page renders without an error (Storybook error screen or uncaught page error), and
+//      links between pages point to entries that exist.
 //   2. Virtualization: only rows/columns near the view are in the DOM, scrolling reaches the far end,
 //      content does not jump while scrolling, and sideways scrolling does not change row heights.
 //
@@ -21,11 +22,11 @@ function check(ok, message, detail) {
 }
 
 /** Opens a story in the preview iframe and waits until Storybook has rendered it. */
-async function open(page, id) {
+async function open(page, id, viewMode = "story") {
   const errors = [];
   const onError = (e) => errors.push(e.message);
   page.on("pageerror", onError);
-  await page.goto(`${base}/iframe.html?id=${id}&viewMode=story`);
+  await page.goto(`${base}/iframe.html?id=${id}&viewMode=${viewMode}`);
   await page.waitForFunction(() => {
     const c = document.body.classList;
     return c.contains("sb-show-main") || c.contains("sb-show-errordisplay") || c.contains("sb-show-nopreview");
@@ -162,6 +163,28 @@ async function virtualization(page) {
     check(shown === "sb-show-main" && errors.length === 0, `renders: ${id}`, errors.length ? errors : undefined);
   }
   check(stories.length > 0, `${stories.length} stories found`);
+
+  // Docs pages: the MDX guides and the autodocs pages of the component and behavior groups.
+  const ids = new Set(Object.keys(index.entries));
+  const docs = Object.values(index.entries).filter((e) => e.type === "docs");
+  for (const { id } of docs) {
+    const { errors, shown } = await open(page, id, "docs");
+    const content = await page.evaluate(() => document.querySelector("#storybook-docs")?.textContent.length ?? 0);
+    check(
+      shown === "sb-show-main" && errors.length === 0 && content > 200,
+      `docs page renders: ${id}`,
+      errors.length ? errors : undefined,
+    );
+    // Links to other pages are written as ./?path=/docs/<id> or ./?path=/story/<id>.
+    const targets = await page.evaluate(() =>
+      [...document.querySelectorAll('#storybook-docs a[href*="?path=/"]')].map((a) => a.getAttribute("href")),
+    );
+    for (const href of targets) {
+      const target = href.replace(/^.*\?path=\/(docs|story)\//, "");
+      check(ids.has(target), `link from ${id} to ${target}`);
+    }
+  }
+  check(docs.length > 0, `${docs.length} docs pages found`);
 
   await virtualization(page);
 

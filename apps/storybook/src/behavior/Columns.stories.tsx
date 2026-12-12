@@ -3,7 +3,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, Throws } from "../helpers";
 
 /** Columns — docs/behavior.md C1–C4. */
-const meta: Meta = { title: "Behavior/C - Columns" };
+const meta: Meta = {
+  title: "Behavior/C - Columns",
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Columns can be nested (e.g. dates × rooms); the header gets one row per level. Ids must be unique. Rules C1–C4 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#columns).",
+      },
+    },
+  },
+};
 export default meta;
 type Story = StoryObj;
 

@@ -2,7 +2,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, plainColumns } from "../helpers";
 
 /** Which rows an item occupies — docs/behavior.md P1–P7. */
-const meta: Meta = { title: "Behavior/P - Which rows an item occupies" };
+const meta: Meta = {
+  title: "Behavior/P - Which rows an item occupies",
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "An item belongs to the row containing its start, its end is exclusive, and parts outside the axis are clipped. Items that cannot be placed are listed under the table (`skipped`). Overnight items continue past midnight, also into the next day's column. Rules P1–P7 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#which-rows-an-item-occupies).",
+      },
+    },
+  },
+};
 export default meta;
 type Story = StoryObj;
 

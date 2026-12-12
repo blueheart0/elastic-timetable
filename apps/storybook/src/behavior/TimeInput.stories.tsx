@@ -3,7 +3,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, plainColumns, Throws } from "../helpers";
 
 /** Time input and input validation — docs/behavior.md T1–T3, I1–I2. */
-const meta: Meta = { title: "Behavior/T, I - Time input and validation" };
+const meta: Meta = {
+  title: "Behavior/T, I - Time input and validation",
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Every time form is reduced to minutes since 00:00 (the date comes from the column). Malformed times, duplicate item ids and non-finite `order` throw; these stories show the error message. Rules T1–T3 and I1–I2 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#time-input).",
+      },
+    },
+  },
+};
 export default meta;
 type Story = StoryObj;
 
