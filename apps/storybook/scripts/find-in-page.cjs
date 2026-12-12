@@ -56,14 +56,47 @@ app.whenReady().then(() => new BrowserWindow({ width: 1200, height: 800 }).loadU
   for (const { id, needle, expectFound } of cases) {
     await page.goto(`${base}/iframe.html?id=${id}&viewMode=story`);
     await page.waitForSelector(".et-card");
+    // Find in page reveals and scrolls to a hidden="until-found" match during a rendering update, so it waits
+    // for the page to produce frames. Right after a fresh Electron starts on a CI runner, frames can stall for
+    // several seconds (seen: up to 8.5 s), which once made this check give up before the browser scrolled.
+    // Wait until the page renders frames before searching.
+    const stall = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const start = performance.now();
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(Math.round(performance.now() - start))));
+        }),
+    );
+    if (stall > 1000) console.log(`  (waited ${stall} ms for the page to render frames)`);
     await page.waitForTimeout(800);
-    // Diagnostics for a failure: did the page see beforematch, and when did it scroll?
+    // Timeline for diagnosing failures: beforematch, the placeholder's hidden attribute, scrolling.
     await page.evaluate(() => {
       const t0 = performance.now();
+      const at = () => `${Math.round(performance.now() - t0)}ms`;
       window.__events = [];
-      const log = (e) => window.__events.push(`${e.type} ${Math.round(performance.now() - t0)}ms`);
-      document.addEventListener("beforematch", log, { capture: true });
-      document.addEventListener("scroll", log, { capture: true, once: true });
+      const log = (text) => window.__events.push(`${at()} ${text}`);
+      document.addEventListener("beforematch", (e) => log(`beforematch row ${e.target.dataset?.row}`), true);
+      let scrolls = 0;
+      document.addEventListener(
+        "scroll",
+        (e) => {
+          if (scrolls++ < 3) log(`scroll ${Math.round(e.target.scrollTop ?? 0)}`);
+        },
+        true,
+      );
+      new MutationObserver((records) => {
+        for (const r of records) {
+          if (r.target.classList?.contains("et-find") && r.attributeName === "hidden") {
+            log(`row ${r.target.dataset.row} hidden=${r.target.getAttribute("hidden")}`);
+          }
+        }
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+      let frames = 0;
+      const tick = () => {
+        if (frames++ < 30) requestAnimationFrame(tick);
+        else log("30 frames");
+      };
+      requestAnimationFrame(tick);
     });
     const before = await page.evaluate(probe, needle);
     const result = await app.evaluate(
@@ -97,10 +130,8 @@ app.whenReady().then(() => new BrowserWindow({ width: 1200, height: 800 }).loadU
     const ok = expectFound
       ? !before.cardRendered && result.matches > 0 && after.cardInView && after.revealedFindText === 0
       : result.matches === 0 && !after.cardRendered;
-    if (!ok) {
-      failed++;
-      console.log("  events:", await page.evaluate(() => window.__events));
-    }
+    if (!ok) failed++;
+    if (!ok || process.env.FIND_TIMELINE) console.log("  timeline:", await page.evaluate(() => window.__events));
     console.log(`${ok ? "ok  " : "FAIL"} ${id} "${needle}": matches ${result.matches}`, { before, after });
   }
   console.log(`Screenshots: ${dir}`);

@@ -32,9 +32,6 @@ export interface VirtualWindow {
 // useLayoutEffect warns during server rendering; there is nothing to do there anyway.
 const useIsomorphicLayoutEffect = typeof document === "undefined" ? () => {} : useLayoutEffect;
 
-/** How long a placeholder revealed by find in page stays visible when the browser does not scroll to it. */
-const REARM_TIMEOUT = 1000;
-
 const px = (value: string) => Number.parseFloat(value) || 0;
 
 /** Reads the theme sizes from a hidden probe whose box is made of the --et-* variables (see .et-probe). */
@@ -200,16 +197,18 @@ export function useVirtualWindow(
     };
     refresh();
     apply(compute(), false);
-    // Find in page revealed hidden text of a row that is not rendered (see FindRow). The browser then scrolls
-    // to it, which renders the real row; only after that scroll is the placeholder hidden again for the next
-    // search. Hiding it earlier (say, on the next frame) can cancel the browser's scroll when it comes late, as
-    // on a cold start. If no scroll comes (the match was already in view), hide it after a while anyway.
+    const onScroll = () => apply(compute(), true);
+    const onResize = () => {
+      // Widths changed, so wrapping (and row heights) may have too: measure again.
+      measured.current.heights.fill(Number.NaN);
+      refresh();
+      setVersion((n) => n + 1);
+      apply(compute(), true);
+    };
+    // Find in page revealed hidden text of a row that is not rendered (see FindRow). The browser scrolls
+    // to it next, which renders the real row; then hide the placeholder again for the next search.
     let rearm = 0;
-    let rearmTimer: ReturnType<typeof setTimeout> | undefined;
-    let rearmPending = false;
-    const rearmNow = () => {
-      rearmPending = false;
-      clearTimeout(rearmTimer);
+    const onBeforeMatch = () => {
       cancelAnimationFrame(rearm);
       rearm = requestAnimationFrame(() => {
         apply(compute(), true);
@@ -218,29 +217,12 @@ export function useVirtualWindow(
         }
       });
     };
-    const onBeforeMatch = () => {
-      rearmPending = true;
-      clearTimeout(rearmTimer);
-      rearmTimer = setTimeout(rearmNow, REARM_TIMEOUT);
-    };
-    const onScroll = () => {
-      apply(compute(), true);
-      if (rearmPending) rearmNow();
-    };
-    const onResize = () => {
-      // Widths changed, so wrapping (and row heights) may have too: measure again.
-      measured.current.heights.fill(Number.NaN);
-      refresh();
-      setVersion((n) => n + 1);
-      apply(compute(), true);
-    };
     // Capture: scroll events do not bubble, but any scrolling ancestor (or the page) reaches the document here.
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     root.addEventListener("beforematch", onBeforeMatch, { capture: true });
     return () => {
       cancelAnimationFrame(rearm);
-      clearTimeout(rearmTimer);
       document.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", onResize);
       root.removeEventListener("beforematch", onBeforeMatch, { capture: true });

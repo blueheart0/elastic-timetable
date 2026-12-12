@@ -52,6 +52,10 @@ CI(`.github/workflows/ci.yml`의 `browser` 작업)는 Storybook을 빌드해서 
 Playwright로 Electron을 띄워 `webContents.findInPage`를 호출해요. 이건 Chrome 찾기 막대와 같은 Chromium 찾기 코드라서
 `beforematch`가 발생하고 `hidden="until-found"`가 풀려요. 실행 방법은 스크립트 맨 위에 있고, 아래 네 story를 검사해요.
 
+페이지 내 찾기는 숨은 결과를 드러내고 스크롤하는 일을 화면 갱신 단계에서 하므로, 페이지가 프레임을 그릴 때까지 기다려요.
+CI 러너에서 막 시작한 Electron은 몇 초 동안(측정값 최대 8.5초) 프레임을 그리지 못할 때가 있어서, 스크립트는 검색마다
+페이지가 프레임을 그리기 시작할 때까지 기다려요.
+
 설명 문구 안의 검색어는 CSS 생성 콘텐츠로 그려서, 찾기가 설명 문구 자체에 걸리지 않아요.
 
 직접 확인하는 방법:
@@ -61,10 +65,6 @@ Playwright로 Electron을 띄워 `webContents.findInPage`를 호출해요. 이�
 3. 기대 결과: 표가 아래와 오른쪽으로 스크롤되고, 그 자리에 실제 카드가 보여요.
 4. "getItemText" story에서는 `Quokka`, "Far-away item with wrapping cards"에서는 `Zebra-7731`로 똑같이 확인해요.
 5. "findInPage={false}"에서는 그 행과 열을 스크롤해서 화면에 보이기 전까지 찾아지지 않아요.
-
-페이지 내 찾기가 숨은 텍스트를 드러내면, 표는 브라우저가 그 위치로 스크롤한 뒤에(스크롤이 없으면 1초 뒤에) 다시 숨겨요.
-예전처럼 다음 프레임에 바로 숨기면 브라우저의 스크롤이 늦게 올 때 스크롤이 취소돼서, 막 시작한 브라우저의 첫 검색이 가끔
-실패했어요.
 
 `hidden="until-found"`는 Chromium 계열 브라우저와 최신 Firefox에서 동작해요. Safari에서는 일반 `hidden`처럼
 동작해서 3번 결과를 기대할 수 없어요.

@@ -54,6 +54,10 @@ instead drives Electron with Playwright and calls `webContents.findInPage`, whic
 (the code behind Chrome's find bar, which fires `beforematch` and reveals `hidden="until-found"`). How to run it is
 at the top of the script. It checks the four "Find in page" stories below.
 
+Find in page reveals and scrolls to a hidden match during a rendering update, so it waits for the page to draw
+frames. On a CI runner a freshly started Electron sometimes draws no frames for several seconds (measured: up to 8.5 s),
+so the script waits until the page renders frames before each search.
+
 The search word in each note is drawn with CSS generated content, so find does not match the note itself.
 
 By hand:
@@ -64,10 +68,6 @@ By hand:
 3. Expected: the table scrolls down and right to the item, and the real card is shown there.
 4. Do the same for `Quokka` in "getItemText" and for `Zebra-7731` in "Far-away item with wrapping cards".
 5. In "findInPage={false}" the word is not found until its row and column are scrolled into view.
-
-After find in page reveals a placeholder, the table hides it again only once the browser has scrolled to it (or
-after a second when no scroll comes). Hiding it on the next frame cancelled the browser's scroll when that came late,
-which made the first search on a cold start fail now and then.
 
 `hidden="until-found"` works in Chromium browsers and recent Firefox. Safari treats it as plain `hidden`, so
 step 3 is not expected there.

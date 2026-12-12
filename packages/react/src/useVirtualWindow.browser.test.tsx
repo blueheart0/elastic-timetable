@@ -225,7 +225,7 @@ describe("useVirtualWindow in a browser", () => {
     expect(timeLabels()[0]).toBe("00:00");
   });
 
-  it("hides find-in-page text again once the browser has scrolled to it, or after a while", async () => {
+  it("re-arms find-in-page text after the browser reveals it", async () => {
     const columns = rooms(6);
     await render(
       <Frame>
@@ -233,26 +233,13 @@ describe("useVirtualWindow in a browser", () => {
       </Frame>,
     );
     await expect.poll(() => document.querySelectorAll(".et-find[data-armed]").length).toBeGreaterThan(0);
-    // What the browser does when find in page matches hidden="until-found" text: fire beforematch, reveal it,
-    // then scroll to it (possibly frames later).
-    const reveal = () => {
-      const find = [...document.querySelectorAll<HTMLElement>(".et-find[data-armed]")].at(-1) as HTMLElement;
-      expect(find.getAttribute("hidden")).toBe("until-found");
-      find.dispatchEvent(new Event("beforematch", { bubbles: true }));
-      find.removeAttribute("hidden");
-      return find;
-    };
-
-    let find = reveal();
-    await frames(5);
-    expect(find.hasAttribute("hidden"), "stays revealed until the browser scrolls").toBe(false);
-    await scrollFrame(frame(), { top: 300 });
+    const find = [...document.querySelectorAll<HTMLElement>(".et-find[data-armed]")].at(-1) as HTMLElement;
     expect(find.getAttribute("hidden")).toBe("until-found");
-
-    find = reveal();
-    await frames(5);
-    expect(find.hasAttribute("hidden")).toBe(false);
-    await expect.poll(() => find.getAttribute("hidden"), { timeout: 3000 }).toBe("until-found");
+    // What the browser does when find in page matches hidden="until-found" text: fire beforematch, then reveal.
+    find.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    find.removeAttribute("hidden");
+    await frames();
+    expect(find.getAttribute("hidden")).toBe("until-found");
   });
 
   it("stays fully rendered below the threshold or when turned off", async () => {
