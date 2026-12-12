@@ -36,6 +36,12 @@
 
 쌓는 순서, 긴 일정 표시 방식, 범위 밖 처리 같은 레이아웃 규칙은 [docs/behavior.ko.md](./docs/behavior.ko.md)에 정리되어 있습니다. 규칙마다 id가 있고, 그 규칙을 지키는 테스트 이름에 같은 id가 붙어 있습니다.
 
+## 렌더링 성능
+
+본문 셀이 1,500개 이상이면 화면 근처의 행과 열만 그리는 가상화가 자동으로 켜집니다. 배치는 그대로 CSS Grid가 하고, 화면에 나왔던 행의 실제 높이로 스크롤바를 보정하고, 가로로 스크롤해도 행 높이가 유지되며, 그려지지 않은 아이템도 브라우저 찾기(Ctrl+F)로 찾을 수 있습니다. `virtualize={false}`로 끄거나 `virtualize`로 항상 켤 수 있습니다.
+
+CSS Grid 배치와 JS 절대 좌표 방식의 비교, 가상화 측정 결과와 한계는 [docs/performance.ko.md](./docs/performance.ko.md)에 측정 결과와 함께 정리되어 있습니다(벤치마크 앱: `apps/bench`).
+
 ## 라이선스
 
 [MIT](./LICENSE)

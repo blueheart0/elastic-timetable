@@ -91,20 +91,34 @@ const columns = [
 
 ### Props
 
-| Prop                 | Type                                    | Default                   |                                                               |
-| -------------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
-| `items`              | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
-| `columns`            | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
-| `start` / `end`      | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
-| `step`               | `number`                                | —                         | Row size in minutes                                           |
-| `mode`               | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
-| `minLines`           | `number`                                | `1`                       | Minimum lines per row                                         |
-| `now`                | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
-| `renderItem`         | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
-| `renderTime`         | `(row) => ReactNode`                    | `"HH:mm"`                 | Time label                                                    |
-| `renderColumnHeader` | `(cell) => ReactNode`                   | `cell.label`              | Header content                                                |
-| `onItemClick`        | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
-| `onCellClick`        | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
+| Prop                  | Type                                    | Default                   |                                                               |
+| --------------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
+| `items`               | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
+| `columns`             | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
+| `start` / `end`       | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
+| `step`                | `number`                                | —                         | Row size in minutes                                           |
+| `mode`                | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
+| `minLines`            | `number`                                | `1`                       | Minimum lines per row                                         |
+| `now`                 | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
+| `renderItem`          | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
+| `renderTime`          | `(row) => ReactNode`                    | `"HH:mm"`                 | Time label                                                    |
+| `renderColumnHeader`  | `(cell) => ReactNode`                   | `cell.label`              | Header content                                                |
+| `onItemClick`         | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
+| `onCellClick`         | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
+| `virtualize`          | `"auto" \| boolean`                     | `"auto"`                  | Render only rows/columns near the viewport (see below)        |
+| `virtualizeThreshold` | `number`                                | `1500`                    | Body cells from which `"auto"` turns virtualization on        |
+| `findInPage`          | `boolean`                               | `true`                    | Keep Ctrl+F working for rows/columns not rendered             |
+| `getItemText`         | `(item) => string`                      | `item.title` or `item.id` | Item text that find in page searches while not rendered       |
+
+### Large tables
+
+From 1,500 body cells (rows × leaf columns) the table renders only the rows and columns near the visible area.
+Placement is still CSS Grid: rows that are not rendered keep a grid track sized from their line count, and rows that
+have been on screen keep their real height, so the scrollbar settles on the real size without the content jumping.
+Works with any scrolling ancestor, including the page. Rows keep their full-table height when scrolling sideways, and
+find in page still finds items that are not rendered (via `hidden="until-found"`, see `getItemText`). Pass
+`virtualize={false}` to always render everything or `virtualize` to always virtualize. Measurements and limits:
+[docs/performance.md](./docs/performance.md).
 
 ### Theming
 
@@ -148,6 +162,9 @@ pnpm build      # build the packages
 The exact layout rules (stacking order, span modes, clipping, …) are written down in
 [docs/behavior.md](./docs/behavior.md). Each rule has an id, and the tests that guard it carry that id
 in their name.
+
+Why rendering is done with CSS Grid instead of measured absolute positions, and how large tables can stay fast, is
+measured in [docs/performance.md](./docs/performance.md) (benchmark app in `apps/bench`).
 
 ## Roadmap
 

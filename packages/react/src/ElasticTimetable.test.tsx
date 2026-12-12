@@ -43,7 +43,7 @@ describe("ElasticTimetable", () => {
 
   it("passes the row's line count to every cell in that row", () => {
     const html = render();
-    const row0 = [...html.matchAll(/data-row="0" style="([^"]*)"/g)].map((m) => m[1]);
+    const row0 = [...html.matchAll(/data-column="[^"]*" data-row="0" style="([^"]*)"/g)].map((m) => m[1]);
     expect(row0).toHaveLength(2);
     expect(row0.every((s) => s?.includes("--et-lines:2"))).toBe(true);
   });
@@ -70,5 +70,64 @@ describe("ElasticTimetable", () => {
     const clickable = render({ onItemClick: () => {}, onCellClick: () => {} });
     expect(clickable).toMatch(/<button type="button" class="et-card"[^>]*data-item="a1"/);
     expect(clickable).toContain('<button type="button" class="et-cell-hit" aria-label="Room B, 09:10">');
+  });
+
+  it("renders every row and column unless virtualized", () => {
+    expect(render().match(/role="cell"/g)).toHaveLength(12);
+    expect(render()).not.toContain("et--virtual");
+  });
+
+  describe("virtualize", () => {
+    const many = (rows: number, cols: number) =>
+      renderToStaticMarkup(
+        <ElasticTimetable
+          items={[]}
+          columns={Array.from({ length: cols }, (_, i) => ({ id: `c${i}` }))}
+          start={0}
+          end={rows * 10}
+          step={10}
+        />,
+      );
+
+    it("turns on by itself for large tables and renders only the first rows and columns", () => {
+      const small = many(100, 14); // 1,400 cells
+      expect(small).not.toContain("et--virtual");
+      expect(small.match(/role="cell"/g)).toHaveLength(1400);
+
+      const large = many(200, 30); // 6,000 cells
+      expect(large).toContain("et--virtual");
+      expect(large.match(/role="cell"/g)).toHaveLength(40 * 16);
+      // Every row keeps a grid track; rows not rendered get a size computed from their lines.
+      expect(large).toContain("repeat(40, auto) repeat(160, calc(1 * var(--et-line-height)");
+      // Structure stays announced for the whole table.
+      expect(large).toContain('aria-rowcount="201"');
+      expect(large).toContain('aria-colindex="2"');
+    });
+
+    it("can be forced on or off", () => {
+      expect(render({ virtualize: true })).toContain("et--virtual");
+      const off = renderToStaticMarkup(
+        <ElasticTimetable
+          virtualize={false}
+          items={[]}
+          columns={Array.from({ length: 30 }, (_, i) => ({ id: `c${i}` }))}
+          start={0}
+          end={2000}
+          step={10}
+        />,
+      );
+      expect(off).not.toContain("et--virtual");
+      expect(off.match(/role="cell"/g)).toHaveLength(6000);
+    });
+
+    it("leaves the find-in-page text out of the first render", () => {
+      // It is added in a background render after mount, so it never delays the first paint.
+      expect(many(200, 30)).not.toContain("et-find");
+    });
+
+    it("follows a custom threshold", () => {
+      expect(render({ virtualizeThreshold: 12 })).toContain("et--virtual");
+      expect(render({ virtualizeThreshold: 13 })).not.toContain("et--virtual");
+    });
   });
 });

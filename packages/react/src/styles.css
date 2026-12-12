@@ -110,13 +110,15 @@
   padding: var(--et-cell-padding);
   /* Leaves room on the left for duration bars ("start" mode). */
   padding-left: calc(var(--et-cell-padding) + var(--et-bar-lanes, 0) * (var(--et-bar-width) + var(--et-bar-gap)));
+  /* + 1px: the bottom border is inside the box (border-box), so an empty cell is exactly as tall as a full one. */
   min-height: calc(
     var(--et-lines, 1) *
     var(--et-line-height) +
     (var(--et-lines, 1) - 1) *
     var(--et-line-gap) +
     2 *
-    var(--et-cell-padding)
+    var(--et-cell-padding) +
+    1px
   );
 }
 
@@ -208,4 +210,43 @@ button.et-card {
   border-radius: var(--et-bar-width);
   background: var(--et-bar);
   pointer-events: none;
+}
+
+/* Virtualized tables correct the scroll position themselves when estimated rows get their real size. */
+.et--virtual {
+  overflow-anchor: none;
+}
+
+/* Virtualized tables: an invisible box made of the theme sizes, read once to know row and column sizes in px. */
+.et-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: content-box;
+  width: var(--et-column-min-width);
+  height: var(--et-line-height);
+  padding: var(--et-cell-padding) 0 var(--et-line-gap) var(--et-time-width);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Virtualized tables: text of rows and columns that are not rendered, found by find in page (see FindRow). */
+.et-find {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  pointer-events: none;
+}
+
+/* Before the script marks it hidden="until-found" (server-rendered HTML), keep it out of sight. */
+.et-find:not([data-armed]) {
+  content-visibility: hidden;
+}
+
+.et-find > div {
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--et-cell-padding) 0.5rem;
+  background: var(--et-bg);
+  white-space: pre-line;
 }
