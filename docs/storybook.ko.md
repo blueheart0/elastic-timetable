@@ -62,5 +62,9 @@ Playwright로 Electron을 띄워 `webContents.findInPage`를 호출해요. 이�
 4. "getItemText" story에서는 `Quokka`, "Far-away item with wrapping cards"에서는 `Zebra-7731`로 똑같이 확인해요.
 5. "findInPage={false}"에서는 그 행과 열을 스크롤해서 화면에 보이기 전까지 찾아지지 않아요.
 
+페이지 내 찾기가 숨은 텍스트를 드러내면, 표는 브라우저가 그 위치로 스크롤한 뒤에(스크롤이 없으면 1초 뒤에) 다시 숨겨요.
+예전처럼 다음 프레임에 바로 숨기면 브라우저의 스크롤이 늦게 올 때 스크롤이 취소돼서, 막 시작한 브라우저의 첫 검색이 가끔
+실패했어요.
+
 `hidden="until-found"`는 Chromium 계열 브라우저와 최신 Firefox에서 동작해요. Safari에서는 일반 `hidden`처럼
 동작해서 3번 결과를 기대할 수 없어요.

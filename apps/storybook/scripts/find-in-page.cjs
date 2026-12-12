@@ -57,6 +57,14 @@ app.whenReady().then(() => new BrowserWindow({ width: 1200, height: 800 }).loadU
     await page.goto(`${base}/iframe.html?id=${id}&viewMode=story`);
     await page.waitForSelector(".et-card");
     await page.waitForTimeout(800);
+    // Diagnostics for a failure: did the page see beforematch, and when did it scroll?
+    await page.evaluate(() => {
+      const t0 = performance.now();
+      window.__events = [];
+      const log = (e) => window.__events.push(`${e.type} ${Math.round(performance.now() - t0)}ms`);
+      document.addEventListener("beforematch", log, { capture: true });
+      document.addEventListener("scroll", log, { capture: true, once: true });
+    });
     const before = await page.evaluate(probe, needle);
     const result = await app.evaluate(
       ({ BrowserWindow }, text) =>
@@ -89,7 +97,10 @@ app.whenReady().then(() => new BrowserWindow({ width: 1200, height: 800 }).loadU
     const ok = expectFound
       ? !before.cardRendered && result.matches > 0 && after.cardInView && after.revealedFindText === 0
       : result.matches === 0 && !after.cardRendered;
-    if (!ok) failed++;
+    if (!ok) {
+      failed++;
+      console.log("  events:", await page.evaluate(() => window.__events));
+    }
     console.log(`${ok ? "ok  " : "FAIL"} ${id} "${needle}": matches ${result.matches}`, { before, after });
   }
   console.log(`Screenshots: ${dir}`);

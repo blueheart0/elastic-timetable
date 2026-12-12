@@ -65,5 +65,9 @@ By hand:
 4. Do the same for `Quokka` in "getItemText" and for `Zebra-7731` in "Far-away item with wrapping cards".
 5. In "findInPage={false}" the word is not found until its row and column are scrolled into view.
 
+After find in page reveals a placeholder, the table hides it again only once the browser has scrolled to it (or
+after a second when no scroll comes). Hiding it on the next frame cancelled the browser's scroll when that came late,
+which made the first search on a cold start fail now and then.
+
 `hidden="until-found"` works in Chromium browsers and recent Firefox. Safari treats it as plain `hidden`, so
 step 3 is not expected there.

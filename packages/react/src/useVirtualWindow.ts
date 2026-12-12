@@ -32,6 +32,9 @@ export interface VirtualWindow {
 // useLayoutEffect warns during server rendering; there is nothing to do there anyway.
 const useIsomorphicLayoutEffect = typeof document === "undefined" ? () => {} : useLayoutEffect;
 
+/** How long a placeholder revealed by find in page stays visible when the browser does not scroll to it. */
+const REARM_TIMEOUT = 1000;
+
 const px = (value: string) => Number.parseFloat(value) || 0;
 
 /** Reads the theme sizes from a hidden probe whose box is made of the --et-* variables (see .et-probe). */
@@ -85,8 +88,9 @@ function carryOver(prevRows: readonly Row[], prev: Float64Array, rows: readonly 
  * its scroll containers, and the heights of the rows it rendered (one read per rendered row, through its
  * time label, which stretches to the row). Those heights replace the estimates for the same rows once
  * they leave the window, and their average error corrects the estimates of rows never rendered, so the
- * scrollbar settles on the real size. When rows above the viewport turn out taller or shorter than
- * estimated, the scroll position is shifted by the difference so the content on screen does not jump.
+ * scrollbar settles on the real size. Whenever a commit moves a row that was on screen (rows above it
+ * rendered for the first time, or their estimates corrected), the scroll position is shifted by the same
+ * amount before paint, so the content on screen does not jump.
  */
 export function useVirtualWindow(
   enabled: boolean,
@@ -124,10 +128,13 @@ export function useVirtualWindow(
     columnCount,
     clippers: [] as HTMLElement[],
     scroller: null as HTMLElement | null,
-    /** Scroll correction to apply once the corrected tracks are committed. */
-    pendingScroll: 0,
-    /** First rendered row. */
-    first: 0,
+    /**
+     * Top of every row (px below the header) as last committed, to keep the content on screen in place: read
+     * from the DOM for rendered rows, otherwise summed from the tracks (the browser rounds each track a little).
+     */
+    committed: null as Float64Array | null,
+    /** Which rows were rendered (on or near the screen) in the last commit. */
+    wasRendered: null as Uint8Array | null,
   });
   state.current.sized = sized;
   state.current.metrics = metrics;
@@ -153,6 +160,7 @@ export function useVirtualWindow(
     const bodyTop = box.top + root.clientTop + (refs.corner.current?.offsetHeight ?? 0);
     const bodyLeft = box.left + root.clientLeft + metrics.timeWidth;
     return {
+      bodyTop,
       top: top - bodyTop,
       bottom: bottom - bodyTop,
       left: left - bodyLeft,
@@ -192,18 +200,16 @@ export function useVirtualWindow(
     };
     refresh();
     apply(compute(), false);
-    const onScroll = () => apply(compute(), true);
-    const onResize = () => {
-      // Widths changed, so wrapping (and row heights) may have too: measure again.
-      measured.current.heights.fill(Number.NaN);
-      refresh();
-      setVersion((n) => n + 1);
-      apply(compute(), true);
-    };
-    // Find in page revealed hidden text of a row that is not rendered (see FindRow). The browser scrolls
-    // to it next, which renders the real row; then hide the placeholder again for the next search.
+    // Find in page revealed hidden text of a row that is not rendered (see FindRow). The browser then scrolls
+    // to it, which renders the real row; only after that scroll is the placeholder hidden again for the next
+    // search. Hiding it earlier (say, on the next frame) can cancel the browser's scroll when it comes late, as
+    // on a cold start. If no scroll comes (the match was already in view), hide it after a while anyway.
     let rearm = 0;
-    const onBeforeMatch = () => {
+    let rearmTimer: ReturnType<typeof setTimeout> | undefined;
+    let rearmPending = false;
+    const rearmNow = () => {
+      rearmPending = false;
+      clearTimeout(rearmTimer);
       cancelAnimationFrame(rearm);
       rearm = requestAnimationFrame(() => {
         apply(compute(), true);
@@ -212,37 +218,78 @@ export function useVirtualWindow(
         }
       });
     };
+    const onBeforeMatch = () => {
+      rearmPending = true;
+      clearTimeout(rearmTimer);
+      rearmTimer = setTimeout(rearmNow, REARM_TIMEOUT);
+    };
+    const onScroll = () => {
+      apply(compute(), true);
+      if (rearmPending) rearmNow();
+    };
+    const onResize = () => {
+      // Widths changed, so wrapping (and row heights) may have too: measure again.
+      measured.current.heights.fill(Number.NaN);
+      refresh();
+      setVersion((n) => n + 1);
+      apply(compute(), true);
+    };
     // Capture: scroll events do not bubble, but any scrolling ancestor (or the page) reaches the document here.
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     root.addEventListener("beforematch", onBeforeMatch, { capture: true });
     return () => {
       cancelAnimationFrame(rearm);
+      clearTimeout(rearmTimer);
       document.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", onResize);
       root.removeEventListener("beforematch", onBeforeMatch, { capture: true });
     };
   }, [enabled, refs, compute, apply]);
 
-  // After every commit: apply a pending scroll correction, then measure the rows that were rendered.
+  // After every commit: keep the content on screen in place, then measure the rows that were rendered.
   useIsomorphicLayoutEffect(() => {
     if (!enabled) return;
     const root = refs.root.current;
     if (!root) return;
     const s = state.current;
-    if (s.pendingScroll) {
-      const dy = s.pendingScroll;
-      s.pendingScroll = 0;
-      if (s.scroller) s.scroller.scrollTop += dy;
-      else window.scrollBy(0, dy);
-    }
-    const heights = measured.current.heights;
     const labels = root.querySelectorAll<HTMLElement>(":scope > .et-row > .et-time[data-row]");
+
+    // Scroll anchoring (the browser's own is off: overflow-anchor: none). Pick a row in the viewport that was
+    // rendered in the last commit, so it is what the user was looking at, and where it was then. If this commit
+    // moved it (rows above it rendered for the first time, or their estimates corrected), shift the scroll
+    // position by the same amount before paint.
+    let v = viewport();
+    const prev = s.committed;
+    const wasRendered = s.wasRendered;
+    if (v && prev && wasRendered && v.top > 0) {
+      let [anchor] = visibleRows(prev, v.top, v.top, 0);
+      for (let r = anchor; r < rows.length && (prev[r] ?? 0) < v.bottom; r++) {
+        if (wasRendered[r] && (prev[r] ?? 0) >= v.top) {
+          anchor = r;
+          break;
+        }
+      }
+      const label = root.querySelector<HTMLElement>(`:scope > .et-row > .et-time[data-row="${anchor}"]`);
+      const dy = label ? label.getBoundingClientRect().top - v.bodyTop - (prev[anchor] ?? 0) : 0;
+      if (Math.abs(dy) >= 0.5) {
+        if (s.scroller) s.scroller.scrollTop += dy;
+        else window.scrollBy(0, dy);
+        v = viewport();
+      }
+    }
+
+    const heights = measured.current.heights;
+    const rendered = new Float64Array(rows.length).fill(Number.NaN);
+    const renderedTop = new Float64Array(rows.length).fill(Number.NaN);
     let changed = false;
     let varies = false;
     for (const label of labels) {
       const r = Number(label.dataset.row);
-      const h = label.getBoundingClientRect().height;
+      const box = label.getBoundingClientRect();
+      const h = box.height;
+      rendered[r] = h;
+      if (v) renderedTop[r] = box.top - v.bodyTop;
       // NaN (never measured) fails the comparison too.
       if (h > 0 && !(Math.abs((heights[r] ?? Number.NaN) - h) < 0.5)) {
         heights[r] = h;
@@ -251,16 +298,23 @@ export function useVirtualWindow(
       if (h > 0 && Math.abs(h - rowHeight(rows[r]?.lines ?? 1, s.metrics)) >= 1) varies = true;
     }
     if (varies && !contentVaries) setContentVaries(true);
-    if (!changed) return;
-    // Keep what is on screen in place: the rendered rows are laid out by their content, so only the
-    // tracks of the rows above the window move them. Shift the scroll position by that change.
-    const v = viewport();
-    if (v && v.top > 0) {
-      const before = s.sized.offsets[s.first] ?? 0;
-      const after = rowSizes(rows, s.metrics, heights).offsets[s.first] ?? 0;
-      if (Math.abs(after - before) >= 0.5) s.pendingScroll += after - before;
+
+    // The layout as committed: rendered rows at their real height, the others at the track they were given.
+    const committed = new Float64Array(rows.length + 1);
+    for (let r = 0; r < rows.length; r++) {
+      const top = renderedTop[r] ?? Number.NaN;
+      if (!Number.isNaN(top)) committed[r] = top;
+      const h = rendered[r] ?? Number.NaN;
+      committed[r + 1] = (committed[r] ?? 0) + (h > 0 ? h : (s.sized.sizes[r] ?? 0));
     }
-    setVersion((n) => n + 1);
+    // Rows above the rendered ones: count back from the first rendered row, so rounding does not add up from row 0.
+    const firstRendered = renderedTop.findIndex((t) => !Number.isNaN(t));
+    for (let r = firstRendered - 1; r >= 0; r--) {
+      committed[r] = (committed[r + 1] ?? 0) - (s.sized.sizes[r] ?? 0);
+    }
+    s.committed = committed;
+    s.wasRendered = Uint8Array.from(renderedTop, (t) => (Number.isNaN(t) ? 0 : 1));
+    if (changed) setVersion((n) => n + 1);
   });
 
   // Rows or columns changed (new data, other range) or sizes did: recompute the window before paint.
@@ -270,7 +324,6 @@ export function useVirtualWindow(
 
   const first = Math.min(range[0], rowCount);
   const last = Math.min(range[1], rowCount);
-  state.current.first = first;
   const tracks = useMemo(() => {
     const heights = measured.current.heights;
     return bodyRowTracks(rows, first, last, (r) => {

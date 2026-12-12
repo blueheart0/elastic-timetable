@@ -53,6 +53,22 @@ const frames = (n = 3) =>
     step(n);
   });
 
+/** Scrolls the frame by `dy` and checks that a row on screen moved by exactly `dy`. */
+async function expectNoJump(dy: number, scroller: HTMLElement | Window = frame()) {
+  const top = scroller instanceof Window ? 0 : scroller.getBoundingClientRect().top;
+  const anchor = [...document.querySelectorAll<HTMLElement>(".et-time")].find(
+    (e) => e.getBoundingClientRect().top > top + 60,
+  ) as HTMLElement;
+  const label = anchor.textContent;
+  const before = anchor.getBoundingClientRect().top;
+  scroller.scrollBy({ top: dy, behavior: "instant" });
+  await frames(6);
+  const same = [...document.querySelectorAll(".et-time")].find((e) => e.textContent === label) as HTMLElement;
+  expect(Math.abs(same.getBoundingClientRect().top - (before - dy)), `scroll by ${dy} (${label})`).toBeLessThanOrEqual(
+    1,
+  );
+}
+
 async function scrollFrame(el: HTMLElement | Window, to: ScrollToOptions) {
   el.scrollTo({ ...to, behavior: "instant" });
   await frames();
@@ -139,20 +155,8 @@ describe("useVirtualWindow in a browser", () => {
     expect(getComputedStyle(table()).gridTemplateRows).toBe(rowsBefore);
 
     // Rows measured taller than estimated must not move what is on screen: scrolling down into new rows,
-    // then back up over rows already measured. (Scrolling up into rows never measured can still shift the
-    // view by a few px; see the PR notes.)
-    for (const dy of [200, 200, -400]) {
-      const top = frame().getBoundingClientRect().top;
-      const anchor = [...document.querySelectorAll<HTMLElement>(".et-time")].find(
-        (e) => e.getBoundingClientRect().top > top + 60,
-      ) as HTMLElement;
-      const label = anchor.textContent;
-      const before = anchor.getBoundingClientRect().top;
-      frame().scrollBy({ top: dy, behavior: "instant" });
-      await frames(6);
-      const same = [...document.querySelectorAll(".et-time")].find((e) => e.textContent === label) as HTMLElement;
-      expect(Math.abs(same.getBoundingClientRect().top - (before - dy)), `scroll by ${dy}`).toBeLessThanOrEqual(1);
-    }
+    // back up over rows already measured, and up into rows never rendered.
+    for (const dy of [200, 200, -400, -50, -100, -200, -300, -150]) await expectNoJump(dy);
 
     await scrollFrame(frame(), { top: frame().scrollHeight });
     await scrollFrame(frame(), { top: frame().scrollHeight });
@@ -167,6 +171,21 @@ describe("useVirtualWindow in a browser", () => {
     await scrollFrame(window, { top: document.documentElement.scrollHeight });
     await scrollFrame(window, { top: document.documentElement.scrollHeight });
     await expect.poll(() => timeLabels().at(-1)).toBe("23:55");
+  });
+
+  it("keeps wrapping cards in place while the page scrolls up into rows never rendered", async () => {
+    const columns = rooms(8);
+    const long = (c: string, h: number) => `${c} at ${h} with a long title that wraps onto more lines`;
+    await render(
+      <>
+        <style>{".wrap .et-card { white-space: normal; }"}</style>
+        <ElasticTimetable items={bookings(columns, long)} columns={columns} className="wrap" {...DAY} />
+      </>,
+    );
+    await frames();
+    await scrollFrame(window, { top: document.documentElement.scrollHeight * 0.6 });
+    await frames(6);
+    for (const dy of [-50, -120, -250, -400, 150, -300]) await expectNoJump(dy, window);
   });
 
   it("measures again on resize and picks up theme sizes from CSS variables", async () => {
@@ -206,7 +225,7 @@ describe("useVirtualWindow in a browser", () => {
     expect(timeLabels()[0]).toBe("00:00");
   });
 
-  it("re-arms find-in-page text after the browser reveals it", async () => {
+  it("hides find-in-page text again once the browser has scrolled to it, or after a while", async () => {
     const columns = rooms(6);
     await render(
       <Frame>
@@ -214,13 +233,26 @@ describe("useVirtualWindow in a browser", () => {
       </Frame>,
     );
     await expect.poll(() => document.querySelectorAll(".et-find[data-armed]").length).toBeGreaterThan(0);
-    const find = [...document.querySelectorAll<HTMLElement>(".et-find[data-armed]")].at(-1) as HTMLElement;
+    // What the browser does when find in page matches hidden="until-found" text: fire beforematch, reveal it,
+    // then scroll to it (possibly frames later).
+    const reveal = () => {
+      const find = [...document.querySelectorAll<HTMLElement>(".et-find[data-armed]")].at(-1) as HTMLElement;
+      expect(find.getAttribute("hidden")).toBe("until-found");
+      find.dispatchEvent(new Event("beforematch", { bubbles: true }));
+      find.removeAttribute("hidden");
+      return find;
+    };
+
+    let find = reveal();
+    await frames(5);
+    expect(find.hasAttribute("hidden"), "stays revealed until the browser scrolls").toBe(false);
+    await scrollFrame(frame(), { top: 300 });
     expect(find.getAttribute("hidden")).toBe("until-found");
-    // What the browser does when find in page matches hidden="until-found" text: fire beforematch, then reveal.
-    find.dispatchEvent(new Event("beforematch", { bubbles: true }));
-    find.removeAttribute("hidden");
-    await frames();
-    expect(find.getAttribute("hidden")).toBe("until-found");
+
+    find = reveal();
+    await frames(5);
+    expect(find.hasAttribute("hidden")).toBe(false);
+    await expect.poll(() => find.getAttribute("hidden"), { timeout: 3000 }).toBe("until-found");
   });
 
   it("stays fully rendered below the threshold or when turned off", async () => {

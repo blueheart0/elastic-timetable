@@ -191,10 +191,15 @@ The `grid-virtual-2d` prototype above is now part of `ElasticTimetable`.
   - Cached rows keep their real height as a track after they leave the window.
   - Rows never rendered get their estimate scaled by the average measured ÷ estimated ratio, so even with many
     wrapping cards the scrollbar gets close to the real size within a few screens.
-  - When a correction changes the size of rows above the viewport, the scroll position is shifted by the same amount
-    in the same frame, so the content on screen does not jump (`overflow-anchor: none` keeps the browser's own
-    anchoring from adding to it). Scrolling 17,280 cells of wrapping cards to the end in 300 px steps and checking the
-    position of an on-screen row after every step gave 0 jumps, both in an inner scroll container and with page scrolling.
+  - Scroll anchoring of its own (`overflow-anchor: none` keeps the browser's from adding to it): after every commit it
+    takes a row in the viewport that was already rendered (so it is what was on screen), compares its position with
+    the last commit, and shifts the scroll position by the difference before paint. That covers both a correction of
+    rows above the viewport and rows rendered for the first time just above the view while scrolling up (their
+    estimate becomes the real height). Positions of rendered rows are read from the DOM, since summing hundreds of
+    fractional tracks drifts by about 1 px from what the browser lays out. Scrolling 17,280 cells of wrapping cards to
+    the end in 300 px steps and checking the position of an on-screen row after every step gave 0 jumps, both in an
+    inner scroll container and with page scrolling; `useVirtualWindow.browser.test.tsx` checks scrolling down, up over
+    measured rows and up into rows never rendered, within 1 px.
   - On window resize wrapping may change, so the cache is cleared and rows are measured again. When the data changes,
     cached heights are kept only for rows whose `lines` did not change.
 - What it reads: the scroll position, the boxes of the table and its scroll containers, the header height, the height of
