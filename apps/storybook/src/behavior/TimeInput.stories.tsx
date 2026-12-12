@@ -1,0 +1,54 @@
+import { computeLayout } from "@elastic-timetable/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Example, item, plainColumns, Throws } from "../helpers";
+
+/** Time input and input validation — docs/behavior.md T1–T3, I1–I2. */
+const meta: Meta = { title: "Behavior/T, I - Time input and validation" };
+export default meta;
+type Story = StoryObj;
+
+const cols = plainColumns("A");
+const axis = { start: "09:00", end: "10:00", step: 10 } as const;
+
+export const T1AcceptedForms: Story = {
+  name: "T1/T2 · Every accepted form",
+  render: () => (
+    <Example
+      note="Minutes, HH:mm, HH:mm:ss (seconds become a fraction), ISO date-time with offset, Date and {hour, minute}. Only the time of day is used."
+      columns={plainColumns("min", "HH:mm", "HH:mm:ss", "ISO", "Date", "{hour}")}
+      items={[
+        item("a", "min", 540, 560, "540–560"),
+        item("b", "HH:mm", "09:10", "09:30", '"09:10"'),
+        item("c", "HH:mm:ss", "09:20:30", "09:40", '"09:20:30"'),
+        item("d", "ISO", "2026-12-01T09:30+09:00", "2026-12-01T09:50+09:00", "ISO 09:30"),
+        item("e", "Date", new Date(2026, 11, 1, 9, 40), new Date(2026, 11, 1, 9, 50), "Date 09:40"),
+        item("f", "{hour}", { hour: 9, minute: 50 }, { hour: 10, minute: 0 }, "{9, 50}"),
+      ]}
+      {...axis}
+    />
+  ),
+};
+
+export const T3Malformed: Story = {
+  name: 'T3 · "25:99" throws',
+  render: () => <Throws fn={() => computeLayout([item("x", "A", "25:99", "26:00")], cols, axis)} />,
+};
+
+export const T3TrailingText: Story = {
+  name: 'T3 · "9:30abc" throws',
+  render: () => <Throws fn={() => computeLayout([item("x", "A", "9:30abc", "10:00")], cols, axis)} />,
+};
+
+export const I1DuplicateItemIds: Story = {
+  name: "I1 · Duplicate item ids throw",
+  render: () => (
+    <Throws
+      fn={() => computeLayout([item("x", "A", "09:00", "09:10"), item("x", "A", "09:10", "09:20")], cols, axis)}
+    />
+  ),
+};
+
+export const I2NonFiniteOrder: Story = {
+  name: "I2 · NaN order throws",
+  render: () => <Throws fn={() => computeLayout([item("x", "A", "09:00", "09:10", "x", Number.NaN)], cols, axis)} />,
+};

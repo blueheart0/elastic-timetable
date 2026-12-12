@@ -153,6 +153,7 @@ Requires Node 22+ and pnpm.
 ```bash
 pnpm install
 pnpm dev        # demo app with hot reload of the library sources
+pnpm storybook  # every layout rule and large-table case as a story (docs/storybook.md)
 pnpm test       # unit tests (Vitest)
 pnpm typecheck
 pnpm lint       # Biome

@@ -1,0 +1,52 @@
+# Storybook
+
+[한국어](./storybook.ko.md)
+
+`apps/storybook` shows every rule in [behavior.md](./behavior.md) and the large-table features
+(virtualization, find in page) as stories, so they can be checked by eye in a real browser.
+
+```sh
+pnpm install
+pnpm storybook          # http://localhost:6006
+pnpm build-storybook    # static build in apps/storybook/storybook-static
+```
+
+Stories use the packages' TypeScript sources directly (no build step), like the demo.
+
+## What is where
+
+| Section                                      | Covers                                                                                     |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `Behavior/R - Rows and the time axis`        | R1–R4                                                                                      |
+| `Behavior/P - Which rows an item occupies`   | P1–P7 (skipped items are listed under the table)                                           |
+| `Behavior/S - Stacking inside a cell`        | S1, S2, S4                                                                                 |
+| `Behavior/M - Items that cover several rows` | M1–M3                                                                                      |
+| `Behavior/C - Columns`                       | C1–C4                                                                                      |
+| `Behavior/T, I - Time input and validation`  | T1–T3, I1–I2 (errors are shown as text)                                                    |
+| `Behavior/V - React rendering`               | V1–V2                                                                                      |
+| `Large tables/Virtualization`                | auto on/off around the 1,500-cell threshold, rows and columns, wrapping cards, page scroll |
+| `Large tables/Find in page`                  | Ctrl+F / Cmd+F on items that are not rendered, `getItemText`, `findInPage={false}`         |
+| `Playground`                                 | all options together                                                                       |
+
+Each story starts with a note that says what to look at.
+
+## Checking find in page
+
+Headless browsers cannot open the find bar. [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs)
+instead drives Electron with Playwright and calls `webContents.findInPage`, which runs Chromium's own find-in-page
+(the code behind Chrome's find bar, which fires `beforematch` and reveals `hidden="until-found"`). How to run it is
+at the top of the script. It checks the four "Find in page" stories below.
+
+The search word in each note is drawn with CSS generated content, so find does not match the note itself.
+
+By hand:
+
+1. Open `Large tables/Find in page/Far-away item` and choose "Open canvas in new tab", so the find bar
+   searches the story only.
+2. Press Ctrl+F / Cmd+F and search for `Zebra-7731` (Day 7 / Room 6, 23:30).
+3. Expected: the table scrolls down and right to the item, and the real card is shown there.
+4. Do the same for `Quokka` in "getItemText" and for `Zebra-7731` in "Far-away item with wrapping cards".
+5. In "findInPage={false}" the word is not found until its row and column are scrolled into view.
+
+`hidden="until-found"` works in Chromium browsers and recent Firefox. Safari treats it as plain `hidden`, so
+step 3 is not expected there.
