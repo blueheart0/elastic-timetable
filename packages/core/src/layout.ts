@@ -1,5 +1,5 @@
-import { flattenColumns, nextDayColumns } from "./columns";
-import { toMinutes } from "./time";
+import { flattenColumns, nextDayColumns } from "./columns.js";
+import { toMinutes } from "./time.js";
 import type {
   BarPlacement,
   CardPlacement,
@@ -9,7 +9,7 @@ import type {
   Row,
   TimetableItem,
   TimetableLayout,
-} from "./types";
+} from "./types.js";
 
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -133,47 +133,52 @@ export function computeLayout(
   });
   spans.sort(compareOrder);
 
-  // cells[row][column] = spans shown as cards in that cell, already in stacking order.
-  const cells: Span[][][] = Array.from({ length: rowCount }, () => Array.from({ length: leaves.length }, () => []));
-  const addToCell = (row: number, span: Span) => {
-    const cell = cells[row]?.[span.columnIndex];
-    if (!cell) throw new Error(`Internal: no cell at row ${row}, column ${span.columnIndex}`);
-    cell.push(span);
-  };
+  // Only cells that hold cards, keyed by `row * columns + column`; each list is in stacking order.
+  // Empty cells cost nothing, so a fine step with many columns stays cheap.
+  const columnCount = leaves.length;
+  const cells = new Map<number, Span[]>();
+  const rowLines = new Array<number>(rowCount).fill(minLines);
   for (const span of spans) {
     const lastShownRow = mode === "repeat" ? span.rowEnd : span.rowStart;
-    for (let r = span.rowStart; r <= lastShownRow; r++) addToCell(r, span);
+    for (let r = span.rowStart; r <= lastShownRow; r++) {
+      const key = r * columnCount + span.columnIndex;
+      const list = cells.get(key) ?? [];
+      list.push(span);
+      cells.set(key, list);
+      if (list.length > (rowLines[r] ?? 0)) rowLines[r] = list.length;
+    }
   }
 
-  const rows: Row[] = cells.map((columns, index) => ({
+  const rows: Row[] = rowLines.map((lines, index) => ({
     index,
     start: axisStart + index * step,
     end: Math.min(axisEnd, axisStart + (index + 1) * step),
-    lines: Math.max(minLines, ...columns.map((c) => c.length)),
+    lines,
   }));
 
   const placements: Placement[] = [];
-  cells.forEach((columns, row) => {
-    columns.forEach((list, columnIndex) => {
-      list.forEach((span, line) => {
-        const card: CardPlacement = {
-          kind: "card",
-          itemId: span.item.id,
-          column: span.columnId,
-          columnIndex,
-          row,
-          line,
-          rowSpan: span.rowEnd - span.rowStart + 1,
-          isFirst: mode === "start" || row === span.rowStart,
-          isLast: mode === "start" || row === span.rowEnd,
-          clippedStart: span.firstRow < 0,
-          clippedEnd: span.lastRow >= rowCount,
-          carriedOver: span.carriedOver,
-        };
-        placements.push(card);
-      });
+  // Row by row, then column by column, as the placements have always been ordered.
+  for (const key of [...cells.keys()].sort((a, b) => a - b)) {
+    const row = Math.floor(key / columnCount);
+    const columnIndex = key % columnCount;
+    cells.get(key)?.forEach((span, line) => {
+      const card: CardPlacement = {
+        kind: "card",
+        itemId: span.item.id,
+        column: span.columnId,
+        columnIndex,
+        row,
+        line,
+        rowSpan: span.rowEnd - span.rowStart + 1,
+        isFirst: mode === "start" || row === span.rowStart,
+        isLast: mode === "start" || row === span.rowEnd,
+        clippedStart: span.firstRow < 0,
+        clippedEnd: span.lastRow >= rowCount,
+        carriedOver: span.carriedOver,
+      };
+      placements.push(card);
     });
-  });
+  }
 
   const barLanes: Record<string, number> = Object.fromEntries(leaves.map((c) => [c.id, 0]));
   if (mode === "start") {

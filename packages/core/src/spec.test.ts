@@ -4,10 +4,10 @@
  * layout.test.ts, columns.test.ts and time.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { flattenColumns, nextDayColumns } from "./columns";
-import { computeLayout } from "./layout";
-import { formatMinutes, toMinutes } from "./time";
-import type { BarPlacement, CardPlacement, ColumnDef, TimetableItem, TimetableLayout } from "./types";
+import { flattenColumns, nextDayColumns } from "./columns.js";
+import { computeLayout } from "./layout.js";
+import { formatMinutes, toMinutes } from "./time.js";
+import type { BarPlacement, CardPlacement, ColumnDef, TimetableItem, TimetableLayout } from "./types.js";
 
 const columns: ColumnDef[] = [{ id: "a" }, { id: "b" }];
 const base = { start: "09:00", end: "10:00", step: 10 } as const;

@@ -1,4 +1,4 @@
-import type { TimeInput } from "./types";
+import type { TimeInput } from "./types.js";
 
 const MINUTES_PER_DAY = 24 * 60;
 // "HH:mm" or "HH:mm:ss(.sss)", optionally followed by an ISO offset ("Z", "+09:00") or a bracketed zone.

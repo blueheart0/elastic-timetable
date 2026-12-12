@@ -26,5 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # The published files must load in plain Node ESM (no bundler), e.g. relative imports need ".js".
+      - run: node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js')"
       - run: pnpm --filter demo build
       - run: pnpm --filter storybook build-storybook

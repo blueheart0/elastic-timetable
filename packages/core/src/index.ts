@@ -1,6 +1,6 @@
-export { flattenColumns, nextDayColumns } from "./columns";
-export { computeLayout, rowRange } from "./layout";
-export { formatMinutes, toMinutes } from "./time";
+export { flattenColumns, nextDayColumns } from "./columns.js";
+export { computeLayout, rowRange } from "./layout.js";
+export { formatMinutes, toMinutes } from "./time.js";
 export type {
   BarPlacement,
   CardPlacement,
@@ -14,4 +14,4 @@ export type {
   TimeInput,
   TimetableItem,
   TimetableLayout,
-} from "./types";
+} from "./types.js";

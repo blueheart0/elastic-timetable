@@ -12,7 +12,7 @@ import {
   type ThemeMetrics,
   visibleColumns,
   visibleRows,
-} from "./virtual";
+} from "./virtual.js";
 
 /** Rendered rows `[first, last)` and columns `[firstColumn, lastColumn)`. */
 export type VirtualRange = readonly [first: number, last: number, firstColumn: number, lastColumn: number];

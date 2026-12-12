@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flattenColumns } from "./columns";
+import { flattenColumns } from "./columns.js";
 
 describe("flattenColumns", () => {
   it("returns flat columns as leaves with a single header row", () => {

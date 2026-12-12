@@ -93,11 +93,6 @@ export function rowSizes(rows: readonly Row[], m: ThemeMetrics, measured?: Float
   return { sizes, offsets, ratio };
 }
 
-/** Prefix sums of the one-line estimates. */
-export function rowOffsets(rows: readonly Row[], m: ThemeMetrics): Float64Array {
-  return rowSizes(rows, m).offsets;
-}
-
 /** Rows `[first, last)` that intersect `[top, bottom)` (px from the top of the body), plus overscan. */
 export function visibleRows(
   offsets: Float64Array,

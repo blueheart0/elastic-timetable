@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ElasticTimetable } from "./ElasticTimetable";
+import { ElasticTimetable } from "./ElasticTimetable.js";
 
 const items = [
   { id: "a1", column: "a", start: "09:00", end: "09:30", title: "Long", order: 1 },
@@ -57,6 +57,11 @@ describe("ElasticTimetable", () => {
 
   it("highlights the current row", () => {
     expect(render({ now: "09:15" })).toMatch(/class="et-cell et-cell--now"[^>]*data-row="1"/);
+  });
+
+  it("highlights the current row after midnight on an axis past midnight", () => {
+    const html = render({ items: [], start: "22:00", end: "02:00", step: 60, now: "01:00" });
+    expect(html).toMatch(/class="et-cell et-cell--now"[^>]*data-row="3"/);
   });
 
   it("gives screen readers the time range without hiding the card's own content", () => {

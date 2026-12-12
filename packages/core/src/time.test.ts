@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMinutes, toMinutes } from "./time";
+import { formatMinutes, toMinutes } from "./time.js";
 
 describe("toMinutes", () => {
   it("accepts minutes, time strings and ISO date-times", () => {

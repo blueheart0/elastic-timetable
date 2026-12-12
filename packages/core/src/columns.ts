@@ -1,4 +1,4 @@
-import type { ColumnDef, HeaderCell, LeafColumn } from "./types";
+import type { ColumnDef, HeaderCell, LeafColumn } from "./types.js";
 
 function depthOf(defs: readonly ColumnDef[]): number {
   let max = 0;

@@ -4,4 +4,4 @@ export {
   ElasticTimetable,
   type ElasticTimetableProps,
   type RenderItemContext,
-} from "./ElasticTimetable";
+} from "./ElasticTimetable.js";

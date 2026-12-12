@@ -1,6 +1,7 @@
 // biome-ignore-all lint/a11y/useSemanticElements: the layout needs CSS Grid (rows that size to their tallest cell, bars spanning rows), which native <table> elements cannot provide, so ARIA table roles carry the semantics instead.
 // biome-ignore-all lint/a11y/useFocusableInteractive: inside role="table", row/columnheader/rowheader are static structure, not widgets; the rule does not consider the table context. Revisit when arrow-key navigation (role="grid") lands.
 import {
+  type BarPlacement,
   type CardPlacement,
   type ColumnDef,
   computeLayout,
@@ -15,8 +16,8 @@ import {
   toMinutes,
 } from "@elastic-timetable/core";
 import { type CSSProperties, memo, type ReactNode, useDeferredValue, useMemo, useRef } from "react";
-import { useVirtualWindow } from "./useVirtualWindow";
-import { DEFAULT_VIRTUALIZE_THRESHOLD, shouldVirtualize, type VirtualizeOption } from "./virtual";
+import { useVirtualWindow } from "./useVirtualWindow.js";
+import { DEFAULT_VIRTUALIZE_THRESHOLD, shouldVirtualize, type VirtualizeOption } from "./virtual.js";
 
 export interface CellInfo {
   readonly column: string;
@@ -79,14 +80,12 @@ export interface ElasticTimetableProps<T extends TimetableItem> {
   readonly style?: CSSProperties;
 }
 
-const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<T>): ReactNode => {
-  const label = (item as { title?: unknown }).title;
-  return typeof label === "string" ? label : item.id;
-};
 const defaultGetItemText = (item: TimetableItem): string => {
   const label = (item as { title?: unknown }).title;
   return typeof label === "string" ? label : item.id;
 };
+const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<T>): ReactNode =>
+  defaultGetItemText(item);
 // Module-level defaults keep the same identity across renders, so memoized rows are not re-rendered.
 const defaultRenderTime = (row: Row): ReactNode => formatMinutes(row.start);
 const defaultRenderColumnHeader = (cell: HeaderCell): ReactNode => cell.label;
@@ -140,7 +139,10 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   const nowRow = useMemo(() => {
     if (now === null || now === undefined) return -1;
     const minutes = toMinutes(now);
-    return layout.rows.findIndex((r) => minutes >= r.start && minutes < r.end);
+    const find = (m: number) => layout.rows.findIndex((r) => m >= r.start && m < r.end);
+    // On an axis past midnight, rows after 24:00 start at 1440 or more (R4).
+    const row = find(minutes);
+    return row >= 0 ? row : find(minutes + 24 * 60);
   }, [now, layout.rows]);
 
   // cardsByCell["row:column"] = cards in stacking order
@@ -168,6 +170,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     }
     return map;
   }, [cardsByCell]);
+
+  const bars = useMemo(() => layout.placements.filter((p): p is BarPlacement => p.kind === "bar"), [layout.placements]);
 
   const rowCount = layout.rows.length;
   const columnCount = layout.columns.length;
@@ -292,14 +296,10 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
 
       {bodyRows}
 
-      {layout.placements.map((p) =>
-        p.kind === "bar" &&
-        p.rowEnd >= first &&
-        p.rowStart < last &&
-        p.columnIndex >= firstColumn &&
-        p.columnIndex < lastColumn ? (
+      {bars.map((p) =>
+        p.rowEnd >= first && p.rowStart < last && p.columnIndex >= firstColumn && p.columnIndex < lastColumn ? (
           <div
-            key={`bar:${p.itemId}:${p.column}`}
+            key={`bar:${p.itemId}:${p.column}:${p.carriedOver ? "next" : "same"}`}
             className="et-bar"
             aria-hidden="true"
             data-item={p.itemId}

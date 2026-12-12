@@ -8,7 +8,7 @@ import {
   shouldVirtualize,
   visibleColumns,
   visibleRows,
-} from "./virtual";
+} from "./virtual.js";
 
 const rows = (lines: number[]): Row[] =>
   lines.map((l, index) => ({ index, start: index * 10, end: index * 10 + 10, lines: l }));

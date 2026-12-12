@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { computeLayout, rowRange } from "./layout";
-import type { CardPlacement, ColumnDef, TimetableItem, TimetableLayout } from "./types";
+import { computeLayout, rowRange } from "./layout.js";
+import type { CardPlacement, ColumnDef, TimetableItem, TimetableLayout } from "./types.js";
 
 const columns: ColumnDef[] = [{ id: "a" }, { id: "b" }];
 const base = { start: "09:00", end: "10:00", step: 10 } as const;
