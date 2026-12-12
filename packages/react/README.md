@@ -1,0 +1,115 @@
+# @elastic-timetable/react
+
+React timetable for **dense, multi-resource scheduling**: time rows have a fixed step, and when several items fall into the same row, the row grows (in every column at once) and stacks them in order. Cards never get squeezed side by side or hidden behind each other.
+
+```
+         │      Room A       │      Room B       │
+  09:00  │ [1. Kim · Fitting]│ [1. Lee · Review] │  ← 3 items here, so this row is 3 lines tall
+         │ [2. Park · Setup] │                   │    (in every column, so times stay aligned)
+         │ [3. Cho · Consult]│                   │
+  09:10  │ [1. Han · Shoot]  │                   │  ← 1 item, default height
+```
+
+Built on [`@elastic-timetable/core`](https://www.npmjs.com/package/@elastic-timetable/core) (re-exported from this package). Placement uses CSS Grid.
+
+> **Status:** early development (v0.x). The API may change.
+
+## Install
+
+```bash
+npm install @elastic-timetable/react
+```
+
+Requires React 19 (`react` and `react-dom` are peer dependencies). ESM only. Ships TypeScript types.
+
+## Usage
+
+```tsx
+import { ElasticTimetable } from "@elastic-timetable/react";
+import "@elastic-timetable/react/styles.css";
+
+const columns = [
+  { id: "a", label: "Room A" },
+  { id: "b", label: "Room B" },
+];
+
+const items = [
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2 },
+  { id: "3", column: "b", start: "09:10", end: "09:20", title: "Lee · Review" },
+];
+
+export function Schedule() {
+  return (
+    <ElasticTimetable
+      items={items}
+      columns={columns}
+      start="09:00"
+      end="18:00"
+      step={10}
+      mode="start"
+      now={new Date()}
+      onItemClick={(item) => console.log(item)}
+      onCellClick={({ column, start }) => console.log(column, start)}
+      renderItem={({ item }) => <strong>{item.title}</strong>}
+    />
+  );
+}
+```
+
+Nested columns (e.g. days × rooms) use `children`, and items use leaf ids:
+
+```ts
+const columns = [
+  {
+    id: "mon",
+    label: "Mon",
+    children: [
+      { id: "mon/a", label: "Room A" },
+      { id: "mon/b", label: "Room B" },
+    ],
+  },
+  { id: "tue", label: "Tue", children: [{ id: "tue/a", label: "Room A" }] },
+];
+// items: { column: "mon/a", ... }
+```
+
+### Main props
+
+| Prop            | Type                                    | Default                   |                                                               |
+| --------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
+| `items`         | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
+| `columns`       | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
+| `start` / `end` | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
+| `step`          | `number`                                | —                         | Row size in minutes                                           |
+| `mode`          | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
+| `now`           | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
+| `renderItem`    | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
+| `onItemClick`   | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
+| `onCellClick`   | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
+| `virtualize`    | `"auto" \| boolean`                     | `"auto"`                  | Render only rows/columns near the viewport                    |
+
+All props, large-table behavior (virtualization, find in page) and theming are described in the [project README](https://github.com/blueheart0/elastic-timetable/blob/main/README.md#props).
+
+### Theming
+
+Plain CSS with `--et-*` custom properties, light and dark:
+
+```css
+.my-schedule .et {
+  --et-line-height: 1.5rem;
+  --et-column-min-width: 12rem;
+  --et-card-bg: #fff3bf;
+  --et-bar: #f59f00;
+}
+```
+
+## Links
+
+- [Project README](https://github.com/blueheart0/elastic-timetable/blob/main/README.md) ([한국어](https://github.com/blueheart0/elastic-timetable/blob/main/README.ko.md))
+- [Layout rules](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md) · [Performance](https://github.com/blueheart0/elastic-timetable/blob/main/docs/performance.md)
+- [Repository and issues](https://github.com/blueheart0/elastic-timetable)
+
+## License
+
+MIT

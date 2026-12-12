@@ -4,6 +4,8 @@
 //   - publint (--strict): package.json fields, exports and files that would break consumers
 //   - are-the-types-wrong (esm-only profile): type declarations resolve for every export condition
 //   - the packed package.json has no "workspace:" ranges left (pnpm must replace them)
+//   - README.md and LICENSE are in the tarball
+//   - every source map (.js.map, .d.ts.map) points only to files that are in the tarball
 // Run after `pnpm build`. Exits non-zero on any problem.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -47,6 +49,33 @@ for (const dir of packages) {
     console.error(`✗ ${dir}: packed package.json still has a "workspace:" range`);
     failed++;
   }
+
+  const files = new Set(
+    execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" })
+      .split("\n")
+      .filter(Boolean)
+      .map((f) => f.replace(/^package\//, "")),
+  );
+  for (const required of ["README.md", "LICENSE"]) {
+    if (!files.has(required)) {
+      console.error(`✗ ${dir}: ${required} is not in the tarball`);
+      failed++;
+    }
+  }
+  let maps = 0;
+  for (const file of files) {
+    if (!file.endsWith(".map")) continue;
+    maps++;
+    const map = JSON.parse(execFileSync("tar", ["-xzOf", tarball, `package/${file}`], { encoding: "utf8" }));
+    for (const source of map.sources) {
+      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), map.sourceRoot ?? "", source));
+      if (!files.has(target)) {
+        console.error(`✗ ${dir}: ${file} points to ${target}, which is not in the tarball`);
+        failed++;
+      }
+    }
+  }
+  console.log(`source maps: ${maps} checked`);
 }
 
 fs.rmSync(out, { recursive: true, force: true });
