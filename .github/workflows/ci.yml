@@ -15,18 +15,66 @@ jobs:
       matrix:
         node: [22, 24, 26]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      # The *.browser.test.tsx files run in Chromium (Vitest browser mode).
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+      # Unit and browser tests with coverage; fails if coverage drops under the thresholds in vitest.config.ts.
+      - run: pnpm test:coverage
+      - name: Coverage summary
+        if: matrix.node == 24
+        run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage report
+        if: matrix.node == 24
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
       - run: pnpm build
       # The published files must load in plain Node ESM (no bundler), e.g. relative imports need ".js".
       - run: node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js')"
+      # The packed tarballs as npm would receive them: publint, are-the-types-wrong, no "workspace:" ranges.
+      - run: pnpm check:packages
       - run: pnpm --filter demo build
       - run: pnpm --filter storybook build-storybook
+
+  # Real-browser checks on the built Storybook: every story renders, virtualization, and find in page.
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      STORYBOOK_URL: http://localhost:6006
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter storybook build-storybook
+      - name: Install Chromium for Playwright
+        working-directory: apps/storybook
+        run: pnpm exec playwright install --with-deps chromium
+      # Electron is only needed here (find in page uses its webContents.findInPage), so it is not a dependency.
+      - name: Install Electron
+        run: npm install --prefix "$RUNNER_TEMP/electron" --no-save --no-package-lock --no-fund --no-audit electron@45
+      - name: Serve Storybook
+        run: |
+          python3 -m http.server 6006 --directory apps/storybook/storybook-static > /dev/null 2>&1 &
+          for i in $(seq 30); do curl -sf "$STORYBOOK_URL/index.json" > /dev/null && exit 0; sleep 1; done
+          exit 1
+      - name: Stories render, virtualization
+        run: pnpm --filter storybook test:browser "$STORYBOOK_URL"
+      - name: Find in page (Ctrl+F)
+        run: xvfb-run -a pnpm --filter storybook test:find "$STORYBOOK_URL"
+        env:
+          ELECTRON: ${{ runner.temp }}/electron/node_modules/.bin/electron

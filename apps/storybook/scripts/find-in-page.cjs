@@ -4,9 +4,10 @@
 // webContents.findInPage, which runs Chromium's own find-in-page (the code behind Chrome's find bar). That
 // is what fires `beforematch` and reveals `hidden="until-found"` content.
 //
-// Electron and Playwright are not dependencies of the repository (Electron is large). In a scratch folder:
-//   npm i electron playwright
-//   ELECTRON=$PWD/node_modules/.bin/electron NODE_PATH=$PWD/node_modules node <repo>/apps/storybook/scripts/find-in-page.cjs [storybook-url]
+// Playwright is a dev dependency of apps/storybook; Electron is not (it is large), so install it in a scratch folder:
+//   npm i --prefix /tmp/electron electron
+//   ELECTRON=/tmp/electron/node_modules/.bin/electron node apps/storybook/scripts/find-in-page.cjs [storybook-url]
+// CI runs this on every push (.github/workflows/ci.yml, "browser" job).
 // On Linux without a display, prefix the command with `xvfb-run -a`. The default URL is http://localhost:6006.
 const { _electron: electron } = require("playwright");
 const fs = require("node:fs");
@@ -73,8 +74,14 @@ app.whenReady().then(() => new BrowserWindow({ width: 1200, height: 800 }).loadU
         }),
       needle,
     );
-    await page.waitForTimeout(1500);
-    const after = await page.evaluate(probe, needle);
+    // Revealing and scrolling to the match takes a few frames (longer on a cold start), so poll for it.
+    let after = await page.evaluate(probe, needle);
+    for (let waited = 0; expectFound && !after.cardInView && waited < 8000; waited += 250) {
+      await page.waitForTimeout(250);
+      after = await page.evaluate(probe, needle);
+    }
+    await page.waitForTimeout(expectFound ? 300 : 1500);
+    after = await page.evaluate(probe, needle);
     await page.screenshot({ path: path.join(dir, `${id}.png`) });
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.stopFindInPage("clearSelection"),

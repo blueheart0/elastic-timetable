@@ -30,6 +30,23 @@ Stories use the packages' TypeScript sources directly (no build step), like the 
 
 Each story starts with a note that says what to look at.
 
+## Browser checks
+
+CI (`browser` job in `.github/workflows/ci.yml`) builds the Storybook, serves it, and runs two scripts in a real
+browser. Both take the Storybook URL as an argument (default `http://localhost:6006`, so they also work against
+`pnpm storybook`).
+
+- [`apps/storybook/scripts/browser-checks.cjs`](../apps/storybook/scripts/browser-checks.cjs) (`pnpm --filter storybook test:browser`),
+  headless Chromium:
+  - every story renders without Storybook's error screen or an uncaught error;
+  - `Large tables/Virtualization`: only rows near the view are in the DOM above the threshold and all of them below
+    it, content moves with the scroll without jumping, scrolling reaches the last row (`23:55`), only nearby columns
+    are rendered, and scrolling sideways does not change row heights (also with wrapping cards).
+  - Needs Playwright's Chromium (`pnpm --filter storybook exec playwright install chromium`), or set `CHROMIUM` to
+    a Chrome binary.
+- [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs) (`pnpm --filter storybook test:find`):
+  find in page, below. CI runs it under `xvfb-run`.
+
 ## Checking find in page
 
 Headless browsers cannot open the find bar. [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs)

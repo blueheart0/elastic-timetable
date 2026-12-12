@@ -154,11 +154,16 @@ Requires Node 22+ and pnpm.
 pnpm install
 pnpm dev        # demo app with hot reload of the library sources
 pnpm storybook  # every layout rule and large-table case as a story (docs/storybook.md)
-pnpm test       # unit tests (Vitest)
+pnpm test       # unit tests (Vitest) and browser tests (*.browser.test.tsx, Chromium via Playwright)
+pnpm test:coverage  # the same with coverage (report in coverage/, minimums in vitest.config.ts)
 pnpm typecheck
 pnpm lint       # Biome
 pnpm build      # build the packages
+pnpm check:packages  # after build: pack the packages and check them with publint and are-the-types-wrong
 ```
+
+CI also runs the Storybook in a real browser (every story renders, virtualization, find in page); see
+[docs/storybook.md](./docs/storybook.md#browser-checks).
 
 The exact layout rules (stacking order, span modes, clipping, …) are written down in
 [docs/behavior.md](./docs/behavior.md). Each rule has an id, and the tests that guard it carry that id

@@ -30,6 +30,22 @@ pnpm build-storybook    # 정적 빌드: apps/storybook/storybook-static
 
 각 story 위에 무엇을 보면 되는지 적은 설명이 있어요.
 
+## 브라우저 검사
+
+CI(`.github/workflows/ci.yml`의 `browser` 작업)는 Storybook을 빌드해서 띄운 뒤 실제 브라우저로 스크립트 두 개를 실행해요.
+둘 다 Storybook 주소를 인자로 받아요(기본값 `http://localhost:6006`이라 `pnpm storybook`에도 그대로 쓸 수 있어요).
+
+- [`apps/storybook/scripts/browser-checks.cjs`](../apps/storybook/scripts/browser-checks.cjs) (`pnpm --filter storybook test:browser`),
+  헤드리스 Chromium:
+  - 모든 story가 Storybook 오류 화면이나 잡히지 않은 오류 없이 그려지는지
+  - `Large tables/Virtualization`: 기준 이상이면 화면 근처 행만, 기준 미만이면 모든 행이 DOM에 있는지, 스크롤할 때 내용이
+    튀지 않고 따라 움직이는지, 마지막 행(`23:55`)까지 스크롤되는지, 근처 열만 그려지는지, 가로 스크롤해도 행 높이가
+    바뀌지 않는지(줄바꿈 카드 포함)
+  - Playwright의 Chromium이 필요해요(`pnpm --filter storybook exec playwright install chromium`). 또는 `CHROMIUM`에
+    Chrome 실행 파일 경로를 넣어요.
+- [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs) (`pnpm --filter storybook test:find`):
+  아래의 페이지 내 찾기 검사예요. CI에서는 `xvfb-run`으로 실행해요.
+
 ## 페이지 내 찾기 확인하기
 
 헤드리스 브라우저는 찾기 막대를 열 수 없어요. 대신 [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs)가

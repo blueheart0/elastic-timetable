@@ -5,7 +5,9 @@
   "scripts": {
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:browser": "node scripts/browser-checks.cjs",
+    "test:find": "node scripts/find-in-page.cjs"
   },
   "dependencies": {
     "@elastic-timetable/react": "workspace:*",
@@ -18,6 +20,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "playwright": "^1.66.0",
     "storybook": "^11.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"

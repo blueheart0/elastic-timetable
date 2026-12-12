@@ -44,6 +44,25 @@
 
 CSS Grid 배치와 JS 절대 좌표 방식의 비교, 가상화 측정 결과와 한계는 [docs/performance.ko.md](./docs/performance.ko.md)에 측정 결과와 함께 정리되어 있습니다(벤치마크 앱: `apps/bench`).
 
+## 개발
+
+Node 22 이상과 pnpm이 필요합니다.
+
+```bash
+pnpm install
+pnpm dev             # 데모 앱 (라이브러리 소스 핫 리로드)
+pnpm storybook       # 모든 레이아웃 규칙과 큰 표 사례 (docs/storybook.ko.md)
+pnpm test            # 단위 테스트(Vitest)와 브라우저 테스트(*.browser.test.tsx, Playwright Chromium)
+pnpm test:coverage   # 같은 테스트를 커버리지와 함께 (결과는 coverage/, 최소 기준은 vitest.config.ts)
+pnpm typecheck
+pnpm lint            # Biome
+pnpm build           # 패키지 빌드
+pnpm check:packages  # 빌드 후: 패키지를 묶어서 publint와 are-the-types-wrong으로 검사
+```
+
+CI는 Storybook을 실제 브라우저에서도 실행합니다(모든 story 렌더링, 가상화, 페이지 내 찾기).
+[docs/storybook.ko.md](./docs/storybook.ko.md#브라우저-검사)를 참고하세요.
+
 ## 라이선스
 
 [MIT](./LICENSE)
