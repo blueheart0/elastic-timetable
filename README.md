@@ -122,7 +122,9 @@ through a cell's cards and on into the next row or column, Home / End go to the 
 Ctrl+Home / Ctrl+End to the corners, and Page Up / Page Down move 10 rows; Enter or Space activates. In a virtualized
 table the focused row is always rendered and scrolled into view. Cell buttons are named after the column's groups,
 the column and the time (`"Mon, Room A, 09:00"`, change it with `getCellLabel`), and each card starts with its time
-range for screen readers. Without click handlers the table is a plain `role="table"`.
+range for screen readers. Group headers span their columns (`aria-colspan`), so a cell is read under the right day
+and column, also in a virtualized table, and the row of `now` is marked `aria-current="time"`. Without click handlers
+the table is a plain `role="table"`.
 
 ### Large tables
 

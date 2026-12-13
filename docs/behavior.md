@@ -104,7 +104,10 @@ Some rules were settled by a decision on an earlier open question; see [Decision
 - **V2 – Accessibility.** The timetable uses table roles; each card carries its time range for
   screen readers; items and cells become real buttons only when click handlers are passed; bars are
   hidden from assistive technology. A cell button is named after the column's group labels, the
-  column and the row's start time (`"Mon, Room A, 09:00"`).
+  column and the row's start time (`"Mon, Room A, 09:00"`). Header cells carry `aria-colspan` /
+  `aria-rowspan` for the columns and header rows they cover, because screen readers place cells by
+  these spans, not by the CSS grid; in a virtualized row an empty cell spans the columns left out.
+  The row header and cells of the `now` row have `aria-current="time"`.
 - **V3 – Keyboard.** With a click handler the table is a `role="grid"` with one Tab stop (roving
   tabindex). A cell's focus targets are its own button (with `onCellClick`) and then its cards top to
   bottom (with `onItemClick`); a cell with neither is focused itself. Up / Down walk through those

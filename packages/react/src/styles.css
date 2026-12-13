@@ -226,6 +226,12 @@ button.et-card {
   overflow-anchor: none;
 }
 
+/* Virtualized tables: an empty cell standing in for the columns a row leaves out, so screen readers keep each
+   cell under its own column header. Nothing to see or click. */
+.et-gap {
+  pointer-events: none;
+}
+
 /* Virtualized tables: an invisible box made of the theme sizes, read once to know row and column sizes in px. */
 .et-probe {
   position: absolute;

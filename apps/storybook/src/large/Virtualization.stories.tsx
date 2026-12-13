@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { dayRoomColumns, leafIds, makeBookings, roomColumns } from "../data";
 import { Example } from "../helpers";
 
@@ -99,6 +100,23 @@ export const ForcedOff: Story = {
       {...DAY}
       frameHeight={480}
       virtualize={false}
+    />
+  ),
+};
+
+export const Keyboard: Story = {
+  name: "Keyboard and screen readers: clickable, 7 days × 6 rooms",
+  render: () => (
+    <Example
+      note="Cells and cards are buttons. Tab into the table (focus starts on the 12:00 row, the current time), then use the arrow keys, Page Up/Down and Ctrl+Home/End: focus stays on the cell even when it moves far outside the rendered rows. Screen readers read the cell as “Mon, Room 1, 12:00”."
+      columns={wide}
+      items={wideItems}
+      {...DAY}
+      now="12:00"
+      frameHeight={520}
+      aria-label="Weekly room bookings"
+      onCellClick={fn()}
+      onItemClick={fn()}
     />
   ),
 };

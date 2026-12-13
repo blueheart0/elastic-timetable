@@ -82,3 +82,80 @@ describe("accessibility (axe-core)", () => {
     ).toEqual([]);
   });
 });
+
+/**
+ * Screen readers (VoiceOver with Safari, checked through the macOS accessibility API) place a cell by its
+ * position among the row's cells plus the aria-colspan / aria-rowspan of the cells before and above it; they
+ * do not use aria-colindex or the CSS grid placement for this. So the column a cell is announced under is the
+ * one these spans add up to, and it must be the column its aria-colindex / grid column says.
+ */
+function columnsBySpans(): Map<Element, number> {
+  const taken = new Map<string, true>(); // "row:column" of cells covered by a rowspan from above
+  const out = new Map<Element, number>();
+  [...document.querySelectorAll(".et [role=row]")].forEach((row, r) => {
+    let column = 1;
+    for (const cell of row.children) {
+      if (!cell.getAttribute("role")) continue;
+      while (taken.has(`${r}:${column}`)) column++;
+      out.set(cell, column);
+      const colspan = Number(cell.getAttribute("aria-colspan") ?? 1);
+      const rowspan = Number(cell.getAttribute("aria-rowspan") ?? 1);
+      for (let dr = 1; dr < rowspan; dr++)
+        for (let dc = 0; dc < colspan; dc++) taken.set(`${r + dr}:${column + dc}`, true);
+      column += colspan;
+    }
+  });
+  return out;
+}
+
+/** Every cell's column by spans, checked against the column it is drawn in. */
+function misplacedCells(): string[] {
+  const out: string[] = [];
+  for (const [cell, column] of columnsBySpans()) {
+    const drawn = Number.parseInt(getComputedStyle(cell).gridColumnStart, 10);
+    if (column !== drawn)
+      out.push(`${cell.textContent || cell.getAttribute("aria-label") || cell.className}: ${column} ≠ ${drawn}`);
+  }
+  return out;
+}
+
+const frames = (n = 3) =>
+  new Promise<void>((resolve) => {
+    const step = (left: number) => (left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
+    step(n);
+  });
+
+describe("table structure screen readers read", () => {
+  it("nested headers span their columns, the time header spans the header rows", async () => {
+    await render(<ElasticTimetable items={items} columns={nested} start="09:00" end="10:00" step={10} />);
+    expect(misplacedCells()).toEqual([]);
+    const rows = [...document.querySelectorAll(".et [role=row]")].map((r) => r.getAttribute("aria-rowindex"));
+    expect(rows.slice(0, 3)).toEqual(["1", "2", "3"]);
+  });
+
+  it("a virtualized row scrolled sideways keeps each cell under its own column", async () => {
+    const columns: ColumnDef[] = Array.from({ length: 6 }, (_, d) => ({
+      id: `d${d}`,
+      label: `Day ${d + 1}`,
+      children: Array.from({ length: 6 }, (_, r) => ({ id: `d${d}r${r}`, label: `Room ${r + 1}` })),
+    }));
+    await render(
+      <div data-testid="frame" style={{ height: 300, width: 600, overflow: "auto" }}>
+        <ElasticTimetable items={[]} columns={columns} start="00:00" end="24:00" step={5} onCellClick={() => {}} />
+      </div>,
+    );
+    await frames();
+    const frame = document.querySelector<HTMLElement>("[data-testid=frame]") as HTMLElement;
+    frame.scrollTo({ left: frame.scrollWidth / 2, top: frame.scrollHeight / 2, behavior: "instant" });
+    await frames(6);
+    expect(document.querySelectorAll(".et-gap").length).toBeGreaterThan(0); // columns on the left are left out
+    expect(misplacedCells()).toEqual([]);
+  });
+
+  it("marks the row of the current time", async () => {
+    await render(<ElasticTimetable items={items} columns={nested} start="09:00" end="10:00" step={10} now="09:15" />);
+    const current = [...document.querySelectorAll("[aria-current=time]")];
+    expect(current.map((e) => e.getAttribute("role"))).toEqual(["rowheader", "cell", "cell", "cell", "cell"]);
+    expect(current[0]?.textContent).toBe("09:10");
+  });
+});

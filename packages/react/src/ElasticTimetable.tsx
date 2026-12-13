@@ -361,12 +361,14 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     >
       {headerByRow.map((cells, level) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: header rows are identified by their depth, which never reorders.
-        <div role="row" className="et-row" key={`h${level}`}>
+        <div role="row" className="et-row" key={`h${level}`} aria-rowindex={level + 1}>
           {level === 0 && (
             <div
               ref={cornerRef}
               className="et-corner"
               role="columnheader"
+              aria-rowspan={headerRows > 1 ? headerRows : undefined}
+              aria-colindex={virtual ? 1 : undefined}
               style={{ gridRow: `1 / span ${headerRows}`, gridColumn: 1 }}
             >
               <span className="et-sr-only">{timeColumnLabel}</span>
@@ -378,6 +380,9 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
               role="columnheader"
               className={cell.isLeaf ? "et-header et-header--leaf" : "et-header et-header--group"}
               data-column={cell.id}
+              aria-colindex={virtual ? bodyColumn(cell.columnStart) : undefined}
+              aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
+              aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
               style={{
                 gridRow: `${cell.headerRow + 1} / span ${cell.rowSpan}`,
                 gridColumn: `${bodyColumn(cell.columnStart)} / span ${cell.columnSpan}`,
@@ -467,6 +472,25 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     activeIndex,
   } = props;
   const cells: ReactNode[] = [];
+  // Screen readers place a cell by its position among the row's cells, not by aria-colindex (WebKit, checked
+  // with the macOS accessibility API), so columns left out of a virtualized row are stood in for by one empty
+  // cell spanning them. Without it, a cell after the gap is announced under another column's header.
+  const bodyColumnOf = (index: number) => index + 2;
+  let nextColumn = 0;
+  const gapBefore = (index: number) => {
+    if (!withColumnIndex || index <= nextColumn) return;
+    cells.push(
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-colindex and aria-colspan are supported by both "cell" and "gridcell"; the rule cannot see the role through the expression.
+      <div
+        key={`gap${nextColumn}`}
+        role={interactive ? "gridcell" : "cell"}
+        className="et-gap"
+        aria-colindex={bodyColumnOf(nextColumn)}
+        aria-colspan={index - nextColumn}
+        style={{ gridRow, gridColumn: `${bodyColumnOf(nextColumn)} / span ${index - nextColumn}` }}
+      />,
+    );
+  };
   // Also walk the other columns when they render cards (allCards) or hold the focus stop.
   const everyColumn = allCards || (activeColumn >= 0 && (activeColumn < firstColumn || activeColumn >= lastColumn));
   for (let c = everyColumn ? 0 : firstColumn; c < (everyColumn ? columns.length : lastColumn); c++) {
@@ -477,6 +501,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     const cellCards = found ?? [];
     const lanes = barLanes[column.id] ?? 0;
     const info: CellInfo = { column: column.id, row: row.index, start: row.start, end: row.end };
+    gapBefore(column.index);
+    nextColumn = column.index + 1;
     const isActiveCell = c === activeColumn;
     // Roving tabindex: only the focus stop of the grid is in the tab order.
     const tabIndexOf = (index: number) => (isActiveCell && index === activeIndex ? 0 : -1);
@@ -489,6 +515,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
         key={column.id}
         role={interactive ? "gridcell" : "cell"}
         className={isNow ? "et-cell et-cell--now" : "et-cell"}
+        aria-current={isNow ? "time" : undefined}
         tabIndex={focusSelf ? tabIndexOf(0) : undefined}
         data-et-pos={focusSelf ? positionKey(row.index, c, 0) : undefined}
         data-column={column.id}
@@ -556,6 +583,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
       <div
         role="rowheader"
         className={isNow ? "et-time et-time--now" : "et-time"}
+        aria-current={isNow ? "time" : undefined}
         data-row={row.index}
         aria-colindex={withColumnIndex ? 1 : undefined}
         style={{ gridRow, gridColumn: 1 }}
