@@ -21,6 +21,8 @@
   --et-bar: #5b8def;
   --et-now: #fff4e5;
   --et-now-accent: #f08c00;
+  /* Text of the current time label: darker than the accent so it reaches 4.5:1 on the header background. */
+  --et-now-fg: #a35200;
   --et-focus: #0969da;
 
   display: grid;
@@ -45,6 +47,7 @@
     --et-card-border: #2f4f86;
     --et-bar: #6ea2ff;
     --et-now: #2b2111;
+    --et-now-fg: #f08c00;
   }
 }
 
@@ -97,7 +100,7 @@
 }
 
 .et-time--now {
-  color: var(--et-now-accent);
+  color: var(--et-now-fg);
   font-weight: 700;
   box-shadow: inset 3px 0 0 var(--et-now-accent);
 }
@@ -139,6 +142,12 @@
 
 .et-cell-hit:hover {
   background: color-mix(in srgb, var(--et-focus) 6%, transparent);
+}
+
+/* A cell takes focus itself when it has no button or card to focus (keyboard navigation in a grid). */
+.et-cell:focus-visible {
+  outline: 2px solid var(--et-focus);
+  outline-offset: -2px;
 }
 
 .et-cell-hit:focus-visible {
@@ -249,4 +258,26 @@ button.et-card {
   padding: var(--et-cell-padding) 0.5rem;
   background: var(--et-bg);
   white-space: pre-line;
+}
+
+/* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so
+   give cards, bars and the current row real borders in system colours. */
+@media (forced-colors: active) {
+  .et-card {
+    border: 1px solid CanvasText;
+  }
+  .et-bar {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .et-time--now,
+  .et-cell--now {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .et-cell-hit:focus-visible,
+  .et-card:focus-visible,
+  .et-cell:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }

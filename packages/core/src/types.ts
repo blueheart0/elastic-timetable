@@ -70,6 +70,8 @@ export interface LeafColumn {
   readonly index: number;
   /** Ids of ancestor groups, outermost first. */
   readonly path: readonly string[];
+  /** Labels of ancestor groups, outermost first (e.g. `["Mon 1 Dec"]` for a room under a date). */
+  readonly pathLabels: readonly string[];
 }
 
 /** A cell in the column header. Header rows are numbered from 0 (outermost group). */
@@ -141,5 +143,14 @@ export interface TimetableLayout {
   /** Number of bar lanes needed per column id (0 when the column has no bars). */
   readonly barLanes: Readonly<Record<string, number>>;
   /** Items that were not placed, with the reason. */
-  readonly skipped: readonly { readonly itemId: string; readonly reason: "out-of-range" | "unknown-column" }[];
+  readonly skipped: readonly SkippedItem[];
+}
+
+/** Why an item was not placed: outside the visible axis, or its `column` is not a leaf column id. */
+export type SkipReason = "out-of-range" | "unknown-column";
+
+/** An item that {@link TimetableLayout} could not place. */
+export interface SkippedItem {
+  readonly itemId: string;
+  readonly reason: SkipReason;
 }

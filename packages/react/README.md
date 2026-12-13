@@ -76,18 +76,21 @@ const columns = [
 
 ### Main props
 
-| Prop            | Type                                    | Default                   |                                                               |
-| --------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
-| `items`         | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
-| `columns`       | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
-| `start` / `end` | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
-| `step`          | `number`                                | —                         | Row size in minutes                                           |
-| `mode`          | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
-| `now`           | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
-| `renderItem`    | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
-| `onItemClick`   | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
-| `onCellClick`   | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
-| `virtualize`    | `"auto" \| boolean`                     | `"auto"`                  | Render only rows/columns near the viewport                    |
+| Prop              | Type                                    | Default                   |                                                               |
+| ----------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
+| `items`           | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
+| `columns`         | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
+| `start` / `end`   | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
+| `step`            | `number`                                | —                         | Row size in minutes                                           |
+| `mode`            | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
+| `now`             | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
+| `renderItem`      | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
+| `onItemClick`     | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
+| `onCellClick`     | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
+| `getCellLabel`    | `(cell, column) => string`              | groups, label, `HH:mm`    | Accessible name of a cell button                              |
+| `timeColumnLabel` | `string`                                | `"Time"`                  | Screen-reader text of the top-left header                     |
+| `aria-label`      | `string`                                | `"Timetable"`             | Accessible name of the table                                  |
+| `virtualize`      | `"auto" \| boolean`                     | `"auto"`                  | Render only rows/columns near the viewport                    |
 
 All props, large-table behavior (virtualization, find in page) and theming are described in the [project README](https://github.com/blueheart0/elastic-timetable/blob/main/README.md#props).
 

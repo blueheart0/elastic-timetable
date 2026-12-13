@@ -150,10 +150,27 @@ export const timetableArgTypes = {
     table: { category: "Events", type: { summary: "(cell: CellInfo) => void" } },
     control: false,
   },
+  getCellLabel: {
+    description:
+      "Accessible name of a cell's button (with `onCellClick`). Defaults to the column's group labels, its label and the row's start time, e.g. `\"Mon, Room A, 09:00\"`.",
+    type: { name: "function" },
+    table: {
+      category: "Accessibility",
+      type: { summary: "(cell: CellInfo, column: LeafColumn) => string" },
+      defaultValue: { summary: "groups, label, HH:mm" },
+    },
+    control: false,
+  },
+  timeColumnLabel: {
+    description: "Screen-reader text of the empty top-left header above the time labels.",
+    type: { name: "string" },
+    table: { category: "Accessibility", type: { summary: "string" }, defaultValue: { summary: '"Time"' } },
+    control: "text",
+  },
   "aria-label": {
     description: "Accessible name of the table.",
     type: { name: "string" },
-    table: { category: "Element", type: { summary: "string" } },
+    table: { category: "Accessibility", type: { summary: "string" }, defaultValue: { summary: '"Timetable"' } },
     control: "text",
   },
   className: {

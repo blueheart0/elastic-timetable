@@ -27,7 +27,8 @@ Typical calendars keep the time axis fixed and split overlapping events into eve
 - **Nested columns** — e.g. days × rooms, with a multi-level header.
 - **Headless core** — `@elastic-timetable/core` is framework-agnostic, dependency-free TypeScript.
 - **Flexible time input** — minutes, `"HH:mm"`, ISO strings, `Date`, or `Temporal` objects.
-- **Accessible by default** — table semantics, real buttons for clickable items and cells, screen-reader time ranges.
+- **Accessible by default** — table semantics, real buttons for clickable items and cells, arrow-key navigation with a
+  single Tab stop, screen-reader time ranges, checked with axe-core in a real browser.
 - **Themeable** — plain CSS with `--et-*` custom properties, light and dark.
 
 ## Packages
@@ -91,24 +92,37 @@ const columns = [
 
 ### Props
 
-| Prop                  | Type                                    | Default                   |                                                               |
-| --------------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
-| `items`               | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
-| `columns`             | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
-| `start` / `end`       | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
-| `step`                | `number`                                | —                         | Row size in minutes                                           |
-| `mode`                | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
-| `minLines`            | `number`                                | `1`                       | Minimum lines per row                                         |
-| `now`                 | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
-| `renderItem`          | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
-| `renderTime`          | `(row) => ReactNode`                    | `"HH:mm"`                 | Time label                                                    |
-| `renderColumnHeader`  | `(cell) => ReactNode`                   | `cell.label`              | Header content                                                |
-| `onItemClick`         | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
-| `onCellClick`         | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
-| `virtualize`          | `"auto" \| boolean`                     | `"auto"`                  | Render only rows/columns near the viewport (see below)        |
-| `virtualizeThreshold` | `number`                                | `1500`                    | Body cells from which `"auto"` turns virtualization on        |
-| `findInPage`          | `boolean`                               | `true`                    | Keep Ctrl+F working for rows/columns not rendered             |
-| `getItemText`         | `(item) => string`                      | `item.title` or `item.id` | Item text that find in page searches while not rendered       |
+| Prop                  | Type                                         | Default                     |                                                               |
+| --------------------- | -------------------------------------------- | --------------------------- | ------------------------------------------------------------- |
+| `items`               | `TimetableItem[]`                            | —                           | `{ id, column, start, end, order? }` plus any fields you need |
+| `columns`             | `ColumnDef[]`                                | —                           | `{ id, label?, children? }`                                   |
+| `start` / `end`       | `TimeInput`                                  | —                           | Visible range (end is exclusive)                              |
+| `step`                | `number`                                     | —                           | Row size in minutes                                           |
+| `mode`                | `"start" \| "repeat"`                        | `"start"`                   | How items covering several rows are shown                     |
+| `minLines`            | `number`                                     | `1`                         | Minimum lines per row                                         |
+| `nextDayColumn`       | `(columnId) => string \| undefined \| false` | same position in next group | Where the after-midnight part of an overnight item continues  |
+| `now`                 | `TimeInput \| null`                          | —                           | Highlights the row containing this time                       |
+| `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` or `item.id`   | Card content                                                  |
+| `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | Time label                                                    |
+| `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | Header content                                                |
+| `onItemClick`         | `(item, placement) => void`                  | —                           | Makes cards buttons                                           |
+| `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | Makes empty cell space a button                               |
+| `getCellLabel`        | `(cell, column) => string`                   | groups, label, `HH:mm`      | Accessible name of a cell button                              |
+| `timeColumnLabel`     | `string`                                     | `"Time"`                    | Screen-reader text of the top-left header                     |
+| `aria-label`          | `string`                                     | `"Timetable"`               | Accessible name of the table                                  |
+| `virtualize`          | `"auto" \| boolean`                          | `"auto"`                    | Render only rows/columns near the viewport (see below)        |
+| `virtualizeThreshold` | `number`                                     | `1500`                      | Body cells from which `"auto"` turns virtualization on        |
+| `findInPage`          | `boolean`                                    | `true`                      | Keep Ctrl+F working for rows/columns not rendered             |
+| `getItemText`         | `(item) => string`                           | `item.title` or `item.id`   | Item text that find in page searches while not rendered       |
+
+### Keyboard and screen readers
+
+With `onItemClick` or `onCellClick` the table becomes a `role="grid"` with a single Tab stop. The arrow keys move
+through a cell's cards and on into the next row or column, Home / End go to the start or end of the row,
+Ctrl+Home / Ctrl+End to the corners, and Page Up / Page Down move 10 rows; Enter or Space activates. In a virtualized
+table the focused row is always rendered and scrolled into view. Cell buttons are named after the column's groups,
+the column and the time (`"Mon, Room A, 09:00"`, change it with `getCellLabel`), and each card starts with its time
+range for screen readers. Without click handlers the table is a plain `role="table"`.
 
 ### Large tables
 
@@ -177,7 +191,7 @@ measured in [docs/performance.md](./docs/performance.md) (benchmark app in `apps
 - [x] Layout engine with elastic rows, stacking order and two span modes
 - [x] React renderer with nested columns, now-row highlight, accessible clicks
 - [ ] Drag to move items between rows and columns, resize by rows
-- [ ] Keyboard navigation (arrow keys, `role="grid"`)
+- [x] Keyboard navigation (arrow keys, `role="grid"`)
 - [ ] Limiting duration-bar lanes in very busy columns
 - [ ] Documentation site and npm release
 

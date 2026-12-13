@@ -10,6 +10,8 @@ export type {
   LeafColumn,
   Placement,
   Row,
+  SkippedItem,
+  SkipReason,
   SpanMode,
   TimeInput,
   TimetableItem,

@@ -93,8 +93,11 @@ const columns = [
 
 ## Clicks and keyboard
 
-Pass `onItemClick` and `onCellClick` to make cards and empty cell space real buttons (Tab to reach them, Enter or
-Space to activate). Without handlers the table has no buttons.
+Pass `onItemClick` and `onCellClick` to make cards and empty cell space real buttons (Enter or Space to activate).
+The table then becomes a grid with a single Tab stop: the arrow keys move through a cell's cards and on into the next
+row or column, Home / End go to the start or end of the row, Ctrl+Home / Ctrl+End to the corners, and Page Up / Page
+Down move 10 rows. This works in virtualized tables too: the focused row is always rendered and scrolled into view.
+Without handlers the table is a plain `role="table"` with no buttons.
 
 ## Large tables
 

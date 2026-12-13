@@ -1,5 +1,5 @@
 // biome-ignore-all lint/a11y/useSemanticElements: the layout needs CSS Grid (rows that size to their tallest cell, bars spanning rows), which native <table> elements cannot provide, so ARIA table roles carry the semantics instead.
-// biome-ignore-all lint/a11y/useFocusableInteractive: inside role="table", row/columnheader/rowheader are static structure, not widgets; the rule does not consider the table context. Revisit when arrow-key navigation (role="grid") lands.
+// biome-ignore-all lint/a11y/useFocusableInteractive: row/columnheader/rowheader are static structure inside role="table" or role="grid"; in a grid, focus moves between the cells' buttons and cards (roving tabindex, see keyboard.ts), not onto rows or headers.
 import {
   type BarPlacement,
   type CardPlacement,
@@ -8,14 +8,35 @@ import {
   formatMinutes,
   type HeaderCell,
   type LayoutOptions,
+  type LeafColumn,
   type Row,
-  type SpanMode,
   type TimeInput,
   type TimetableItem,
   type TimetableLayout,
   toMinutes,
 } from "@elastic-timetable/core";
-import { type CSSProperties, memo, type ReactNode, useDeferredValue, useMemo, useRef } from "react";
+import {
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  memo,
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  clampPosition,
+  type GridPosition,
+  type GridShape,
+  nextPosition,
+  parsePosition,
+  positionKey,
+  targetCount,
+} from "./keyboard.js";
 import { useVirtualWindow } from "./useVirtualWindow.js";
 import { DEFAULT_VIRTUALIZE_THRESHOLD, shouldVirtualize, type VirtualizeOption } from "./virtual.js";
 
@@ -32,19 +53,10 @@ export interface RenderItemContext<T> {
   readonly placement: CardPlacement;
 }
 
-export interface ElasticTimetableProps<T extends TimetableItem> {
+/** Layout options are passed straight to `computeLayout`, so their meaning is documented once, on `LayoutOptions`. */
+export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
-  readonly start: TimeInput;
-  readonly end: TimeInput;
-  /** Row size in minutes. */
-  readonly step: number;
-  /** How items covering several rows are shown. Defaults to `"start"`. */
-  readonly mode?: SpanMode;
-  /** Minimum lines per row. Defaults to `1`. */
-  readonly minLines?: number;
-  /** Where the after-midnight part of an overnight item continues. See `LayoutOptions.nextDayColumn`. */
-  readonly nextDayColumn?: LayoutOptions["nextDayColumn"];
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
   /**
@@ -75,6 +87,14 @@ export interface ElasticTimetableProps<T extends TimetableItem> {
   readonly renderColumnHeader?: (cell: HeaderCell) => ReactNode;
   readonly onItemClick?: (item: T, placement: CardPlacement) => void;
   readonly onCellClick?: (cell: CellInfo) => void;
+  /**
+   * Accessible name of a cell's button (with `onCellClick`). Defaults to the column's group labels, its
+   * label and the row's start time, e.g. `"Mon 1 Dec, Room A, 09:00"`.
+   */
+  readonly getCellLabel?: (cell: CellInfo, column: LeafColumn) => string;
+  /** Screen-reader text of the empty top-left header above the time labels. Defaults to `"Time"`. */
+  readonly timeColumnLabel?: string;
+  /** Accessible name of the table. Defaults to `"Timetable"`. */
   readonly "aria-label"?: string;
   readonly className?: string;
   readonly style?: CSSProperties;
@@ -89,6 +109,12 @@ const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<
 // Module-level defaults keep the same identity across renders, so memoized rows are not re-rendered.
 const defaultRenderTime = (row: Row): ReactNode => formatMinutes(row.start);
 const defaultRenderColumnHeader = (cell: HeaderCell): ReactNode => cell.label;
+
+const defaultGetCellLabel = (cell: CellInfo, column: LeafColumn): string =>
+  [...column.pathLabels, column.label, formatMinutes(cell.start)].join(", ");
+
+/** Rows that PageUp / PageDown move focus by. */
+const PAGE_ROWS = 10;
 
 const timeRange = (item: TimetableItem) =>
   `${formatMinutes(toMinutes(item.start))}–${formatMinutes(toMinutes(item.end))}`;
@@ -118,6 +144,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     getItemText = defaultGetItemText,
     onItemClick,
     onCellClick,
+    getCellLabel = defaultGetCellLabel,
+    timeColumnLabel = "Time",
     className,
     style,
   } = props;
@@ -186,6 +214,57 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   // the full table and sideways scrolling never changes it.
   const allCards = virtual && visible.contentVaries;
 
+  // Keyboard navigation (role="grid") when cells or cards are clickable: one tab stop, arrow keys move focus.
+  const interactive = onCellClick !== undefined || onItemClick !== undefined;
+  const shape = useMemo<GridShape>(
+    () => ({
+      rowCount,
+      columnCount,
+      pageSize: PAGE_ROWS,
+      targets: (row, column) =>
+        targetCount(
+          cardsByCell.get(`${row}:${column}`)?.length ?? 0,
+          onCellClick !== undefined,
+          onItemClick !== undefined,
+        ),
+    }),
+    [rowCount, columnCount, cardsByCell, onCellClick, onItemClick],
+  );
+  const [focusPos, setFocusPos] = useState<GridPosition | null>(null);
+  const active = interactive
+    ? clampPosition(focusPos ?? { row: Math.max(0, nowRow), column: 0, index: 0 }, shape)
+    : null;
+  const moveFocus = useRef(false);
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      const from = parsePosition((event.target as HTMLElement).closest<HTMLElement>("[data-et-pos]")?.dataset.etPos);
+      const to = from && nextPosition(from, event, shape);
+      if (!to) return;
+      event.preventDefault();
+      moveFocus.current = true;
+      setFocusPos(to);
+    },
+    [shape],
+  );
+  const onFocus = useCallback((event: FocusEvent<HTMLDivElement>) => {
+    const pos = parsePosition((event.target as HTMLElement).closest<HTMLElement>("[data-et-pos]")?.dataset.etPos);
+    if (pos)
+      setFocusPos((prev) =>
+        prev && positionKey(prev.row, prev.column, prev.index) === positionKey(pos.row, pos.column, pos.index)
+          ? prev
+          : pos,
+      );
+  }, []);
+  // After a key moved focus, focus the target once it is rendered. The target's row and column are always
+  // rendered, even in a virtualized table, and focusing it scrolls it into view.
+  useLayoutEffect(() => {
+    if (!moveFocus.current || !active) return;
+    moveFocus.current = false;
+    rootRef.current
+      ?.querySelector<HTMLElement>(`[data-et-pos="${positionKey(active.row, active.column, active.index)}"]`)
+      ?.focus();
+  });
+
   const headerRows = layout.headerRowCount;
   const gridStyle: CSSProperties = {
     ...style,
@@ -200,9 +279,15 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   );
 
   const bodyRows: ReactNode[] = [];
-  for (let r = first; r < last; r++) {
+  // The focused row is rendered even outside the window, so focus is never lost while scrolling.
+  const rowsToRender: number[] = [];
+  if (active && active.row < first) rowsToRender.push(active.row);
+  for (let r = first; r < last; r++) rowsToRender.push(r);
+  if (active && active.row >= last) rowsToRender.push(active.row);
+  for (const r of rowsToRender) {
     const row = layout.rows[r];
     if (!row) continue;
+    const isActiveRow = active?.row === row.index;
     bodyRows.push(
       <BodyRow<T>
         key={`r${row.index}`}
@@ -221,6 +306,10 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         renderTime={renderTime}
         onItemClick={onItemClick}
         onCellClick={onCellClick}
+        getCellLabel={getCellLabel}
+        interactive={interactive}
+        activeColumn={isActiveRow && active ? active.column : -1}
+        activeIndex={isActiveRow && active ? active.index : -1}
       />,
     );
   }
@@ -257,12 +346,16 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   }
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the role is "table" or "grid" (set below); the handlers are only attached for "grid", which is interactive.
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-label is supported by both "table" and "grid"; the rule cannot see the role through the expression.
     <div
       ref={rootRef}
       className={["et", `et--${mode}`, virtual && "et--virtual", className].filter(Boolean).join(" ")}
       style={gridStyle}
-      role="table"
+      role={interactive ? "grid" : "table"}
       aria-label={props["aria-label"] ?? "Timetable"}
+      onKeyDown={interactive ? onKeyDown : undefined}
+      onFocus={interactive ? onFocus : undefined}
       aria-rowcount={headerRows + rowCount}
       aria-colcount={columnCount + 1}
     >
@@ -275,7 +368,9 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
               className="et-corner"
               role="columnheader"
               style={{ gridRow: `1 / span ${headerRows}`, gridColumn: 1 }}
-            />
+            >
+              <span className="et-sr-only">{timeColumnLabel}</span>
+            </div>
           )}
           {cells.map((cell) => (
             <div
@@ -340,6 +435,12 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly renderTime: (row: Row) => ReactNode;
   readonly onItemClick: ((item: T, placement: CardPlacement) => void) | undefined;
   readonly onCellClick: ((cell: CellInfo) => void) | undefined;
+  readonly getCellLabel: (cell: CellInfo, column: LeafColumn) => string;
+  /** role="grid": cells are gridcells and take part in arrow-key navigation. */
+  readonly interactive: boolean;
+  /** Column and target of the focus stop in this row, or -1 when it is in another row. */
+  readonly activeColumn: number;
+  readonly activeIndex: number;
 }
 
 /** One body row. Memoized so that scrolling a virtualized table only renders the rows that come into view. */
@@ -360,21 +461,36 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     renderTime,
     onItemClick,
     onCellClick,
+    getCellLabel,
+    interactive,
+    activeColumn,
+    activeIndex,
   } = props;
   const cells: ReactNode[] = [];
-  for (let c = allCards ? 0 : firstColumn; c < (allCards ? columns.length : lastColumn); c++) {
+  // Also walk the other columns when they render cards (allCards) or hold the focus stop.
+  const everyColumn = allCards || (activeColumn >= 0 && (activeColumn < firstColumn || activeColumn >= lastColumn));
+  for (let c = everyColumn ? 0 : firstColumn; c < (everyColumn ? columns.length : lastColumn); c++) {
     const column = columns[c];
     if (!column) continue;
     const found = cardsByCell.get(`${row.index}:${column.index}`);
-    if ((c < firstColumn || c >= lastColumn) && !found) continue;
+    if ((c < firstColumn || c >= lastColumn) && !found && c !== activeColumn) continue;
     const cellCards = found ?? [];
     const lanes = barLanes[column.id] ?? 0;
     const info: CellInfo = { column: column.id, row: row.index, start: row.start, end: row.end };
+    const isActiveCell = c === activeColumn;
+    // Roving tabindex: only the focus stop of the grid is in the tab order.
+    const tabIndexOf = (index: number) => (isActiveCell && index === activeIndex ? 0 : -1);
+    const focusSelf =
+      interactive && targetCount(cellCards.length, onCellClick !== undefined, onItemClick !== undefined) === 0;
+    const cardOffset = onCellClick ? 1 : 0;
     cells.push(
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-colindex is supported by both "cell" and "gridcell"; the rule cannot see the role through the expression.
       <div
         key={column.id}
-        role="cell"
+        role={interactive ? "gridcell" : "cell"}
         className={isNow ? "et-cell et-cell--now" : "et-cell"}
+        tabIndex={focusSelf ? tabIndexOf(0) : undefined}
+        data-et-pos={focusSelf ? positionKey(row.index, c, 0) : undefined}
         data-column={column.id}
         data-row={row.index}
         aria-colindex={withColumnIndex ? column.index + 2 : undefined}
@@ -392,11 +508,13 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
           <button
             type="button"
             className="et-cell-hit"
-            aria-label={`${column.label}, ${formatMinutes(row.start)}`}
+            aria-label={getCellLabel(info, column)}
+            tabIndex={tabIndexOf(0)}
+            data-et-pos={positionKey(row.index, c, 0)}
             onClick={() => onCellClick(info)}
           />
         )}
-        {cellCards.map((placement) => {
+        {cellCards.map((placement, line) => {
           const item = itemById.get(placement.itemId);
           if (!item) return null;
           const classes = ["et-card"];
@@ -418,6 +536,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
               key={`${placement.itemId}:${placement.row}`}
               type="button"
               {...shared}
+              tabIndex={tabIndexOf(cardOffset + line)}
+              data-et-pos={positionKey(row.index, c, cardOffset + line)}
               onClick={() => onItemClick(item, placement)}
             >
               {content}

@@ -359,6 +359,17 @@ describe("Columns", () => {
     ]);
   });
 
+  it("C1 gives each leaf the labels of its groups, for screen readers", () => {
+    const { leaves } = flattenColumns([
+      { id: "d1", label: "Mon", children: [{ id: "r1", label: "Room A" }] },
+      { id: "solo" },
+    ]);
+    expect(leaves.map((l) => [l.label, l.pathLabels])).toEqual([
+      ["Room A", ["Mon"]],
+      ["solo", []],
+    ]);
+  });
+
   it("C3 rejects an id shared by a group and a leaf", () => {
     expect(() => flattenColumns([{ id: "x", children: [{ id: "x" }] }])).toThrow(/Duplicate column id/);
   });

@@ -23,14 +23,14 @@ export function flattenColumns(defs: readonly ColumnDef[]): {
   const header: HeaderCell[] = [];
   const seen = new Set<string>();
 
-  const walk = (nodes: readonly ColumnDef[], level: number, path: string[]): void => {
+  const walk = (nodes: readonly ColumnDef[], level: number, path: string[], pathLabels: string[]): void => {
     for (const node of nodes) {
       if (seen.has(node.id)) throw new Error(`Duplicate column id: "${node.id}"`);
       seen.add(node.id);
       const label = node.label ?? node.id;
       const columnStart = leaves.length;
       if (node.children && node.children.length > 0) {
-        walk(node.children, level + 1, [...path, node.id]);
+        walk(node.children, level + 1, [...path, node.id], [...pathLabels, label]);
         header.push({
           id: node.id,
           label,
@@ -41,7 +41,7 @@ export function flattenColumns(defs: readonly ColumnDef[]): {
           isLeaf: false,
         });
       } else {
-        leaves.push({ id: node.id, label, index: columnStart, path });
+        leaves.push({ id: node.id, label, index: columnStart, path, pathLabels });
         header.push({
           id: node.id,
           label,
@@ -54,7 +54,7 @@ export function flattenColumns(defs: readonly ColumnDef[]): {
       }
     }
   };
-  walk(defs, 0, []);
+  walk(defs, 0, [], []);
   header.sort((a, b) => a.headerRow - b.headerRow || a.columnStart - b.columnStart);
   return { leaves, header, headerRowCount };
 }

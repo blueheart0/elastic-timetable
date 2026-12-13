@@ -74,7 +74,45 @@ describe("ElasticTimetable", () => {
     expect(render()).not.toContain("<button");
     const clickable = render({ onItemClick: () => {}, onCellClick: () => {} });
     expect(clickable).toMatch(/<button type="button" class="et-card"[^>]*data-item="a1"/);
-    expect(clickable).toContain('<button type="button" class="et-cell-hit" aria-label="Room B, 09:10">');
+    expect(clickable).toMatch(/<button type="button" class="et-cell-hit" aria-label="Room B, 09:10"/);
+  });
+
+  it("becomes a grid with a single tab stop when anything is clickable", () => {
+    expect(render()).toContain('role="table"');
+    expect(render()).not.toContain("tabindex");
+    const html = render({ onItemClick: () => {}, onCellClick: () => {} });
+    expect(html).toContain('role="grid"');
+    expect(html).toContain('role="gridcell"');
+    expect(html.match(/tabindex="0"/g)).toHaveLength(1);
+    // The first cell's own button is the tab stop; its cards follow it in the arrow-key order.
+    expect(html).toMatch(/class="et-cell-hit" aria-label="Room A, 09:00" tabindex="0" data-et-pos="0:0:0"/);
+    expect(html).toMatch(/data-item="a1"[^>]*tabindex="-1" data-et-pos="0:0:1"/);
+  });
+
+  it("starts the tab stop at the current row", () => {
+    const html = render({ onCellClick: () => {}, now: "09:25" });
+    expect(html).toMatch(/aria-label="Room A, 09:20" tabindex="0" data-et-pos="2:0:0"/);
+  });
+
+  it("focuses an empty cell itself when only cards are clickable", () => {
+    const html = render({ onItemClick: () => {}, now: "09:50" });
+    expect(html).toMatch(/role="gridcell"[^>]*tabindex="0" data-et-pos="5:0:0"/);
+  });
+
+  it("names cell buttons with their group labels, or with getCellLabel", () => {
+    const nested = renderToStaticMarkup(
+      <ElasticTimetable
+        items={[]}
+        columns={[{ id: "d1", label: "Mon", children: [{ id: "a", label: "Room A" }] }]}
+        start="09:00"
+        end="09:10"
+        step={10}
+        onCellClick={() => {}}
+      />,
+    );
+    expect(nested).toContain('aria-label="Mon, Room A, 09:00"');
+    const custom = render({ onCellClick: () => {}, getCellLabel: (cell, column) => `${column.label} ${cell.row}행` });
+    expect(custom).toContain('aria-label="Room A 0행"');
   });
 
   it("renders every row and column unless virtualized", () => {
