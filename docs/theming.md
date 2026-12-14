@@ -17,6 +17,9 @@ table, including its row heights.
 }
 ```
 
+Beyond the variables (styling single parts, render functions, cascade layers, Tailwind, CSS Modules), see
+[customizing.md](./customizing.md).
+
 ## Where to set a variable
 
 Set a variable on `.et`, on **any parent element** (`:root`, a theme wrapper, a page section), or in the
@@ -62,21 +65,24 @@ Or scope your values to one scheme with your own selector, e.g. `.my-schedule .e
 
 ## Variables
 
-### Sizes
+### Sizes, shape and type
 
-| Variable                  | Default     | What                                  |
-| ------------------------- | ----------- | ------------------------------------- |
-| `--et-line-height`        | `1.75rem`   | Height of one line (one stacked card) |
-| `--et-line-gap`           | `2px`       | Space between stacked cards           |
-| `--et-cell-padding`       | `2px`       | Padding inside a body cell            |
-| `--et-column-min-width`   | `9rem`      | Minimum width of a leaf column        |
-| `--et-time-width`         | `4.5rem`    | Width of the time column              |
-| `--et-bar-width`          | `4px`       | Width of a duration bar               |
-| `--et-bar-gap`            | `3px`       | Space between duration bars           |
-| `--et-card-radius`        | `4px`       | Corner radius of a card               |
-| `--et-font`               | inherited   | `font-family` of the table            |
-| `--et-font-size`          | `0.8125rem` | Font size inside the table            |
-| `--et-header-font-weight` | `600`       | Font weight of column headers         |
+| Variable                  | Default     | What                                                                         |
+| ------------------------- | ----------- | ---------------------------------------------------------------------------- |
+| `--et-line-height`        | `1.75rem`   | Height of one line (one stacked card)                                        |
+| `--et-line-gap`           | `2px`       | Space between stacked cards                                                  |
+| `--et-cell-padding`       | `2px`       | Padding inside a body cell                                                   |
+| `--et-column-min-width`   | `9rem`      | Minimum width of a leaf column                                               |
+| `--et-time-width`         | `4.5rem`    | Width of the time column                                                     |
+| `--et-bar-width`          | `4px`       | Width of a duration bar                                                      |
+| `--et-bar-gap`            | `3px`       | Space between duration bars                                                  |
+| `--et-card-radius`        | `4px`       | Corner radius of a card                                                      |
+| `--et-font`               | inherited   | `font-family` of the table                                                   |
+| `--et-font-size`          | `0.8125rem` | Font size inside the table                                                   |
+| `--et-header-font-weight` | `600`       | Font weight of column headers                                                |
+| `--et-header-align`       | `center`    | `text-align` of column headers                                               |
+| `--et-card-font-weight`   | inherited   | Font weight of card text                                                     |
+| `--et-card-shadow`        | `none`      | `box-shadow` of a card: elevation or an inset accent stripe (takes no space) |
 
 A row is `lines × --et-line-height` plus gaps and padding, all in CSS. Virtualized tables read these sizes back
 from a hidden probe element and follow changes after a resize.
@@ -110,26 +116,71 @@ Both default palettes pass the axe colour-contrast check (tested in `theme.brows
 | ------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
 | `--et-color-scheme` | `light dark` | `light`, `dark`, or `light dark` (follow the OS). Classes `et--light`, `et--dark` set it on the table |
 
-## Example themes
+## Astryx themes
 
-Three opt-in themes ship with the package, built only on this interface. Each works in light and dark and with every
-color-scheme setting above; none changes sizes or placement.
+The package ships themes taken from [Astryx](https://github.com/facebook/astryx), Meta's open-source design system
+(MIT). They change colors, fonts, corners, card treatment and line height; column widths and placement stay the same.
+
+### In an Astryx app: the bridge
 
 ```css
 @import "@elastic-timetable/react/styles.css";
-@import "@elastic-timetable/react/themes/ledger.css"; /* or themes/riso.css, themes/cyanotype.css */
+@import "@elastic-timetable/react/themes/astryx.css";
 ```
 
-Add the class to the table (`className="et-theme-ledger"`) or to any parent, e.g. `<body class="et-theme-riso">`.
+Put `et-theme-astryx` on the table or on any parent inside `data-astryx-theme`. Each `--et-*` variable then reads
+the Astryx token that Astryx's own Table, Calendar and Card use for the same job, so the table follows the app's
+theme and its light/dark switch:
 
-| Class                | Look                                                                                                                                                                                                        |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `et-theme-ledger`    | A paper appointment book: ledger-green rules, bottle-green ink stroke on cards, serif hours, a yellow highlighter across the current time. Dark: green-black board, chalk-mint ink                          |
-| `et-theme-riso`      | A risograph-printed studio schedule: fluorescent pink rounded cards overprinted in blue a hair off-register (a shadow, so no size change), cool paper. Dark: the same inks on deep navy                     |
-| `et-theme-cyanotype` | A sun-printed blueprint: a Prussian-blue band for headers and hours, white cards on pale blueprint paper, the current time in sunlight yellow. Dark: the whole sheet in Prussian blue, the same yellow mark |
+| Timetable variable               | Astryx token                                        | Where Astryx itself uses it                        |
+| -------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| `--et-bg`, `--et-header-bg`      | `--color-background-card`                           | Card surface (Table headers have no fill)          |
+| `--et-fg`, `--et-card-fg`        | `--color-text-primary`                              | Body text                                          |
+| `--et-muted`, `--et-header-fg`   | `--color-text-secondary`                            | Table header text                                  |
+| `--et-header-font-weight`        | `--font-weight-semibold`                            | Table header text                                  |
+| `--et-header-align`              | `start`                                             | Table header text                                  |
+| `--et-card-font-weight`          | `--text-label-weight`                               | Labels                                             |
+| `--et-line-height`               | `--size-element-sm`                                 | Small control height (Matcha 36px, Y2K 32px)       |
+| `--et-border`                    | `--color-border`                                    | Table cell dividers                                |
+| `--et-card-bg`                   | `--color-accent-muted`                              | Calendar range, selected Table row                 |
+| `--et-card-border`               | `--color-border-emphasized`                         | Calendar "today" ring                              |
+| `--et-card-radius`               | `--radius-inner`                                    | Corners inside cards                               |
+| `--et-bar`                       | `--color-accent`                                    | Calendar selected day                              |
+| `--et-focus`                     | `--color-accent`                                    | Focus ring (`--focus-outline-color` in components) |
+| `--et-hover`                     | `--color-overlay-hover`                             | Table row hover                                    |
+| `--et-now`                       | `--color-warning` 14 % on `--color-background-card` | (current-time row)                                 |
+| `--et-now-fg`, `--et-now-accent` | `--color-text-warning`                              | Warning text                                       |
+| `--et-font`                      | `--font-family-body`                                | Body font                                          |
 
-All three pass the axe colour-contrast check in light and dark, and keep the current-time accent, focus ring and duration bars at 3:1 or more (also on the `now` row), with cards distinct from the `now` row (`theme.browser.test.tsx`). Override any of their
-variables the usual way. They are also a starting point for your own theme: copy one file and change the values.
+The table takes its color scheme from the page, like the rest of the Astryx app; `et--light` / `et--dark` on the
+table still win. Outside an Astryx theme the tokens are missing and the defaults apply.
+
+### Without Astryx: presets
+
+```css
+@import "@elastic-timetable/react/themes/astryx-neutral.css"; /* or astryx-matcha.css, astryx-y2k.css */
+```
+
+Each preset takes the bridge's values from one Astryx theme and adds that theme's own card and header treatment,
+also written in its tokens, so they differ in shape and type as well as color:
+
+| Class                     | Astryx theme | Cards                                                                    | Headers                   | Line |
+| ------------------------- | ------------ | ------------------------------------------------------------------------ | ------------------------- | ---- |
+| `et-theme-astryx-neutral` | Neutral      | Filled grey wash, no outline, 6px corners (Astryx's default Card)        | Figtree, grey, no fill    | 28px |
+| `et-theme-astryx-matcha`  | Matcha       | White, raised on `--shadow-low`, 12px corners (Matcha rounds everything) | Olive, no fill            | 36px |
+| `et-theme-astryx-y2k`     | Y2K          | White, square, dark 1px outline, 3px accent stripe (Y2K has no rounding) | Dark ink on a filled band | 32px |
+
+Colors: Neutral is white and grey with a near-black accent (dark: charcoal); Matcha is olive on white (dark:
+green-black and sage); Y2K is dark-brown ink and hard grid lines on paper (dark: navy).
+
+The values are what the bridge plus that treatment compute inside the Astryx theme, written down as plain light/dark values. They are
+generated from the `@astryxdesign/theme-*` packages by `node scripts/build-astryx-themes.mjs`; CI runs it with
+`--check` and fails if a preset is out of date. Fonts are named, not bundled: load them yourself or the system
+font is used.
+
+All bridge and preset combinations pass the axe colour-contrast check in light and dark, and keep the current-time
+accent, focus ring and duration bars at 3:1 or more (also on the `now` row), with cards distinct from the `now` row
+(`theme.browser.test.tsx`). Override any of their variables the usual way.
 
 ## Not theme: placement variables
 
@@ -152,9 +203,11 @@ borders for cards, bars and the current row.
 - **Overview**: where to set variables, what to change and what not to
 - **Variables**: every variable with its light and dark default
 - **Dark mode**: the three ways to choose the color scheme, and `light-dark()` palettes
-- **Themes**: the three example themes and a template for your own
+- **Themes**: the Astryx bridge and presets, with the token mapping, and a template for your own
+- **Customizing styles**: the parts you can target, overriding with selectors, layers, Tailwind, CSS Modules
 - **Variable controls**: every variable as a live control
-- **Example themes**: each theme in light and dark side by side
+- **Style recipes**: category colors, a highlighted column, continued items
+- **Astryx themes**: the bridge inside real Astryx themes and each preset, light and dark side by side
 
-The toolbar's **Color scheme** (System / Light / Dark) and **Theme** (Default / Ledger / Riso / Cyanotype) buttons
+The toolbar's **Color scheme** (System / Light / Dark) and **Theme** (Default / Astryx Neutral / Matcha / Y2K) buttons
 apply to every story, like an app setting them on the page root.

@@ -2,7 +2,7 @@
 // parent, the color scheme (OS, class, --et-color-scheme on a parent), and dark-mode colour contrast.
 import type { ColumnDef, TimetableItem } from "@elastic-timetable/core";
 import axe from "axe-core";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { ElasticTimetable } from "./ElasticTimetable.js";
@@ -118,8 +118,55 @@ describe("color scheme", () => {
   });
 });
 
-describe("example themes (themes/*.css)", () => {
-  for (const theme of ["et-theme-ledger", "et-theme-riso", "et-theme-cyanotype"]) {
+describe("customizing with selectors (docs/customizing.md)", () => {
+  it("a rule under one more class beats the stylesheet, and the parts carry their data attributes", async () => {
+    const style = document.createElement("style");
+    style.textContent = `
+      .my-schedule .et-card[data-item="1"] { background: rgb(1, 2, 3); }
+      .my-schedule .et-cell[data-column="a"] { background: rgb(4, 5, 6); }
+      .my-schedule .et-header[data-column="a"] { text-align: start; }`;
+    document.head.prepend(style); // before the stylesheet: specificity, not order, decides
+    try {
+      await render(
+        <div className="my-schedule">
+          <ElasticTimetable {...base} />
+        </div>,
+      );
+      expect(bg(document.querySelector('.et-card[data-item="1"]') as HTMLElement)).toBe("rgb(1, 2, 3)");
+      expect(bg(document.querySelector('.et-cell[data-column="a"]') as HTMLElement)).toBe("rgb(4, 5, 6)");
+      expect(getComputedStyle(document.querySelector('.et-header[data-column="a"]') as Element).textAlign).toBe(
+        "start",
+      );
+    } finally {
+      style.remove();
+    }
+  });
+});
+
+const PRESETS = ["et-theme-astryx-neutral", "et-theme-astryx-matcha", "et-theme-astryx-y2k"];
+const ASTRYX = ["neutral", "matcha", "y2k"];
+
+/** A table with the Astryx bridge inside a real Astryx theme, the way an Astryx app would render it. */
+function InAstryx({ name, scheme, className }: { name: string; scheme: "light" | "dark"; className?: string }) {
+  return (
+    <main data-astryx-theme={name} style={{ colorScheme: scheme }}>
+      <ElasticTimetable
+        {...base}
+        className={`et-theme-astryx ${className ?? ""}`.trim()}
+        onCellClick={() => {}}
+        onItemClick={() => {}}
+      />
+    </main>
+  );
+}
+
+const axeContrast = async () => {
+  const result = await axe.run(table(), { runOnly: ["color-contrast"] });
+  return result.violations.map((v) => v.nodes.map((n) => n.html + (n.any[0]?.message ?? "")).join(" | "));
+};
+
+describe("Astryx themes (themes/astryx*.css)", () => {
+  for (const theme of PRESETS) {
     for (const scheme of ["et--light", "et--dark"]) {
       it(`${theme} ${scheme} passes axe colour contrast`, async () => {
         await show(
@@ -132,49 +179,142 @@ describe("example themes (themes/*.css)", () => {
             />
           </main>,
         );
-        const result = await axe.run(table(), { runOnly: ["color-contrast"] });
-        expect(
-          result.violations.map((v) => v.nodes.map((n) => n.html + (n.any[0]?.message ?? "")).join(" | ")),
-        ).toEqual([]);
+        expect(await axeContrast()).toEqual([]);
       });
     }
   }
 
-  it("applies from a parent, and the scheme still switches", async () => {
-    await render(
-      <div className="et-theme-ledger" style={{ "--et-color-scheme": "dark" } as CSSProperties}>
-        <ElasticTimetable {...base} />
-      </div>,
-    );
-    expect(bg(card())).toBe("rgb(26, 51, 41)");
+  for (const name of ASTRYX) {
+    for (const scheme of ["light", "dark"] as const) {
+      it(`bridge in Astryx ${name} ${scheme} passes axe colour contrast`, async () => {
+        await show(<InAstryx name={name} scheme={scheme} />);
+        expect(await axeContrast()).toEqual([]);
+      });
+    }
+  }
+
+  it("bridge reads the app's Astryx tokens and takes the page's scheme", async () => {
+    await render(<InAstryx name="matcha" scheme="dark" />);
+    const token = (name: string) => {
+      const probe = document.createElement("span");
+      probe.style.color = `var(${name})`;
+      document.querySelector("main")?.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    };
+    expect(bg(table())).toBe(token("--color-background-card"));
+    expect(bg(table())).toBe("rgb(30, 32, 22)");
+    expect(getComputedStyle(table()).fontFamily).toContain("DM Sans");
   });
 
-  it("does not change sizes: rows are as tall as with the default theme", async () => {
+  it("bridge: et--light on the table wins over the page's scheme", async () => {
+    await render(<InAstryx name="matcha" scheme="dark" className="et--light" />);
+    expect(bg(table())).toBe("rgb(255, 255, 255)");
+  });
+
+  it("bridge outside an Astryx theme keeps the defaults", async () => {
+    await render(<ElasticTimetable {...base} className="et-theme-astryx et--light" />);
+    expect(bg(table())).toBe("rgb(255, 255, 255)");
+    expect(bg(card())).toBe("rgb(232, 240, 254)");
+  });
+
+  it("preset keeps the bridge's colors from the same Astryx theme", async () => {
     await render(
       <div>
-        <ElasticTimetable {...base} />
-        <ElasticTimetable {...base} className="et-theme-ledger" />
-        <ElasticTimetable {...base} className="et-theme-riso" />
-        <ElasticTimetable {...base} className="et-theme-cyanotype" />
+        <InAstryx name="neutral" scheme="dark" />
+        <div className="et-theme-astryx-neutral" style={{ "--et-color-scheme": "dark" } as CSSProperties}>
+          <ElasticTimetable {...base} />
+        </div>
       </div>,
     );
-    const rows = [...document.querySelectorAll(".et")].map((el) => getComputedStyle(el).gridTemplateRows);
-    expect(rows).toHaveLength(4);
-    expect(new Set(rows).size).toBe(1);
+    const [bridge, preset] = [...document.querySelectorAll(".et")];
+    for (const sel of [".et-card", ".et-header", ".et-time"]) {
+      const a = bridge?.querySelector(sel);
+      const b = preset?.querySelector(sel);
+      if (!a || !b) throw new Error(sel);
+      expect(bg(b as HTMLElement), sel).toBe(bg(a as HTMLElement));
+      expect(getComputedStyle(b).color, sel).toBe(getComputedStyle(a).color);
+    }
+  });
+
+  it("presets differ in shape and type, not only color", async () => {
+    await render(
+      <div>
+        {PRESETS.map((theme) => (
+          <ElasticTimetable key={theme} {...base} className={`${theme} et--light`} />
+        ))}
+      </div>,
+    );
+    const look = [...document.querySelectorAll(".et")].map((table) => {
+      const c = getComputedStyle(table.querySelector(".et-card") as Element);
+      const h = getComputedStyle(table.querySelector(".et-header") as Element);
+      return {
+        radius: c.borderTopLeftRadius,
+        shadow: c.boxShadow === "none" ? "none" : c.boxShadow.includes("inset") ? "stripe" : "raised",
+        outlined: c.borderTopColor !== c.backgroundColor,
+        headerFont: h.fontFamily === getComputedStyle(table).fontFamily ? "body" : h.fontFamily,
+        headerFilled: h.backgroundColor !== getComputedStyle(table).backgroundColor,
+      };
+    });
+    expect(look).toEqual([
+      { radius: "6px", shadow: "none", outlined: false, headerFont: "body", headerFilled: false },
+      { radius: "12px", shadow: "raised", outlined: true, headerFont: "body", headerFilled: false },
+      { radius: "0px", shadow: "stripe", outlined: true, headerFont: "body", headerFilled: true },
+    ]);
+  });
+
+  it("does not change column widths, and body rows only follow the line height", async () => {
+    // Default tables at each line height the themes use, then every theme.
+    const heights = ["28px", "32px", "36px"];
+    await render(
+      <div>
+        {heights.map((h) => (
+          <ElasticTimetable key={h} {...base} style={{ "--et-line-height": h } as CSSProperties} />
+        ))}
+        {PRESETS.map((theme) => (
+          <ElasticTimetable key={theme} {...base} className={theme} />
+        ))}
+        {ASTRYX.map((name) => (
+          <InAstryx key={name} name={name} scheme="light" />
+        ))}
+      </div>,
+    );
+    const lineHeight = (el: Element) => {
+      const probe = document.createElement("div");
+      probe.style.height = "var(--_et-line-height)";
+      el.append(probe);
+      const px = getComputedStyle(probe).height;
+      probe.remove();
+      return px;
+    };
+    const tables = [...document.querySelectorAll(".et")];
+    const body = (el: Element) => getComputedStyle(el).gridTemplateRows.split(" ").slice(1).join(" ");
+    const reference = new Map(tables.slice(0, heights.length).map((el) => [lineHeight(el), body(el)]));
+    expect([...reference.keys()]).toEqual(heights);
+    for (const el of tables.slice(heights.length)) expect(body(el)).toBe(reference.get(lineHeight(el)));
+    expect(new Set(tables.map((el) => getComputedStyle(el).gridTemplateColumns)).size).toBe(1);
   });
 });
 
-/** A theme color as the table resolves it (light-dark() included), read through a probe inside the table. */
-function resolved(name: string): [number, number, number] {
+/**
+ * A theme color as the table resolves it (light-dark() included), read through a probe inside the table. A
+ * translucent color is laid over `over` (default: the table background), as it is drawn.
+ */
+function resolved(name: string, over?: readonly number[]): [number, number, number] {
   const probe = document.createElement("span");
   probe.style.color = `var(${name})`;
   table().append(probe);
-  const rgb =
-    getComputedStyle(probe)
-      .color.match(/[\d.]+/g)
-      ?.map(Number) ?? [];
+  const value = getComputedStyle(probe).color;
   probe.remove();
-  return [rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0];
+  // rgb()/rgba(), or color(srgb r g b [/ a]) in 0..1 for color-mix() results.
+  const scale = value.startsWith("color(") ? 255 : 1;
+  const n = value.match(/[\d.]+/g)?.map(Number) ?? [];
+  const [r, g, b] = [0, 1, 2].map((i) => (n[i] ?? 0) * scale) as [number, number, number];
+  const a = n[3] ?? 1;
+  if (a >= 1) return [r, g, b];
+  const base = over ?? resolved("--_et-bg");
+  return [r, g, b].map((v, i) => v * a + (base[i] ?? 0) * (1 - a)) as [number, number, number];
 }
 
 const luminance = (rgb: readonly number[]) => {
@@ -191,30 +331,46 @@ const contrast = (a: readonly number[], b: readonly number[]) => {
 
 // Non-text contrast (WCAG 1.4.11, 3:1) for the marks that carry meaning, which axe does not check, and cards that
 // stay visible on the highlighted `now` row.
-describe("non-text contrast (default theme and example themes)", () => {
-  for (const theme of ["", "et-theme-ledger", "et-theme-riso", "et-theme-cyanotype"]) {
+describe("non-text contrast (default theme and Astryx themes)", () => {
+  const cases: [string, () => ReactElement][] = [];
+  for (const theme of ["", ...PRESETS]) {
     for (const scheme of ["et--light", "et--dark"]) {
-      it(`${theme || "default"} ${scheme}`, async () => {
-        await show(<ElasticTimetable {...base} className={`${theme} ${scheme}`.trim()} />);
-        const c = (a: string, b: string) => contrast(resolved(`--_et-${a}`), resolved(`--_et-${b}`));
-        expect({
-          "now accent on header": c("now-accent", "header-bg") >= 3,
-          "focus on cell": c("focus", "bg") >= 3,
-          "focus on now row": c("focus", "now") >= 3,
-          "bar on cell": c("bar", "bg") >= 3,
-          "bar on now row": c("bar", "now") >= 3,
-        }).toEqual({
-          "now accent on header": true,
-          "focus on cell": true,
-          "focus on now row": true,
-          "bar on cell": true,
-          "bar on now row": true,
-        });
-        // A card on the now row must not take the row's own color (example themes; the default keeps its palette).
-        if (!theme) return;
-        const [card, now] = [resolved("--_et-card-bg"), resolved("--_et-now")];
-        expect(Math.hypot(...card.map((v, i) => v - (now[i] ?? 0)))).toBeGreaterThan(40);
-      });
+      cases.push([
+        `${theme || "default"} ${scheme}`,
+        () => <ElasticTimetable {...base} className={`${theme} ${scheme}`.trim()} />,
+      ]);
     }
+  }
+  for (const name of ASTRYX) {
+    for (const scheme of ["light", "dark"] as const) {
+      cases.push([`bridge in Astryx ${name} ${scheme}`, () => <InAstryx name={name} scheme={scheme} />]);
+    }
+  }
+  for (const [label, ui] of cases) {
+    it(label, async () => {
+      await show(ui());
+      const now = resolved("--_et-now");
+      const c = (a: string, b: string) => contrast(resolved(`--_et-${a}`), resolved(`--_et-${b}`));
+      expect({
+        "now accent on header": c("now-accent", "header-bg") >= 3,
+        "focus on cell": c("focus", "bg") >= 3,
+        "focus on now row": contrast(resolved("--_et-focus"), now) >= 3,
+        "bar on cell": c("bar", "bg") >= 3,
+        "bar on now row": contrast(resolved("--_et-bar", now), now) >= 3,
+      }).toEqual({
+        "now accent on header": true,
+        "focus on cell": true,
+        "focus on now row": true,
+        "bar on cell": true,
+        "bar on now row": true,
+      });
+      // A card on the now row must not take the row's own color (Astryx themes; the default keeps its palette).
+      // Astryx's accent-muted wash is light by design (8 % in Matcha), so the bar is 20, not the 40 of solid fills.
+      if (label.startsWith("default")) return;
+      // An outlined card (Y2K: white on a near-white row) is told apart by its 3:1 outline instead.
+      const card = resolved("--_et-card-bg", now);
+      const apart = Math.hypot(...card.map((v, i) => v - (now[i] ?? 0)));
+      expect(apart > 20 || contrast(resolved("--_et-card-border", now), now) >= 3).toBe(true);
+    });
   }
 });

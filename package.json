@@ -22,6 +22,9 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
+    "@astryxdesign/theme-matcha": "0.7.24",
+    "@astryxdesign/theme-neutral": "0.7.24",
+    "@astryxdesign/theme-y2k": "0.7.24",
     "@biomejs/biome": "^2.6.9",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

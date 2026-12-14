@@ -104,6 +104,7 @@ const columns = [
 | `nextDayColumn`       | `(columnId) => string \| undefined \| false` | same position in next group | Where the after-midnight part of an overnight item continues  |
 | `now`                 | `TimeInput \| null`                          | —                           | Highlights the row containing this time                       |
 | `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` or `item.id`   | Card content                                                  |
+| `itemClassName`       | `(item) => string \| undefined`              | —                           | Extra classes on an item's cards and duration bar             |
 | `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | Time label                                                    |
 | `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | Header content                                                |
 | `onItemClick`         | `(item, placement) => void`                  | —                           | Makes cards buttons                                           |
@@ -155,8 +156,11 @@ Set `--et-*` custom properties on `.et` or any parent. Dark mode follows the OS 
 ```
 
 Every variable, its light and dark default, and what is layout rather than theme:
-[docs/theming.md](./docs/theming.md). Three ready-made themes, each light and dark: `themes/ledger.css`,
-`themes/riso.css` and `themes/cyanotype.css` (classes `et-theme-ledger`, `et-theme-riso`, `et-theme-cyanotype`).
+[docs/theming.md](./docs/theming.md). Themes from [Astryx](https://github.com/facebook/astryx), each light
+and dark: `themes/astryx.css` (class `et-theme-astryx`) follows an Astryx app's live tokens, and the presets
+`themes/astryx-neutral.css`, `themes/astryx-y2k.css`, `themes/astryx-matcha.css` bring the same look to apps
+without Astryx. Styling single parts, render functions, cascade layers, Tailwind and CSS Modules:
+[docs/customizing.md](./docs/customizing.md).
 
 ## Using the core directly
 

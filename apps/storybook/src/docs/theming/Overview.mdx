@@ -43,6 +43,8 @@ stylesheet itself never declares the public names (it reads them with a default)
 
 Every name, default and description is on <a href="./?path=/docs/theming-variables--docs" target="_top">Variables</a>.
 Try them live with the <a href="./?path=/docs/theming-variable-controls--docs" target="_top">Variable controls</a>.
+For anything the variables don't cover (single parts, render functions, layers, Tailwind, CSS Modules), see
+<a href="./?path=/docs/theming-customizing-styles--docs" target="_top">Customizing styles</a>.
 
 ## What you should not change
 
@@ -51,12 +53,12 @@ Placement is CSS Grid. The renderer sets `--et-lines` (row height in cards), `--
 Likewise, keep borders at their default width and don't add padding or borders to cards or cells in your own CSS;
 change the size variables instead, so virtualized tables keep measuring the right sizes.
 
-Decoration that doesn't take space is fine: shadows, fonts of the time labels, letter spacing. The example themes
-use exactly that. See <a href="./?path=/docs/theming-themes--docs" target="_top">Themes</a>.
+Decoration that doesn't take space is fine: shadows, fonts of the time labels, letter spacing. The shipped Astryx
+themes change only colors, font and corner radius. See <a href="./?path=/docs/theming-themes--docs" target="_top">Themes</a>.
 
 ## The toolbar
 
 Two toolbar buttons apply to every story in this Storybook, the way an app would:
 
 - **Color scheme** (System / Light / Dark) sets `--et-color-scheme` on the page root.
-- **Theme** (Default / Ledger / Riso / Cyanotype) puts a theme class on the page root.
+- **Theme** (Default / Astryx Neutral / Matcha / Y2K) puts a theme class on the page root.

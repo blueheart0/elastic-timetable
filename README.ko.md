@@ -104,6 +104,7 @@ const columns = [
 | `nextDayColumn`       | `(columnId) => string \| undefined \| false` | 다음 묶음의 같은 위치       | 자정을 넘는 항목의 뒷부분이 이어질 열                   |
 | `now`                 | `TimeInput \| null`                          | —                           | 이 시각이 든 줄을 강조                                  |
 | `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` 또는 `item.id` | 카드 내용                                               |
+| `itemClassName`       | `(item) => string \| undefined`              | —                           | 항목의 카드와 기간 막대에 붙일 클래스                   |
 | `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | 시간 표시                                               |
 | `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | 헤더 내용                                               |
 | `onItemClick`         | `(item, placement) => void`                  | —                           | 카드를 버튼으로 만듦                                    |
@@ -152,8 +153,11 @@ Down은 10행씩 이동합니다. Enter나 Space로 실행합니다. 가상화�
 }
 ```
 
-변수 전체 목록과 라이트/다크 기본값, 테마가 아닌 배치 변수: [docs/theming.ko.md](./docs/theming.ko.md). 라이트/다크를 모두 갖춘 테마 세 개가 함께 들어 있습니다:
-`themes/ledger.css`, `themes/riso.css`, `themes/cyanotype.css`(클래스 `et-theme-ledger`, `et-theme-riso`, `et-theme-cyanotype`).
+변수 전체 목록과 라이트/다크 기본값, 테마가 아닌 배치 변수: [docs/theming.ko.md](./docs/theming.ko.md). [Astryx](https://github.com/facebook/astryx)
+테마가 라이트/다크와 함께 들어 있습니다: `themes/astryx.css`(클래스 `et-theme-astryx`)는 Astryx 앱의 토큰을 그대로
+따라가고, 프리셋 `themes/astryx-neutral.css`, `themes/astryx-y2k.css`, `themes/astryx-matcha.css`는 Astryx 없는
+앱에 같은 모습을 줍니다. 요소별 스타일, 렌더 함수, cascade layer, Tailwind, CSS Modules:
+[docs/customizing.ko.md](./docs/customizing.ko.md).
 
 ## 코어 직접 쓰기
 

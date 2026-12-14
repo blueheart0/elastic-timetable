@@ -115,7 +115,7 @@
 .et-header {
   padding: 0.375rem 0.5rem;
   font-weight: var(--_et-header-font-weight);
-  text-align: center;
+  text-align: var(--et-header-align, center);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -212,6 +212,9 @@
   border-radius: var(--_et-card-radius);
   background: var(--_et-card-bg);
   color: var(--_et-card-fg);
+  font-weight: var(--et-card-font-weight, inherit);
+  /* Takes no space: elevation or an accent stripe (inset). */
+  box-shadow: var(--et-card-shadow, none);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

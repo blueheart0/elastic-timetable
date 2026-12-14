@@ -54,3 +54,16 @@ body.sb-show-main {
 .sb-search-word::before {
   content: attr(data-text);
 }
+
+/*
+ * The Astryx bridge stories: each sample app picks light or dark with data-theme, as Astryx does on <html>. Declared
+ * here rather than inline, because the build rewrites light-dark() for older browsers and only follows color-scheme
+ * set in CSS.
+ */
+[data-astryx-theme][data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-astryx-theme][data-theme="dark"] {
+  color-scheme: dark;
+}

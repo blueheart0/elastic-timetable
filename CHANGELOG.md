@@ -38,9 +38,13 @@ First public release.
 - Theme interface ([docs/theming.md](./docs/theming.md)): public `--et-*` custom properties that can be set on `.et`
   or any parent, and dark mode that follows the OS by default or is chosen with the classes `et--light` / `et--dark`
   or `--et-color-scheme` on a parent. Default colors are `light-dark()` pairs; both palettes pass axe colour contrast.
-- Three opt-in example themes, `themes/ledger.css`, `themes/riso.css` and `themes/cyanotype.css` (classes
-  `et-theme-ledger`, `et-theme-riso`, `et-theme-cyanotype`), each in light and dark.
+- Opt-in themes from Astryx (MIT): `themes/astryx.css` (class `et-theme-astryx`) maps every `--et-*` variable to
+  the live Astryx token, and `themes/astryx-neutral.css`, `themes/astryx-y2k.css`, `themes/astryx-matcha.css`
+  are presets generated from the Astryx theme packages, each in light and dark.
 - `--et-header-fg` for column header text.
+- `--et-header-align`, `--et-card-font-weight` and `--et-card-shadow` (elevation or an inset accent stripe; takes no space).
+- `itemClassName` prop: extra class names on an item's cards and duration bar (e.g. its category).
+- Styling guide (`docs/customizing.md`): the stable class names and data attributes, overriding with selectors, cascade layers, Tailwind, CSS Modules; Storybook "Customizing styles" and "Style recipes".
 - `now` row highlight (`aria-current="time"`), `renderItem`, `renderTime`, `renderColumnHeader`.
 - Accessibility: table semantics; with `onItemClick` / `onCellClick` a `role="grid"` with a single Tab stop, arrow
   keys, Home/End, Ctrl+Home/End and Page Up/Down; named cell buttons (`getCellLabel`); time ranges for screen readers;

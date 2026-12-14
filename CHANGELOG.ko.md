@@ -37,9 +37,13 @@
 - 테마 인터페이스([docs/theming.ko.md](./docs/theming.ko.md)): `.et`나 어느 부모에든 설정할 수 있는 공개 `--et-*`
   CSS 변수. 다크 모드는 기본으로 OS를 따르고, 클래스 `et--light` / `et--dark`나 부모의 `--et-color-scheme`으로
   고릅니다. 기본 색은 `light-dark()` 쌍이며 두 팔레트 모두 axe 색 대비 검사를 통과합니다.
-- opt-in 예시 테마 세 개: `themes/ledger.css`, `themes/riso.css`, `themes/cyanotype.css`(클래스 `et-theme-ledger`,
-  `et-theme-riso`, `et-theme-cyanotype`), 각각 라이트/다크 지원.
+- Astryx(MIT)에서 가져온 opt-in 테마: `themes/astryx.css`(클래스 `et-theme-astryx`)는 모든 `--et-*` 변수를
+  Astryx 토큰에 연결하고, `themes/astryx-neutral.css`, `themes/astryx-y2k.css`, `themes/astryx-matcha.css`는
+  Astryx 테마 패키지에서 생성한 프리셋입니다. 각각 라이트/다크 지원.
 - 열 제목 글자 색 `--et-header-fg`.
+- 열 제목 정렬 `--et-header-align`, 카드 글자 굵기 `--et-card-font-weight`, 카드 그림자 `--et-card-shadow`(그림자나 안쪽 강조 띠, 자리를 차지하지 않음).
+- `itemClassName` prop: 항목의 카드와 기간 막대에 붙일 클래스(예: 종류).
+- 스타일 커스터마이징 안내(`docs/customizing.ko.md`): 고정 클래스 이름과 data 속성, 선택자로 덮어쓰기, cascade layer, Tailwind, CSS Modules. Storybook "Customizing styles", "Style recipes".
 - `now` 행 강조(`aria-current="time"`), `renderItem`, `renderTime`, `renderColumnHeader`.
 - 접근성: 표 구조. `onItemClick` / `onCellClick`이 있으면 탭 한 번으로 들어가는 `role="grid"`가 되고 방향키,
   Home/End, Ctrl+Home/End, Page Up/Down으로 이동합니다. 이름이 붙은 칸 버튼(`getCellLabel`), 스크린리더용 시간 범위,

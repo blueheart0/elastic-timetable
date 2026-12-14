@@ -7,7 +7,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 All public custom properties of `styles.css`. Set them on `.et`, on any parent, or in `style`. Names that start
 with `--_et-` are internal and may change between versions.
 
-## Sizes
+## Sizes, shape and type
 
 | Variable                  | Default     | What                                  |
 | ------------------------- | ----------- | ------------------------------------- |
@@ -22,6 +22,9 @@ with `--_et-` are internal and may change between versions.
 | `--et-font`               | inherited   | `font-family` of the table            |
 | `--et-font-size`          | `0.8125rem` | Font size inside the table            |
 | `--et-header-font-weight` | `600`       | Font weight of column headers         |
+| `--et-header-align` | `center` | `text-align` of column headers |
+| `--et-card-font-weight` | inherited | Font weight of card text |
+| `--et-card-shadow` | `none` | `box-shadow` of a card: elevation or an inset accent stripe (takes no space) |
 
 A row is `lines × --et-line-height` plus gaps and padding, all computed by CSS.
 
@@ -46,7 +49,7 @@ A row is `lines × --et-line-height` plus gaps and padding, all computed by CSS.
 | `--et-hover`       | `--et-focus` at 6% | same      | Hover on a clickable empty cell        |
 
 A color you set applies to both schemes. Write `light-dark(light, dark)` for one value per scheme.
-Keep text at a contrast of 4.5:1 or more; the default palettes and the example themes are checked with axe.
+Keep text at a contrast of 4.5:1 or more; the default palettes and the Astryx themes are checked with axe.
 
 ## Color scheme
 

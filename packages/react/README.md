@@ -87,6 +87,7 @@ const columns = [
 | `mode`            | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
 | `now`             | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
 | `renderItem`      | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
+| `itemClassName`   | `(item) => string \| undefined`         | —                         | Extra classes on an item's cards and duration bar             |
 | `onItemClick`     | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
 | `onCellClick`     | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
 | `getCellLabel`    | `(cell, column) => string`              | groups, label, `HH:mm`    | Accessible name of a cell button                              |
@@ -110,8 +111,10 @@ class `et--light` / `et--dark`, or `--et-color-scheme: light | dark` on a parent
 }
 ```
 
-All variables: [Theming](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md). Ready-made themes:
-`@elastic-timetable/react/themes/ledger.css` `themes/riso.css` and `themes/cyanotype.css` (classes `et-theme-ledger`, `et-theme-riso`, `et-theme-cyanotype`).
+All variables: [Theming](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md). Themes from
+[Astryx](https://github.com/facebook/astryx): `@elastic-timetable/react/themes/astryx.css` (class `et-theme-astryx`,
+follows an Astryx app's live tokens) and presets for apps without Astryx, `themes/astryx-neutral.css`,
+`themes/astryx-y2k.css`, `themes/astryx-matcha.css` (classes `et-theme-astryx-neutral`, `-y2k`, `-matcha`).
 
 ## Links
 

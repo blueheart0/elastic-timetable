@@ -55,6 +55,16 @@ describe("ElasticTimetable", () => {
     expect(repeated.match(/data-item="a1"/g)).toHaveLength(3);
   });
 
+  it("adds itemClassName to an item's cards and duration bar", () => {
+    const kind = (item: { id: string }) => (item.id === "a1" ? "kind-long" : undefined);
+    const start = render({ itemClassName: kind });
+    expect(start).toContain('class="et-card kind-long" data-item="a1"');
+    expect(start).toContain('class="et-card" data-item="a2"');
+    expect(start).toContain('class="et-bar kind-long"');
+    const repeat = render({ itemClassName: kind, mode: "repeat" });
+    expect(repeat.match(/class="et-card( et-card--continue[sd])* kind-long"/g)).toHaveLength(3);
+  });
+
   it("highlights the current row", () => {
     expect(render({ now: "09:15" })).toMatch(/class="et-cell et-cell--now"[^>]*data-row="1"/);
   });

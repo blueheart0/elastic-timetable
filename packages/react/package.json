@@ -22,17 +22,21 @@
       "@elastic-timetable/source": "./src/styles.css",
       "default": "./dist/styles.css"
     },
-    "./themes/ledger.css": {
-      "@elastic-timetable/source": "./src/themes/ledger.css",
-      "default": "./dist/themes/ledger.css"
+    "./themes/astryx.css": {
+      "@elastic-timetable/source": "./src/themes/astryx.css",
+      "default": "./dist/themes/astryx.css"
     },
-    "./themes/riso.css": {
-      "@elastic-timetable/source": "./src/themes/riso.css",
-      "default": "./dist/themes/riso.css"
+    "./themes/astryx-neutral.css": {
+      "@elastic-timetable/source": "./src/themes/astryx-neutral.css",
+      "default": "./dist/themes/astryx-neutral.css"
     },
-    "./themes/cyanotype.css": {
-      "@elastic-timetable/source": "./src/themes/cyanotype.css",
-      "default": "./dist/themes/cyanotype.css"
+    "./themes/astryx-y2k.css": {
+      "@elastic-timetable/source": "./src/themes/astryx-y2k.css",
+      "default": "./dist/themes/astryx-y2k.css"
+    },
+    "./themes/astryx-matcha.css": {
+      "@elastic-timetable/source": "./src/themes/astryx-matcha.css",
+      "default": "./dist/themes/astryx-matcha.css"
     }
   },
   "main": "./dist/index.js",

@@ -1,47 +1,95 @@
 import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
-import * as Examples from "../../ExampleThemes.stories";
+import * as Astryx from "../../AstryxThemes.stories";
 
 <Meta title="Theming/Themes" />
 
 # Themes
 
-A theme is a CSS class that sets `--et-*` variables. Three ship with the package. Each has light and dark values and
-works with every color-scheme setting.
+A theme is a CSS class that sets `--et-*` variables. The package ships themes taken from
+[Astryx](https://github.com/facebook/astryx), Meta's open-source design system (MIT). They change colors, fonts,
+corners, card treatment and line height; column widths and placement stay the same.
+
+## In an Astryx app: the bridge
+
+`themes/astryx.css` maps every `--et-*` variable to an Astryx token, the same token Astryx's own components use for
+that job. The table reads the app's live tokens, so it follows the app's theme and its light/dark switch.
 
 <Source
   language="css"
   dark
   code={`@import "@elastic-timetable/react/styles.css";
-@import "@elastic-timetable/react/themes/ledger.css"; /* riso.css, cyanotype.css */`}
+@import "@elastic-timetable/react/themes/astryx.css";`}
 />
 
-Then put the class on the table (`className="et-theme-ledger"`) or on any parent, e.g. `<body class="et-theme-riso">`.
-The toolbar's **Theme** button does this for every story here.
+Then put `et-theme-astryx` on the table (`className="et-theme-astryx"`) or on any parent inside `data-astryx-theme`.
 
-## Ledger
+| Timetable variable                   | Astryx token                                     | Where Astryx uses it                     |
+| ------------------------------------ | ------------------------------------------------ | ---------------------------------------- |
+| `--et-bg`, `--et-header-bg`          | `--color-background-card`                        | Card surface; Table header has no fill   |
+| `--et-fg`, `--et-card-fg`            | `--color-text-primary`                           | Body text                                |
+| `--et-muted`, `--et-header-fg`       | `--color-text-secondary`                         | Table header text                        |
+| `--et-header-font-weight`            | `--font-weight-semibold`                         | Table header text                        |
+| `--et-header-align`                  | `start`                                          | Table header text                        |
+| `--et-card-font-weight`              | `--text-label-weight`                            | Labels                                   |
+| `--et-line-height`                   | `--size-element-sm`                              | Small control height                     |
+| `--et-border`                        | `--color-border`                                 | Table cell dividers                      |
+| `--et-card-bg`                       | `--color-accent-muted`                           | Calendar range, selected Table row       |
+| `--et-card-border`                   | `--color-border-emphasized`                      | Calendar "today" ring                    |
+| `--et-card-radius`                   | `--radius-inner`                                 | Corners inside cards                     |
+| `--et-bar`                           | `--color-accent`                                 | Calendar selected day                    |
+| `--et-focus`                         | `--color-accent`                                 | Focus ring (`--focus-outline-color` in components) |
+| `--et-hover`                         | `--color-overlay-hover`                          | Table row hover                          |
+| `--et-now`                           | `--color-warning` 14 % on `--color-background-card` | Current-time row                      |
+| `--et-now-fg`, `--et-now-accent`     | `--color-text-warning`                           | Warning text                             |
+| `--et-font`                          | `--font-family-body`                             | Body font                                |
 
-A paper appointment book: ledger-green rules, a bottle-green ink stroke on each card, serif hours, a yellow
-highlighter across the current time. Class `et-theme-ledger`.
+The table takes its light or dark scheme from the page, like the rest of the Astryx app, unless `et--light` or
+`et--dark` is set on it. Outside an Astryx theme the tokens are missing and the defaults apply.
 
-<Canvas of={Examples.Ledger} sourceState="none" />
+<Canvas of={Astryx.BridgeNeutral} sourceState="none" />
 
-## Riso
+## Without Astryx: presets
 
-A risograph-printed studio schedule: fluorescent pink cards overprinted in blue, a hair off-register. Class
-`et-theme-riso`.
+Each preset is what the bridge computes inside one Astryx theme, plus that theme's own card and header treatment
+(written in its tokens too), so the presets differ in shape and type as well as color. They work without Astryx. They are
+generated from the `@astryxdesign/theme-*` packages by `scripts/build-astryx-themes.mjs`, and CI fails if they go out
+of date.
 
-<Canvas of={Examples.Riso} sourceState="none" />
+<Source
+  language="css"
+  dark
+  code={`@import "@elastic-timetable/react/styles.css";
+@import "@elastic-timetable/react/themes/astryx-neutral.css"; /* astryx-matcha.css, astryx-y2k.css */`}
+/>
 
-## Cyanotype
+Then put `et-theme-astryx-neutral` (or `-matcha`, `-y2k`) on the table or a parent. The toolbar's **Theme** button
+does this for every story here.
 
-A sun-printed blueprint: a Prussian-blue band for headers and hours, white cards, the current time in sunlight
-yellow. Class `et-theme-cyanotype`.
+### Neutral
 
-<Canvas of={Examples.Cyanotype} sourceState="none" />
+Astryx's default Card: filled grey washes without an outline, 6px corners. Headers in Figtree, grey, no fill. White
+and grey with a near-black accent; dark is charcoal.
+
+<Canvas of={Astryx.PresetNeutral} sourceState="none" />
+
+### Matcha
+
+Matcha rounds everything and lifts surfaces: white cards raised on `--shadow-low` with 12px corners, a roomier 36px
+line (Matcha's small control height). Olive on white; dark is
+green-black and sage.
+
+<Canvas of={Astryx.PresetMatcha} sourceState="none" />
+
+### Y2K
+
+Y2K has no rounding and draws hard lines: square white cards with a dark outline and an accent stripe, a filled
+header band, a 32px line. Dark-brown ink on paper; dark is navy.
+
+<Canvas of={Astryx.PresetY2k} sourceState="none" />
 
 ## Make your own
 
-Start from this template, or copy one of the files above. Give the light values first (older browsers use them),
+Start from this template, or from `themes/astryx.css` if your design system has its own tokens. Give the light values first (older browsers use them),
 then the light/dark pairs inside `@supports`.
 
 <Source

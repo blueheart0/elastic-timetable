@@ -15,6 +15,9 @@ const SIZES = {
   "--et-bar-gap": ["3px", "Space between duration bars."],
   "--et-card-radius": ["4px", "Corner radius of a card."],
   "--et-header-font-weight": ["600", "Font weight of column headers."],
+  "--et-header-align": ["center", "text-align of column headers."],
+  "--et-card-font-weight": ["inherit", "Font weight of card text."],
+  "--et-card-shadow": ["none", "box-shadow of a card: elevation or an inset accent stripe (takes no space)."],
 } as const;
 
 /** Defaults as [light, dark]. */

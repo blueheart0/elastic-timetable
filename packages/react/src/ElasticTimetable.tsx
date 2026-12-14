@@ -83,6 +83,12 @@ export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOp
    */
   readonly getItemText?: (item: T) => string;
   readonly renderItem?: (ctx: RenderItemContext<T>) => ReactNode;
+  /**
+   * Extra class names for an item's cards and duration bar, e.g. a category: `(item) => \`kind-${item.kind}\``.
+   * Return `undefined` or `""` for none. Keep the function stable (module level or `useCallback`), like
+   * `renderItem`, so rows are not re-rendered on every render.
+   */
+  readonly itemClassName?: (item: T) => string | undefined;
   readonly renderTime?: (row: Row) => ReactNode;
   readonly renderColumnHeader?: (cell: HeaderCell) => ReactNode;
   readonly onItemClick?: (item: T, placement: CardPlacement) => void;
@@ -138,6 +144,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     virtualize = "auto",
     virtualizeThreshold = DEFAULT_VIRTUALIZE_THRESHOLD,
     renderItem = defaultRenderItem,
+    itemClassName,
     renderTime = defaultRenderTime,
     renderColumnHeader = defaultRenderColumnHeader,
     findInPage = true,
@@ -303,6 +310,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         cardsByCell={cardsByCell}
         itemById={itemById}
         renderItem={renderItem}
+        itemClassName={itemClassName}
         renderTime={renderTime}
         onItemClick={onItemClick}
         onCellClick={onCellClick}
@@ -396,11 +404,16 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
 
       {bodyRows}
 
-      {bars.map((p) =>
-        p.rowEnd >= first && p.rowStart < last && p.columnIndex >= firstColumn && p.columnIndex < lastColumn ? (
+      {bars.map((p) => {
+        if (!(p.rowEnd >= first && p.rowStart < last && p.columnIndex >= firstColumn && p.columnIndex < lastColumn)) {
+          return null;
+        }
+        const item = itemClassName && itemById.get(p.itemId);
+        const extra = item ? itemClassName(item) : undefined;
+        return (
           <div
             key={`bar:${p.itemId}:${p.column}:${p.carriedOver ? "next" : "same"}`}
-            className="et-bar"
+            className={extra ? `et-bar ${extra}` : "et-bar"}
             aria-hidden="true"
             data-item={p.itemId}
             style={
@@ -411,8 +424,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
               } as CSSProperties
             }
           />
-        ) : null,
-      )}
+        );
+      })}
 
       {findRows}
 
@@ -437,6 +450,7 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly cardsByCell: ReadonlyMap<string, readonly CardPlacement[]>;
   readonly itemById: ReadonlyMap<string, T>;
   readonly renderItem: (ctx: RenderItemContext<T>) => ReactNode;
+  readonly itemClassName: ((item: T) => string | undefined) | undefined;
   readonly renderTime: (row: Row) => ReactNode;
   readonly onItemClick: ((item: T, placement: CardPlacement) => void) | undefined;
   readonly onCellClick: ((cell: CellInfo) => void) | undefined;
@@ -463,6 +477,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     cardsByCell,
     itemById,
     renderItem,
+    itemClassName,
     renderTime,
     onItemClick,
     onCellClick,
@@ -547,6 +562,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
           const classes = ["et-card"];
           if (!placement.isFirst) classes.push("et-card--continued");
           if (!placement.isLast) classes.push("et-card--continues");
+          const extra = itemClassName?.(item);
+          if (extra) classes.push(extra);
           const content = (
             <>
               <span className="et-sr-only">{timeRange(item)} </span>

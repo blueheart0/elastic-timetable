@@ -16,6 +16,9 @@
 }
 ```
 
+변수 밖의 커스터마이징(요소별 스타일, 렌더 함수, cascade layer, Tailwind, CSS Modules)은
+[customizing.ko.md](./customizing.ko.md)를 보세요.
+
 ## 변수를 어디에 설정하나
 
 `.et`, **어느 부모 요소든**(`:root`, 테마 래퍼, 페이지의 한 구역), 또는 컴포넌트의 `style` prop에 설정합니다.
@@ -60,21 +63,24 @@
 
 ## 변수 목록
 
-### 크기
+### 크기, 모양, 글꼴
 
-| 변수                      | 기본값      | 설명                         |
-| ------------------------- | ----------- | ---------------------------- |
-| `--et-line-height`        | `1.75rem`   | 한 줄(쌓인 카드 하나)의 높이 |
-| `--et-line-gap`           | `2px`       | 쌓인 카드 사이 간격          |
-| `--et-cell-padding`       | `2px`       | 본문 셀 안쪽 여백            |
-| `--et-column-min-width`   | `9rem`      | 최하위 열의 최소 너비        |
-| `--et-time-width`         | `4.5rem`    | 시간 열 너비                 |
-| `--et-bar-width`          | `4px`       | 기간 막대 너비               |
-| `--et-bar-gap`            | `3px`       | 기간 막대 사이 간격          |
-| `--et-card-radius`        | `4px`       | 카드 모서리 둥글기           |
-| `--et-font`               | 상속        | 표의 `font-family`           |
-| `--et-font-size`          | `0.8125rem` | 표 안 글자 크기              |
-| `--et-header-font-weight` | `600`       | 열 제목 글자 굵기            |
+| 변수                      | 기본값      | 설명                                                           |
+| ------------------------- | ----------- | -------------------------------------------------------------- |
+| `--et-line-height`        | `1.75rem`   | 한 줄(쌓인 카드 하나)의 높이                                   |
+| `--et-line-gap`           | `2px`       | 쌓인 카드 사이 간격                                            |
+| `--et-cell-padding`       | `2px`       | 본문 셀 안쪽 여백                                              |
+| `--et-column-min-width`   | `9rem`      | 최하위 열의 최소 너비                                          |
+| `--et-time-width`         | `4.5rem`    | 시간 열 너비                                                   |
+| `--et-bar-width`          | `4px`       | 기간 막대 너비                                                 |
+| `--et-bar-gap`            | `3px`       | 기간 막대 사이 간격                                            |
+| `--et-card-radius`        | `4px`       | 카드 모서리 둥글기                                             |
+| `--et-font`               | 상속        | 표의 `font-family`                                             |
+| `--et-font-size`          | `0.8125rem` | 표 안 글자 크기                                                |
+| `--et-header-font-weight` | `600`       | 열 제목 글자 굵기                                              |
+| `--et-header-align`       | `center`    | 열 제목 `text-align`                                           |
+| `--et-card-font-weight`   | 상속        | 카드 글자 굵기                                                 |
+| `--et-card-shadow`        | `none`      | 카드 `box-shadow`: 그림자나 안쪽 강조 띠(자리를 차지하지 않음) |
 
 행 높이는 `줄 수 × --et-line-height`에 간격과 여백을 더한 값이며 모두 CSS로 계산됩니다. 가상화된 표는 숨겨진
 probe 요소에서 이 크기를 다시 읽고, 창 크기가 바뀌면 변경을 따라갑니다.
@@ -108,26 +114,70 @@ probe 요소에서 이 크기를 다시 읽고, 창 크기가 바뀌면 변경�
 | ------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
 | `--et-color-scheme` | `light dark` | `light`, `dark`, 또는 `light dark`(OS 따름). 클래스 `et--light`, `et--dark`가 표에 이 값을 설정 |
 
-## 예시 테마
+## Astryx 테마
 
-이 인터페이스만으로 만든 opt-in 테마 세 개가 패키지에 들어 있습니다. 모두 라이트/다크와 위의 모든 색 구성 설정에서
-동작하며 크기나 배치는 바꾸지 않습니다.
+Meta의 오픈소스 디자인 시스템 [Astryx](https://github.com/facebook/astryx)(MIT)에서 가져온 테마가 패키지에 들어
+있습니다. 색, 글꼴, 모서리, 카드 모양, 줄 높이를 바꾸며 열 너비와 배치는 그대로입니다.
+
+### Astryx 앱에서: 연결 테마
 
 ```css
 @import "@elastic-timetable/react/styles.css";
-@import "@elastic-timetable/react/themes/ledger.css"; /* 또는 themes/riso.css, themes/cyanotype.css */
+@import "@elastic-timetable/react/themes/astryx.css";
 ```
 
-표(`className="et-theme-ledger"`)나 어느 부모에든(예: `<body class="et-theme-riso">`) 클래스를 붙입니다.
+`data-astryx-theme` 안의 표나 부모에 `et-theme-astryx`를 붙입니다. 그러면 각 `--et-*` 변수가 Astryx의 Table,
+Calendar, Card가 같은 역할에 쓰는 토큰을 읽어서, 표가 앱의 테마와 라이트/다크 전환을 그대로 따라갑니다.
 
-| 클래스               | 분위기                                                                                                                                                                       |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `et-theme-ledger`    | 종이 예약 장부: 장부 같은 초록 괘선, 카드 앞쪽의 짙은 초록 잉크 선, 세리프 시간 숫자, 현재 시각을 가로지르는 노란 형광펜. 다크: 초록빛 검은 칠판과 민트색 분필 글씨          |
-| `et-theme-riso`      | 리소그래프로 인쇄한 스튜디오 일정표: 형광 분홍의 둥근 카드에 파란 잉크가 살짝 어긋나게 겹친 느낌(그림자라 크기 변화 없음), 차가운 종이색. 다크: 같은 잉크를 짙은 남색 종이에 |
-| `et-theme-cyanotype` | 햇빛으로 인화한 청사진: 열 제목과 시간 열은 프러시안 블루 띠, 옅은 청사진 종이 위의 흰 카드, 현재 시각은 햇빛 노랑. 다크: 종이 전체가 프러시안 블루, 노란 표시는 그대로      |
+| 시간표 변수                      | Astryx 토큰                                        | Astryx 자체 컴포넌트에서 쓰는 곳                  |
+| -------------------------------- | -------------------------------------------------- | ------------------------------------------------- |
+| `--et-bg`, `--et-header-bg`      | `--color-background-card`                          | Card 바탕(Table 제목 행은 바탕색 없음)            |
+| `--et-fg`, `--et-card-fg`        | `--color-text-primary`                             | 본문 글자                                         |
+| `--et-muted`, `--et-header-fg`   | `--color-text-secondary`                           | Table 제목 글자                                   |
+| `--et-header-font-weight`        | `--font-weight-semibold`                           | Table 제목 글자                                   |
+| `--et-header-align`              | `start`                                            | Table 제목 글자                                   |
+| `--et-card-font-weight`          | `--text-label-weight`                              | 라벨                                              |
+| `--et-line-height`               | `--size-element-sm`                                | 작은 컨트롤 높이(Matcha 36px, Y2K 32px)           |
+| `--et-border`                    | `--color-border`                                   | Table 셀 구분선                                   |
+| `--et-card-bg`                   | `--color-accent-muted`                             | Calendar 범위, Table 선택 행                      |
+| `--et-card-border`               | `--color-border-emphasized`                        | Calendar 오늘 표시 테두리                         |
+| `--et-card-radius`               | `--radius-inner`                                   | 카드 안쪽 모서리                                  |
+| `--et-bar`                       | `--color-accent`                                   | Calendar 선택한 날                                |
+| `--et-focus`                     | `--color-accent`                                   | 포커스 외곽선(컴포넌트의 `--focus-outline-color`) |
+| `--et-hover`                     | `--color-overlay-hover`                            | Table 행 hover                                    |
+| `--et-now`                       | `--color-background-card`에 `--color-warning` 14 % | (현재 시각 행)                                    |
+| `--et-now-fg`, `--et-now-accent` | `--color-text-warning`                             | 경고 글자                                         |
+| `--et-font`                      | `--font-family-body`                               | 본문 글꼴                                         |
 
-세 테마 모두 라이트/다크에서 axe 색 대비 검사를 통과하고, 현재 시각 강조 선, 포커스 외곽선, 기간 막대가 `now` 행 위에서도 3:1 이상이며, 카드가 `now` 행 색과 구분됩니다(`theme.browser.test.tsx`). 변수는 평소처럼 덮어쓸 수 있고,
-파일 하나를 복사해 값만 바꾸면 자신만의 테마의 출발점이 됩니다.
+색 구성은 Astryx 앱의 나머지 부분처럼 페이지에서 물려받고, 표에 붙인 `et--light` / `et--dark`는 여전히 우선합니다.
+Astryx 테마 밖에서는 토큰이 없으므로 기본값이 적용됩니다.
+
+### Astryx 없이: 프리셋
+
+```css
+@import "@elastic-timetable/react/themes/astryx-neutral.css"; /* 또는 astryx-matcha.css, astryx-y2k.css */
+```
+
+각 프리셋은 Astryx 테마 하나에서 연결 테마의 값을 가져오고, 그 테마가 자기 컴포넌트에 쓰는 카드와 제목 처리를
+같은 토큰으로 더합니다. 그래서 색뿐 아니라 모양과 글꼴도 다릅니다.
+
+| 클래스                    | Astryx 테마 | 카드                                                             | 열 제목                  | 줄 높이 |
+| ------------------------- | ----------- | ---------------------------------------------------------------- | ------------------------ | ------- |
+| `et-theme-astryx-neutral` | Neutral     | 테두리 없이 채운 회색, 6px 모서리(Astryx 기본 Card)              | Figtree, 회색, 바탕 없음 | 28px    |
+| `et-theme-astryx-matcha`  | Matcha      | 흰 카드가 `--shadow-low`로 떠 있음, 12px 모서리(Matcha는 둥글게) | 올리브색, 바탕 없음      | 36px    |
+| `et-theme-astryx-y2k`     | Y2K         | 흰 직각 카드, 짙은 1px 외곽선, 3px 강조 띠(Y2K는 둥글림 없음)    | 채운 띠 위의 짙은 글자   | 32px    |
+
+색: Neutral은 흰색과 회색에 거의 검은 강조색(다크: 짙은 회색), Matcha는 흰 바탕에 올리브색(다크: 초록빛 검정과
+세이지색), Y2K는 종이 위의 짙은 갈색 잉크와 진한 격자선(다크: 남색)입니다.
+
+값은 연결 테마와 위 처리가 해당 Astryx 테마 안에서 계산한 결과를 라이트/다크 값으로 적어 둔 것입니다.
+`node scripts/build-astryx-themes.mjs`가 `@astryxdesign/theme-*` 패키지에서 생성하며, CI가 `--check`로 실행해
+프리셋이 최신이 아니면 실패합니다. 글꼴은 이름만 지정하고 포함하지 않으므로, 직접 불러오지 않으면 시스템 글꼴이
+쓰입니다.
+
+연결 테마와 프리셋 모두 라이트/다크에서 axe 색 대비 검사를 통과하고, 현재 시각 강조 선, 포커스 외곽선, 기간
+막대가 `now` 행 위에서도 3:1 이상이며, 카드가 `now` 행 색과 구분됩니다(`theme.browser.test.tsx`). 변수는 평소처럼
+덮어쓸 수 있습니다.
 
 ## 테마가 아닌 것: 배치 변수
 
@@ -150,9 +200,11 @@ Windows 고대비 모드(`forced-colors: active`)에서는 테마 색 대신 시
 - **Overview**: 변수를 어디에 설정하는지, 바꿔도 되는 것과 안 되는 것
 - **Variables**: 모든 변수와 라이트/다크 기본값
 - **Dark mode**: 색 구성을 고르는 세 가지 방법과 `light-dark()` 팔레트
-- **Themes**: 예시 테마 세 개와 직접 만드는 템플릿
+- **Themes**: Astryx 연결 테마와 프리셋, 토큰 대응표, 직접 만드는 템플릿
+- **Customizing styles**: 고를 수 있는 요소, 선택자로 덮어쓰기, layer, Tailwind, CSS Modules
 - **Variable controls**: 모든 변수를 controls로 조절
-- **Example themes**: 테마별 라이트/다크 나란히 보기
+- **Style recipes**: 종류별 카드 색, 열 강조, 이어지는 항목
+- **Astryx themes**: 실제 Astryx 테마 안의 연결 테마와 각 프리셋을 라이트/다크로 나란히 보기
 
-툴바의 **Color scheme**(System / Light / Dark)과 **Theme**(Default / Ledger / Riso / Cyanotype) 버튼은 앱이 페이지 루트에
+툴바의 **Color scheme**(System / Light / Dark)과 **Theme**(Default / Astryx Neutral / Matcha / Y2K) 버튼은 앱이 페이지 루트에
 설정하듯 모든 스토리에 적용됩니다.

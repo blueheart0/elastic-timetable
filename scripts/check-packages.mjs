@@ -42,9 +42,10 @@ for (const dir of packages) {
         "esm-only",
         "--exclude-entrypoints",
         "styles.css",
-        "themes/ledger.css",
-        "themes/riso.css",
-        "themes/cyanotype.css",
+        "themes/astryx.css",
+        "themes/astryx-neutral.css",
+        "themes/astryx-y2k.css",
+        "themes/astryx-matcha.css",
       ],
     ],
   ];

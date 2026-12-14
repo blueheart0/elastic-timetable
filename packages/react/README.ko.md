@@ -90,6 +90,7 @@ const columns = [
 | `mode`            | `"start" \| "repeat"`                   | `"start"`                   | 여러 줄에 걸친 항목을 보여 주는 방식                    |
 | `now`             | `TimeInput \| null`                     | —                           | 이 시각이 든 줄을 강조                                  |
 | `renderItem`      | `({ item, placement }) => ReactNode`    | `item.title` 또는 `item.id` | 카드 내용                                               |
+| `itemClassName`   | `(item) => string \| undefined`         | —                           | 항목의 카드와 기간 막대에 붙일 클래스                   |
 | `onItemClick`     | `(item, placement) => void`             | —                           | 카드를 버튼으로 만듦                                    |
 | `onCellClick`     | `({ column, row, start, end }) => void` | —                           | 칸의 빈 공간을 버튼으로 만듦                            |
 | `getCellLabel`    | `(cell, column) => string`              | 묶음, 열 이름, `HH:mm`      | 칸 버튼의 접근 가능한 이름                              |
@@ -114,8 +115,10 @@ const columns = [
 }
 ```
 
-변수 전체 목록: [테마](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.ko.md). 바로 쓸 수 있는 테마:
-`@elastic-timetable/react/themes/ledger.css`, `themes/riso.css`, `themes/cyanotype.css`(클래스 `et-theme-ledger`, `et-theme-riso`, `et-theme-cyanotype`).
+변수 전체 목록: [테마](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.ko.md). [Astryx](https://github.com/facebook/astryx)
+테마: `@elastic-timetable/react/themes/astryx.css`(클래스 `et-theme-astryx`, Astryx 앱의 토큰을 그대로 따라감)와
+Astryx 없는 앱용 프리셋 `themes/astryx-neutral.css`, `themes/astryx-y2k.css`, `themes/astryx-matcha.css`(클래스
+`et-theme-astryx-neutral`, `-y2k`, `-matcha`).
 
 ## 링크
 

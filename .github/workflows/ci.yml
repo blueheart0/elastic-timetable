@@ -31,6 +31,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       # Unit and browser tests with coverage; fails if coverage drops under the thresholds in vitest.config.ts.
       - run: pnpm test:coverage
+      # The Astryx presets must match what the bridge computes in the pinned Astryx themes.
+      - run: node scripts/build-astryx-themes.mjs --check
       - name: Coverage summary
         if: matrix.node == 24
         run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"

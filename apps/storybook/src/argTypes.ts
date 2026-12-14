@@ -118,6 +118,15 @@ export const timetableArgTypes = {
     },
     control: false,
   },
+  itemClassName: {
+    description: "Extra class names on an item's cards and duration bar, e.g. a category.",
+    type: { name: "function" },
+    table: {
+      category: "Rendering",
+      type: { summary: "(item) => string | undefined" },
+    },
+    control: false,
+  },
   renderTime: {
     description: "Time label of a row.",
     type: { name: "function" },
