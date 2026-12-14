@@ -1,8 +1,13 @@
 {
   "name": "@elastic-timetable/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Framework-agnostic layout engine for elastic timetables: rows grow to stack concurrent items.",
   "license": "MIT",
+  "author": "blueheart0 (https://github.com/blueheart0)",
+  "homepage": "https://github.com/blueheart0/elastic-timetable/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/blueheart0/elastic-timetable/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -36,5 +41,8 @@
     "type": "git",
     "url": "git+https://github.com/blueheart0/elastic-timetable.git",
     "directory": "packages/core"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

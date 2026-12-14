@@ -1,0 +1,93 @@
+# Publishes @elastic-timetable/core and @elastic-timetable/react to npm.
+#
+# Never runs on its own: only when someone starts it by hand (Actions → Release → Run workflow) on main.
+# "publish" is off by default, which is a dry run: every check runs and `pnpm publish --dry-run` shows
+# what would be uploaded, but nothing is published, tagged or released.
+# With "publish" on, after the checks it publishes both packages, then pushes the tag v<version> and
+# creates a GitHub release from the CHANGELOG.md section. Steps: docs/releasing.md.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Really publish to npm (off = dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Add required reviewers to this environment (Settings → Environments → npm) for one more approval before publishing.
+    environment: npm
+    permissions:
+      contents: write # push the tag and create the GitHub release
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags, for the "tag already exists" check
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+
+      - name: Release readiness
+        run: |
+          if [ "${{ inputs.publish }}" = "true" ]; then
+            node scripts/check-release.mjs --release
+          else
+            node scripts/check-release.mjs
+            node scripts/check-release.mjs --release || echo "::warning::Dry run: fix the above before publishing."
+          fi
+          echo "VERSION=$(node -p "require('./packages/core/package.json').version")" >> "$GITHUB_ENV"
+
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test
+      - run: pnpm build
+      - run: node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js')"
+      - run: pnpm check:packages
+
+      - name: Publish to npm${{ inputs.publish && '' || ' (dry run)' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          flags="--recursive --access public --no-git-checks"
+          # Pre-releases (0.2.0-beta.1) go to the "next" dist-tag so `npm install` keeps getting the last stable version.
+          case "$VERSION" in *-*) flags="$flags --tag next" ;; esac
+          if [ "$PUBLISH" = "true" ]; then
+            if [ -z "$NODE_AUTH_TOKEN" ]; then
+              echo "::error::The NPM_TOKEN secret is not set (Settings → Environments → npm → secrets)."
+              exit 1
+            fi
+            pnpm publish $flags --provenance
+          else
+            pnpm publish $flags --dry-run
+          fi
+
+      - name: Tag and GitHub release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/check-release.mjs --notes "$RUNNER_TEMP/notes.md"
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+          prerelease=""
+          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "v$VERSION" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" $prerelease

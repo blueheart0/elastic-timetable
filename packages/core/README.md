@@ -1,5 +1,7 @@
 # @elastic-timetable/core
 
+[한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.ko.md)
+
 Framework-agnostic, dependency-free layout engine for **elastic timetables**: time rows have a fixed step, and when several items fall into the same row, the row grows (in every column at once) and stacks them in order instead of squeezing them side by side.
 
 This package only computes the layout. For a ready-made React component, use [`@elastic-timetable/react`](https://www.npmjs.com/package/@elastic-timetable/react), which re-exports everything here.
@@ -49,6 +51,7 @@ The exact layout rules are documented in [docs/behavior.md](https://github.com/b
 ## Links
 
 - [Project README](https://github.com/blueheart0/elastic-timetable/blob/main/README.md) ([한국어](https://github.com/blueheart0/elastic-timetable/blob/main/README.ko.md))
+- [Changelog](https://github.com/blueheart0/elastic-timetable/blob/main/CHANGELOG.md)
 - [Repository and issues](https://github.com/blueheart0/elastic-timetable)
 
 ## License

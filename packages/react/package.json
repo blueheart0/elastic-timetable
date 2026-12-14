@@ -1,8 +1,13 @@
 {
   "name": "@elastic-timetable/react",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "React timetable whose rows grow to stack concurrent items instead of squeezing them.",
   "license": "MIT",
+  "author": "blueheart0 (https://github.com/blueheart0)",
+  "homepage": "https://github.com/blueheart0/elastic-timetable/tree/main/packages/react#readme",
+  "bugs": {
+    "url": "https://github.com/blueheart0/elastic-timetable/issues"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -34,8 +39,8 @@
     "@elastic-timetable/core": "workspace:*"
   },
   "peerDependencies": {
-    "react": ">=19",
-    "react-dom": ">=19"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "keywords": [
     "react",
@@ -55,5 +60,8 @@
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

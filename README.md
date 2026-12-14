@@ -15,7 +15,8 @@ A timetable layout for **dense, multi-resource scheduling**: time rows have a fi
 
 Typical calendars keep the time axis fixed and split overlapping events into ever-narrower columns. That breaks down when many short bookings pile up on the same resources — clinics, studios, salons, meeting rooms, labs. elastic-timetable keeps every card full width and readable, and lets the axis stretch instead.
 
-> **Status:** early development (v0.x). The API may change. Not published to npm yet.
+> **Status:** early development (v0.x). The API may change. Not published to npm yet. Changes are recorded in
+> [CHANGELOG.md](./CHANGELOG.md).
 
 ## Features
 
@@ -176,6 +177,7 @@ pnpm typecheck
 pnpm lint       # Biome
 pnpm build      # build the packages
 pnpm check:packages  # after build: pack the packages and check them with publint and are-the-types-wrong
+pnpm check:release   # both packages have the same version, and the changelogs have a section for it
 ```
 
 CI also runs the Storybook in a real browser (every story renders, virtualization, find in page); see
@@ -184,6 +186,8 @@ CI also runs the Storybook in a real browser (every story renders, virtualizatio
 The exact layout rules (stacking order, span modes, clipping, …) are written down in
 [docs/behavior.md](./docs/behavior.md). Each rule has an id, and the tests that guard it carry that id
 in their name.
+
+How a version is released to npm (manual workflow, dry run first) is in [docs/releasing.md](./docs/releasing.md).
 
 Why rendering is done with CSS Grid instead of measured absolute positions, and how large tables can stay fast, is
 measured in [docs/performance.md](./docs/performance.md) (benchmark app in `apps/bench`).

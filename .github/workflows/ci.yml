@@ -23,6 +23,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      # Both packages have the same version, and both changelogs have a section for it.
+      - run: pnpm check:release
       - run: pnpm typecheck
       # The *.browser.test.tsx files run in Chromium (Vitest browser mode).
       - name: Install Chromium for Playwright

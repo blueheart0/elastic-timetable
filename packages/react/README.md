@@ -1,5 +1,7 @@
 # @elastic-timetable/react
 
+[한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/react/README.ko.md)
+
 React timetable for **dense, multi-resource scheduling**: time rows have a fixed step, and when several items fall into the same row, the row grows (in every column at once) and stacks them in order. Cards never get squeezed side by side or hidden behind each other.
 
 ```
@@ -111,6 +113,7 @@ Plain CSS with `--et-*` custom properties, light and dark:
 
 - [Project README](https://github.com/blueheart0/elastic-timetable/blob/main/README.md) ([한국어](https://github.com/blueheart0/elastic-timetable/blob/main/README.ko.md))
 - [Layout rules](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md) · [Performance](https://github.com/blueheart0/elastic-timetable/blob/main/docs/performance.md)
+- [Changelog](https://github.com/blueheart0/elastic-timetable/blob/main/CHANGELOG.md)
 - [Repository and issues](https://github.com/blueheart0/elastic-timetable)
 
 ## License
