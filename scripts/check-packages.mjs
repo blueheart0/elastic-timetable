@@ -33,7 +33,19 @@ for (const dir of packages) {
   const steps = [
     ["publint", [bin("publint"), "run", "--strict", tarball]],
     // The packages ship ESM only (no CommonJS build), and CSS files have no types.
-    ["attw", [bin("attw"), tarball, "--profile", "esm-only", "--exclude-entrypoints", "styles.css"]],
+    [
+      "attw",
+      [
+        bin("attw"),
+        tarball,
+        "--profile",
+        "esm-only",
+        "--exclude-entrypoints",
+        "styles.css",
+        "themes/ledger.css",
+        "themes/riso.css",
+      ],
+    ],
   ];
   for (const [name, [cmd, ...args]] of steps) {
     try {

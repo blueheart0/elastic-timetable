@@ -155,7 +155,8 @@ Set `--et-*` custom properties on `.et` or any parent. Dark mode follows the OS 
 ```
 
 Every variable, its light and dark default, and what is layout rather than theme:
-[docs/theming.md](./docs/theming.md).
+[docs/theming.md](./docs/theming.md). Two ready-made themes, each light and dark: `themes/ledger.css` and
+`themes/riso.css` (classes `et-theme-ledger`, `et-theme-riso`).
 
 ## Using the core directly
 

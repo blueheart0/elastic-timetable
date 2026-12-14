@@ -21,6 +21,14 @@
     "./styles.css": {
       "@elastic-timetable/source": "./src/styles.css",
       "default": "./dist/styles.css"
+    },
+    "./themes/ledger.css": {
+      "@elastic-timetable/source": "./src/themes/ledger.css",
+      "default": "./dist/themes/ledger.css"
+    },
+    "./themes/riso.css": {
+      "@elastic-timetable/source": "./src/themes/riso.css",
+      "default": "./dist/themes/riso.css"
     }
   },
   "main": "./dist/index.js",
@@ -32,7 +40,7 @@
     "!src/**/*.test.tsx"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('src/styles.css','dist/styles.css')\"",
+    "build": "tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.copyFileSync('src/styles.css','dist/styles.css');fs.cpSync('src/themes','dist/themes',{recursive:true})\"",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

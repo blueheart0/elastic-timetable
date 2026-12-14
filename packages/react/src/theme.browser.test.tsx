@@ -115,3 +115,48 @@ describe("color scheme", () => {
     );
   });
 });
+
+describe("example themes (themes/*.css)", () => {
+  for (const theme of ["et-theme-ledger", "et-theme-riso"]) {
+    for (const scheme of ["et--light", "et--dark"]) {
+      it(`${theme} ${scheme} passes axe colour contrast`, async () => {
+        await show(
+          <main>
+            <ElasticTimetable
+              {...base}
+              className={`${theme} ${scheme}`}
+              onCellClick={() => {}}
+              onItemClick={() => {}}
+            />
+          </main>,
+        );
+        const result = await axe.run(table(), { runOnly: ["color-contrast"] });
+        expect(
+          result.violations.map((v) => v.nodes.map((n) => n.html + (n.any[0]?.message ?? "")).join(" | ")),
+        ).toEqual([]);
+      });
+    }
+  }
+
+  it("applies from a parent, and the scheme still switches", async () => {
+    await render(
+      <div className="et-theme-ledger" style={{ "--et-color-scheme": "dark" } as CSSProperties}>
+        <ElasticTimetable {...base} />
+      </div>,
+    );
+    expect(bg(card())).toBe("rgb(26, 51, 41)");
+  });
+
+  it("does not change sizes: rows are as tall as with the default theme", async () => {
+    await render(
+      <div>
+        <ElasticTimetable {...base} />
+        <ElasticTimetable {...base} className="et-theme-ledger" />
+        <ElasticTimetable {...base} className="et-theme-riso" />
+      </div>,
+    );
+    const rows = [...document.querySelectorAll(".et")].map((el) => getComputedStyle(el).gridTemplateRows);
+    expect(rows).toHaveLength(3);
+    expect(new Set(rows).size).toBe(1);
+  });
+});

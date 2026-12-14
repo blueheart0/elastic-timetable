@@ -109,6 +109,26 @@ Both default palettes pass the axe colour-contrast check (tested in `theme.brows
 | ------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
 | `--et-color-scheme` | `light dark` | `light`, `dark`, or `light dark` (follow the OS). Classes `et--light`, `et--dark` set it on the table |
 
+## Example themes
+
+Two opt-in themes ship with the package, built only on this interface. Each works in light and dark and with every
+color-scheme setting above; neither changes sizes or placement.
+
+```css
+@import "@elastic-timetable/react/styles.css";
+@import "@elastic-timetable/react/themes/ledger.css"; /* and/or themes/riso.css */
+```
+
+Add the class to the table (`className="et-theme-ledger"`) or to any parent, e.g. `<body class="et-theme-riso">`.
+
+| Class             | Look                                                                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `et-theme-ledger` | A paper appointment book: ledger-green rules, bottle-green ink stroke on cards, serif hours, a yellow highlighter across the current time. Dark: green-black board, chalk-mint ink      |
+| `et-theme-riso`   | A risograph-printed studio schedule: fluorescent pink rounded cards overprinted in blue a hair off-register (a shadow, so no size change), cool paper. Dark: the same inks on deep navy |
+
+Both pass the axe colour-contrast check in light and dark (`theme.browser.test.tsx`). Override any of their
+variables the usual way. They are also a starting point for your own theme: copy one file and change the values.
+
 ## Not theme: placement variables
 
 Placement is CSS Grid (see [performance.md](./performance.md)). The renderer sets these on each cell and bar; they
@@ -127,4 +147,5 @@ borders for cards, bars and the current row.
 
 `pnpm storybook` → **Theming**: every variable as a control, light/dark/side-by-side stories and a palette made
 with `light-dark()`. The toolbar's **Color scheme** button (System / Light / Dark) sets `--et-color-scheme` on the
-page root, like an app would, so every story can be checked in both schemes.
+page root, like an app would, so every story can be checked in both schemes. **Example themes** shows both themes in light and dark; the
+toolbar's **Theme** button applies one to every story.

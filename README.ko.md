@@ -152,7 +152,8 @@ Down은 10행씩 이동합니다. Enter나 Space로 실행합니다. 가상화�
 }
 ```
 
-변수 전체 목록과 라이트/다크 기본값, 테마가 아닌 배치 변수: [docs/theming.ko.md](./docs/theming.ko.md).
+변수 전체 목록과 라이트/다크 기본값, 테마가 아닌 배치 변수: [docs/theming.ko.md](./docs/theming.ko.md). 라이트/다크를 모두 갖춘 테마 두 개가 함께 들어 있습니다:
+`themes/ledger.css`, `themes/riso.css`(클래스 `et-theme-ledger`, `et-theme-riso`).
 
 ## 코어 직접 쓰기
 

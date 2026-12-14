@@ -1,8 +1,11 @@
 import type { Decorator, Preview } from "@storybook/react-vite";
 import "@elastic-timetable/react/styles.css";
+import "@elastic-timetable/react/themes/ledger.css";
+import "@elastic-timetable/react/themes/riso.css";
 import "./preview.css";
 
 type Scheme = "system" | "light" | "dark";
+const THEMES = ["et-theme-ledger", "et-theme-riso"];
 
 /**
  * The toolbar's color scheme, applied the way an app would: `color-scheme` and `--et-color-scheme` on the
@@ -18,6 +21,10 @@ const withColorScheme: Decorator = (Story, context) => {
     root.style.setProperty("color-scheme", scheme);
     root.style.setProperty("--et-color-scheme", scheme);
   }
+  // The toolbar's example theme: its class on the page root, so every table inherits it.
+  const theme = context.globals.theme as string | undefined;
+  root.classList.remove(...THEMES);
+  if (theme && THEMES.includes(theme)) root.classList.add(theme);
   return Story();
 };
 
@@ -40,8 +47,21 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    theme: {
+      description: "Example theme (themes/*.css), applied with its class on the page root",
+      toolbar: {
+        title: "Theme",
+        icon: "paintbrush",
+        items: [
+          { value: "default", title: "Default" },
+          { value: "et-theme-ledger", title: "Ledger" },
+          { value: "et-theme-riso", title: "Riso" },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { scheme: "system" },
+  initialGlobals: { scheme: "system", theme: "default" },
   decorators: [withColorScheme],
 };
 
