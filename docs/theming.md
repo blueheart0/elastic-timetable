@@ -128,7 +128,7 @@ Add the class to the table (`className="et-theme-ledger"`) or to any parent, e.g
 | `et-theme-riso`      | A risograph-printed studio schedule: fluorescent pink rounded cards overprinted in blue a hair off-register (a shadow, so no size change), cool paper. Dark: the same inks on deep navy                     |
 | `et-theme-cyanotype` | A sun-printed blueprint: a Prussian-blue band for headers and hours, white cards on pale blueprint paper, the current time in sunlight yellow. Dark: the whole sheet in Prussian blue, the same yellow mark |
 
-All three pass the axe colour-contrast check in light and dark (`theme.browser.test.tsx`). Override any of their
+All three pass the axe colour-contrast check in light and dark, and keep the current-time accent, focus ring and duration bars at 3:1 or more (also on the `now` row), with cards distinct from the `now` row (`theme.browser.test.tsx`). Override any of their
 variables the usual way. They are also a starting point for your own theme: copy one file and change the values.
 
 ## Not theme: placement variables

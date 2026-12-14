@@ -18,7 +18,7 @@
   --et-card-border: #a9cbb8;
   --et-bar: #1f6b4f;
   --et-now: #fff6b0;
-  --et-now-accent: #e0b400;
+  --et-now-accent: #a68500;
   --et-now-fg: #6b5200;
   --et-focus: #1f6b4f;
   --et-card-radius: 2px;
@@ -35,8 +35,8 @@
     --et-card-fg: light-dark(#123f30, #c9f0dc);
     --et-card-border: light-dark(#a9cbb8, #2f5a48);
     --et-bar: light-dark(#1f6b4f, #5fcf9f);
-    --et-now: light-dark(#fff6b0, #2c2a12);
-    --et-now-accent: light-dark(#e0b400, #e8c53a);
+    --et-now: light-dark(#fff6b0, #3d3712);
+    --et-now-accent: light-dark(#a68500, #e8c53a);
     --et-now-fg: light-dark(#6b5200, #f2d65c);
     --et-focus: light-dark(#1f6b4f, #5fcf9f);
   }

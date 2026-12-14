@@ -163,3 +163,57 @@ describe("example themes (themes/*.css)", () => {
     expect(new Set(rows).size).toBe(1);
   });
 });
+
+/** A theme color as the table resolves it (light-dark() included), read through a probe inside the table. */
+function resolved(name: string): [number, number, number] {
+  const probe = document.createElement("span");
+  probe.style.color = `var(${name})`;
+  table().append(probe);
+  const rgb =
+    getComputedStyle(probe)
+      .color.match(/[\d.]+/g)
+      ?.map(Number) ?? [];
+  probe.remove();
+  return [rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0];
+}
+
+const luminance = (rgb: readonly number[]) => {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+};
+const contrast = (a: readonly number[], b: readonly number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
+};
+
+// Non-text contrast (WCAG 1.4.11, 3:1) for the marks that carry meaning, which axe does not check, and cards that
+// stay visible on the highlighted `now` row.
+describe("example themes: non-text contrast", () => {
+  for (const theme of ["et-theme-ledger", "et-theme-riso", "et-theme-cyanotype"]) {
+    for (const scheme of ["et--light", "et--dark"]) {
+      it(`${theme} ${scheme}`, async () => {
+        await show(<ElasticTimetable {...base} className={`${theme} ${scheme}`} />);
+        const c = (a: string, b: string) => contrast(resolved(`--_et-${a}`), resolved(`--_et-${b}`));
+        expect({
+          "now accent on header": c("now-accent", "header-bg") >= 3,
+          "focus on cell": c("focus", "bg") >= 3,
+          "focus on now row": c("focus", "now") >= 3,
+          "bar on cell": c("bar", "bg") >= 3,
+          "bar on now row": c("bar", "now") >= 3,
+        }).toEqual({
+          "now accent on header": true,
+          "focus on cell": true,
+          "focus on now row": true,
+          "bar on cell": true,
+          "bar on now row": true,
+        });
+        // A card on the now row must not take the row's own color.
+        const [card, now] = [resolved("--_et-card-bg"), resolved("--_et-now")];
+        expect(Math.hypot(...card.map((v, i) => v - (now[i] ?? 0)))).toBeGreaterThan(40);
+      });
+    }
+  }
+});
