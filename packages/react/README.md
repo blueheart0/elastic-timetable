@@ -98,16 +98,19 @@ All props, large-table behavior (virtualization, find in page) and theming are d
 
 ### Theming
 
-Plain CSS with `--et-*` custom properties, light and dark:
+Plain CSS with `--et-*` custom properties, set on `.et` or any parent. Light and dark: follows the OS by default;
+class `et--light` / `et--dark`, or `--et-color-scheme: light | dark` on a parent.
 
 ```css
-.my-schedule .et {
+.my-schedule {
   --et-line-height: 1.5rem;
   --et-column-min-width: 12rem;
-  --et-card-bg: #fff3bf;
+  --et-card-bg: light-dark(#fff3bf, #3d2e00);
   --et-bar: #f59f00;
 }
 ```
+
+All variables: [Theming](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md).
 
 ## Links
 

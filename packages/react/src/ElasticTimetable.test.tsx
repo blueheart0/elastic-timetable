@@ -141,7 +141,7 @@ describe("ElasticTimetable", () => {
       expect(large).toContain("et--virtual");
       expect(large.match(/role="cell"/g)).toHaveLength(40 * 16);
       // Every row keeps a grid track; rows not rendered get a size computed from their lines.
-      expect(large).toContain("repeat(40, auto) repeat(160, calc(1 * var(--et-line-height)");
+      expect(large).toContain("repeat(40, auto) repeat(160, calc(1 * var(--_et-line-height)");
       // Structure stays announced for the whole table.
       expect(large).toContain('aria-rowcount="201"');
       expect(large).toContain('aria-colindex="2"');

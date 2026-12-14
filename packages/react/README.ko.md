@@ -102,16 +102,19 @@ const columns = [
 
 ### 테마
 
-`--et-*` CSS 변수로 바꿀 수 있는 순수 CSS이고, 라이트/다크 모드를 지원합니다:
+`--et-*` CSS 변수로 바꿀 수 있는 순수 CSS이며 `.et`나 어느 부모에든 설정할 수 있습니다. 라이트/다크: 기본으로 OS를
+따르고, 클래스 `et--light` / `et--dark`나 부모의 `--et-color-scheme: light | dark`로 고릅니다.
 
 ```css
-.my-schedule .et {
+.my-schedule {
   --et-line-height: 1.5rem;
   --et-column-min-width: 12rem;
-  --et-card-bg: #fff3bf;
+  --et-card-bg: light-dark(#fff3bf, #3d2e00);
   --et-bar: #f59f00;
 }
 ```
+
+변수 전체 목록: [테마](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.ko.md).
 
 ## 링크
 

@@ -1,53 +1,85 @@
-/* elastic-timetable default theme. Override any --et-* variable on .et or a parent. */
+/*
+ * elastic-timetable default stylesheet.
+ *
+ * Theme interface: set any public --et-* variable (listed in docs/theming.md) on .et, on any parent element
+ * (e.g. :root or your app's theme wrapper), or in the `style` prop. The stylesheet never declares the public
+ * variables itself; it only reads them with a default, so a value set on a parent is not hidden by a default
+ * on .et. The resolved values live in private --_et-* variables: read or override only the public names.
+ *
+ * Color scheme: --et-color-scheme (default "light dark": follow the OS). Set it to "light" or "dark" on .et or
+ * any parent, or add the class et--light / et--dark. The nearest setting wins, like any inherited property.
+ * Each default color is light-dark(light, dark); a color you set applies to both schemes unless you write
+ * your own light-dark(…, …).
+ *
+ * Layout variables are not theme: --et-lines, --et-bar-lanes and --et-bar-lane are set by the renderer on
+ * each cell and bar (placement is CSS Grid). Do not set them yourself.
+ */
 .et {
-  --et-time-width: 4.5rem;
-  --et-column-min-width: 9rem;
-  --et-line-height: 1.75rem;
-  --et-line-gap: 2px;
-  --et-cell-padding: 2px;
-  --et-bar-width: 4px;
-  --et-bar-gap: 3px;
-  --et-font: inherit;
-  --et-font-size: 0.8125rem;
+  /* Sizes */
+  --_et-time-width: var(--et-time-width, 4.5rem);
+  --_et-column-min-width: var(--et-column-min-width, 9rem);
+  --_et-line-height: var(--et-line-height, 1.75rem);
+  --_et-line-gap: var(--et-line-gap, 2px);
+  --_et-cell-padding: var(--et-cell-padding, 2px);
+  --_et-bar-width: var(--et-bar-width, 4px);
+  --_et-bar-gap: var(--et-bar-gap, 3px);
+  --_et-card-radius: var(--et-card-radius, 4px);
+  --_et-font-size: var(--et-font-size, 0.8125rem);
+  --_et-header-font-weight: var(--et-header-font-weight, 600);
 
-  --et-bg: #ffffff;
-  --et-fg: #1f2328;
-  --et-muted: #6a737d;
-  --et-border: #e1e4e8;
-  --et-header-bg: #f6f8fa;
-  --et-card-bg: #e8f0fe;
-  --et-card-fg: #1a3a6b;
-  --et-card-border: #b6cdf7;
-  --et-bar: #5b8def;
-  --et-now: #fff4e5;
-  --et-now-accent: #f08c00;
+  /* Colors: light first (browsers without light-dark() stop here), then light-dark() pairs below. */
+  --_et-bg: var(--et-bg, #ffffff);
+  --_et-fg: var(--et-fg, #1f2328);
+  --_et-muted: var(--et-muted, #6a737d);
+  --_et-border: var(--et-border, #e1e4e8);
+  --_et-header-bg: var(--et-header-bg, #f6f8fa);
+  --_et-card-bg: var(--et-card-bg, #e8f0fe);
+  --_et-card-fg: var(--et-card-fg, #1a3a6b);
+  --_et-card-border: var(--et-card-border, #b6cdf7);
+  --_et-bar: var(--et-bar, #5b8def);
+  --_et-now: var(--et-now, #fff4e5);
+  --_et-now-accent: var(--et-now-accent, #f08c00);
   /* Text of the current time label: darker than the accent so it reaches 4.5:1 on the header background. */
-  --et-now-fg: #a35200;
-  --et-focus: #0969da;
+  --_et-now-fg: var(--et-now-fg, #a35200);
+  --_et-focus: var(--et-focus, #0969da);
+  --_et-hover: var(--et-hover, color-mix(in srgb, var(--_et-focus) 6%, transparent));
+
+  color-scheme: var(--et-color-scheme, light dark);
 
   display: grid;
   position: relative;
-  background: var(--et-bg);
-  color: var(--et-fg);
-  font-family: var(--et-font);
-  font-size: var(--et-font-size);
-  border-top: 1px solid var(--et-border);
-  border-left: 1px solid var(--et-border);
+  background: var(--_et-bg);
+  color: var(--_et-fg);
+  font-family: var(--et-font, inherit);
+  font-size: var(--_et-font-size);
+  border-top: 1px solid var(--_et-border);
+  border-left: 1px solid var(--_et-border);
 }
 
-@media (prefers-color-scheme: dark) {
-  .et:not(.et--light) {
-    --et-bg: #0d1117;
-    --et-fg: #e6edf3;
-    --et-muted: #8b949e;
-    --et-border: #30363d;
-    --et-header-bg: #161b22;
-    --et-card-bg: #1c2d4a;
-    --et-card-fg: #cfe0ff;
-    --et-card-border: #2f4f86;
-    --et-bar: #6ea2ff;
-    --et-now: #2b2111;
-    --et-now-fg: #f08c00;
+/* Shorthands for --et-color-scheme on the table itself. */
+.et.et--light {
+  --et-color-scheme: light;
+}
+
+.et.et--dark {
+  --et-color-scheme: dark;
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  .et {
+    --_et-bg: var(--et-bg, light-dark(#ffffff, #0d1117));
+    --_et-fg: var(--et-fg, light-dark(#1f2328, #e6edf3));
+    --_et-muted: var(--et-muted, light-dark(#6a737d, #8b949e));
+    --_et-border: var(--et-border, light-dark(#e1e4e8, #30363d));
+    --_et-header-bg: var(--et-header-bg, light-dark(#f6f8fa, #161b22));
+    --_et-card-bg: var(--et-card-bg, light-dark(#e8f0fe, #1c2d4a));
+    --_et-card-fg: var(--et-card-fg, light-dark(#1a3a6b, #cfe0ff));
+    --_et-card-border: var(--et-card-border, light-dark(#b6cdf7, #2f4f86));
+    --_et-bar: var(--et-bar, light-dark(#5b8def, #6ea2ff));
+    --_et-now: var(--et-now, light-dark(#fff4e5, #2b2111));
+    --_et-now-accent: var(--et-now-accent, #f08c00);
+    --_et-now-fg: var(--et-now-fg, light-dark(#a35200, #f08c00));
+    --_et-focus: var(--et-focus, light-dark(#0969da, #4493f8));
   }
 }
 
@@ -59,8 +91,8 @@
 .et-header,
 .et-time,
 .et-cell {
-  border-right: 1px solid var(--et-border);
-  border-bottom: 1px solid var(--et-border);
+  border-right: 1px solid var(--_et-border);
+  border-bottom: 1px solid var(--_et-border);
   box-sizing: border-box;
   min-width: 0;
 }
@@ -70,7 +102,7 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--et-header-bg);
+  background: var(--_et-header-bg);
 }
 
 .et-corner {
@@ -80,7 +112,7 @@
 
 .et-header {
   padding: 0.375rem 0.5rem;
-  font-weight: 600;
+  font-weight: var(--_et-header-font-weight);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -91,42 +123,42 @@
   position: sticky;
   left: 0;
   z-index: 2;
-  background: var(--et-header-bg);
-  color: var(--et-muted);
-  padding: var(--et-cell-padding) 0.5rem;
+  background: var(--_et-header-bg);
+  color: var(--_et-muted);
+  padding: var(--_et-cell-padding) 0.5rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
-  line-height: var(--et-line-height);
+  line-height: var(--_et-line-height);
 }
 
 .et-time--now {
-  color: var(--et-now-fg);
+  color: var(--_et-now-fg);
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--et-now-accent);
+  box-shadow: inset 3px 0 0 var(--_et-now-accent);
 }
 
 .et-cell {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--et-line-gap);
-  padding: var(--et-cell-padding);
+  gap: var(--_et-line-gap);
+  padding: var(--_et-cell-padding);
   /* Leaves room on the left for duration bars ("start" mode). */
-  padding-left: calc(var(--et-cell-padding) + var(--et-bar-lanes, 0) * (var(--et-bar-width) + var(--et-bar-gap)));
+  padding-left: calc(var(--_et-cell-padding) + var(--et-bar-lanes, 0) * (var(--_et-bar-width) + var(--_et-bar-gap)));
   /* + 1px: the bottom border is inside the box (border-box), so an empty cell is exactly as tall as a full one. */
   min-height: calc(
     var(--et-lines, 1) *
-    var(--et-line-height) +
+    var(--_et-line-height) +
     (var(--et-lines, 1) - 1) *
-    var(--et-line-gap) +
+    var(--_et-line-gap) +
     2 *
-    var(--et-cell-padding) +
+    var(--_et-cell-padding) +
     1px
   );
 }
 
 .et-cell--now {
-  background: var(--et-now);
+  background: var(--_et-now);
 }
 
 /* Clickable empty space behind the cards (rendered when onCellClick is set). */
@@ -141,17 +173,17 @@
 }
 
 .et-cell-hit:hover {
-  background: color-mix(in srgb, var(--et-focus) 6%, transparent);
+  background: var(--_et-hover);
 }
 
 /* A cell takes focus itself when it has no button or card to focus (keyboard navigation in a grid). */
 .et-cell:focus-visible {
-  outline: 2px solid var(--et-focus);
+  outline: 2px solid var(--_et-focus);
   outline-offset: -2px;
 }
 
 .et-cell-hit:focus-visible {
-  outline: 2px solid var(--et-focus);
+  outline: 2px solid var(--_et-focus);
   outline-offset: -2px;
 }
 
@@ -170,14 +202,14 @@
 .et-card {
   /* Above the cell's click area. */
   position: relative;
-  min-height: var(--et-line-height);
+  min-height: var(--_et-line-height);
   display: flex;
   align-items: center;
   padding: 0 0.5rem;
-  border: 1px solid var(--et-card-border);
-  border-radius: 4px;
-  background: var(--et-card-bg);
-  color: var(--et-card-fg);
+  border: 1px solid var(--_et-card-border);
+  border-radius: var(--_et-card-radius);
+  background: var(--_et-card-bg);
+  color: var(--_et-card-fg);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -193,7 +225,7 @@ button.et-card {
 }
 
 .et-card:focus-visible {
-  outline: 2px solid var(--et-focus);
+  outline: 2px solid var(--_et-focus);
   outline-offset: 1px;
 }
 
@@ -213,11 +245,11 @@ button.et-card {
 .et-bar {
   z-index: 1;
   justify-self: start;
-  width: var(--et-bar-width);
-  margin: var(--et-cell-padding) 0;
-  margin-left: calc(var(--et-cell-padding) + var(--et-bar-lane, 0) * (var(--et-bar-width) + var(--et-bar-gap)));
-  border-radius: var(--et-bar-width);
-  background: var(--et-bar);
+  width: var(--_et-bar-width);
+  margin: var(--_et-cell-padding) 0;
+  margin-left: calc(var(--_et-cell-padding) + var(--et-bar-lane, 0) * (var(--_et-bar-width) + var(--_et-bar-gap)));
+  border-radius: var(--_et-bar-width);
+  background: var(--_et-bar);
   pointer-events: none;
 }
 
@@ -238,9 +270,9 @@ button.et-card {
   top: 0;
   left: 0;
   box-sizing: content-box;
-  width: var(--et-column-min-width);
-  height: var(--et-line-height);
-  padding: var(--et-cell-padding) 0 var(--et-line-gap) var(--et-time-width);
+  width: var(--_et-column-min-width);
+  height: var(--_et-line-height);
+  padding: var(--_et-cell-padding) 0 var(--_et-line-gap) var(--_et-time-width);
   visibility: hidden;
   pointer-events: none;
 }
@@ -261,8 +293,8 @@ button.et-card {
 .et-find > div {
   min-width: 0;
   overflow: hidden;
-  padding: var(--et-cell-padding) 0.5rem;
-  background: var(--et-bg);
+  padding: var(--_et-cell-padding) 0.5rem;
+  background: var(--_et-bg);
   white-space: pre-line;
 }
 

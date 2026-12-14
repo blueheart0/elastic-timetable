@@ -137,18 +137,25 @@ find in page still finds items that are not rendered (via `hidden="until-found"`
 `virtualize={false}` to always render everything or `virtualize` to always virtualize. Measurements and limits:
 [docs/performance.md](./docs/performance.md).
 
-### Theming
+### Theming and dark mode
 
-Override any custom property on `.et` or a parent:
+Set `--et-*` custom properties on `.et` or any parent. Dark mode follows the OS by default; use the class
+`et--light` / `et--dark`, or `--et-color-scheme: light | dark` on a parent to follow your app's own theme switch.
 
 ```css
-.my-schedule .et {
+.my-schedule {
   --et-line-height: 1.5rem;
   --et-column-min-width: 12rem;
-  --et-card-bg: #fff3bf;
+  --et-card-bg: light-dark(#fff3bf, #3d2e00); /* one value per color scheme */
   --et-bar: #f59f00;
 }
+[data-theme="dark"] {
+  --et-color-scheme: dark;
+}
 ```
+
+Every variable, its light and dark default, and what is layout rather than theme:
+[docs/theming.md](./docs/theming.md).
 
 ## Using the core directly
 

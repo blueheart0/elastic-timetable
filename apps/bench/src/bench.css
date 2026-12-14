@@ -55,17 +55,17 @@ body {
 /* --- band: empty cells are not rendered; one element per row draws the borders --- */
 .bench-band {
   box-sizing: border-box;
-  border-bottom: 1px solid var(--et-border);
+  border-bottom: 1px solid var(--_et-border);
   /* Vertical column lines: equal columns, so a repeating background draws them. */
-  background-image: linear-gradient(to left, var(--et-border) 1px, transparent 1px);
+  background-image: linear-gradient(to left, var(--_et-border) 1px, transparent 1px);
   background-size: calc(100% / var(--et-columns)) 100%;
   min-height: calc(
     var(--et-lines, 1) *
-    var(--et-line-height) +
+    var(--_et-line-height) +
     (var(--et-lines, 1) - 1) *
-    var(--et-line-gap) +
+    var(--_et-line-gap) +
     2 *
-    var(--et-cell-padding)
+    var(--_et-cell-padding)
   );
 }
 

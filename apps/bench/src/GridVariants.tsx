@@ -160,7 +160,7 @@ export const GridVariant = forwardRef<
     rowTracks = parts.join(" ");
   }
   const gridStyle = {
-    gridTemplateColumns: `var(--et-time-width) repeat(${colCount}, minmax(var(--et-column-min-width), 1fr))`,
+    gridTemplateColumns: `var(--_et-time-width) repeat(${colCount}, minmax(var(--_et-column-min-width), 1fr))`,
     gridTemplateRows: `auto ${rowTracks}`,
     "--et-columns": colCount,
   } as CSSProperties;

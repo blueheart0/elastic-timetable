@@ -268,7 +268,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   const headerRows = layout.headerRowCount;
   const gridStyle: CSSProperties = {
     ...style,
-    gridTemplateColumns: `var(--et-time-width) repeat(${columnCount}, minmax(var(--et-column-min-width), 1fr))`,
+    gridTemplateColumns: `var(--_et-time-width) repeat(${columnCount}, minmax(var(--_et-column-min-width), 1fr))`,
     gridTemplateRows: `repeat(${headerRows}, auto) ${virtual ? visible.tracks : `repeat(${rowCount}, auto)`}`,
   };
   const bodyRow = (rowIndex: number) => headerRows + rowIndex + 1;

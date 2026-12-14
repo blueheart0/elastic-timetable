@@ -22,7 +22,7 @@ pnpm build-storybook    # 정적 빌드: apps/storybook/storybook-static
 | `Getting started`                            | 설치, 가장 작은 예제, 항목 형태, 시간 입력, 열, React 없이 core 쓰기           |
 | `Special cases`                              | 이 표를 다르게 만드는 동작들, 각각 보여주는 story로 연결                       |
 | `ElasticTimetable`                           | 모든 props를 Controls와 props 표로, 클릭 핸들러는 Actions 패널에               |
-| `Theming`                                    | `--et-*` CSS 변수를 controls로, `et--light`                                    |
+| `Theming`                                    | `--et-*` CSS 변수를 controls로, 라이트/다크(툴바 "Color scheme")               |
 | `Behavior/R - Rows and the time axis`        | R1–R4                                                                          |
 | `Behavior/P - Which rows an item occupies`   | P1–P7 (배치되지 않은 항목은 표 아래에 표시)                                    |
 | `Behavior/S - Stacking inside a cell`        | S1, S2, S4                                                                     |

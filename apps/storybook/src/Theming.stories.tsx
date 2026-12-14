@@ -3,37 +3,56 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { studioBookings, studioColumns } from "./samples";
 
-/** The custom properties the default stylesheet reads, with their defaults (packages/react/src/styles.css). */
-interface Args {
-  readonly "--et-line-height": string;
-  readonly "--et-line-gap": string;
-  readonly "--et-column-min-width": string;
-  readonly "--et-time-width": string;
-  readonly "--et-font-size": string;
-  readonly "--et-bar-width": string;
-  readonly "--et-card-bg": string;
-  readonly "--et-card-fg": string;
-  readonly "--et-card-border": string;
-  readonly "--et-bar": string;
-  readonly "--et-now": string;
-  readonly "--et-now-accent": string;
-  readonly "--et-header-bg": string;
-  readonly "--et-border": string;
-  readonly light: boolean;
-}
+/** The public custom properties the default stylesheet reads (packages/react/src/styles.css, docs/theming.md). */
+const SIZES = {
+  "--et-line-height": ["1.75rem", "Height of one line (one stacked card)."],
+  "--et-line-gap": ["2px", "Space between stacked cards."],
+  "--et-cell-padding": ["2px", "Padding inside a body cell."],
+  "--et-column-min-width": ["9rem", "Minimum width of a leaf column."],
+  "--et-time-width": ["4.5rem", "Width of the time column."],
+  "--et-font-size": ["0.8125rem", "Font size inside the table."],
+  "--et-bar-width": ["4px", "Width of a duration bar."],
+  "--et-bar-gap": ["3px", "Space between duration bars."],
+  "--et-card-radius": ["4px", "Corner radius of a card."],
+  "--et-header-font-weight": ["600", "Font weight of column headers."],
+} as const;
 
-const SIZE_KEYS = [
-  "--et-line-height",
-  "--et-line-gap",
-  "--et-column-min-width",
-  "--et-time-width",
-  "--et-font-size",
-  "--et-bar-width",
-] as const;
-const pickSizes = (vars: Omit<Args, "light">) => Object.fromEntries(SIZE_KEYS.map((key) => [key, vars[key]]));
+/** Defaults as [light, dark]. */
+const COLORS = {
+  "--et-bg": ["#ffffff", "#0d1117", "Table background."],
+  "--et-fg": ["#1f2328", "#e6edf3", "Text."],
+  "--et-muted": ["#6a737d", "#8b949e", "Time labels."],
+  "--et-border": ["#e1e4e8", "#30363d", "Grid lines."],
+  "--et-header-bg": ["#f6f8fa", "#161b22", "Header and time column background."],
+  "--et-card-bg": ["#e8f0fe", "#1c2d4a", "Card background."],
+  "--et-card-fg": ["#1a3a6b", "#cfe0ff", "Card text."],
+  "--et-card-border": ["#b6cdf7", "#2f4f86", "Card border."],
+  "--et-bar": ["#5b8def", "#6ea2ff", "Duration bar."],
+  "--et-now": ["#fff4e5", "#2b2111", "Background of the row containing `now`."],
+  "--et-now-accent": ["#f08c00", "#f08c00", "Accent line of the `now` row."],
+  "--et-now-fg": ["#a35200", "#f08c00", "Text of the current time label."],
+  "--et-focus": ["#0969da", "#4493f8", "Focus outline."],
+} as const;
 
-const size = (description: string) => ({ control: "text", description, table: { category: "Sizes" } }) as const;
-const color = (description: string) => ({ control: "color", description, table: { category: "Colors" } }) as const;
+type Var = keyof typeof SIZES | keyof typeof COLORS;
+type Args = { readonly [K in Var]?: string } & { readonly colorScheme: "inherit" | "light" | "dark" };
+
+const sizeArgTypes = Object.fromEntries(
+  Object.entries(SIZES).map(([name, [value, description]]) => [
+    name,
+    { control: "text", description, table: { category: "Sizes", defaultValue: { summary: value } } },
+  ]),
+);
+const colorArgTypes = Object.fromEntries(
+  Object.entries(COLORS).map(([name, [light, dark, description]]) => [
+    name,
+    {
+      control: "color",
+      description: `${description} Applies to both schemes; write \`light-dark(a, b)\` in CSS for one value per scheme.`,
+      table: { category: "Colors", defaultValue: { summary: light === dark ? light : `${light} / ${dark}` } },
+    },
+  ]),
+);
 
 const meta: Meta<Args> = {
   title: "Theming",
@@ -41,67 +60,71 @@ const meta: Meta<Args> = {
   parameters: {
     docs: {
       description: {
-        component:
-          "The default stylesheet (`@elastic-timetable/react/styles.css`) is plain CSS driven by `--et-*` custom properties. Set them on `.et` or any parent, or pass them in `style`. Sizes stay CSS: rows are `--et-line-height` × lines, so changing a size never needs JavaScript. Dark colors follow `prefers-color-scheme`; add the class `et--light` to keep the light colors.",
+        component: [
+          "The default stylesheet (`@elastic-timetable/react/styles.css`) is plain CSS driven by public `--et-*` custom properties. Set them on `.et`, on any parent (`:root`, your app's theme wrapper) or in `style`; the nearest value wins.",
+          "Dark mode: by default the table follows the OS (`--et-color-scheme: light dark`). Set `--et-color-scheme: light` or `dark` on a parent, or add the class `et--light` / `et--dark`. The toolbar's **Color scheme** button does this on the page root, like an app would.",
+          "Sizes stay CSS: rows are `--et-line-height` × lines, so changing a size never needs JavaScript. Placement variables (`--et-lines`, `--et-bar-lane`, `--et-bar-lanes`) belong to the renderer and are not part of the theme. See docs/theming.md.",
+        ].join("\n\n"),
       },
     },
   },
-  args: {
-    "--et-line-height": "1.75rem",
-    "--et-line-gap": "2px",
-    "--et-column-min-width": "9rem",
-    "--et-time-width": "4.5rem",
-    "--et-font-size": "0.8125rem",
-    "--et-bar-width": "4px",
-    "--et-card-bg": "#e8f0fe",
-    "--et-card-fg": "#1a3a6b",
-    "--et-card-border": "#b6cdf7",
-    "--et-bar": "#5b8def",
-    "--et-now": "#fff4e5",
-    "--et-now-accent": "#f08c00",
-    "--et-header-bg": "#f6f8fa",
-    "--et-border": "#e1e4e8",
-    light: true,
-  },
+  args: { colorScheme: "inherit" },
   argTypes: {
-    "--et-line-height": size("Height of one line (one stacked card)."),
-    "--et-line-gap": size("Space between stacked cards."),
-    "--et-column-min-width": size("Minimum width of a leaf column."),
-    "--et-time-width": size("Width of the time column."),
-    "--et-font-size": size("Font size inside the table."),
-    "--et-bar-width": size("Width of a duration bar."),
-    "--et-card-bg": color("Card background."),
-    "--et-card-fg": color("Card text."),
-    "--et-card-border": color("Card border."),
-    "--et-bar": color("Duration bar."),
-    "--et-now": color("Background of the row containing `now`."),
-    "--et-now-accent": color("Accent line of the `now` row."),
-    "--et-header-bg": color("Header and time column background."),
-    "--et-border": color("Grid lines."),
-    light: {
-      control: "boolean",
+    colorScheme: {
+      control: "inline-radio",
+      options: ["inherit", "light", "dark"],
       description:
-        "Add `et--light` and apply the colors above. Turn off to follow the OS theme (dark colors in a dark OS theme); the color controls are then not applied.",
-      table: { category: "Color scheme" },
+        "`--et-color-scheme` on this table. `inherit`: not set here, so the toolbar's choice (or the OS) applies.",
+      table: { category: "Color scheme", defaultValue: { summary: "light dark (OS)" } },
     },
+    ...sizeArgTypes,
+    ...colorArgTypes,
   },
-  // Inline colors would override the dark colors, so only the sizes are passed when following the OS theme.
-  render: ({ light, ...vars }) => (
-    <ElasticTimetable
-      items={studioBookings}
-      columns={studioColumns}
-      start="09:00"
-      end="10:30"
-      step={10}
-      now="09:23"
-      {...(light ? { className: "et--light" } : {})}
-      style={(light ? vars : pickSizes(vars)) as CSSProperties}
-    />
-  ),
+  render: ({ colorScheme, ...vars }) => {
+    const style = Object.fromEntries(Object.entries(vars).filter(([, value]) => value)) as Record<string, string>;
+    if (colorScheme !== "inherit") style["--et-color-scheme"] = colorScheme;
+    return (
+      <ElasticTimetable
+        items={studioBookings}
+        columns={studioColumns}
+        start="09:00"
+        end="10:30"
+        step={10}
+        now="09:23"
+        style={style as CSSProperties}
+      />
+    );
+  },
 };
 export default meta;
 
 export const CustomProperties: StoryObj<Args> = { name: "Custom properties" };
+
+export const Light: StoryObj<Args> = { args: { colorScheme: "light" } };
+
+export const Dark: StoryObj<Args> = { args: { colorScheme: "dark" } };
+
+/** Light and dark side by side: the same table, one with `et--light`, one with `et--dark`. */
+export const SideBySide: StoryObj<Args> = {
+  name: "Side by side",
+  render: () => (
+    <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(22rem, 1fr))" }}>
+      {(["et--light", "et--dark"] as const).map((className) => (
+        <ElasticTimetable
+          key={className}
+          className={className}
+          aria-label={className === "et--light" ? "Light" : "Dark"}
+          items={studioBookings}
+          columns={studioColumns}
+          start="09:00"
+          end="10:00"
+          step={10}
+          now="09:23"
+        />
+      ))}
+    </div>
+  ),
+};
 
 export const Compact: StoryObj<Args> = {
   args: {
@@ -110,16 +133,36 @@ export const Compact: StoryObj<Args> = {
     "--et-column-min-width": "7rem",
     "--et-time-width": "3.5rem",
     "--et-font-size": "0.75rem",
+    "--et-card-radius": "2px",
   },
 };
 
-export const Warm: StoryObj<Args> = {
-  args: {
-    "--et-card-bg": "#fff3bf",
-    "--et-card-fg": "#5c3c00",
-    "--et-card-border": "#ffd43b",
-    "--et-bar": "#f59f00",
-    "--et-now": "#e6fcf5",
-    "--et-now-accent": "#0ca678",
-  },
+/** A custom palette for both schemes in one rule, with `light-dark()` (set on a parent, as an app would). */
+export const WarmLightDark: StoryObj<Args> = {
+  name: "Warm (light-dark)",
+  render: ({ colorScheme }) => (
+    <div
+      style={
+        {
+          "--et-card-bg": "light-dark(#fff3bf, #3d2e00)",
+          "--et-card-fg": "light-dark(#5c3c00, #ffe8a3)",
+          "--et-card-border": "light-dark(#ffd43b, #8a6d00)",
+          "--et-bar": "light-dark(#f59f00, #fcc419)",
+          "--et-now": "light-dark(#e6fcf5, #0b2e25)",
+          "--et-now-accent": "#0ca678",
+          "--et-now-fg": "light-dark(#087f5b, #38d9a9)",
+          ...(colorScheme !== "inherit" ? { "--et-color-scheme": colorScheme } : {}),
+        } as CSSProperties
+      }
+    >
+      <ElasticTimetable
+        items={studioBookings}
+        columns={studioColumns}
+        start="09:00"
+        end="10:30"
+        step={10}
+        now="09:23"
+      />
+    </div>
+  ),
 };

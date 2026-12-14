@@ -52,8 +52,8 @@ describe("virtualization math", () => {
   it("keeps rendered rows auto and sizes the others", () => {
     const tracks = bodyRowTracks(rows([1, 1, 2, 1, 1]), 2, 3);
     expect(tracks).toBe(
-      "repeat(2, calc(1 * var(--et-line-height) + 0 * var(--et-line-gap) + 2 * var(--et-cell-padding) + 1px)) auto " +
-        "repeat(2, calc(1 * var(--et-line-height) + 0 * var(--et-line-gap) + 2 * var(--et-cell-padding) + 1px))",
+      "repeat(2, calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px)) auto " +
+        "repeat(2, calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px))",
     );
     expect(bodyRowTracks(rows([1, 1]), 0, 2, () => "10px")).toBe("repeat(2, auto)");
   });

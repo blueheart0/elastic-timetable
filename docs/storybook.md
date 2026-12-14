@@ -22,7 +22,7 @@ Stories use the packages' TypeScript sources directly (no build step), like the 
 | `Getting started`                            | install, the smallest example, items, time input, columns, core without React              |
 | `Special cases`                              | the behaviors that make this table different, each linked to the stories that show it      |
 | `ElasticTimetable`                           | every prop with Controls and a props table; click handlers in the Actions panel            |
-| `Theming`                                    | the `--et-*` custom properties as controls, `et--light`                                    |
+| `Theming`                                    | the `--et-*` custom properties as controls, light/dark (toolbar "Color scheme")            |
 | `Behavior/R - Rows and the time axis`        | R1–R4                                                                                      |
 | `Behavior/P - Which rows an item occupies`   | P1–P7 (skipped items are listed under the table)                                           |
 | `Behavior/S - Stacking inside a cell`        | S1, S2, S4                                                                                 |

@@ -30,7 +30,7 @@
 - **다양한 시간 입력**: 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal` 객체
 - **기본 접근성**: 표 구조, 클릭 가능한 항목과 칸은 진짜 버튼, 탭 한 번으로 들어가 방향키로 이동, 스크린리더용 시간
   안내, 실제 브라우저에서 axe-core로 검사
-- **테마**: `--et-*` CSS 변수로 바꿀 수 있는 순수 CSS, 라이트/다크 모드
+- **테마**: `--et-*` CSS 변수로 바꿀 수 있는 순수 CSS, 라이트/다크 모드(OS 따르기 또는 직접 선택)
 
 ## 패키지
 
@@ -135,18 +135,24 @@ Down은 10행씩 이동합니다. Enter나 Space로 실행합니다. 가상화�
 `getItemText` 참고). 항상 전부 그리려면 `virtualize={false}`, 항상 가상화하려면 `virtualize`를 넘깁니다. 측정 결과와
 한계: [docs/performance.ko.md](./docs/performance.ko.md).
 
-### 테마
+### 테마와 다크 모드
 
-`.et`이나 그 부모에서 CSS 변수를 덮어씁니다:
+`.et`이나 어느 부모에든 `--et-*` CSS 변수를 설정합니다. 다크 모드는 기본으로 OS를 따르고, 클래스 `et--light` /
+`et--dark`로 고정하거나, 앱 자체의 테마 전환에 맞추려면 부모에 `--et-color-scheme: light | dark`를 설정합니다.
 
 ```css
-.my-schedule .et {
+.my-schedule {
   --et-line-height: 1.5rem;
   --et-column-min-width: 12rem;
-  --et-card-bg: #fff3bf;
+  --et-card-bg: light-dark(#fff3bf, #3d2e00); /* 색 구성마다 다른 값 */
   --et-bar: #f59f00;
 }
+[data-theme="dark"] {
+  --et-color-scheme: dark;
+}
 ```
+
+변수 전체 목록과 라이트/다크 기본값, 테마가 아닌 배치 변수: [docs/theming.ko.md](./docs/theming.ko.md).
 
 ## 코어 직접 쓰기
 

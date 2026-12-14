@@ -1,5 +1,15 @@
+html {
+  color-scheme: light dark;
+}
+
 body {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Story view follows the toolbar's color scheme (see preview.ts), so a dark table sits on a dark page. */
+body.sb-show-main {
+  background: Canvas;
+  color: CanvasText;
 }
 
 /* A box that scrolls the table, like an app would. Height comes from the story (--frame-height). */
@@ -7,13 +17,13 @@ body {
   height: var(--frame-height, auto);
   max-width: 100%;
   overflow: auto;
-  border: 1px solid #d0d7de;
+  border: 1px solid light-dark(#d0d7de, #30363d);
 }
 
 .sb-note {
   margin: 0 0 0.75rem;
   max-width: 60rem;
-  color: #57606a;
+  color: light-dark(#57606a, #9198a1);
   font-size: 0.875rem;
   line-height: 1.5;
 }
@@ -30,7 +40,7 @@ body {
 }
 
 .sb-error {
-  color: #cf222e;
+  color: light-dark(#cf222e, #ff7b72);
 }
 
 /* Cards with long titles wrap, so rows get different heights. */

@@ -1,0 +1,117 @@
+// The theme interface of styles.css in a real browser: public --et-* variables set on the table or on any
+// parent, the color scheme (OS, class, --et-color-scheme on a parent), and dark-mode colour contrast.
+import type { ColumnDef, TimetableItem } from "@elastic-timetable/core";
+import axe from "axe-core";
+import type { CSSProperties, ReactNode } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render } from "vitest-browser-react";
+import { ElasticTimetable } from "./ElasticTimetable.js";
+
+const columns: ColumnDef[] = [
+  { id: "a", label: "Room A" },
+  { id: "b", label: "Room B" },
+];
+const items: (TimetableItem & { title: string })[] = [
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting" },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup" },
+  { id: "3", column: "b", start: "09:10", end: "09:20", title: "Lee · Check" },
+];
+const base = { items, columns, start: "09:00", end: "10:00", step: 10, now: "09:15" } as const;
+
+const LIGHT_BG = "rgb(255, 255, 255)";
+const DARK_BG = "rgb(13, 17, 23)";
+
+const table = () => document.querySelector(".et") as HTMLElement;
+const card = () => document.querySelector(".et-card") as HTMLElement;
+const bg = (el: Element) => getComputedStyle(el).backgroundColor;
+
+async function show(ui: ReactNode, parentStyle?: CSSProperties) {
+  await render(<div style={parentStyle}>{ui}</div>);
+}
+
+afterEach(() => cleanup());
+
+describe("theme variables", () => {
+  it("has the default light theme when nothing is set (the test browser does not prefer dark)", async () => {
+    await show(<ElasticTimetable {...base} />);
+    expect(bg(table())).toBe(LIGHT_BG);
+    expect(getComputedStyle(table()).colorScheme).toBe("light dark");
+  });
+
+  it("reads variables set on a parent, not only on .et", async () => {
+    await show(<ElasticTimetable {...base} />, {
+      "--et-card-bg": "rgb(1, 2, 3)",
+      "--et-card-radius": "9px",
+      "--et-line-height": "40px",
+    } as CSSProperties);
+    expect(bg(card())).toBe("rgb(1, 2, 3)");
+    expect(getComputedStyle(card()).borderTopLeftRadius).toBe("9px");
+    expect(getComputedStyle(card()).minHeight).toBe("40px");
+  });
+
+  it("lets a value on .et (style prop) win over the parent", async () => {
+    await show(<ElasticTimetable {...base} style={{ "--et-card-bg": "rgb(4, 5, 6)" } as CSSProperties} />, {
+      "--et-card-bg": "rgb(1, 2, 3)",
+    } as CSSProperties);
+    expect(bg(card())).toBe("rgb(4, 5, 6)");
+  });
+
+  it("sizes the grid from --et-time-width and --et-column-min-width set on a parent", async () => {
+    await show(<ElasticTimetable {...base} />, {
+      width: "200px",
+      "--et-time-width": "50px",
+      "--et-column-min-width": "300px",
+    } as CSSProperties);
+    const tracks = getComputedStyle(table()).gridTemplateColumns.split(" ");
+    expect(tracks).toEqual(["50px", "300px", "300px"]);
+  });
+
+  it("inherits the font when --et-font is not set", async () => {
+    await show(<ElasticTimetable {...base} />, { fontFamily: "monospace" });
+    expect(getComputedStyle(table()).fontFamily).toBe("monospace");
+  });
+
+  it("uses --et-font when set", async () => {
+    await show(<ElasticTimetable {...base} />, { fontFamily: "monospace", "--et-font": "serif" } as CSSProperties);
+    expect(getComputedStyle(table()).fontFamily).toBe("serif");
+  });
+});
+
+describe("color scheme", () => {
+  it("class et--dark gives the dark colors", async () => {
+    await show(<ElasticTimetable {...base} className="et--dark" />);
+    expect(bg(table())).toBe(DARK_BG);
+    expect(getComputedStyle(table()).colorScheme).toBe("dark");
+  });
+
+  it("--et-color-scheme on a parent (e.g. the app's theme wrapper) switches every table inside", async () => {
+    await show(<ElasticTimetable {...base} />, { "--et-color-scheme": "dark" } as CSSProperties);
+    expect(bg(table())).toBe(DARK_BG);
+  });
+
+  it("the nearest setting wins: et--light on the table beats a dark parent", async () => {
+    await show(<ElasticTimetable {...base} className="et--light" />, { "--et-color-scheme": "dark" } as CSSProperties);
+    expect(bg(table())).toBe(LIGHT_BG);
+  });
+
+  it("a color you set applies in both schemes; light-dark() in your value picks per scheme", async () => {
+    await show(<ElasticTimetable {...base} className="et--dark" />, {
+      "--et-card-bg": "rgb(1, 2, 3)",
+      "--et-bg": "light-dark(rgb(10, 10, 10), rgb(20, 20, 20))",
+    } as CSSProperties);
+    expect(bg(card())).toBe("rgb(1, 2, 3)");
+    expect(bg(table())).toBe("rgb(20, 20, 20)");
+  });
+
+  it("dark theme passes axe colour contrast (cards, headers, time labels, current time)", async () => {
+    await show(
+      <main>
+        <ElasticTimetable {...base} className="et--dark" onCellClick={() => {}} onItemClick={() => {}} />
+      </main>,
+    );
+    const result = await axe.run(table(), { runOnly: ["color-contrast"] });
+    expect(result.violations.map((v) => v.nodes.map((n) => n.html + (n.any[0]?.message ?? "")).join(" | "))).toEqual(
+      [],
+    );
+  });
+});

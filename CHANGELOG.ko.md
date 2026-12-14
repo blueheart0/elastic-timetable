@@ -34,6 +34,9 @@
 
 - CSS Grid로 카드를 배치하는 `<ElasticTimetable>` 컴포넌트(React 19)와 `--et-*` CSS 변수, 라이트/다크 테마를 담은
   `styles.css`.
+- 테마 인터페이스([docs/theming.ko.md](./docs/theming.ko.md)): `.et`나 어느 부모에든 설정할 수 있는 공개 `--et-*`
+  CSS 변수. 다크 모드는 기본으로 OS를 따르고, 클래스 `et--light` / `et--dark`나 부모의 `--et-color-scheme`으로
+  고릅니다. 기본 색은 `light-dark()` 쌍이며 두 팔레트 모두 axe 색 대비 검사를 통과합니다.
 - `now` 행 강조(`aria-current="time"`), `renderItem`, `renderTime`, `renderColumnHeader`.
 - 접근성: 표 구조. `onItemClick` / `onCellClick`이 있으면 탭 한 번으로 들어가는 `role="grid"`가 되고 방향키,
   Home/End, Ctrl+Home/End, Page Up/Down으로 이동합니다. 이름이 붙은 칸 버튼(`getCellLabel`), 스크린리더용 시간 범위,

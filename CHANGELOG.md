@@ -35,6 +35,9 @@ First public release.
 
 - `<ElasticTimetable>` component (React 19) that places cards with CSS Grid, plus `styles.css` with `--et-*` custom
   properties and light/dark themes.
+- Theme interface ([docs/theming.md](./docs/theming.md)): public `--et-*` custom properties that can be set on `.et`
+  or any parent, and dark mode that follows the OS by default or is chosen with the classes `et--light` / `et--dark`
+  or `--et-color-scheme` on a parent. Default colors are `light-dark()` pairs; both palettes pass axe colour contrast.
 - `now` row highlight (`aria-current="time"`), `renderItem`, `renderTime`, `renderColumnHeader`.
 - Accessibility: table semantics; with `onItemClick` / `onCellClick` a `role="grid"` with a single Tab stop, arrow
   keys, Home/End, Ctrl+Home/End and Page Up/Down; named cell buttons (`getCellLabel`); time ranges for screen readers;

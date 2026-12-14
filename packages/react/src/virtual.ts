@@ -138,7 +138,7 @@ export function visibleColumns(
 /** A computed track for a row that is not rendered: the one-line size in the theme's own units. */
 export const estimatedTrack = (lines: number) => {
   const l = Math.max(1, lines);
-  return `calc(${l} * var(--et-line-height) + ${l - 1} * var(--et-line-gap) + 2 * var(--et-cell-padding) + ${ROW_BORDER}px)`;
+  return `calc(${l} * var(--_et-line-height) + ${l - 1} * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + ${ROW_BORDER}px)`;
 };
 
 /**
