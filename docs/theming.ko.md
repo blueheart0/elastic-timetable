@@ -92,9 +92,9 @@ probe 요소에서 이 크기를 다시 읽고, 창 크기가 바뀌면 변경�
 | `--et-card-bg`     | `#e8f0fe`         | `#1c2d4a` | 카드 배경                  |
 | `--et-card-fg`     | `#1a3a6b`         | `#cfe0ff` | 카드 글자                  |
 | `--et-card-border` | `#b6cdf7`         | `#2f4f86` | 카드 테두리                |
-| `--et-bar`         | `#5b8def`         | `#6ea2ff` | 기간 막대                  |
+| `--et-bar`         | `#4f86ec`         | `#6ea2ff` | 기간 막대                  |
 | `--et-now`         | `#fff4e5`         | `#2b2111` | `now`가 속한 행의 배경     |
-| `--et-now-accent`  | `#f08c00`         | `#f08c00` | `now` 행의 강조 선         |
+| `--et-now-accent`  | `#cf7300`         | `#f08c00` | `now` 행의 강조 선         |
 | `--et-now-fg`      | `#a35200`         | `#f08c00` | 현재 시각 라벨 글자        |
 | `--et-focus`       | `#0969da`         | `#4493f8` | 포커스 외곽선              |
 | `--et-hover`       | `--et-focus`의 6% | 같음      | 클릭 가능한 빈 셀 위 hover |

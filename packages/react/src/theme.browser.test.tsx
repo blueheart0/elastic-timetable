@@ -191,11 +191,11 @@ const contrast = (a: readonly number[], b: readonly number[]) => {
 
 // Non-text contrast (WCAG 1.4.11, 3:1) for the marks that carry meaning, which axe does not check, and cards that
 // stay visible on the highlighted `now` row.
-describe("example themes: non-text contrast", () => {
-  for (const theme of ["et-theme-ledger", "et-theme-riso", "et-theme-cyanotype"]) {
+describe("non-text contrast (default theme and example themes)", () => {
+  for (const theme of ["", "et-theme-ledger", "et-theme-riso", "et-theme-cyanotype"]) {
     for (const scheme of ["et--light", "et--dark"]) {
-      it(`${theme} ${scheme}`, async () => {
-        await show(<ElasticTimetable {...base} className={`${theme} ${scheme}`} />);
+      it(`${theme || "default"} ${scheme}`, async () => {
+        await show(<ElasticTimetable {...base} className={`${theme} ${scheme}`.trim()} />);
         const c = (a: string, b: string) => contrast(resolved(`--_et-${a}`), resolved(`--_et-${b}`));
         expect({
           "now accent on header": c("now-accent", "header-bg") >= 3,
@@ -210,7 +210,8 @@ describe("example themes: non-text contrast", () => {
           "bar on cell": true,
           "bar on now row": true,
         });
-        // A card on the now row must not take the row's own color.
+        // A card on the now row must not take the row's own color (example themes; the default keeps its palette).
+        if (!theme) return;
         const [card, now] = [resolved("--_et-card-bg"), resolved("--_et-now")];
         expect(Math.hypot(...card.map((v, i) => v - (now[i] ?? 0)))).toBeGreaterThan(40);
       });

@@ -94,9 +94,9 @@ from a hidden probe element and follow changes after a resize.
 | `--et-card-bg`     | `#e8f0fe`          | `#1c2d4a` | Card background                        |
 | `--et-card-fg`     | `#1a3a6b`          | `#cfe0ff` | Card text                              |
 | `--et-card-border` | `#b6cdf7`          | `#2f4f86` | Card border                            |
-| `--et-bar`         | `#5b8def`          | `#6ea2ff` | Duration bar                           |
+| `--et-bar`         | `#4f86ec`          | `#6ea2ff` | Duration bar                           |
 | `--et-now`         | `#fff4e5`          | `#2b2111` | Background of the row containing `now` |
-| `--et-now-accent`  | `#f08c00`          | `#f08c00` | Accent line of the `now` row           |
+| `--et-now-accent`  | `#cf7300`          | `#f08c00` | Accent line of the `now` row           |
 | `--et-now-fg`      | `#a35200`          | `#f08c00` | Text of the current time label         |
 | `--et-focus`       | `#0969da`          | `#4493f8` | Focus outline                          |
 | `--et-hover`       | `--et-focus` at 6% | same      | Hover on a clickable empty cell        |

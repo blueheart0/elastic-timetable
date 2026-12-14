@@ -37,9 +37,9 @@
   --_et-card-bg: var(--et-card-bg, #e8f0fe);
   --_et-card-fg: var(--et-card-fg, #1a3a6b);
   --_et-card-border: var(--et-card-border, #b6cdf7);
-  --_et-bar: var(--et-bar, #5b8def);
+  --_et-bar: var(--et-bar, #4f86ec);
   --_et-now: var(--et-now, #fff4e5);
-  --_et-now-accent: var(--et-now-accent, #f08c00);
+  --_et-now-accent: var(--et-now-accent, #cf7300);
   /* Text of the current time label: darker than the accent so it reaches 4.5:1 on the header background. */
   --_et-now-fg: var(--et-now-fg, #a35200);
   --_et-focus: var(--et-focus, #0969da);
@@ -76,9 +76,9 @@
     --_et-card-bg: var(--et-card-bg, light-dark(#e8f0fe, #1c2d4a));
     --_et-card-fg: var(--et-card-fg, light-dark(#1a3a6b, #cfe0ff));
     --_et-card-border: var(--et-card-border, light-dark(#b6cdf7, #2f4f86));
-    --_et-bar: var(--et-bar, light-dark(#5b8def, #6ea2ff));
+    --_et-bar: var(--et-bar, light-dark(#4f86ec, #6ea2ff));
     --_et-now: var(--et-now, light-dark(#fff4e5, #2b2111));
-    --_et-now-accent: var(--et-now-accent, #f08c00);
+    --_et-now-accent: var(--et-now-accent, light-dark(#cf7300, #f08c00));
     --_et-now-fg: var(--et-now-fg, light-dark(#a35200, #f08c00));
     --_et-focus: var(--et-focus, light-dark(#0969da, #4493f8));
   }
