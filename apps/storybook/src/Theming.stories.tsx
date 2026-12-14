@@ -55,7 +55,7 @@ const colorArgTypes = Object.fromEntries(
 );
 
 const meta: Meta<Args> = {
-  title: "Theming",
+  title: "Theming/Variable controls",
   tags: ["autodocs"],
   parameters: {
     docs: {
@@ -108,7 +108,9 @@ export const Dark: StoryObj<Args> = { args: { colorScheme: "dark" } };
 export const SideBySide: StoryObj<Args> = {
   name: "Side by side",
   render: () => (
-    <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(22rem, 1fr))" }}>
+    <div
+      style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 34rem), 1fr))" }}
+    >
       {(["et--light", "et--dark"] as const).map((className) => (
         <ElasticTimetable
           key={className}

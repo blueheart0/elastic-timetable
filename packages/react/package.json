@@ -29,6 +29,10 @@
     "./themes/riso.css": {
       "@elastic-timetable/source": "./src/themes/riso.css",
       "default": "./dist/themes/riso.css"
+    },
+    "./themes/cyanotype.css": {
+      "@elastic-timetable/source": "./src/themes/cyanotype.css",
+      "default": "./dist/themes/cyanotype.css"
     }
   },
   "main": "./dist/index.js",

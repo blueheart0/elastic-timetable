@@ -1,0 +1,62 @@
+import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
+import * as Playground from "../../Theming.stories";
+
+<Meta title="Theming/Overview" />
+
+# Theming and CSS customization
+
+The table's look comes from one plain CSS file, `@elastic-timetable/react/styles.css`. Everything you are meant to
+change is a **public `--et-*` custom property**: colors, sizes, the font, and the color scheme. There is no theme
+object and no JavaScript: change a variable and the table restyles, row heights included.
+
+<Source
+  language="css"
+  dark
+  code={`@import "@elastic-timetable/react/styles.css";
+
+.my-schedule {
+  --et-line-height: 1.5rem;
+  --et-card-bg: #fff3bf;
+  --et-bar: #f59f00;
+}`}
+/>
+
+<Canvas of={Playground.Compact} sourceState="none" />
+
+## Where to set a variable
+
+| Where                                   | Example                                                       | Use it for                           |
+| --------------------------------------- | ------------------------------------------------------------- | ------------------------------------ |
+| On any parent, e.g. `:root` or a wrapper | `.my-schedule { --et-card-bg: #fff3bf }`                       | An app-wide or page-wide look         |
+| On the table with a class               | `<ElasticTimetable className="dense" />` and `.dense { … }`   | One table that differs from the rest |
+| In the `style` prop                     | `style={{ "--et-line-height": "1.25rem" }}`                    | A value computed at run time         |
+
+The nearest value wins, as with any inherited CSS property, so a value on the table beats one on a parent. The
+stylesheet itself never declares the public names (it reads them with a default), so a parent's value is never hidden.
+
+## What you can change
+
+- **Colors**: background, text, grid lines, header band, cards, duration bars, the `now` row, focus and hover.
+- **Sizes**: line height and gap, cell padding, column and time-column widths, bar width and gap, card radius,
+  font and font size, header weight.
+- **Color scheme**: light, dark, or follow the OS. See <a href="./?path=/docs/theming-dark-mode--docs" target="_top">Dark mode</a>.
+
+Every name, default and description is on <a href="./?path=/docs/theming-variables--docs" target="_top">Variables</a>.
+Try them live with the <a href="./?path=/docs/theming-variable-controls--docs" target="_top">Variable controls</a>.
+
+## What you should not change
+
+Placement is CSS Grid. The renderer sets `--et-lines` (row height in cards), `--et-bar-lanes` and `--et-bar-lane`
+(duration bar lanes) on each cell and bar. They are layout, not theme: setting them yourself breaks the grid.
+Likewise, keep borders at their default width and don't add padding or borders to cards or cells in your own CSS;
+change the size variables instead, so virtualized tables keep measuring the right sizes.
+
+Decoration that doesn't take space is fine: shadows, fonts of the time labels, letter spacing. The example themes
+use exactly that. See <a href="./?path=/docs/theming-themes--docs" target="_top">Themes</a>.
+
+## The toolbar
+
+Two toolbar buttons apply to every story in this Storybook, the way an app would:
+
+- **Color scheme** (System / Light / Dark) sets `--et-color-scheme` on the page root.
+- **Theme** (Default / Ledger / Riso / Cyanotype) puts a theme class on the page root.

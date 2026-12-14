@@ -1,0 +1,46 @@
+/*
+ * elastic-timetable theme "Cyanotype": a sun-printed blueprint. A Prussian-blue band for the headers and hours,
+ * white cards on pale blueprint paper, and the current time marked in sunlight yellow. Dark: the whole sheet
+ * goes Prussian blue, with the same yellow mark.
+ *
+ * Use: import "@elastic-timetable/react/styles.css" and then this file, and add the class et-theme-cyanotype to
+ * the table (className) or to any parent. Works with every color-scheme setting (OS, et--light / et--dark,
+ * --et-color-scheme). Only colors change: sizes and placement stay the default ones.
+ */
+.et-theme-cyanotype {
+  /* Light values first: browsers without light-dark() use these. */
+  --et-bg: #f4f8fc;
+  --et-fg: #0f2a52;
+  --et-header-bg: #123a73;
+  --et-header-fg: #eaf2ff;
+  --et-muted: #b9cdee;
+  --et-border: #c8d7ea;
+  --et-card-bg: #ffffff;
+  --et-card-fg: #0f2a52;
+  --et-card-border: #6f93c6;
+  --et-bar: #123a73;
+  --et-now: #dcebff;
+  --et-now-accent: #ffd34d;
+  --et-now-fg: #ffd34d;
+  --et-focus: #1f5fbf;
+  --et-card-radius: 3px;
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  .et-theme-cyanotype {
+    --et-bg: light-dark(#f4f8fc, #0a1730);
+    --et-fg: light-dark(#0f2a52, #dbe7fb);
+    --et-header-bg: light-dark(#123a73, #10264b);
+    --et-header-fg: light-dark(#eaf2ff, #dbe7fb);
+    --et-muted: light-dark(#b9cdee, #8ea6cc);
+    --et-border: light-dark(#c8d7ea, #1d355e);
+    --et-card-bg: light-dark(#ffffff, #12305d);
+    --et-card-fg: light-dark(#0f2a52, #e3eeff);
+    --et-card-border: light-dark(#6f93c6, #3e67a8);
+    --et-bar: light-dark(#123a73, #7fb0ff);
+    --et-now: light-dark(#dcebff, #14305a);
+    --et-now-accent: #ffd34d;
+    --et-now-fg: #ffd34d;
+    --et-focus: light-dark(#1f5fbf, #7fb0ff);
+  }
+}

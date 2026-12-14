@@ -115,7 +115,7 @@ const columns = [
 ```
 
 변수 전체 목록: [테마](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.ko.md). 바로 쓸 수 있는 테마:
-`@elastic-timetable/react/themes/ledger.css`, `themes/riso.css`(클래스 `et-theme-ledger`, `et-theme-riso`).
+`@elastic-timetable/react/themes/ledger.css`, `themes/riso.css`, `themes/cyanotype.css`(클래스 `et-theme-ledger`, `et-theme-riso`, `et-theme-cyanotype`).
 
 ## 링크
 

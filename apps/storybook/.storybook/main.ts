@@ -13,7 +13,7 @@ const config: StorybookConfig = {
         "Special cases",
         "ElasticTimetable",
         "Theming",
-        "Example themes",
+        ["Overview", "Variables", "Dark mode", "Themes", "Variable controls", "Example themes"],
         "Behavior",
         [
           "R - Rows and the time axis",

@@ -1,0 +1,65 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Theming/Variables" />
+
+# Variables
+
+All public custom properties of `styles.css`. Set them on `.et`, on any parent, or in `style`. Names that start
+with `--_et-` are internal and may change between versions.
+
+## Sizes
+
+| Variable                  | Default     | What                                  |
+| ------------------------- | ----------- | ------------------------------------- |
+| `--et-line-height`        | `1.75rem`   | Height of one line (one stacked card) |
+| `--et-line-gap`           | `2px`       | Space between stacked cards           |
+| `--et-cell-padding`       | `2px`       | Padding inside a body cell            |
+| `--et-column-min-width`   | `9rem`      | Minimum width of a leaf column        |
+| `--et-time-width`         | `4.5rem`    | Width of the time column              |
+| `--et-bar-width`          | `4px`       | Width of a duration bar               |
+| `--et-bar-gap`            | `3px`       | Space between duration bars           |
+| `--et-card-radius`        | `4px`       | Corner radius of a card               |
+| `--et-font`               | inherited   | `font-family` of the table            |
+| `--et-font-size`          | `0.8125rem` | Font size inside the table            |
+| `--et-header-font-weight` | `600`       | Font weight of column headers         |
+
+A row is `lines × --et-line-height` plus gaps and padding, all computed by CSS.
+
+## Colors
+
+| Variable           | Light              | Dark      | What                                   |
+| ------------------ | ------------------ | --------- | -------------------------------------- |
+| `--et-bg`          | `#ffffff`          | `#0d1117` | Table background                       |
+| `--et-fg`          | `#1f2328`          | `#e6edf3` | Text                                   |
+| `--et-muted`       | `#6a737d`          | `#8b949e` | Time labels                            |
+| `--et-border`      | `#e1e4e8`          | `#30363d` | Grid lines                             |
+| `--et-header-bg`   | `#f6f8fa`          | `#161b22` | Header and time column background      |
+| `--et-header-fg`   | `--et-fg`          | `--et-fg` | Column header text                     |
+| `--et-card-bg`     | `#e8f0fe`          | `#1c2d4a` | Card background                        |
+| `--et-card-fg`     | `#1a3a6b`          | `#cfe0ff` | Card text                              |
+| `--et-card-border` | `#b6cdf7`          | `#2f4f86` | Card border                            |
+| `--et-bar`         | `#5b8def`          | `#6ea2ff` | Duration bar                           |
+| `--et-now`         | `#fff4e5`          | `#2b2111` | Background of the row containing `now` |
+| `--et-now-accent`  | `#f08c00`          | `#f08c00` | Accent line of the `now` row           |
+| `--et-now-fg`      | `#a35200`          | `#f08c00` | Text of the current time label         |
+| `--et-focus`       | `#0969da`          | `#4493f8` | Focus outline                          |
+| `--et-hover`       | `--et-focus` at 6% | same      | Hover on a clickable empty cell        |
+
+A color you set applies to both schemes. Write `light-dark(light, dark)` for one value per scheme.
+Keep text at a contrast of 4.5:1 or more; the default palettes and the example themes are checked with axe.
+
+## Color scheme
+
+| Variable            | Default      | What                                                                                  |
+| ------------------- | ------------ | ------------------------------------------------------------------------------------- |
+| `--et-color-scheme` | `light dark` | `light`, `dark`, or `light dark` (follow the OS). Classes `et--light` and `et--dark` set it |
+
+## Not theme: placement
+
+| Variable         | Set on       | What                                       |
+| ---------------- | ------------ | ------------------------------------------ |
+| `--et-lines`     | body cell    | Lines in the row (row height in cards)     |
+| `--et-bar-lanes` | body cell    | Duration bar lanes, to leave room for bars |
+| `--et-bar-lane`  | duration bar | Which lane the bar is in                   |
+
+The renderer sets these. Don't set them yourself.

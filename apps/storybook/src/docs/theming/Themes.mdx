@@ -1,0 +1,91 @@
+import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
+import * as Examples from "../../ExampleThemes.stories";
+
+<Meta title="Theming/Themes" />
+
+# Themes
+
+A theme is a CSS class that sets `--et-*` variables. Three ship with the package. Each has light and dark values and
+works with every color-scheme setting.
+
+<Source
+  language="css"
+  dark
+  code={`@import "@elastic-timetable/react/styles.css";
+@import "@elastic-timetable/react/themes/ledger.css"; /* riso.css, cyanotype.css */`}
+/>
+
+Then put the class on the table (`className="et-theme-ledger"`) or on any parent, e.g. `<body class="et-theme-riso">`.
+The toolbar's **Theme** button does this for every story here.
+
+## Ledger
+
+A paper appointment book: ledger-green rules, a bottle-green ink stroke on each card, serif hours, a yellow
+highlighter across the current time. Class `et-theme-ledger`.
+
+<Canvas of={Examples.Ledger} sourceState="none" />
+
+## Riso
+
+A risograph-printed studio schedule: fluorescent pink cards overprinted in blue, a hair off-register. Class
+`et-theme-riso`.
+
+<Canvas of={Examples.Riso} sourceState="none" />
+
+## Cyanotype
+
+A sun-printed blueprint: a Prussian-blue band for headers and hours, white cards, the current time in sunlight
+yellow. Class `et-theme-cyanotype`.
+
+<Canvas of={Examples.Cyanotype} sourceState="none" />
+
+## Make your own
+
+Start from this template, or copy one of the files above. Give the light values first (older browsers use them),
+then the light/dark pairs inside `@supports`.
+
+<Source
+  language="css"
+  dark
+  code={`.my-theme {
+  --et-bg: #ffffff;
+  --et-fg: #1f2328;
+  --et-header-bg: #f3f4f6;
+  --et-card-bg: #eef2ff;
+  --et-card-fg: #1e1b4b;
+  --et-card-border: #c7d2fe;
+  --et-bar: #4f46e5;
+  --et-now: #fef3c7;
+  --et-now-accent: #d97706;
+  --et-now-fg: #92400e;
+  --et-card-radius: 6px;
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  .my-theme {
+    --et-bg: light-dark(#ffffff, #0f1115);
+    --et-fg: light-dark(#1f2328, #e5e7eb);
+    --et-header-bg: light-dark(#f3f4f6, #171a21);
+    --et-card-bg: light-dark(#eef2ff, #1e1b4b);
+    --et-card-fg: light-dark(#1e1b4b, #e0e7ff);
+    --et-card-border: light-dark(#c7d2fe, #3730a3);
+    --et-bar: light-dark(#4f46e5, #818cf8);
+    --et-now: light-dark(#fef3c7, #2a2210);
+    --et-now-accent: #d97706;
+    --et-now-fg: light-dark(#92400e, #fbbf24);
+  }
+}
+
+/* Decoration that takes no space is fine. */
+:where(.my-theme) .et-card {
+  box-shadow: 0 1px 0 var(--et-card-border);
+}`}
+/>
+
+Rules of thumb:
+
+- Change sizes through the size variables, never with padding, borders or heights on cards and cells.
+- Keep text at 4.5:1 contrast or more, in both schemes. Remember the time labels (`--et-muted`, `--et-now-fg`) sit on
+  `--et-header-bg`.
+- Write selectors as `:where(.my-theme) .et-card` so users can still override them with a plain class.
+- Try your values first with the <a href="./?path=/docs/theming-variable-controls--docs" target="_top">Variable controls</a>.

@@ -44,6 +44,7 @@ for (const dir of packages) {
         "styles.css",
         "themes/ledger.css",
         "themes/riso.css",
+        "themes/cyanotype.css",
       ],
     ],
   ];

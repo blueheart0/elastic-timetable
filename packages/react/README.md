@@ -111,7 +111,7 @@ class `et--light` / `et--dark`, or `--et-color-scheme: light | dark` on a parent
 ```
 
 All variables: [Theming](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md). Ready-made themes:
-`@elastic-timetable/react/themes/ledger.css` and `themes/riso.css` (classes `et-theme-ledger`, `et-theme-riso`).
+`@elastic-timetable/react/themes/ledger.css` `themes/riso.css` and `themes/cyanotype.css` (classes `et-theme-ledger`, `et-theme-riso`, `et-theme-cyanotype`).
 
 ## Links
 

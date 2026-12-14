@@ -1,0 +1,59 @@
+import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
+import * as Playground from "../../Theming.stories";
+
+<Meta title="Theming/Dark mode" />
+
+# Dark mode
+
+Every default color is a pair, one for light and one for dark. Which one shows depends on the table's color scheme,
+set by `--et-color-scheme`:
+
+| You want                           | Do this                                                               |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| Follow the OS setting (default)    | Nothing. `--et-color-scheme` defaults to `light dark`                 |
+| Always light, or always dark       | `className="et--light"` or `className="et--dark"` on the table         |
+| Follow your app's own theme switch | `--et-color-scheme: light` or `dark` on the element your switch changes |
+
+<Canvas of={Playground.SideBySide} sourceState="none" />
+
+## Follow your app's theme switch
+
+Most apps with a light/dark toggle change an attribute or class on `<html>`. Set the variable in the same place and
+every table follows; a table with its own `et--light` or `et--dark` keeps its own.
+
+<Source
+  language="css"
+  dark
+  code={`/* <html data-theme="dark"> */
+:root {
+  --et-color-scheme: light;
+}
+[data-theme="dark"] {
+  --et-color-scheme: dark;
+}`}
+/>
+
+## Your own colors in both schemes
+
+A color you set is used in both schemes. To give it a dark value too, write `light-dark()`:
+
+<Source
+  language="css"
+  dark
+  code={`.my-schedule {
+  --et-card-bg: light-dark(#fff3bf, #3d2e00);
+  --et-card-fg: light-dark(#5c3c00, #ffe8a3);
+  --et-bar: light-dark(#f59f00, #fcc419);
+}`}
+/>
+
+<Canvas of={Playground.WarmLightDark} sourceState="none" />
+
+Switch the toolbar's **Color scheme** to see this palette change with it.
+
+## How it works
+
+`--et-color-scheme` becomes the table's CSS `color-scheme`, and each default color is written with
+[`light-dark()`](https://developer.mozilla.org/docs/Web/CSS/color_value/light-dark). Browsers without `light-dark()`
+(before Chrome 123, Firefox 120, Safari 17.5) show the light colors. In Windows High Contrast mode the table uses
+system colors and draws real borders for cards, bars and the current row.

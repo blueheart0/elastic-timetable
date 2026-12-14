@@ -90,6 +90,7 @@ from a hidden probe element and follow changes after a resize.
 | `--et-muted`       | `#6a737d`          | `#8b949e` | Time labels                            |
 | `--et-border`      | `#e1e4e8`          | `#30363d` | Grid lines                             |
 | `--et-header-bg`   | `#f6f8fa`          | `#161b22` | Header and time column background      |
+| `--et-header-fg`   | `--et-fg`          | `--et-fg` | Column header text                     |
 | `--et-card-bg`     | `#e8f0fe`          | `#1c2d4a` | Card background                        |
 | `--et-card-fg`     | `#1a3a6b`          | `#cfe0ff` | Card text                              |
 | `--et-card-border` | `#b6cdf7`          | `#2f4f86` | Card border                            |
@@ -111,22 +112,23 @@ Both default palettes pass the axe colour-contrast check (tested in `theme.brows
 
 ## Example themes
 
-Two opt-in themes ship with the package, built only on this interface. Each works in light and dark and with every
-color-scheme setting above; neither changes sizes or placement.
+Three opt-in themes ship with the package, built only on this interface. Each works in light and dark and with every
+color-scheme setting above; none changes sizes or placement.
 
 ```css
 @import "@elastic-timetable/react/styles.css";
-@import "@elastic-timetable/react/themes/ledger.css"; /* and/or themes/riso.css */
+@import "@elastic-timetable/react/themes/ledger.css"; /* or themes/riso.css, themes/cyanotype.css */
 ```
 
 Add the class to the table (`className="et-theme-ledger"`) or to any parent, e.g. `<body class="et-theme-riso">`.
 
-| Class             | Look                                                                                                                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `et-theme-ledger` | A paper appointment book: ledger-green rules, bottle-green ink stroke on cards, serif hours, a yellow highlighter across the current time. Dark: green-black board, chalk-mint ink      |
-| `et-theme-riso`   | A risograph-printed studio schedule: fluorescent pink rounded cards overprinted in blue a hair off-register (a shadow, so no size change), cool paper. Dark: the same inks on deep navy |
+| Class                | Look                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `et-theme-ledger`    | A paper appointment book: ledger-green rules, bottle-green ink stroke on cards, serif hours, a yellow highlighter across the current time. Dark: green-black board, chalk-mint ink                          |
+| `et-theme-riso`      | A risograph-printed studio schedule: fluorescent pink rounded cards overprinted in blue a hair off-register (a shadow, so no size change), cool paper. Dark: the same inks on deep navy                     |
+| `et-theme-cyanotype` | A sun-printed blueprint: a Prussian-blue band for headers and hours, white cards on pale blueprint paper, the current time in sunlight yellow. Dark: the whole sheet in Prussian blue, the same yellow mark |
 
-Both pass the axe colour-contrast check in light and dark (`theme.browser.test.tsx`). Override any of their
+All three pass the axe colour-contrast check in light and dark (`theme.browser.test.tsx`). Override any of their
 variables the usual way. They are also a starting point for your own theme: copy one file and change the values.
 
 ## Not theme: placement variables
@@ -145,7 +147,14 @@ borders for cards, bars and the current row.
 
 ## Storybook
 
-`pnpm storybook` → **Theming**: every variable as a control, light/dark/side-by-side stories and a palette made
-with `light-dark()`. The toolbar's **Color scheme** button (System / Light / Dark) sets `--et-color-scheme` on the
-page root, like an app would, so every story can be checked in both schemes. **Example themes** shows both themes in light and dark; the
-toolbar's **Theme** button applies one to every story.
+`pnpm storybook` → **Theming** collects everything on this page with live examples:
+
+- **Overview**: where to set variables, what to change and what not to
+- **Variables**: every variable with its light and dark default
+- **Dark mode**: the three ways to choose the color scheme, and `light-dark()` palettes
+- **Themes**: the three example themes and a template for your own
+- **Variable controls**: every variable as a live control
+- **Example themes**: each theme in light and dark side by side
+
+The toolbar's **Color scheme** (System / Light / Dark) and **Theme** (Default / Ledger / Riso / Cyanotype) buttons
+apply to every story, like an app setting them on the page root.

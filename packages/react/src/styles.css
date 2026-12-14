@@ -33,6 +33,7 @@
   --_et-muted: var(--et-muted, #6a737d);
   --_et-border: var(--et-border, #e1e4e8);
   --_et-header-bg: var(--et-header-bg, #f6f8fa);
+  --_et-header-fg: var(--et-header-fg, var(--_et-fg));
   --_et-card-bg: var(--et-card-bg, #e8f0fe);
   --_et-card-fg: var(--et-card-fg, #1a3a6b);
   --_et-card-border: var(--et-card-border, #b6cdf7);
@@ -103,6 +104,7 @@
   top: 0;
   z-index: 3;
   background: var(--_et-header-bg);
+  color: var(--_et-header-fg);
 }
 
 .et-corner {

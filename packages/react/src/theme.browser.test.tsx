@@ -43,7 +43,9 @@ describe("theme variables", () => {
       "--et-card-bg": "rgb(1, 2, 3)",
       "--et-card-radius": "9px",
       "--et-line-height": "40px",
+      "--et-header-fg": "rgb(7, 8, 9)",
     } as CSSProperties);
+    expect(getComputedStyle(document.querySelector(".et-header") as HTMLElement).color).toBe("rgb(7, 8, 9)");
     expect(bg(card())).toBe("rgb(1, 2, 3)");
     expect(getComputedStyle(card()).borderTopLeftRadius).toBe("9px");
     expect(getComputedStyle(card()).minHeight).toBe("40px");
@@ -117,7 +119,7 @@ describe("color scheme", () => {
 });
 
 describe("example themes (themes/*.css)", () => {
-  for (const theme of ["et-theme-ledger", "et-theme-riso"]) {
+  for (const theme of ["et-theme-ledger", "et-theme-riso", "et-theme-cyanotype"]) {
     for (const scheme of ["et--light", "et--dark"]) {
       it(`${theme} ${scheme} passes axe colour contrast`, async () => {
         await show(
@@ -153,10 +155,11 @@ describe("example themes (themes/*.css)", () => {
         <ElasticTimetable {...base} />
         <ElasticTimetable {...base} className="et-theme-ledger" />
         <ElasticTimetable {...base} className="et-theme-riso" />
+        <ElasticTimetable {...base} className="et-theme-cyanotype" />
       </div>,
     );
     const rows = [...document.querySelectorAll(".et")].map((el) => getComputedStyle(el).gridTemplateRows);
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(4);
     expect(new Set(rows).size).toBe(1);
   });
 });

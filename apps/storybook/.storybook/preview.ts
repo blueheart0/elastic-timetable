@@ -2,10 +2,11 @@ import type { Decorator, Preview } from "@storybook/react-vite";
 import "@elastic-timetable/react/styles.css";
 import "@elastic-timetable/react/themes/ledger.css";
 import "@elastic-timetable/react/themes/riso.css";
+import "@elastic-timetable/react/themes/cyanotype.css";
 import "./preview.css";
 
 type Scheme = "system" | "light" | "dark";
-const THEMES = ["et-theme-ledger", "et-theme-riso"];
+const THEMES = ["et-theme-ledger", "et-theme-riso", "et-theme-cyanotype"];
 
 /**
  * The toolbar's color scheme, applied the way an app would: `color-scheme` and `--et-color-scheme` on the
@@ -56,6 +57,7 @@ const preview: Preview = {
           { value: "default", title: "Default" },
           { value: "et-theme-ledger", title: "Ledger" },
           { value: "et-theme-riso", title: "Riso" },
+          { value: "et-theme-cyanotype", title: "Cyanotype" },
         ],
         dynamicTitle: true,
       },
