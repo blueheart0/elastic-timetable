@@ -100,6 +100,8 @@ styling single parts, cascade layers, Tailwind and CSS Modules.
 | [`@blueheart0/elastic-timetable-react`](./packages/react) | React component and default styles (re-exports the core) |
 | [`@blueheart0/elastic-timetable`](./packages/core)        | Layout engine with no framework and no dependencies      |
 
+Both packages are on npm: [react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react) and [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable). They always share one version.
+
 The core only computes row heights and placements, so you can draw them with the DOM, a canvas or another
 framework ([Using the core directly](./docs/api.md#using-the-core-directly)).
 
@@ -143,7 +145,7 @@ CI also runs the Storybook in a real browser (every story renders, virtualizatio
 - [x] React renderer with nested columns, now-row highlight, accessible clicks
 - [x] Keyboard navigation (arrow keys, `role="grid"`)
 - [x] Documentation site
-- [ ] npm release
+- [x] npm release (0.1.0)
 - [ ] Drag to move items between rows and columns, resize by rows
 - [ ] Limiting duration-bar lanes in very busy columns
 

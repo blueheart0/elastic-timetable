@@ -97,6 +97,8 @@ axe-core로 검사합니다. 시간은 분, `"HH:mm"`, ISO 문자열, `Date`, `T
 | [`@blueheart0/elastic-timetable-react`](./packages/react) | React 컴포넌트와 기본 스타일 (core를 다시 내보냄)         |
 | [`@blueheart0/elastic-timetable`](./packages/core)        | 프레임워크와 의존성이 없는 레이아웃 엔진: 항목 → 줄, 배치 |
 
+두 패키지는 npm에 올라 있습니다: [react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable). 버전은 항상 같습니다.
+
 core는 줄 높이와 배치만 계산합니다. DOM이든 canvas든 원하는 방식으로 그리면 됩니다([코어 직접 쓰기](./docs/api.ko.md#코어-직접-쓰기)).
 
 ## 문서
@@ -139,7 +141,7 @@ CI는 Storybook을 실제 브라우저에서도 실행합니다(모든 스토리
 - [x] 중첩 열, 현재 시각 줄 강조, 접근 가능한 클릭을 갖춘 React 렌더러
 - [x] 키보드 이동 (방향키, `role="grid"`)
 - [x] 문서 사이트
-- [ ] npm 배포
+- [x] npm 배포 (0.1.0)
 - [ ] 드래그로 항목을 행과 열 사이로 옮기기, 행 단위로 길이 바꾸기
 - [ ] 아주 바쁜 열에서 진행 막대 레인 수 제한
 
