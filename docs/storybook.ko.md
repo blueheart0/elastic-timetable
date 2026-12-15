@@ -34,6 +34,12 @@ pnpm build-storybook    # 정적 빌드: apps/storybook/storybook-static
 | `Large tables/Find in page`                  | 그려지지 않은 항목의 Ctrl+F / Cmd+F, `getItemText`, `findInPage={false}`       |
 | `Playground`                                 | 모든 옵션 조합                                                                 |
 
+도구 모음의 **Language** 버튼으로 가이드, story 설명, prop 설명을 영어와 한국어로 바꿉니다. 주소에 `&globals=locale:ko`가
+붙으므로 공유한 링크도 언어가 유지됩니다. 링크와 사이드바 순서가 바뀌지 않도록 story 제목과 이름은 영어로 둡니다. 글은
+소스에 두 번 씁니다. story는 `note={{ en, ko }}`, 설명은 `bi(en, ko)`, MDX는 `<En>` / `<Ko>` 블록이고
+(`apps/storybook/src/i18n.tsx` 참고), 두 언어가 모두 페이지에 있고 CSS가 한쪽만 보여 줍니다. 번역이 빠지면 노트는 타입
+에러가 나고 나머지는 브라우저 검사가 잡습니다.
+
 각 story 위에 무엇을 보면 되는지 적은 설명이 있습니다. `Behavior` 그룹, `ElasticTimetable`, `Theming`에는 모든 story를
 규칙 설명과 함께 보여주는 **Docs** 페이지도 있습니다.
 
