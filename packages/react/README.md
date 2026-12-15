@@ -1,16 +1,10 @@
 # @blueheart0/elastic-timetable-react
 
-[한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/react/README.ko.md)
+[Website and live demo](https://blueheart0.github.io/elastic-timetable/) · [Docs](https://blueheart0.github.io/elastic-timetable/docs/api) · [Storybook](https://blueheart0.github.io/elastic-timetable/storybook/) · [한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/react/README.ko.md)
 
-React timetable for **dense, multi-resource scheduling**: time rows have a fixed step, and when several items fall into the same row, the row grows (in every column at once) and stacks them in order. Cards never get squeezed side by side or hidden behind each other.
+A React timetable for booking screens where many short appointments land on the same rooms at the same minutes. Rows have a fixed time step. When several items fall into one row, that row gets taller in every column and the items stack in order, so cards are never squeezed side by side or hidden behind each other.
 
-```
-         │      Room A       │      Room B       │
-  09:00  │ [1. Kim · Fitting]│ [1. Lee · Review] │  ← 3 items here, so this row is 3 lines tall
-         │ [2. Park · Setup] │                   │    (in every column, so times stay aligned)
-         │ [3. Cho · Consult]│                   │
-  09:10  │ [1. Han · Shoot]  │                   │  ← 1 item, default height
-```
+![A timetable with three rooms: Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in every room.](https://raw.githubusercontent.com/blueheart0/elastic-timetable/main/docs/images/timetable-light.png)
 
 Built on [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) (re-exported from this package). Placement uses CSS Grid.
 
@@ -95,7 +89,7 @@ const columns = [
 | `aria-label`      | `string`                                | `"Timetable"`             | Accessible name of the table                                  |
 | `virtualize`      | `"auto" \| boolean`                     | `"auto"`                  | Render only rows/columns near the viewport                    |
 
-All props, large-table behavior (virtualization, find in page) and theming are described in the [project README](https://github.com/blueheart0/elastic-timetable/blob/main/README.md#props).
+All props, keyboard use, large-table behavior (virtualization, find in page) and the core API: [React component API](https://blueheart0.github.io/elastic-timetable/docs/api).
 
 ### Theming
 
@@ -111,7 +105,7 @@ class `et--light` / `et--dark`, or `--et-color-scheme: light | dark` on a parent
 }
 ```
 
-All variables: [Theming](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md). Themes from
+All variables: [Theming](https://blueheart0.github.io/elastic-timetable/docs/theming). Themes from
 [Astryx](https://github.com/facebook/astryx): `@blueheart0/elastic-timetable-react/themes/astryx.css` (class `et-theme-astryx`,
 follows an Astryx app's live tokens) and presets for apps without Astryx, `themes/astryx-neutral.css`,
 `themes/astryx-y2k.css`, `themes/astryx-matcha.css` (classes `et-theme-astryx-neutral`, `-y2k`, `-matcha`).
@@ -119,7 +113,8 @@ follows an Astryx app's live tokens) and presets for apps without Astryx, `theme
 ## Links
 
 - [Project README](https://github.com/blueheart0/elastic-timetable/blob/main/README.md) ([한국어](https://github.com/blueheart0/elastic-timetable/blob/main/README.ko.md))
-- [Layout rules](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md) · [Performance](https://github.com/blueheart0/elastic-timetable/blob/main/docs/performance.md)
+- [Website and docs](https://blueheart0.github.io/elastic-timetable/) · [Storybook](https://blueheart0.github.io/elastic-timetable/storybook/)
+- [Layout rules](https://blueheart0.github.io/elastic-timetable/docs/behavior) · [Performance](https://blueheart0.github.io/elastic-timetable/docs/performance)
 - [Changelog](https://github.com/blueheart0/elastic-timetable/blob/main/CHANGELOG.md)
 - [Repository and issues](https://github.com/blueheart0/elastic-timetable)
 

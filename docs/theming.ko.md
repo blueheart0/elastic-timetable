@@ -21,7 +21,7 @@
 
 ## 변수를 어디에 설정하나
 
-`.et`, **어느 부모 요소든**(`:root`, 테마 래퍼, 페이지의 한 구역), 또는 컴포넌트의 `style` prop에 설정합니다.
+`.et`, 어느 부모 요소든(`:root`, 테마 래퍼, 페이지의 한 구역), 또는 컴포넌트의 `style` prop에 설정합니다.
 일반적인 상속 CSS 속성처럼 가장 가까운 값이 이깁니다. 표에 직접 준 값(`style` 등)이 부모의 값보다 우선합니다.
 
 스타일시트는 공개 변수 이름을 직접 선언하지 않습니다. 각 변수를 기본값과 함께 읽고(예: `var(--et-card-bg, #e8f0fe)`)
@@ -46,11 +46,11 @@
 }
 ```
 
-`--et-color-scheme`은 표의 CSS `color-scheme`이 되고, 기본 색은 모두
+`--et-color-scheme`은 표의 CSS `color-scheme`이 되고 기본 색은 모두
 [`light-dark()`](https://developer.mozilla.org/docs/Web/CSS/color_value/light-dark) 쌍입니다. `light-dark()`를
 지원하지 않는 브라우저(Chrome 123, Firefox 120, Safari 17.5 이전)에서는 라이트 색으로 보입니다.
 
-직접 설정한 색은 **두 구성 모두**에 적용됩니다. 구성마다 다른 값을 쓰려면 `light-dark()`를 직접 쓰세요.
+직접 설정한 색은 두 구성 모두에 적용됩니다. 구성마다 다른 값을 쓰려면 `light-dark()`를 직접 쓰세요.
 
 ```css
 .my-schedule {
@@ -83,7 +83,7 @@
 | `--et-card-shadow`        | `none`      | 카드 `box-shadow`: 그림자나 안쪽 강조 띠(자리를 차지하지 않음) |
 
 행 높이는 `줄 수 × --et-line-height`에 간격과 여백을 더한 값이며 모두 CSS로 계산됩니다. 가상화된 표는 숨겨진
-probe 요소에서 이 크기를 다시 읽고, 창 크기가 바뀌면 변경을 따라갑니다.
+probe 요소에서 이 크기를 다시 읽고 창 크기가 바뀌면 변경을 따라갑니다.
 
 ### 색
 
@@ -127,7 +127,7 @@ Meta의 오픈소스 디자인 시스템 [Astryx](https://github.com/facebook/as
 ```
 
 `data-astryx-theme` 안의 표나 부모에 `et-theme-astryx`를 붙입니다. 그러면 각 `--et-*` 변수가 Astryx의 Table,
-Calendar, Card가 같은 역할에 쓰는 토큰을 읽어서, 표가 앱의 테마와 라이트/다크 전환을 그대로 따라갑니다.
+Calendar, Card가 같은 역할에 쓰는 토큰을 읽어서 표가 앱의 테마와 라이트/다크 전환을 그대로 따라갑니다.
 
 | 시간표 변수                      | Astryx 토큰                                        | Astryx 자체 컴포넌트에서 쓰는 곳                  |
 | -------------------------------- | -------------------------------------------------- | ------------------------------------------------- |
@@ -149,7 +149,7 @@ Calendar, Card가 같은 역할에 쓰는 토큰을 읽어서, 표가 앱의 테
 | `--et-now-fg`, `--et-now-accent` | `--color-text-warning`                             | 경고 글자                                         |
 | `--et-font`                      | `--font-family-body`                               | 본문 글꼴                                         |
 
-색 구성은 Astryx 앱의 나머지 부분처럼 페이지에서 물려받고, 표에 붙인 `et--light` / `et--dark`는 여전히 우선합니다.
+색 구성은 Astryx 앱의 나머지 부분처럼 페이지에서 물려받고 표에 붙인 `et--light` / `et--dark`는 여전히 우선합니다.
 Astryx 테마 밖에서는 토큰이 없으므로 기본값이 적용됩니다.
 
 ### Astryx 없이: 프리셋
@@ -158,7 +158,7 @@ Astryx 테마 밖에서는 토큰이 없으므로 기본값이 적용됩니다.
 @import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; /* 또는 astryx-matcha.css, astryx-y2k.css */
 ```
 
-각 프리셋은 Astryx 테마 하나에서 연결 테마의 값을 가져오고, 그 테마가 자기 컴포넌트에 쓰는 카드와 제목 처리를
+각 프리셋은 Astryx 테마 하나에서 연결 테마의 값을 가져오고 그 테마가 자기 컴포넌트에 쓰는 카드와 제목 처리를
 같은 토큰으로 더합니다. 그래서 색뿐 아니라 모양과 글꼴도 다릅니다.
 
 | 클래스                    | Astryx 테마 | 카드                                                             | 열 제목                  | 줄 높이 |
@@ -171,12 +171,12 @@ Astryx 테마 밖에서는 토큰이 없으므로 기본값이 적용됩니다.
 세이지색), Y2K는 종이 위의 짙은 갈색 잉크와 진한 격자선(다크: 남색)입니다.
 
 값은 연결 테마와 위 처리가 해당 Astryx 테마 안에서 계산한 결과를 라이트/다크 값으로 적어 둔 것입니다.
-`node scripts/build-astryx-themes.mjs`가 `@astryxdesign/theme-*` 패키지에서 생성하며, CI가 `--check`로 실행해
-프리셋이 최신이 아니면 실패합니다. 글꼴은 이름만 지정하고 포함하지 않으므로, 직접 불러오지 않으면 시스템 글꼴이
+`node scripts/build-astryx-themes.mjs`가 `@astryxdesign/theme-*` 패키지에서 생성하며 CI가 `--check`로 실행해
+프리셋이 최신이 아니면 실패합니다. 글꼴은 이름만 지정하고 포함하지 않으므로 직접 불러오지 않으면 시스템 글꼴이
 쓰입니다.
 
-연결 테마와 프리셋 모두 라이트/다크에서 axe 색 대비 검사를 통과하고, 현재 시각 강조 선, 포커스 외곽선, 기간
-막대가 `now` 행 위에서도 3:1 이상이며, 카드가 `now` 행 색과 구분됩니다(`theme.browser.test.tsx`). 변수는 평소처럼
+연결 테마와 프리셋 모두 라이트/다크에서 axe 색 대비 검사를 통과하고 현재 시각 강조 선, 포커스 외곽선, 기간
+막대가 `now` 행 위에서도 3:1 이상이며 카드가 `now` 행 색과 구분됩니다(`theme.browser.test.tsx`). 변수는 평소처럼
 덮어쓸 수 있습니다.
 
 ## 테마가 아닌 것: 배치 변수
@@ -190,7 +190,7 @@ Astryx 테마 밖에서는 토큰이 없으므로 기본값이 적용됩니다.
 | `--et-bar-lanes` | 본문 셀   | 기간 막대 레인 수(막대 자리 확보) |
 | `--et-bar-lane`  | 기간 막대 | 막대가 놓인 레인                  |
 
-Windows 고대비 모드(`forced-colors: active`)에서는 테마 색 대신 시스템 색을 쓰고, 카드와 막대, 현재 행에 실제
+Windows 고대비 모드(`forced-colors: active`)에서는 테마 색 대신 시스템 색을 쓰고 카드와 막대, 현재 행에 실제
 테두리를 그립니다.
 
 ## Storybook

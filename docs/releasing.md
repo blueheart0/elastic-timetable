@@ -51,3 +51,15 @@ are published.
 | `node scripts/check-release.mjs --release` | also: the section has no date yet, the tag `vx.y.z` already exists            |
 | `pnpm check:packages`                      | the packed tarballs: publint, are-the-types-wrong, `workspace:` ranges, files |
 | Node ESM import of `dist`                  | published files that a bundler would load but plain Node would not            |
+
+## Website (GitHub Pages)
+
+The website at <https://blueheart0.github.io/elastic-timetable/> is the landing page and every `docs/*.md` page in
+English and Korean (`apps/site`, built with [Astryx](https://github.com/facebook/astryx) components), with the
+Storybook under `/storybook/`. The **Pages** workflow ([`.github/workflows/pages.yml`](../.github/workflows/pages.yml))
+builds and deploys both on every push to `main` that changes the site, the docs, the packages or the Storybook, and by
+hand from the Actions tab. It needs **Settings → Pages → Build and deployment → Source: GitHub Actions** once; GitHub
+Pages on a free plan needs a public repository.
+
+The README images in `docs/images/` are screenshots of the site's live example. The package READMEs link them by
+their `raw.githubusercontent.com` URL so that they also show on npm.

@@ -49,6 +49,7 @@ jobs:
       # The packed tarballs as npm would receive them: publint, are-the-types-wrong, no "workspace:" ranges.
       - run: pnpm check:packages
       - run: pnpm --filter demo build
+      - run: pnpm --filter site build
       - run: pnpm --filter storybook build-storybook
 
   # Real-browser checks on the built Storybook: every story renders, virtualization, and find in page.

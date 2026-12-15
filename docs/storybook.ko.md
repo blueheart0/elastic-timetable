@@ -2,9 +2,9 @@
 
 [English](./storybook.md)
 
-`apps/storybook`은 elastic-timetable을 보고 직접 써 보는 곳이에요. 소개와 시작하기 안내, 모든 props를 바로 바꿔 보는
+`apps/storybook`은 elastic-timetable을 보고 직접 써 보는 곳입니다. 소개와 시작하기 안내, 모든 props를 바로 바꿔 보는
 controls, 그리고 [behavior.ko.md](./behavior.ko.md)의 모든 규칙과 큰 표 기능(가상화, 페이지 내 찾기)을 story로
-보여줘요. 실제 브라우저에서 눈으로 확인할 수 있어요.
+보여 줍니다. 실제 브라우저에서 눈으로 확인할 수 있습니다.
 
 ```sh
 pnpm install
@@ -12,7 +12,7 @@ pnpm storybook          # http://localhost:6006
 pnpm build-storybook    # 정적 빌드: apps/storybook/storybook-static
 ```
 
-데모처럼 패키지의 TypeScript 소스를 바로 쓰기 때문에 패키지를 먼저 빌드할 필요가 없어요.
+데모처럼 패키지의 TypeScript 소스를 바로 쓰기 때문에 패키지를 먼저 빌드할 필요가 없습니다.
 
 ## 구성
 
@@ -34,49 +34,49 @@ pnpm build-storybook    # 정적 빌드: apps/storybook/storybook-static
 | `Large tables/Find in page`                  | 그려지지 않은 항목의 Ctrl+F / Cmd+F, `getItemText`, `findInPage={false}`       |
 | `Playground`                                 | 모든 옵션 조합                                                                 |
 
-각 story 위에 무엇을 보면 되는지 적은 설명이 있어요. `Behavior` 그룹, `ElasticTimetable`, `Theming`에는 모든 story를
-규칙 설명과 함께 보여주는 **Docs** 페이지도 있어요.
+각 story 위에 무엇을 보면 되는지 적은 설명이 있습니다. `Behavior` 그룹, `ElasticTimetable`, `Theming`에는 모든 story를
+규칙 설명과 함께 보여주는 **Docs** 페이지도 있습니다.
 
-props 표는 [`apps/storybook/src/argTypes.ts`](../apps/storybook/src/argTypes.ts)에 직접 적어요. Storybook은 TypeScript 6
-컴파일러 API로 컴포넌트 타입을 읽는데 이 저장소는 TypeScript 7을 쓰기 때문이에요. prop이 바뀌면 이 파일도 고쳐요.
-사이드바 순서는 `.storybook/main.ts`의 `storySorts`에 있어요.
+props 표는 [`apps/storybook/src/argTypes.ts`](../apps/storybook/src/argTypes.ts)에 직접 적습니다. Storybook은 TypeScript 6
+컴파일러 API로 컴포넌트 타입을 읽는데 이 저장소는 TypeScript 7을 쓰기 때문입니다. prop이 바뀌면 이 파일도 고칩니다.
+사이드바 순서는 `.storybook/main.ts`의 `storySorts`에 있습니다.
 
 ## 브라우저 검사
 
-CI(`.github/workflows/ci.yml`의 `browser` 작업)는 Storybook을 빌드해서 띄운 뒤 실제 브라우저로 스크립트 두 개를 실행해요.
-둘 다 Storybook 주소를 인자로 받아요(기본값 `http://localhost:6006`이라 `pnpm storybook`에도 그대로 쓸 수 있어요).
+CI(`.github/workflows/ci.yml`의 `browser` 작업)는 Storybook을 빌드해서 띄운 뒤 실제 브라우저로 스크립트 두 개를 실행합니다.
+둘 다 Storybook 주소를 인자로 받아요(기본값 `http://localhost:6006`이라 `pnpm storybook`에도 그대로 쓸 수 있습니다).
 
 - [`apps/storybook/scripts/browser-checks.cjs`](../apps/storybook/scripts/browser-checks.cjs) (`pnpm --filter storybook test:browser`),
   헤드리스 Chromium:
   - 모든 story가 Storybook 오류 화면이나 잡히지 않은 오류 없이 그려지는지
-  - 모든 문서 페이지(안내 페이지와 Docs 페이지)가 그려지고, 다른 페이지로 가는 링크가 실제 있는 항목을 가리키는지
+  - 모든 문서 페이지(안내 페이지와 Docs 페이지)가 그려지고 다른 페이지로 가는 링크가 실제 있는 항목을 가리키는지
   - `Large tables/Virtualization`: 기준 이상이면 화면 근처 행만, 기준 미만이면 모든 행이 DOM에 있는지, 스크롤할 때 내용이
     튀지 않고 따라 움직이는지, 마지막 행(`23:55`)까지 스크롤되는지, 근처 열만 그려지는지, 가로 스크롤해도 행 높이가
     바뀌지 않는지(줄바꿈 카드 포함)
   - Playwright의 Chromium이 필요해요(`pnpm --filter storybook exec playwright install chromium`). 또는 `CHROMIUM`에
-    Chrome 실행 파일 경로를 넣어요.
+    Chrome 실행 파일 경로를 넣습니다.
 - [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs) (`pnpm --filter storybook test:find`):
-  아래의 페이지 내 찾기 검사예요. CI에서는 `xvfb-run`으로 실행해요.
+  아래의 페이지 내 찾기 검사입니다. CI에서는 `xvfb-run`으로 실행합니다.
 
 ## 페이지 내 찾기 확인하기
 
-헤드리스 브라우저는 찾기 막대를 열 수 없어요. 대신 [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs)가
-Playwright로 Electron을 띄워 `webContents.findInPage`를 호출해요. 이건 Chrome 찾기 막대와 같은 Chromium 찾기 코드라서
-`beforematch`가 발생하고 `hidden="until-found"`가 풀려요. 실행 방법은 스크립트 맨 위에 있고, 아래 네 story를 검사해요.
+헤드리스 브라우저는 찾기 막대를 열 수 없습니다. 대신 [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs)가
+Playwright로 Electron을 띄워 `webContents.findInPage`를 호출합니다. 이건 Chrome 찾기 막대와 같은 Chromium 찾기 코드라서
+`beforematch`가 발생하고 `hidden="until-found"`가 풀립니다. 실행 방법은 스크립트 맨 위에 있고 아래 네 story를 검사합니다.
 
-페이지 내 찾기는 숨은 결과를 드러내고 스크롤하는 일을 화면 갱신 단계에서 하므로, 페이지가 프레임을 그릴 때까지 기다려요.
-CI 러너에서 막 시작한 Electron은 몇 초 동안(측정값 최대 8.5초) 프레임을 그리지 못할 때가 있어서, 스크립트는 검색마다
-페이지가 프레임을 그리기 시작할 때까지 기다려요.
+페이지 내 찾기는 숨은 결과를 드러내고 스크롤하는 일을 화면 갱신 단계에서 하므로 페이지가 프레임을 그릴 때까지 기다립니다.
+CI 러너에서 막 시작한 Electron은 몇 초 동안(측정값 최대 8.5초) 프레임을 그리지 못할 때가 있어서 스크립트는 검색마다
+페이지가 프레임을 그리기 시작할 때까지 기다립니다.
 
-설명 문구 안의 검색어는 CSS 생성 콘텐츠로 그려서, 찾기가 설명 문구 자체에 걸리지 않아요.
+설명 문구 안의 검색어는 CSS 생성 콘텐츠로 그려서, 찾기가 설명 문구 자체에 걸리지 않습니다.
 
 직접 확인하는 방법:
 
-1. `Large tables/Find in page/Far-away item`을 열고 "Open canvas in new tab"을 눌러 story만 따로 열어요.
+1. `Large tables/Find in page/Far-away item`을 열고 "Open canvas in new tab"을 눌러 story만 따로 엽니다.
 2. Ctrl+F / Cmd+F로 `Zebra-7731`을 찾아요 (Day 7 / Room 6, 23:30).
-3. 기대 결과: 표가 아래와 오른쪽으로 스크롤되고, 그 자리에 실제 카드가 보여요.
-4. "getItemText" story에서는 `Quokka`, "Far-away item with wrapping cards"에서는 `Zebra-7731`로 똑같이 확인해요.
-5. "findInPage={false}"에서는 그 행과 열을 스크롤해서 화면에 보이기 전까지 찾아지지 않아요.
+3. 기대 결과: 표가 아래와 오른쪽으로 스크롤되고 그 자리에 실제 카드가 보입니다.
+4. "getItemText" story에서는 `Quokka`, "Far-away item with wrapping cards"에서는 `Zebra-7731`로 똑같이 확인합니다.
+5. "findInPage={false}"에서는 그 행과 열을 스크롤해서 화면에 보이기 전까지 찾아지지 않습니다.
 
-`hidden="until-found"`는 Chromium 계열 브라우저와 최신 Firefox에서 동작해요. Safari에서는 일반 `hidden`처럼
-동작해서 3번 결과를 기대할 수 없어요.
+`hidden="until-found"`는 Chromium 계열 브라우저와 최신 Firefox에서 동작합니다. Safari에서는 일반 `hidden`처럼
+동작해서 3번 결과를 기대할 수 없습니다.

@@ -1,0 +1,60 @@
+# Publishes the site (landing page and docs/*.md, English and Korean) and the Storybook to GitHub Pages:
+# https://blueheart0.github.io/elastic-timetable/ and .../storybook/.
+#
+# Runs on every push to main that changes the site, the docs, the library or the Storybook, and by hand
+# (Actions → Pages → Run workflow). Needs Settings → Pages → Source: "GitHub Actions".
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/site/**"
+      - "apps/storybook/**"
+      - "docs/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the site
+        run: pnpm --filter site build
+        env:
+          SITE_BASE: /${{ github.event.repository.name }}/
+      - name: Build the Storybook into the site
+        run: pnpm --filter storybook build-storybook --output-dir ../site/dist/storybook
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
