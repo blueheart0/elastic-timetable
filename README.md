@@ -4,9 +4,9 @@
 [![CI](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml/badge.svg)](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-A React timetable for **dense, multi-resource booking screens**. Time rows have a fixed step, and when several
-bookings fall into the same row, **the row grows**, in every column at once, and stacks them in order. Cards are
-never squeezed side by side or hidden behind each other.
+A React timetable for booking screens where many short appointments land on the same rooms at the same minutes.
+Rows have a fixed time step. When several bookings fall into one row, that row gets taller in every column and the
+bookings stack in order, so cards are never squeezed side by side or hidden behind each other.
 
 **[Website and live demo](https://blueheart0.github.io/elastic-timetable/)** ·
 [Docs](https://blueheart0.github.io/elastic-timetable/docs/api) ·
@@ -18,8 +18,8 @@ never squeezed side by side or hidden behind each other.
   <img alt="A timetable with three rooms. Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in all three rooms; long bookings show a bar beside the rows they cover." src="./docs/images/timetable-light.png">
 </picture>
 
-Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in every room and the times stay aligned.
-A calendar would split those three bookings into narrow side-by-side columns instead.
+Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in every room and the times still line
+up. A calendar would split those three bookings into narrow columns.
 
 > **Status:** early development (v0.x). The API may change. Changes are recorded in [CHANGELOG.md](./CHANGELOG.md).
 
@@ -49,35 +49,36 @@ export function Schedule() {
 }
 ```
 
-Requires React 19. ESM only, with TypeScript types. Every prop, keyboard use and large tables:
-[React component API](./docs/api.md).
+Requires React 19. ESM only, with TypeScript types. The [React component API](./docs/api.md) page lists every prop
+and covers keyboard use and large tables.
 
-## Made for booking screens, not calendars
+## What it handles
 
-elastic-timetable comes from front-desk screens of clinics, studios and salons, where many short appointments pile
-up on the same rooms at the same minutes. It handles these cases, each a numbered rule in
-[docs/behavior.md](./docs/behavior.md) with tests and a story:
+The library comes from front-desk screens at clinics, studios and salons. These are the cases it handles that a
+calendar does not. Each one is a numbered rule in the [layout behavior specification](./docs/behavior.md), with tests
+and a story.
 
-- **Busy rows grow in every column.** An empty room still lines up with a busy one.
-- **The order inside a cell is yours.** Cards follow `order` (such as registration order), then input order.
-- **Items snap to rows.** 09:07 sits in the 09:00 row; an end time of 09:10 does not touch the 09:10 row.
-- **Long items** show one card and a bar over the rows they cover (`mode="start"`), or a card in every row
-  (`mode="repeat"`).
-- **Overnight bookings.** An axis can run from 22:00 to 02:00, and a booking that crosses midnight continues in the
+- A busy row grows in every column, so an empty room still lines up with a busy one.
+- Cards in a cell follow `order` (registration order, say), then input order.
+- Bookings snap to rows: 09:07 goes in the 09:00 row, and a booking that ends at 09:10 stays out of the 09:10 row.
+- A booking that covers several rows shows one card and a bar beside those rows (`mode="start"`), or a card in each
+  row (`mode="repeat"`).
+- The axis can run past midnight, from 22:00 to 02:00 for example. A booking that crosses midnight continues in the
   next day's column.
-- **Days × rooms.** Columns nest, with a multi-level header.
-- **Bad data fails loudly.** Malformed times, duplicate ids and a `NaN` order throw.
-- **Large tables.** A week of 5-minute rows (over 12,000 cells) renders only near the viewport, still placed by CSS
-  Grid, and Ctrl+F still finds bookings that are not rendered.
+- Columns can nest, such as days and then rooms, with a header row for each level.
+- Malformed times, duplicate ids and a `NaN` order throw instead of drawing a wrong schedule.
+- A week of 5-minute rows (over 12,000 cells) renders only the part near the viewport. Placement is still CSS Grid,
+  and Ctrl+F still finds bookings that are not rendered.
 
-It is also accessible by default (table semantics, real buttons, arrow-key navigation, screen-reader time ranges,
-checked with axe-core in a real browser), and its time input takes minutes, `"HH:mm"`, ISO strings, `Date` or
-`Temporal`.
+The table uses table semantics and real buttons, moves focus with the arrow keys and gives screen readers each
+card's time range. It is checked with axe-core in a real browser. Times can be minutes, `"HH:mm"`, ISO strings,
+`Date` or `Temporal`.
 
 ## Themes
 
-Plain CSS with `--et-*` custom properties, light and dark. Three themes from [Astryx](https://github.com/facebook/astryx)
-ship with the package, and `themes/astryx.css` follows an Astryx app's own tokens.
+Styles are plain CSS that you change with `--et-*` custom properties, in light and dark. The package ships three
+themes from [Astryx](https://github.com/facebook/astryx). In an Astryx app, `themes/astryx.css` reads the app's own
+tokens instead.
 
 <img alt="The same timetable in the Astryx Neutral, Matcha and Y2K themes." src="./docs/images/themes.png">
 
@@ -89,18 +90,18 @@ ship with the package, and `themes/astryx.css` follows an Astryx app's own token
 }
 ```
 
-Every variable: [Theming and dark mode](./docs/theming.md). Styling single parts, cascade layers, Tailwind and CSS
-Modules: [Customizing styles](./docs/customizing.md).
+[Theming and dark mode](./docs/theming.md) lists every variable. [Customizing styles](./docs/customizing.md) covers
+styling single parts, cascade layers, Tailwind and CSS Modules.
 
 ## Packages
 
-| Package                                                   | What it is                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------------- |
-| [`@blueheart0/elastic-timetable-react`](./packages/react) | React component and default styles (re-exports the core)            |
-| [`@blueheart0/elastic-timetable`](./packages/core)        | Framework-free, dependency-free layout engine: items → rows, places |
+| Package                                                   | What it is                                               |
+| --------------------------------------------------------- | -------------------------------------------------------- |
+| [`@blueheart0/elastic-timetable-react`](./packages/react) | React component and default styles (re-exports the core) |
+| [`@blueheart0/elastic-timetable`](./packages/core)        | Layout engine with no framework and no dependencies      |
 
-The core computes row heights and placements only, so it can be rendered with anything:
-[Using the core directly](./docs/api.md#using-the-core-directly).
+The core only computes row heights and placements, so you can draw them with the DOM, a canvas or another
+framework ([Using the core directly](./docs/api.md#using-the-core-directly)).
 
 ## Documentation
 

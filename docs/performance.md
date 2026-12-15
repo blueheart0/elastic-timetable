@@ -111,16 +111,16 @@ M and L show the same trend (see the JSON).
 
 ## Analysis
 
-### content-visibility: auto — not recommended
+### content-visibility: auto (not recommended)
 
-It skips rendering the **contents** of off-screen elements. Here most of the cost is placing the cell elements
+It skips rendering the contents of off-screen elements. Here most of the cost is placing the cell elements
 themselves in the grid; each cell holds only a few cards. So initial render barely changes (about 15% better for
 `long`), while every scroll step has to render the contents of thousands of newly visible cells in that frame: a step
 went from 18 ms to 155 ms. It also cannot go on the `display: contents` row elements, so every cell becomes an observed
 target. (The `min-height` from `--et-lines` still applies under size containment, so off-screen single-line cells keep
 their exact height; wrapping cells are too short until first shown.)
 
-### Omitting empty cells (band) — useful under conditions
+### Omitting empty cells (band): useful in some cases
 
 A band element per row draws the horizontal border and the minimum height, and a repeating background draws the column
 lines. Only cells with cards remain, so the sparser the data the bigger the win (here: DOM −35%, initial render −33%,
@@ -131,7 +131,7 @@ resize −32 to −37%). Costs:
 - Empty cells lose `role="cell"`; `aria-colindex` on the remaining cells is needed to keep the table structure.
 - The column lines assume equal column widths (today's `minmax(min, 1fr)`).
 
-### Row virtualization — big win, not enough with many columns
+### Row virtualization: a big win, but not enough with many columns
 
 Only rows near the viewport are rendered. Off-screen rows keep their own grid track but with a fixed px size computed
 as `lines × line height + gaps + padding`, not measured. This works because the core already knows `lines` for each row;
@@ -141,7 +141,7 @@ does not re-render rows already on screen.
 Initial render and resize drop sharply (1,009 → 184 ms, 214 → 14 ms), but with 60 columns every row that scrolls in
 brings 60 new cells, and a scroll step got slower: 42 ms (87 ms for `long`).
 
-### Rows + columns (2d) — most effective
+### Rows and columns (2d): the most effective
 
 Columns have equal widths, so their positions follow from the table width. Only the scroll position and the scroll
 container's size are read (no cell is measured), and only columns near the viewport are rendered. The DOM stays at
@@ -162,8 +162,8 @@ Costs and limits:
 ## Recommendations
 
 1. **Keep CSS Grid as the default renderer.** The numbers back the decision.
-2. Add **row + column virtualization** to `ElasticTimetable` for large tables. → Shipped (next section).
-3. Consider **omitting empty cells** as an option when `onCellClick` is not set. Combined with virtualization it cuts the DOM further.
+2. Add row and column virtualization to `ElasticTimetable` for large tables. → Shipped (next section).
+3. Consider omitting empty cells as an option when `onCellClick` is not set. Combined with virtualization it cuts the DOM further.
 4. Do not use `content-visibility`.
 5. After virtualization, adding an item still takes about 15–20 ms. Core `computeLayout` accounts for about 4 ms of that
    (5,760 items), so it is not the bottleneck; the rest is rebuilding the cell maps in React.
@@ -180,7 +180,7 @@ The `grid-virtual-2d` prototype above is now part of `ElasticTimetable`.
 
 ### How it works
 
-- CSS Grid still places everything; virtualization only decides **which rows and columns are rendered**. Rows that are
+- CSS Grid still places everything; virtualization only decides which rows and columns are rendered. Rows that are
   not rendered keep their own grid track, so a rendered row's `grid-row` never changes while scrolling and rows already
   on screen are not re-rendered.
 - A track for a row that is not rendered starts as a `calc()` from its `lines` and the theme variables. For one-line
@@ -224,15 +224,15 @@ Initial render (ms, median of 5) with 20 columns and a growing number of rows:
 
 Below 1,000 cells virtualization gains nothing or is slower; around 1,000 it gains about 10%; from 1,440 it gains
 25–35%, and the gap keeps growing. Since virtualization has costs (find in page, for example), the default threshold is
-**1,500 cells**, where the gain is clear. With it on, 17,280 cells give about 300–360 DOM nodes, 5 ms resize, 16–18 ms
+1,500 cells, where the gain is clear. With it on, 17,280 cells give about 300–360 DOM nodes, 5 ms resize, 16–18 ms
 to add an item and 12–13 ms per scroll step. Raw data: [`apps/bench/results/threshold.json`](../apps/bench/results/threshold.json).
 
 ### Wrapping cards and sideways scrolling
 
 With column virtualization the cards of off-screen columns did not count toward a row's height, so with wrapping cards
 row heights changed on horizontal scroll. Now, once a rendered row measures differently from its one-line estimate
-(cards wrap, or `renderItem` draws something taller), **rendered rows also render the cells with cards in off-screen
-columns** (empty cells are still skipped). Rows are then as tall as in the full table and do not change sideways.
+(cards wrap, or `renderItem` draws something taller), rendered rows also render the cells with cards in off-screen
+columns (empty cells are still skipped). Rows are then as tall as in the full table and do not change sideways.
 
 - Checked: with 17,280 cells of wrapping cards, scrolling 5,000 px sideways changed no on-screen row height. After
   scrolling to the end the total height is 58,583 px, the same as without virtualization (before: about 39,000 px,

@@ -2,14 +2,14 @@
 
 [웹사이트와 라이브 데모](https://blueheart0.github.io/elastic-timetable/ko/) · [문서](https://blueheart0.github.io/elastic-timetable/ko/docs/api) · [Storybook](https://blueheart0.github.io/elastic-timetable/storybook/) · [English](https://github.com/blueheart0/elastic-timetable/blob/main/packages/react/README.md)
 
-**여러 자원에 짧은 예약이 촘촘하게 몰리는 일정**을 위한 React 시간표입니다. 시간 줄은 고정 간격이고, 한 줄에 항목이
-여러 개 들어오면 그 줄이 (모든 열에서 함께) 늘어나 항목을 순서대로 쌓습니다. 카드가 옆으로 좁혀지거나 서로 가려지지
+같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 React 시간표입니다. 시간 줄 간격은 고정입니다. 한 줄에 항목이
+여러 개 들어오면 그 줄이 모든 열에서 함께 높아지고 항목은 순서대로 쌓입니다. 카드가 옆으로 좁아지거나 겹치지
 않습니다.
 
 ![방 세 개의 시간표: A 스튜디오에 09:00 예약이 세 개라서 모든 방에서 09:00 줄이 세 칸 높이입니다.](https://raw.githubusercontent.com/blueheart0/elastic-timetable/main/docs/images/timetable-ko-light.png)
 
-[`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) 위에 만들어졌고(이 패키지에서 다시
-내보냄), 배치는 CSS Grid가 합니다.
+[`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) 위에 만들었고 그 내용을 이 패키지에서
+다시 내보냅니다. 배치는 CSS Grid가 합니다.
 
 > **상태:** 초기 개발 단계(v0.x)입니다. API가 바뀔 수 있습니다.
 
@@ -56,7 +56,7 @@ export function Schedule() {
 }
 ```
 
-중첩 열(예: 날짜 × 방)은 `children`을 쓰고, 항목은 가장 아래 열의 id를 씁니다:
+중첩 열(예: 날짜 × 방)은 `children`을 쓰고 항목은 가장 아래 열의 id를 씁니다:
 
 ```ts
 const columns = [
@@ -97,7 +97,7 @@ const columns = [
 ### 테마
 
 `--et-*` CSS 변수로 바꿀 수 있는 순수 CSS이며 `.et`나 어느 부모에든 설정할 수 있습니다. 라이트/다크: 기본으로 OS를
-따르고, 클래스 `et--light` / `et--dark`나 부모의 `--et-color-scheme: light | dark`로 고릅니다.
+따르고 클래스 `et--light` / `et--dark`나 부모의 `--et-color-scheme: light | dark`로 고릅니다.
 
 ```css
 .my-schedule {

@@ -2,7 +2,7 @@
 
 [Website and docs](https://blueheart0.github.io/elastic-timetable/) · [Core API](https://blueheart0.github.io/elastic-timetable/docs/api#using-the-core-directly) · [한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.ko.md)
 
-Framework-agnostic, dependency-free layout engine for **elastic timetables**: time rows have a fixed step, and when several items fall into the same row, the row grows (in every column at once) and stacks them in order instead of squeezing them side by side.
+The layout engine behind elastic-timetable, with no framework and no dependencies. Rows have a fixed time step. When several items fall into one row, that row gets taller in every column and the items stack in order.
 
 This package only computes the layout. For a ready-made React component, use [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), which re-exports everything here.
 
@@ -39,14 +39,14 @@ layout.placements; // cards { row, line, columnIndex, ... } and bars { rowStart,
 layout.skipped; // items outside the range or in unknown columns
 ```
 
-Render the result with anything: DOM, canvas, another framework.
+You can draw the result with the DOM, a canvas or another framework.
 
 - **Time input**: minutes, `"HH:mm"`, ISO strings, `Date`, or `Temporal` objects.
 - **Stacking order**: items in a cell are ordered by `order`, then input order.
 - **`mode`**: `"start"` places one card where an item starts plus a duration bar over the rows it covers; `"repeat"` repeats the card in every row it covers.
 - **Nested columns**: give a column `children` (e.g. days × rooms); items use leaf column ids.
 
-The exact layout rules are documented in [Layout behavior specification](https://blueheart0.github.io/elastic-timetable/docs/behavior).
+The exact layout rules are in the [layout behavior specification](https://blueheart0.github.io/elastic-timetable/docs/behavior).
 
 ## Links
 

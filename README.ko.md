@@ -4,9 +4,9 @@
 [![CI](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml/badge.svg)](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-**여러 자원에 짧은 예약이 촘촘하게 몰리는 예약 화면**을 위한 React 시간표입니다. 시간 줄은 고정 간격이고, 한 줄에
-예약이 여러 개 들어오면 **그 줄이 모든 열에서 함께 높아지고** 예약을 순서대로 쌓습니다. 카드가 옆으로 좁아지거나
-서로 가려지지 않습니다.
+같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 React 시간표입니다. 시간 줄 간격은 고정입니다. 한 줄에
+예약이 여러 개 들어오면 그 줄이 모든 열에서 함께 높아지고 예약은 순서대로 쌓입니다. 카드가 옆으로 좁아지거나
+겹치지 않습니다.
 
 **[웹사이트와 라이브 데모](https://blueheart0.github.io/elastic-timetable/ko/)** ·
 [문서](https://blueheart0.github.io/elastic-timetable/ko/docs/api) ·
@@ -15,11 +15,11 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/images/timetable-ko-dark.png">
-  <img alt="방 세 개의 시간표. A 스튜디오에 09:00 예약이 세 개라서 세 방 모두 09:00 줄이 세 칸 높이이고, 긴 예약은 걸친 줄 옆에 막대로 표시됩니다." src="./docs/images/timetable-ko-light.png">
+  <img alt="방 세 개의 시간표. A 스튜디오에 09:00 예약이 세 개라서 세 방 모두 09:00 줄이 세 칸 높이이고 긴 예약은 걸친 줄 옆에 막대로 표시됩니다." src="./docs/images/timetable-ko-light.png">
 </picture>
 
-A 스튜디오에 09:00 예약이 세 개라서 모든 방에서 09:00 줄이 세 칸 높이가 되고, 시간은 가로로 맞습니다. 일반
-캘린더라면 세 예약을 좁은 칸 세 개로 나눠 옆에 붙였을 겁니다.
+A 스튜디오의 09:00 예약이 세 개라서 09:00 줄은 모든 방에서 세 칸 높이입니다. 방이 달라도 시간이 가로로 맞습니다.
+일반 캘린더라면 세 예약을 좁은 칸 셋으로 쪼개 나란히 놓았을 겁니다.
 
 > **상태:** 초기 개발 단계(v0.x)입니다. API가 바뀔 수 있습니다. 변경 사항은 [CHANGELOG.ko.md](./CHANGELOG.ko.md)에
 > 기록합니다.
@@ -50,32 +50,32 @@ export function Schedule() {
 }
 ```
 
-React 19가 필요합니다. ESM 전용이고 TypeScript 타입이 들어 있습니다. 모든 prop, 키보드 사용, 큰 표:
-[React 컴포넌트 API](./docs/api.ko.md).
+React 19가 필요합니다. ESM 전용이고 TypeScript 타입이 들어 있습니다. prop 전체와 키보드 사용, 큰 표는
+[React 컴포넌트 API](./docs/api.ko.md)에 있습니다.
 
-## 캘린더가 아니라 예약 화면을 위해
+## 예약 화면에서 다루는 경우
 
-elastic-timetable은 병원, 스튜디오, 미용실처럼 같은 방, 같은 시각에 짧은 예약이 몰리는 접수 화면에서 나왔습니다.
-아래 경우를 다루고, 각각 [docs/behavior.ko.md](./docs/behavior.ko.md)에 번호가 붙은 규칙이며 테스트와 스토리가
-있습니다.
+병원, 스튜디오, 미용실처럼 같은 방, 같은 시각에 짧은 예약이 몰리는 접수 화면에서 나온 라이브러리입니다. 일반
+캘린더가 다루지 않는 아래 경우를 처리합니다. 경우마다 [레이아웃 동작 명세](./docs/behavior.ko.md)에 번호 붙은
+규칙이 있고 그 규칙을 지키는 테스트와 스토리가 있습니다.
 
-- **바쁜 줄은 모든 열에서 늘어납니다.** 빈 방도 바쁜 방과 줄이 맞습니다.
-- **칸 안의 순서는 직접 정합니다.** 카드는 `order`(예: 접수 순서), 그다음 입력 순서로 쌓입니다.
-- **항목은 줄에 맞춰집니다.** 09:07은 09:00 줄에 놓이고, 09:10에 끝나는 예약은 09:10 줄에 걸치지 않습니다.
-- **긴 항목**은 카드 하나와 걸친 줄의 막대로(`mode="start"`), 또는 줄마다 카드로(`mode="repeat"`) 보여 줍니다.
-- **자정을 넘는 예약.** 시간축을 22:00부터 02:00까지 둘 수 있고, 자정을 넘는 예약은 다음 날 열에서 이어집니다.
-- **날짜 × 방.** 열을 중첩하고 여러 단계 헤더를 그립니다.
-- **잘못된 데이터는 바로 실패합니다.** 형식이 틀린 시간, 중복 id, `NaN` order는 오류를 냅니다.
-- **큰 표.** 5분 단위 일주일(12,000칸 이상)도 화면 근처만 그리고, 배치는 그대로 CSS Grid이며, Ctrl+F로 그리지 않은
-  예약도 찾습니다.
+- 바쁜 줄은 모든 열에서 같이 늘어납니다. 그래서 빈 방도 바쁜 방과 줄이 맞습니다.
+- 칸 안의 카드는 `order`(예: 접수 순서) 순으로 쌓입니다. `order`가 같으면 입력 순서를 따릅니다.
+- 예약은 줄 단위로 놓입니다. 09:07 예약은 09:00 줄에 들어가고 09:10에 끝나는 예약은 09:10 줄에 걸치지 않습니다.
+- 여러 줄에 걸친 예약은 카드 하나와 막대로 보여 주거나(`mode="start"`) 줄마다 카드를 반복합니다(`mode="repeat"`).
+- 시간축을 22:00부터 02:00까지 잡을 수 있습니다. 자정을 넘는 예약은 다음 날 열에서 이어집니다.
+- 열을 날짜 아래 방처럼 중첩할 수 있고 헤더도 여러 단으로 그립니다.
+- 형식이 틀린 시간, 중복 id, `NaN` order가 들어오면 틀린 화면을 그리지 않고 오류를 냅니다.
+- 5분 단위 일주일(12,000칸 이상)처럼 큰 표는 화면 근처만 그립니다. 배치는 그대로 CSS Grid이고 그리지 않은 예약도
+  Ctrl+F로 찾을 수 있습니다.
 
-기본 접근성(표 구조, 진짜 버튼, 방향키 이동, 스크린리더용 시간 안내, 실제 브라우저에서 axe-core 검사)을 갖추고 있고,
-시간은 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal`로 넣을 수 있습니다.
+표 구조와 진짜 버튼을 쓰고 방향키로 이동하며 스크린리더가 카드의 시간 범위를 읽습니다. 접근성은 실제 브라우저에서
+axe-core로 검사합니다. 시간은 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal` 어느 형식으로 넣어도 됩니다.
 
 ## 테마
 
-`--et-*` CSS 변수로 바꾸는 순수 CSS이고, 라이트/다크를 지원합니다. [Astryx](https://github.com/facebook/astryx)
-테마 세 가지가 함께 들어 있고, `themes/astryx.css`는 Astryx 앱의 토큰을 그대로 따라갑니다.
+스타일은 순수 CSS이고 `--et-*` 변수로 바꿉니다. 라이트/다크 모드를 지원합니다. [Astryx](https://github.com/facebook/astryx)
+테마 세 가지가 함께 들어 있습니다. Astryx 앱에서는 `themes/astryx.css`가 앱의 토큰을 그대로 읽습니다.
 
 <img alt="같은 시간표를 Astryx Neutral, Matcha, Y2K 테마로 그린 모습" src="./docs/images/themes.png">
 
@@ -87,8 +87,8 @@ elastic-timetable은 병원, 스튜디오, 미용실처럼 같은 방, 같은 �
 }
 ```
 
-변수 전체: [테마와 다크 모드](./docs/theming.ko.md). 부분별 스타일, cascade layer, Tailwind, CSS Modules:
-[스타일 커스터마이징](./docs/customizing.ko.md).
+변수 목록은 [테마와 다크 모드](./docs/theming.ko.md)에, 부분별 스타일과 cascade layer, Tailwind, CSS Modules는
+[스타일 커스터마이징](./docs/customizing.ko.md)에 있습니다.
 
 ## 패키지
 
@@ -97,7 +97,7 @@ elastic-timetable은 병원, 스튜디오, 미용실처럼 같은 방, 같은 �
 | [`@blueheart0/elastic-timetable-react`](./packages/react) | React 컴포넌트와 기본 스타일 (core를 다시 내보냄)         |
 | [`@blueheart0/elastic-timetable`](./packages/core)        | 프레임워크와 의존성이 없는 레이아웃 엔진: 항목 → 줄, 배치 |
 
-core는 줄 높이와 배치만 계산하므로 무엇으로든 그릴 수 있습니다: [코어 직접 쓰기](./docs/api.ko.md#코어-직접-쓰기).
+core는 줄 높이와 배치만 계산합니다. DOM이든 canvas든 원하는 방식으로 그리면 됩니다([코어 직접 쓰기](./docs/api.ko.md#코어-직접-쓰기)).
 
 ## 문서
 

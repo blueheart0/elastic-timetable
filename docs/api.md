@@ -138,4 +138,4 @@ layout.placements; // cards { row, line, columnIndex, ... } and bars { rowStart,
 layout.skipped; // items outside the range or in unknown columns
 ```
 
-Render it with anything — DOM, canvas, another framework.
+You can draw it with the DOM, a canvas or another framework.

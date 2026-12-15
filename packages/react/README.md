@@ -2,7 +2,7 @@
 
 [Website and live demo](https://blueheart0.github.io/elastic-timetable/) · [Docs](https://blueheart0.github.io/elastic-timetable/docs/api) · [Storybook](https://blueheart0.github.io/elastic-timetable/storybook/) · [한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/react/README.ko.md)
 
-React timetable for **dense, multi-resource scheduling**: time rows have a fixed step, and when several items fall into the same row, the row grows (in every column at once) and stacks them in order. Cards never get squeezed side by side or hidden behind each other.
+A React timetable for booking screens where many short appointments land on the same rooms at the same minutes. Rows have a fixed time step. When several items fall into one row, that row gets taller in every column and the items stack in order, so cards are never squeezed side by side or hidden behind each other.
 
 ![A timetable with three rooms: Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in every room.](https://raw.githubusercontent.com/blueheart0/elastic-timetable/main/docs/images/timetable-light.png)
 

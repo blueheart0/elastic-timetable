@@ -22,7 +22,7 @@ Beyond the variables (styling single parts, render functions, cascade layers, Ta
 
 ## Where to set a variable
 
-Set a variable on `.et`, on **any parent element** (`:root`, a theme wrapper, a page section), or in the
+Set a variable on `.et`, on any parent element (`:root`, a theme wrapper, a page section), or in the
 component's `style` prop. The nearest value wins, like any inherited CSS property; a value on the table (for example
 in `style`) beats one on a parent.
 
@@ -52,7 +52,7 @@ never hidden by a default on `.et`. Treat the `--_et-*` names as internal: they 
 [`light-dark()`](https://developer.mozilla.org/docs/Web/CSS/color_value/light-dark) pair. Browsers without
 `light-dark()` (before Chrome 123, Firefox 120, Safari 17.5) show the light colors.
 
-A color you set applies to **both** schemes. For a different value per scheme, write `light-dark()` yourself:
+A color you set applies to both schemes. For a different value per scheme, write `light-dark()` yourself:
 
 ```css
 .my-schedule {
