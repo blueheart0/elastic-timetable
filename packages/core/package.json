@@ -4,7 +4,7 @@
   "description": "Framework-agnostic layout engine for elastic timetables: rows grow to stack concurrent items.",
   "license": "MIT",
   "author": "blueheart0 (https://github.com/blueheart0)",
-  "homepage": "https://github.com/blueheart0/elastic-timetable/tree/main/packages/core#readme",
+  "homepage": "https://blueheart0.github.io/elastic-timetable/",
   "bugs": {
     "url": "https://github.com/blueheart0/elastic-timetable/issues"
   },

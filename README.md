@@ -1,45 +1,33 @@
 # elastic-timetable
 
+[![npm](https://img.shields.io/npm/v/@blueheart0/elastic-timetable-react?label=npm)](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react)
+[![CI](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml/badge.svg)](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+
+A React timetable for **dense, multi-resource booking screens**. Time rows have a fixed step, and when several
+bookings fall into the same row, **the row grows**, in every column at once, and stacks them in order. Cards are
+never squeezed side by side or hidden behind each other.
+
+**[Website and live demo](https://blueheart0.github.io/elastic-timetable/)** ·
+[Docs](https://blueheart0.github.io/elastic-timetable/docs/api) ·
+[Storybook](https://blueheart0.github.io/elastic-timetable/storybook/) ·
 [한국어](./README.ko.md)
 
-A timetable layout for **dense, multi-resource scheduling**: time rows have a fixed step, and when several items fall into the same row, **the row grows** — in every column at once — and stacks them in order. Cards never get squeezed side by side or hidden behind each other.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/timetable-dark.png">
+  <img alt="A timetable with three rooms. Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in all three rooms; long bookings show a bar beside the rows they cover." src="./docs/images/timetable-light.png">
+</picture>
 
+Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in every room and the times stay aligned.
+A calendar would split those three bookings into narrow side-by-side columns instead.
+
+> **Status:** early development (v0.x). The API may change. Changes are recorded in [CHANGELOG.md](./CHANGELOG.md).
+
+## Quick start
+
+```bash
+npm install @blueheart0/elastic-timetable-react
 ```
-         │      Room A       │      Room B       │
-  09:00  │ [1. Kim · Fitting]│ [1. Lee · Review] │  ← 3 items here, so this row is 3 lines tall
-         │ [2. Park · Setup] │                   │    (in every column, so times stay aligned)
-         │ [3. Cho · Consult]│                   │
-  09:10  │ [1. Han · Shoot]  │                   │  ← 1 item, default height
-  09:20  │                   │ [1. Oh · Wrap-up] │
-```
-
-Typical calendars keep the time axis fixed and split overlapping events into ever-narrower columns. That breaks down when many short bookings pile up on the same resources — clinics, studios, salons, meeting rooms, labs. elastic-timetable keeps every card full width and readable, and lets the axis stretch instead.
-
-> **Status:** early development (v0.x). The API may change. Not published to npm yet. Changes are recorded in
-> [CHANGELOG.md](./CHANGELOG.md).
-
-## Features
-
-- **Elastic rows** — a row is as tall as its busiest cell; all columns in that row grow together.
-- **Stable stacking** — items in a cell are ordered by `order` (e.g. registration order), then input order.
-- **Two modes for long items**
-  - `"start"`: one card where the item starts, plus a duration bar alongside the rows it covers
-  - `"repeat"`: the card repeats in every row it covers
-- **Nested columns** — e.g. days × rooms, with a multi-level header.
-- **Headless core** — `@blueheart0/elastic-timetable` is framework-agnostic, dependency-free TypeScript.
-- **Flexible time input** — minutes, `"HH:mm"`, ISO strings, `Date`, or `Temporal` objects.
-- **Accessible by default** — table semantics, real buttons for clickable items and cells, arrow-key navigation with a
-  single Tab stop, screen-reader time ranges, checked with axe-core in a real browser.
-- **Themeable** — plain CSS with `--et-*` custom properties, light and dark.
-
-## Packages
-
-| Package                                                   | Description                                          |
-| --------------------------------------------------------- | ---------------------------------------------------- |
-| [`@blueheart0/elastic-timetable`](./packages/core)        | Layout engine: items + columns → rows and placements |
-| [`@blueheart0/elastic-timetable-react`](./packages/react) | React component and default styles (re-exports core) |
-
-## Usage (React)
 
 ```tsx
 import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
@@ -57,123 +45,76 @@ const items = [
 ];
 
 export function Schedule() {
-  return (
-    <ElasticTimetable
-      items={items}
-      columns={columns}
-      start="09:00"
-      end="18:00"
-      step={10}
-      mode="start"
-      now={new Date()}
-      onItemClick={(item) => console.log(item)}
-      onCellClick={({ column, start }) => console.log(column, start)}
-      renderItem={({ item }) => <strong>{item.title}</strong>}
-    />
-  );
+  return <ElasticTimetable items={items} columns={columns} start="09:00" end="18:00" step={10} />;
 }
 ```
 
-Nested columns:
+Requires React 19. ESM only, with TypeScript types. Every prop, keyboard use and large tables:
+[React component API](./docs/api.md).
 
-```ts
-const columns = [
-  {
-    id: "mon",
-    label: "Mon",
-    children: [
-      { id: "mon/a", label: "Room A" },
-      { id: "mon/b", label: "Room B" },
-    ],
-  },
-  { id: "tue", label: "Tue", children: [{ id: "tue/a", label: "Room A" }] },
-];
-// items then use leaf ids: { column: "mon/a", ... }
-```
+## Made for booking screens, not calendars
 
-### Props
+elastic-timetable comes from front-desk screens of clinics, studios and salons, where many short appointments pile
+up on the same rooms at the same minutes. It handles these cases, each a numbered rule in
+[docs/behavior.md](./docs/behavior.md) with tests and a story:
 
-| Prop                  | Type                                         | Default                     |                                                               |
-| --------------------- | -------------------------------------------- | --------------------------- | ------------------------------------------------------------- |
-| `items`               | `TimetableItem[]`                            | —                           | `{ id, column, start, end, order? }` plus any fields you need |
-| `columns`             | `ColumnDef[]`                                | —                           | `{ id, label?, children? }`                                   |
-| `start` / `end`       | `TimeInput`                                  | —                           | Visible range (end is exclusive)                              |
-| `step`                | `number`                                     | —                           | Row size in minutes                                           |
-| `mode`                | `"start" \| "repeat"`                        | `"start"`                   | How items covering several rows are shown                     |
-| `minLines`            | `number`                                     | `1`                         | Minimum lines per row                                         |
-| `nextDayColumn`       | `(columnId) => string \| undefined \| false` | same position in next group | Where the after-midnight part of an overnight item continues  |
-| `now`                 | `TimeInput \| null`                          | —                           | Highlights the row containing this time                       |
-| `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` or `item.id`   | Card content                                                  |
-| `itemClassName`       | `(item) => string \| undefined`              | —                           | Extra classes on an item's cards and duration bar             |
-| `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | Time label                                                    |
-| `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | Header content                                                |
-| `onItemClick`         | `(item, placement) => void`                  | —                           | Makes cards buttons                                           |
-| `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | Makes empty cell space a button                               |
-| `getCellLabel`        | `(cell, column) => string`                   | groups, label, `HH:mm`      | Accessible name of a cell button                              |
-| `timeColumnLabel`     | `string`                                     | `"Time"`                    | Screen-reader text of the top-left header                     |
-| `aria-label`          | `string`                                     | `"Timetable"`               | Accessible name of the table                                  |
-| `virtualize`          | `"auto" \| boolean`                          | `"auto"`                    | Render only rows/columns near the viewport (see below)        |
-| `virtualizeThreshold` | `number`                                     | `1500`                      | Body cells from which `"auto"` turns virtualization on        |
-| `findInPage`          | `boolean`                                    | `true`                      | Keep Ctrl+F working for rows/columns not rendered             |
-| `getItemText`         | `(item) => string`                           | `item.title` or `item.id`   | Item text that find in page searches while not rendered       |
+- **Busy rows grow in every column.** An empty room still lines up with a busy one.
+- **The order inside a cell is yours.** Cards follow `order` (such as registration order), then input order.
+- **Items snap to rows.** 09:07 sits in the 09:00 row; an end time of 09:10 does not touch the 09:10 row.
+- **Long items** show one card and a bar over the rows they cover (`mode="start"`), or a card in every row
+  (`mode="repeat"`).
+- **Overnight bookings.** An axis can run from 22:00 to 02:00, and a booking that crosses midnight continues in the
+  next day's column.
+- **Days × rooms.** Columns nest, with a multi-level header.
+- **Bad data fails loudly.** Malformed times, duplicate ids and a `NaN` order throw.
+- **Large tables.** A week of 5-minute rows (over 12,000 cells) renders only near the viewport, still placed by CSS
+  Grid, and Ctrl+F still finds bookings that are not rendered.
 
-### Keyboard and screen readers
+It is also accessible by default (table semantics, real buttons, arrow-key navigation, screen-reader time ranges,
+checked with axe-core in a real browser), and its time input takes minutes, `"HH:mm"`, ISO strings, `Date` or
+`Temporal`.
 
-With `onItemClick` or `onCellClick` the table becomes a `role="grid"` with a single Tab stop. The arrow keys move
-through a cell's cards and on into the next row or column, Home / End go to the start or end of the row,
-Ctrl+Home / Ctrl+End to the corners, and Page Up / Page Down move 10 rows; Enter or Space activates. In a virtualized
-table the focused row is always rendered and scrolled into view. Cell buttons are named after the column's groups,
-the column and the time (`"Mon, Room A, 09:00"`, change it with `getCellLabel`), and each card starts with its time
-range for screen readers. Group headers span their columns (`aria-colspan`), so a cell is read under the right day
-and column, also in a virtualized table, and the row of `now` is marked `aria-current="time"`. Without click handlers
-the table is a plain `role="table"`.
+## Themes
 
-### Large tables
+Plain CSS with `--et-*` custom properties, light and dark. Three themes from [Astryx](https://github.com/facebook/astryx)
+ship with the package, and `themes/astryx.css` follows an Astryx app's own tokens.
 
-From 1,500 body cells (rows × leaf columns) the table renders only the rows and columns near the visible area.
-Placement is still CSS Grid: rows that are not rendered keep a grid track sized from their line count, and rows that
-have been on screen keep their real height, so the scrollbar settles on the real size without the content jumping.
-Works with any scrolling ancestor, including the page. Rows keep their full-table height when scrolling sideways, and
-find in page still finds items that are not rendered (via `hidden="until-found"`, see `getItemText`). Pass
-`virtualize={false}` to always render everything or `virtualize` to always virtualize. Measurements and limits:
-[docs/performance.md](./docs/performance.md).
-
-### Theming and dark mode
-
-Set `--et-*` custom properties on `.et` or any parent. Dark mode follows the OS by default; use the class
-`et--light` / `et--dark`, or `--et-color-scheme: light | dark` on a parent to follow your app's own theme switch.
+<img alt="The same timetable in the Astryx Neutral, Matcha and Y2K themes." src="./docs/images/themes.png">
 
 ```css
 .my-schedule {
   --et-line-height: 1.5rem;
-  --et-column-min-width: 12rem;
-  --et-card-bg: light-dark(#fff3bf, #3d2e00); /* one value per color scheme */
+  --et-card-bg: light-dark(#fff3bf, #3d2e00);
   --et-bar: #f59f00;
 }
-[data-theme="dark"] {
-  --et-color-scheme: dark;
-}
 ```
 
-Every variable, its light and dark default, and what is layout rather than theme:
-[docs/theming.md](./docs/theming.md). Themes from [Astryx](https://github.com/facebook/astryx), each light
-and dark: `themes/astryx.css` (class `et-theme-astryx`) follows an Astryx app's live tokens, and the presets
-`themes/astryx-neutral.css`, `themes/astryx-y2k.css`, `themes/astryx-matcha.css` bring the same look to apps
-without Astryx. Styling single parts, render functions, cascade layers, Tailwind and CSS Modules:
-[docs/customizing.md](./docs/customizing.md).
+Every variable: [Theming and dark mode](./docs/theming.md). Styling single parts, cascade layers, Tailwind and CSS
+Modules: [Customizing styles](./docs/customizing.md).
 
-## Using the core directly
+## Packages
 
-```ts
-import { computeLayout } from "@blueheart0/elastic-timetable";
+| Package                                                   | What it is                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------- |
+| [`@blueheart0/elastic-timetable-react`](./packages/react) | React component and default styles (re-exports the core)            |
+| [`@blueheart0/elastic-timetable`](./packages/core)        | Framework-free, dependency-free layout engine: items → rows, places |
 
-const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10, mode: "start" });
-layout.rows; // [{ index, start, end, lines }]  — `lines` is the row height in items
-layout.placements; // cards { row, line, columnIndex, ... } and bars { rowStart, rowEnd, lane, ... }
-layout.skipped; // items outside the range or in unknown columns
-```
+The core computes row heights and placements only, so it can be rendered with anything:
+[Using the core directly](./docs/api.md#using-the-core-directly).
 
-Render it with anything — DOM, canvas, another framework.
+## Documentation
+
+| Page                                                | What it covers                                                        |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| [React component API](./docs/api.md)                | All props, keyboard and screen readers, large tables, the core API    |
+| [Layout behavior specification](./docs/behavior.md) | The exact layout rules, each with an id that its tests carry          |
+| [Theming and dark mode](./docs/theming.md)          | `--et-*` variables, dark mode, Astryx themes                          |
+| [Customizing styles](./docs/customizing.md)         | Single parts, render functions, cascade layers, Tailwind, CSS Modules |
+| [Rendering performance](./docs/performance.md)      | Why placement is CSS Grid (measured), virtualization limits           |
+| [Storybook](./docs/storybook.md)                    | Stories for every rule and the real-browser checks in CI              |
+| [Releasing](./docs/releasing.md)                    | How a version is published to npm                                     |
+
+The same pages, in English and Korean, are on the [website](https://blueheart0.github.io/elastic-timetable/).
 
 ## Development
 
@@ -181,37 +122,29 @@ Requires Node 22+ and pnpm.
 
 ```bash
 pnpm install
-pnpm dev        # demo app with hot reload of the library sources
-pnpm storybook  # every layout rule and large-table case as a story (docs/storybook.md)
-pnpm test       # unit tests (Vitest) and browser tests (*.browser.test.tsx, Chromium via Playwright)
-pnpm test:coverage  # the same with coverage (report in coverage/, minimums in vitest.config.ts)
+pnpm dev                # demo app with hot reload of the library sources
+pnpm storybook          # every layout rule and large-table case as a story
+pnpm --filter site dev  # the website (landing page and docs)
+pnpm test               # unit tests (Vitest) and browser tests (Chromium via Playwright)
+pnpm test:coverage      # the same with coverage (minimums in vitest.config.ts)
 pnpm typecheck
-pnpm lint       # Biome
-pnpm build      # build the packages
-pnpm check:packages  # after build: pack the packages and check them with publint and are-the-types-wrong
-pnpm check:release   # both packages have the same version, and the changelogs have a section for it
+pnpm lint               # Biome
+pnpm build              # build the packages
+pnpm check:packages     # after build: pack and check with publint and are-the-types-wrong
+pnpm check:release      # both packages have the same version and a changelog section for it
 ```
 
-CI also runs the Storybook in a real browser (every story renders, virtualization, find in page); see
-[docs/storybook.md](./docs/storybook.md#browser-checks).
-
-The exact layout rules (stacking order, span modes, clipping, …) are written down in
-[docs/behavior.md](./docs/behavior.md). Each rule has an id, and the tests that guard it carry that id
-in their name.
-
-How a version is released to npm (manual workflow, dry run first) is in [docs/releasing.md](./docs/releasing.md).
-
-Why rendering is done with CSS Grid instead of measured absolute positions, and how large tables can stay fast, is
-measured in [docs/performance.md](./docs/performance.md) (benchmark app in `apps/bench`).
+CI also runs the Storybook in a real browser (every story renders, virtualization, find in page).
 
 ## Roadmap
 
 - [x] Layout engine with elastic rows, stacking order and two span modes
 - [x] React renderer with nested columns, now-row highlight, accessible clicks
-- [ ] Drag to move items between rows and columns, resize by rows
 - [x] Keyboard navigation (arrow keys, `role="grid"`)
+- [x] Documentation site
+- [ ] npm release
+- [ ] Drag to move items between rows and columns, resize by rows
 - [ ] Limiting duration-bar lanes in very busy columns
-- [ ] Documentation site and npm release
 
 ## License
 

@@ -1,6 +1,6 @@
 # @blueheart0/elastic-timetable
 
-[한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.ko.md)
+[Website and docs](https://blueheart0.github.io/elastic-timetable/) · [Core API](https://blueheart0.github.io/elastic-timetable/docs/api#using-the-core-directly) · [한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.ko.md)
 
 Framework-agnostic, dependency-free layout engine for **elastic timetables**: time rows have a fixed step, and when several items fall into the same row, the row grows (in every column at once) and stacks them in order instead of squeezing them side by side.
 
@@ -46,7 +46,7 @@ Render the result with anything: DOM, canvas, another framework.
 - **`mode`**: `"start"` places one card where an item starts plus a duration bar over the rows it covers; `"repeat"` repeats the card in every row it covers.
 - **Nested columns**: give a column `children` (e.g. days × rooms); items use leaf column ids.
 
-The exact layout rules are documented in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md).
+The exact layout rules are documented in [Layout behavior specification](https://blueheart0.github.io/elastic-timetable/docs/behavior).
 
 ## Links
 

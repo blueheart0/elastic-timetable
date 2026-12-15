@@ -1,6 +1,6 @@
 # @blueheart0/elastic-timetable
 
-[English](./README.md)
+[웹사이트와 문서](https://blueheart0.github.io/elastic-timetable/ko/) · [Core API](https://blueheart0.github.io/elastic-timetable/ko/docs/api) · [English](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.md)
 
 **늘어나는 시간표**를 위한, 프레임워크와 무관하고 의존성 없는 레이아웃 엔진입니다. 시간 줄은 고정 간격이고, 한 줄에
 항목이 여러 개 들어오면 옆으로 좁혀 넣는 대신 그 줄이 (모든 열에서 함께) 늘어나 항목을 순서대로 쌓습니다.
@@ -50,7 +50,7 @@ layout.skipped; // 범위 밖이거나 없는 열에 든 항목
   카드를 반복합니다.
 - **중첩 열**: 열에 `children`을 주면 됩니다(예: 날짜 × 방). 항목은 가장 아래 열의 id를 씁니다.
 
-정확한 레이아웃 규칙은 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)에
+정확한 레이아웃 규칙은 [레이아웃 동작 명세](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior)에
 정리되어 있습니다.
 
 ## 링크
