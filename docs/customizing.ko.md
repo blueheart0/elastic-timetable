@@ -16,15 +16,15 @@
 
 ```ts
 // JavaScript에서 (Vite, webpack, Next.js 등 번들러):
-import "@elastic-timetable/react/styles.css";
-import "@elastic-timetable/react/themes/astryx-neutral.css"; // 선택: 완성된 테마
+import "@blueheart0/elastic-timetable-react/styles.css";
+import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; // 선택: 완성된 테마
 import "./my-timetable.css"; // 내 변수와 덮어쓰기
 ```
 
 ```css
 /* 또는 CSS에서: */
-@import "@elastic-timetable/react/styles.css";
-@import "@elastic-timetable/react/themes/astryx-neutral.css";
+@import "@blueheart0/elastic-timetable-react/styles.css";
+@import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css";
 ```
 
 `dist/` 파일을 `<link rel="stylesheet">`로 걸어도 같습니다. 일반 CSS라서 서버 렌더링한 HTML도 처음 그릴 때부터
@@ -145,7 +145,7 @@ const kindClass = (item) => `kind-${item.kind}`; // 고정: 컴포넌트 밖에�
 
 ```css
 @layer elastic-timetable, base, components, utilities;
-@import "@elastic-timetable/react/styles.css" layer(elastic-timetable);
+@import "@blueheart0/elastic-timetable-react/styles.css" layer(elastic-timetable);
 ```
 
 변수는 layer의 영향을 받지 않으므로(스타일시트는 읽기만 함) `--et-*` 값은 어느 쪽이든 동작합니다.

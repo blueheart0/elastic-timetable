@@ -2,7 +2,7 @@
 
 [English](./behavior.md)
 
-이 문서는 `@elastic-timetable/core`가 시간표를 어떻게 배치하는지 정리한 것입니다. 이 규칙들이 일반
+이 문서는 `@blueheart0/elastic-timetable`가 시간표를 어떻게 배치하는지 정리한 것입니다. 이 규칙들이 일반
 캘린더 그리드와 elastic-timetable을 구분하는 핵심이므로 라이브러리의 계약으로 취급합니다. 규칙 하나를
 깨는 변경은 호환성을 깨는 변경(breaking change)입니다.
 

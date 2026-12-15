@@ -2,7 +2,7 @@
 
 [한국어](./CHANGELOG.ko.md)
 
-All notable changes to `@elastic-timetable/core` and `@elastic-timetable/react` are recorded here. The two packages
+All notable changes to `@blueheart0/elastic-timetable` and `@blueheart0/elastic-timetable-react` are recorded here. The two packages
 are released together and always share the same version.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
@@ -17,7 +17,7 @@ First public release.
 
 ### Added
 
-#### `@elastic-timetable/core`
+#### `@blueheart0/elastic-timetable`
 
 - `computeLayout(items, columns, options)`: rows with a fixed step that grow to the busiest cell; all columns of a row
   grow together. Returns `rows`, `placements` (cards and duration bars) and `skipped` items with a reason.
@@ -31,7 +31,7 @@ First public release.
 - Input validation: malformed times, duplicate item ids and non-finite `order` throw a descriptive error.
 - No dependencies, ESM only, TypeScript types and source maps included.
 
-#### `@elastic-timetable/react`
+#### `@blueheart0/elastic-timetable-react`
 
 - `<ElasticTimetable>` component (React 19) that places cards with CSS Grid, plus `styles.css` with `--et-*` custom
   properties and light/dark themes.

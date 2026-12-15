@@ -1,6 +1,6 @@
 // Arrow-key navigation in a real browser: real key presses, real focus, and a virtualized table where the
 // target row has to be rendered and scrolled into view first.
-import type { ColumnDef, TimetableItem } from "@elastic-timetable/core";
+import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
 import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";

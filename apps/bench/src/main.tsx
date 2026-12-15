@@ -1,5 +1,5 @@
-import { ElasticTimetable } from "@elastic-timetable/react";
-import "@elastic-timetable/react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+import "@blueheart0/elastic-timetable-react/styles.css";
 import { createRef, type ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";

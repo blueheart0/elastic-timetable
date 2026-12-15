@@ -1,4 +1,4 @@
-import type { Row } from "@elastic-timetable/core";
+import type { Row } from "@blueheart0/elastic-timetable";
 import { describe, expect, it } from "vitest";
 import {
   bodyRowTracks,

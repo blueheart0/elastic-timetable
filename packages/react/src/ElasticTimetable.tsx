@@ -14,7 +14,7 @@ import {
   type TimetableItem,
   type TimetableLayout,
   toMinutes,
-} from "@elastic-timetable/core";
+} from "@blueheart0/elastic-timetable";
 import {
   type CSSProperties,
   type FocusEvent,

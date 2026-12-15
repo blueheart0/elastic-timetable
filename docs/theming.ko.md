@@ -2,11 +2,11 @@
 
 [English](./theming.md)
 
-기본 스타일시트(`@elastic-timetable/react/styles.css`)는 순수 CSS입니다. 공개 인터페이스는 `--et-*` CSS 변수들과
+기본 스타일시트(`@blueheart0/elastic-timetable-react/styles.css`)는 순수 CSS입니다. 공개 인터페이스는 `--et-*` CSS 변수들과
 색 구성(color scheme) 스위치 하나입니다. JavaScript가 끼지 않으므로 값만 바꾸면 행 높이까지 포함해 표 모양이 바뀝니다.
 
 ```css
-@import "@elastic-timetable/react/styles.css";
+@import "@blueheart0/elastic-timetable-react/styles.css";
 
 /* 표보다 위 어디든: :root, 앱의 테마 래퍼, 또는 .et 자체 */
 .my-schedule {
@@ -122,8 +122,8 @@ Meta의 오픈소스 디자인 시스템 [Astryx](https://github.com/facebook/as
 ### Astryx 앱에서: 연결 테마
 
 ```css
-@import "@elastic-timetable/react/styles.css";
-@import "@elastic-timetable/react/themes/astryx.css";
+@import "@blueheart0/elastic-timetable-react/styles.css";
+@import "@blueheart0/elastic-timetable-react/themes/astryx.css";
 ```
 
 `data-astryx-theme` 안의 표나 부모에 `et-theme-astryx`를 붙입니다. 그러면 각 `--et-*` 변수가 Astryx의 Table,
@@ -155,7 +155,7 @@ Astryx 테마 밖에서는 토큰이 없으므로 기본값이 적용됩니다.
 ### Astryx 없이: 프리셋
 
 ```css
-@import "@elastic-timetable/react/themes/astryx-neutral.css"; /* 또는 astryx-matcha.css, astryx-y2k.css */
+@import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; /* 또는 astryx-matcha.css, astryx-y2k.css */
 ```
 
 각 프리셋은 Astryx 테마 하나에서 연결 테마의 값을 가져오고, 그 테마가 자기 컴포넌트에 쓰는 카드와 제목 처리를

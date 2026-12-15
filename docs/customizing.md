@@ -16,15 +16,15 @@ The stylesheet is plain CSS with no runtime. Load it once, before your own CSS:
 
 ```ts
 // In JavaScript (Vite, webpack, Next.js and other bundlers):
-import "@elastic-timetable/react/styles.css";
-import "@elastic-timetable/react/themes/astryx-neutral.css"; // optional: a ready-made theme
+import "@blueheart0/elastic-timetable-react/styles.css";
+import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; // optional: a ready-made theme
 import "./my-timetable.css"; // your variables and overrides
 ```
 
 ```css
 /* Or from CSS: */
-@import "@elastic-timetable/react/styles.css";
-@import "@elastic-timetable/react/themes/astryx-neutral.css";
+@import "@blueheart0/elastic-timetable-react/styles.css";
+@import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css";
 ```
 
 A `<link rel="stylesheet">` to the files in `dist/` works the same. Because it is plain CSS, server-rendered HTML is
@@ -146,7 +146,7 @@ of its own, before yours:
 
 ```css
 @layer elastic-timetable, base, components, utilities;
-@import "@elastic-timetable/react/styles.css" layer(elastic-timetable);
+@import "@blueheart0/elastic-timetable-react/styles.css" layer(elastic-timetable);
 ```
 
 Variables are not affected by layers (the stylesheet only reads them), so `--et-*` values work either way.

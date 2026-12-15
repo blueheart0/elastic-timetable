@@ -1,4 +1,4 @@
-import type { Row } from "@elastic-timetable/core";
+import type { Row } from "@blueheart0/elastic-timetable";
 import { type RefObject, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {

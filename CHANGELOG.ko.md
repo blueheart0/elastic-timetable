@@ -2,7 +2,7 @@
 
 [English](./CHANGELOG.md)
 
-`@elastic-timetable/core`와 `@elastic-timetable/react`의 주요 변경 사항을 기록합니다. 두 패키지는 항상 함께,
+`@blueheart0/elastic-timetable`와 `@blueheart0/elastic-timetable-react`의 주요 변경 사항을 기록합니다. 두 패키지는 항상 함께,
 같은 버전으로 배포합니다.
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을
@@ -17,7 +17,7 @@
 
 ### Added
 
-#### `@elastic-timetable/core`
+#### `@blueheart0/elastic-timetable`
 
 - `computeLayout(items, columns, options)`: 고정 간격의 행이 가장 바쁜 칸에 맞춰 늘어나고, 같은 행의 모든 열이 함께
   늘어납니다. `rows`, `placements`(카드와 진행 막대), 이유가 붙은 `skipped` 항목을 돌려줍니다.
@@ -30,7 +30,7 @@
 - 입력 검증: 잘못된 시간, 중복된 항목 id, 유한하지 않은 `order`는 설명이 붙은 오류를 던집니다.
 - 의존성 없음, ESM 전용, TypeScript 타입과 source map 포함.
 
-#### `@elastic-timetable/react`
+#### `@blueheart0/elastic-timetable-react`
 
 - CSS Grid로 카드를 배치하는 `<ElasticTimetable>` 컴포넌트(React 19)와 `--et-*` CSS 변수, 라이트/다크 테마를 담은
   `styles.css`.

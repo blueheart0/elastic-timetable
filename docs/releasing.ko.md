@@ -2,17 +2,19 @@
 
 [English](./releasing.md)
 
-`@elastic-timetable/core`와 `@elastic-timetable/react`는 항상 함께, 같은 버전으로 배포합니다. npm 배포는
+`@blueheart0/elastic-timetable`와 `@blueheart0/elastic-timetable-react`는 항상 함께, 같은 버전으로 배포합니다. npm 배포는
 **Release** 워크플로([`.github/workflows/release.yml`](../.github/workflows/release.yml))만 하고, 이 워크플로는
 관리자가 직접 실행할 때만 돕니다. push, 머지, 태그로는 아무것도 배포되지 않습니다.
 
 ## 처음 한 번 준비
 
-1. **npm scope.** 패키지는 `@elastic-timetable` scope로 배포하므로, npm에 `elastic-timetable`이라는 조직(organization)이
-   있어야 하고 배포하는 계정이 그 조직에 배포할 수 있어야 합니다(npmjs.com → Add Organization, 공개 패키지는 무료
-   플랜으로 충분합니다).
-2. **토큰.** npmjs.com에서 `@elastic-timetable` scope에 _Read and write_ 권한이 있는 granular access token을 만듭니다.
-   CI는 일회용 비밀번호를 입력할 수 없으므로 2FA 우회(bypass 2FA)를 켭니다.
+1. **npm 계정.** 패키지는 npm 사용자 `blueheart0`의 개인 scope인 `@blueheart0`로 배포합니다. 조직은 필요 없고,
+   npmjs.com에 그 사용자 이름으로 가입한 뒤 2FA를 켜면 됩니다. scope가 붙은 패키지는 기본이 비공개라서 두
+   `package.json`에 `publishConfig.access: "public"`을 두었고 워크플로도 `--access public`으로 배포하므로, 첫 배포부터
+   공개 패키지로 만들어집니다.
+2. **토큰.** npmjs.com에서 패키지 _Read and write_ 권한이 있는 granular access token을 만듭니다. 첫 배포 전에는
+   패키지가 없으므로 _All packages_를 고릅니다(배포 후 두 패키지로 좁힐 수 있습니다). CI는 일회용 비밀번호를 입력할
+   수 없으므로 2FA 우회(bypass 2FA)를 켭니다.
 3. **GitHub environment.** 저장소의 Settings → Environments → `npm`(첫 실행 때 자동으로 생기며, 직접 만들어도 됩니다)에
    그 토큰을 `NPM_TOKEN` secret으로 넣습니다. 원하면 자신을 required reviewer로 추가해서, 실행할 때마다 한 번 더
    승인해야 시작되게 할 수 있습니다.

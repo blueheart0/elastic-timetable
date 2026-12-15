@@ -2,12 +2,12 @@
 
 [한국어](./theming.ko.md)
 
-The default stylesheet (`@elastic-timetable/react/styles.css`) is plain CSS. Its public interface is a set of
+The default stylesheet (`@blueheart0/elastic-timetable-react/styles.css`) is plain CSS. Its public interface is a set of
 `--et-*` custom properties and one color-scheme switch. No JavaScript is involved: changing a value restyles the
 table, including its row heights.
 
 ```css
-@import "@elastic-timetable/react/styles.css";
+@import "@blueheart0/elastic-timetable-react/styles.css";
 
 /* Anywhere above the table: :root, your app's theme wrapper, or .et itself. */
 .my-schedule {
@@ -124,8 +124,8 @@ The package ships themes taken from [Astryx](https://github.com/facebook/astryx)
 ### In an Astryx app: the bridge
 
 ```css
-@import "@elastic-timetable/react/styles.css";
-@import "@elastic-timetable/react/themes/astryx.css";
+@import "@blueheart0/elastic-timetable-react/styles.css";
+@import "@blueheart0/elastic-timetable-react/themes/astryx.css";
 ```
 
 Put `et-theme-astryx` on the table or on any parent inside `data-astryx-theme`. Each `--et-*` variable then reads
@@ -158,7 +158,7 @@ table still win. Outside an Astryx theme the tokens are missing and the defaults
 ### Without Astryx: presets
 
 ```css
-@import "@elastic-timetable/react/themes/astryx-neutral.css"; /* or astryx-matcha.css, astryx-y2k.css */
+@import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; /* or astryx-matcha.css, astryx-y2k.css */
 ```
 
 Each preset takes the bridge's values from one Astryx theme and adds that theme's own card and header treatment,

@@ -26,7 +26,7 @@
   - `"start"`: 시작 줄에 카드 하나 + 이어지는 줄에 진행 막대
   - `"repeat"`: 걸친 모든 줄에 카드 반복
 - **중첩 열**: 날짜 × 방처럼 여러 단계 헤더를 지원합니다.
-- **headless 코어**: `@elastic-timetable/core`는 프레임워크와 무관한, 의존성 없는 TypeScript입니다.
+- **headless 코어**: `@blueheart0/elastic-timetable`는 프레임워크와 무관한, 의존성 없는 TypeScript입니다.
 - **다양한 시간 입력**: 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal` 객체
 - **기본 접근성**: 표 구조, 클릭 가능한 항목과 칸은 진짜 버튼, 탭 한 번으로 들어가 방향키로 이동, 스크린리더용 시간
   안내, 실제 브라우저에서 axe-core로 검사
@@ -34,16 +34,16 @@
 
 ## 패키지
 
-| 패키지                                         | 설명                                            |
-| ---------------------------------------------- | ----------------------------------------------- |
-| [`@elastic-timetable/core`](./packages/core)   | 레이아웃 엔진: 항목 + 열 → 행과 배치            |
-| [`@elastic-timetable/react`](./packages/react) | React 컴포넌트와 기본 스타일 (core 다시 내보냄) |
+| 패키지                                                    | 설명                                            |
+| --------------------------------------------------------- | ----------------------------------------------- |
+| [`@blueheart0/elastic-timetable`](./packages/core)        | 레이아웃 엔진: 항목 + 열 → 행과 배치            |
+| [`@blueheart0/elastic-timetable-react`](./packages/react) | React 컴포넌트와 기본 스타일 (core 다시 내보냄) |
 
 ## 사용법 (React)
 
 ```tsx
-import { ElasticTimetable } from "@elastic-timetable/react";
-import "@elastic-timetable/react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+import "@blueheart0/elastic-timetable-react/styles.css";
 
 const columns = [
   { id: "a", label: "A실" },
@@ -162,7 +162,7 @@ Down은 10행씩 이동합니다. Enter나 Space로 실행합니다. 가상화�
 ## 코어 직접 쓰기
 
 ```ts
-import { computeLayout } from "@elastic-timetable/core";
+import { computeLayout } from "@blueheart0/elastic-timetable";
 
 const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10, mode: "start" });
 layout.rows; // [{ index, start, end, lines }]  — `lines`는 항목 수로 센 줄 높이

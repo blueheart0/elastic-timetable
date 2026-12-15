@@ -1,4 +1,4 @@
-export * from "@elastic-timetable/core";
+export * from "@blueheart0/elastic-timetable";
 export {
   type CellInfo,
   ElasticTimetable,

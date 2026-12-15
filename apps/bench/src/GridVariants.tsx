@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/useSemanticElements: mirrors ElasticTimetable's markup.
 // biome-ignore-all lint/a11y/useFocusableInteractive: same as above.
-import { type CardPlacement, computeLayout, formatMinutes, type TimetableLayout } from "@elastic-timetable/core";
+import { type CardPlacement, computeLayout, formatMinutes, type TimetableLayout } from "@blueheart0/elastic-timetable";
 import {
   type CSSProperties,
   forwardRef,

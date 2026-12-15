@@ -10,10 +10,10 @@ import * as TimetableStories from "../ElasticTimetable.stories";
 > Not published to npm yet. Until then, clone the repository and use the workspace packages.
 
 ```sh
-npm install @elastic-timetable/react
+npm install @blueheart0/elastic-timetable-react
 ```
 
-`@elastic-timetable/react` needs React 19 and re-exports everything from `@elastic-timetable/core`. Use the core alone
+`@blueheart0/elastic-timetable-react` needs React 19 and re-exports everything from `@blueheart0/elastic-timetable`. Use the core alone
 when you render with something else.
 
 ## The smallest table
@@ -21,8 +21,8 @@ when you render with something else.
 <Source
   language="tsx"
   dark
-  code={`import { ElasticTimetable } from "@elastic-timetable/react";
-import "@elastic-timetable/react/styles.css";
+  code={`import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+import "@blueheart0/elastic-timetable-react/styles.css";
 
 const columns = [
   { id: "a", label: "Studio A" },
@@ -107,7 +107,7 @@ items that are not rendered. See **Large tables** in the sidebar.
 ## Without React
 
 ```ts
-import { computeLayout } from "@elastic-timetable/core";
+import { computeLayout } from "@blueheart0/elastic-timetable";
 
 const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10 });
 layout.rows; // [{ index, start, end, lines }]: lines is the row height in cards

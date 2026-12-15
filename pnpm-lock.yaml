@@ -245,10 +245,10 @@ importers:
 
   apps/bench:
     dependencies:
-      '@elastic-timetable/core':
+      '@blueheart0/elastic-timetable':
         specifier: workspace:*
         version: link:../../packages/core
-      '@elastic-timetable/react':
+      '@blueheart0/elastic-timetable-react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -282,7 +282,7 @@ importers:
 
   apps/demo:
     dependencies:
-      '@elastic-timetable/react':
+      '@blueheart0/elastic-timetable-react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -313,7 +313,7 @@ importers:
 
   apps/storybook:
     dependencies:
-      '@elastic-timetable/react':
+      '@blueheart0/elastic-timetable-react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -367,7 +367,7 @@ importers:
 
   packages/react:
     dependencies:
-      '@elastic-timetable/core':
+      '@blueheart0/elastic-timetable':
         specifier: workspace:*
         version: link:../core
     devDependencies:

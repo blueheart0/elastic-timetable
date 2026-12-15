@@ -49,7 +49,7 @@ const config: StorybookConfig = {
   // without a build step.
   viteFinal: (viteConfig) =>
     mergeConfig(viteConfig, {
-      resolve: { conditions: ["@elastic-timetable/source", ...defaultClientConditions] },
+      resolve: { conditions: ["elastic-timetable-source", ...defaultClientConditions] },
     }),
 };
 

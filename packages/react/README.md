@@ -1,4 +1,4 @@
-# @elastic-timetable/react
+# @blueheart0/elastic-timetable-react
 
 [한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/react/README.ko.md)
 
@@ -12,14 +12,14 @@ React timetable for **dense, multi-resource scheduling**: time rows have a fixed
   09:10  │ [1. Han · Shoot]  │                   │  ← 1 item, default height
 ```
 
-Built on [`@elastic-timetable/core`](https://www.npmjs.com/package/@elastic-timetable/core) (re-exported from this package). Placement uses CSS Grid.
+Built on [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) (re-exported from this package). Placement uses CSS Grid.
 
 > **Status:** early development (v0.x). The API may change.
 
 ## Install
 
 ```bash
-npm install @elastic-timetable/react
+npm install @blueheart0/elastic-timetable-react
 ```
 
 Requires React 19 (`react` and `react-dom` are peer dependencies). ESM only. Ships TypeScript types.
@@ -27,8 +27,8 @@ Requires React 19 (`react` and `react-dom` are peer dependencies). ESM only. Shi
 ## Usage
 
 ```tsx
-import { ElasticTimetable } from "@elastic-timetable/react";
-import "@elastic-timetable/react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+import "@blueheart0/elastic-timetable-react/styles.css";
 
 const columns = [
   { id: "a", label: "Room A" },
@@ -112,7 +112,7 @@ class `et--light` / `et--dark`, or `--et-color-scheme: light | dark` on a parent
 ```
 
 All variables: [Theming](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md). Themes from
-[Astryx](https://github.com/facebook/astryx): `@elastic-timetable/react/themes/astryx.css` (class `et-theme-astryx`,
+[Astryx](https://github.com/facebook/astryx): `@blueheart0/elastic-timetable-react/themes/astryx.css` (class `et-theme-astryx`,
 follows an Astryx app's live tokens) and presets for apps without Astryx, `themes/astryx-neutral.css`,
 `themes/astryx-y2k.css`, `themes/astryx-matcha.css` (classes `et-theme-astryx-neutral`, `-y2k`, `-matcha`).
 

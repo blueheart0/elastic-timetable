@@ -1,7 +1,7 @@
 // Virtualization in a real browser (Vitest browser mode, Chromium): the hook reads scroll positions and
 // rendered row heights, which only exist with real layout. Placement itself stays CSS Grid.
 // styles.css is loaded by vitest.browser-setup.ts.
-import type { ColumnDef, TimetableItem } from "@elastic-timetable/core";
+import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
 import type { CSSProperties, ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "vitest-browser-react";

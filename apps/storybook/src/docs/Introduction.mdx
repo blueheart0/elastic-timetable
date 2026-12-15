@@ -35,7 +35,7 @@ Each story has a short note above the table that says what to look at.
 
 - **Rows grow, cards stay full width.** A row is as tall as its busiest cell; every column in that row grows with it,
   so times stay aligned.
-- **Placement is CSS.** The headless core (`@elastic-timetable/core`) computes row, column and line indices only. The
+- **Placement is CSS.** The headless core (`@blueheart0/elastic-timetable`) computes row, column and line indices only. The
   React renderer passes them to CSS Grid (`grid-row`, `grid-column`, `--et-lines`) and never measures the DOM to place
   a card. This was measured to be faster than JavaScript positioning at every size.
 - **Exact rules.** Every behavior has an id (R1, P4, …) in

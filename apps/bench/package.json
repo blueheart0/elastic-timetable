@@ -10,8 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@elastic-timetable/core": "workspace:*",
-    "@elastic-timetable/react": "workspace:*",
+    "@blueheart0/elastic-timetable": "workspace:*",
+    "@blueheart0/elastic-timetable-react": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

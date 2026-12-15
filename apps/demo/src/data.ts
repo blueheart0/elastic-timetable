@@ -1,4 +1,4 @@
-import type { ColumnDef, TimetableItem } from "@elastic-timetable/react";
+import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable-react";
 
 export type Status = "booked" | "in-progress" | "done";
 

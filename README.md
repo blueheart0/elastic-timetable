@@ -26,7 +26,7 @@ Typical calendars keep the time axis fixed and split overlapping events into eve
   - `"start"`: one card where the item starts, plus a duration bar alongside the rows it covers
   - `"repeat"`: the card repeats in every row it covers
 - **Nested columns** — e.g. days × rooms, with a multi-level header.
-- **Headless core** — `@elastic-timetable/core` is framework-agnostic, dependency-free TypeScript.
+- **Headless core** — `@blueheart0/elastic-timetable` is framework-agnostic, dependency-free TypeScript.
 - **Flexible time input** — minutes, `"HH:mm"`, ISO strings, `Date`, or `Temporal` objects.
 - **Accessible by default** — table semantics, real buttons for clickable items and cells, arrow-key navigation with a
   single Tab stop, screen-reader time ranges, checked with axe-core in a real browser.
@@ -34,16 +34,16 @@ Typical calendars keep the time axis fixed and split overlapping events into eve
 
 ## Packages
 
-| Package                                        | Description                                          |
-| ---------------------------------------------- | ---------------------------------------------------- |
-| [`@elastic-timetable/core`](./packages/core)   | Layout engine: items + columns → rows and placements |
-| [`@elastic-timetable/react`](./packages/react) | React component and default styles (re-exports core) |
+| Package                                                   | Description                                          |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| [`@blueheart0/elastic-timetable`](./packages/core)        | Layout engine: items + columns → rows and placements |
+| [`@blueheart0/elastic-timetable-react`](./packages/react) | React component and default styles (re-exports core) |
 
 ## Usage (React)
 
 ```tsx
-import { ElasticTimetable } from "@elastic-timetable/react";
-import "@elastic-timetable/react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+import "@blueheart0/elastic-timetable-react/styles.css";
 
 const columns = [
   { id: "a", label: "Room A" },
@@ -165,7 +165,7 @@ without Astryx. Styling single parts, render functions, cascade layers, Tailwind
 ## Using the core directly
 
 ```ts
-import { computeLayout } from "@elastic-timetable/core";
+import { computeLayout } from "@blueheart0/elastic-timetable";
 
 const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10, mode: "start" });
 layout.rows; // [{ index, start, end, lines }]  — `lines` is the row height in items

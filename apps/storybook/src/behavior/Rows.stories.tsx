@@ -1,4 +1,4 @@
-import { computeLayout } from "@elastic-timetable/react";
+import { computeLayout } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, plainColumns, Throws } from "../helpers";
 

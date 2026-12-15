@@ -1,4 +1,4 @@
-# Publishes @elastic-timetable/core and @elastic-timetable/react to npm.
+# Publishes @blueheart0/elastic-timetable and @blueheart0/elastic-timetable-react to npm.
 #
 # Never runs on its own: only when someone starts it by hand (Actions → Release → Run workflow) on main.
 # "publish" is off by default, which is a dry run: every check runs and `pnpm publish --dry-run` shows

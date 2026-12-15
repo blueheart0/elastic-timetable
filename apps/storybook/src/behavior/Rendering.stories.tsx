@@ -1,4 +1,4 @@
-import { formatMinutes } from "@elastic-timetable/react";
+import { formatMinutes } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Example, item, plainColumns, type TitledItem } from "../helpers";

@@ -5,5 +5,5 @@ export default defineConfig({
   plugins: [react()],
   base: "./",
   // Benchmark the current library sources, not a stale build.
-  resolve: { conditions: ["@elastic-timetable/source", ...defaultClientConditions] },
+  resolve: { conditions: ["elastic-timetable-source", ...defaultClientConditions] },
 });

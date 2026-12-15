@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@elastic-timetable/react";
+import type { ColumnDef } from "@blueheart0/elastic-timetable-react";
 import type { TitledItem } from "./helpers";
 
 /** A morning at a photo studio: short bookings pile up at opening time, a few long sessions run across rows. */

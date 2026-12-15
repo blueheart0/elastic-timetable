@@ -1,4 +1,4 @@
-import { ElasticTimetable } from "@elastic-timetable/react";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { studioBookings, studioColumns } from "./samples";
 
@@ -61,10 +61,10 @@ const meta: Meta<typeof Pair> = {
         component: [
           "Themes taken from [Astryx](https://github.com/facebook/astryx), Meta's open-source design system. Each preset also takes its Astryx theme's own card and header treatment, so they differ in shape and type, not only color.",
           "**In an Astryx app**, use the bridge. It reads the app's live Astryx tokens, so the table follows the app's theme and its light/dark switch:",
-          '```css\n@import "@elastic-timetable/react/styles.css";\n@import "@elastic-timetable/react/themes/astryx.css";\n```',
+          '```css\n@import "@blueheart0/elastic-timetable-react/styles.css";\n@import "@blueheart0/elastic-timetable-react/themes/astryx.css";\n```',
           "Then add the class `et-theme-astryx` to the table (`className`) or any parent inside `data-astryx-theme`.",
           "**Without Astryx**, use a preset. Each one is what the bridge computes inside that Astryx theme, generated from the theme package by `scripts/build-astryx-themes.mjs`:",
-          '```css\n@import "@elastic-timetable/react/themes/astryx-neutral.css"; /* or astryx-matcha.css, astryx-y2k.css */\n```',
+          '```css\n@import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; /* or astryx-matcha.css, astryx-y2k.css */\n```',
           "Then add `et-theme-astryx-neutral` (or `-matcha`, `-y2k`). The toolbar's **Theme** button puts a preset on the page root, so every story can be seen with it.",
         ].join("\n\n"),
       },

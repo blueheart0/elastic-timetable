@@ -1,4 +1,4 @@
-# @elastic-timetable/react
+# @blueheart0/elastic-timetable-react
 
 [English](./README.md)
 
@@ -14,7 +14,7 @@
   09:10  │ [1. 한 · 촬영  ] │                  │  ← 1개, 기본 높이
 ```
 
-[`@elastic-timetable/core`](https://www.npmjs.com/package/@elastic-timetable/core) 위에 만들어졌고(이 패키지에서 다시
+[`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) 위에 만들어졌고(이 패키지에서 다시
 내보냄), 배치는 CSS Grid가 합니다.
 
 > **상태:** 초기 개발 단계(v0.x)입니다. API가 바뀔 수 있습니다.
@@ -22,7 +22,7 @@
 ## 설치
 
 ```bash
-npm install @elastic-timetable/react
+npm install @blueheart0/elastic-timetable-react
 ```
 
 React 19가 필요합니다(`react`와 `react-dom`은 peer dependency). ESM 전용이고 TypeScript 타입이 들어 있습니다.
@@ -30,8 +30,8 @@ React 19가 필요합니다(`react`와 `react-dom`은 peer dependency). ESM 전�
 ## 사용법
 
 ```tsx
-import { ElasticTimetable } from "@elastic-timetable/react";
-import "@elastic-timetable/react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+import "@blueheart0/elastic-timetable-react/styles.css";
 
 const columns = [
   { id: "a", label: "A실" },
@@ -116,7 +116,7 @@ const columns = [
 ```
 
 변수 전체 목록: [테마](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.ko.md). [Astryx](https://github.com/facebook/astryx)
-테마: `@elastic-timetable/react/themes/astryx.css`(클래스 `et-theme-astryx`, Astryx 앱의 토큰을 그대로 따라감)와
+테마: `@blueheart0/elastic-timetable-react/themes/astryx.css`(클래스 `et-theme-astryx`, Astryx 앱의 토큰을 그대로 따라감)와
 Astryx 없는 앱용 프리셋 `themes/astryx-neutral.css`, `themes/astryx-y2k.css`, `themes/astryx-matcha.css`(클래스
 `et-theme-astryx-neutral`, `-y2k`, `-matcha`).
 

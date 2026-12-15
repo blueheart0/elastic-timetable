@@ -5,7 +5,7 @@
 //   node scripts/check-release.mjs --notes <file>  write the English changelog section to <file> (release notes)
 //
 // The two packages are released together, so they must always have the same version, and
-// @elastic-timetable/react must depend on exactly that core version ("workspace:*").
+// @blueheart0/elastic-timetable-react must depend on exactly that core version ("workspace:*").
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

@@ -1,17 +1,17 @@
-# @elastic-timetable/core
+# @blueheart0/elastic-timetable
 
 [한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.ko.md)
 
 Framework-agnostic, dependency-free layout engine for **elastic timetables**: time rows have a fixed step, and when several items fall into the same row, the row grows (in every column at once) and stacks them in order instead of squeezing them side by side.
 
-This package only computes the layout. For a ready-made React component, use [`@elastic-timetable/react`](https://www.npmjs.com/package/@elastic-timetable/react), which re-exports everything here.
+This package only computes the layout. For a ready-made React component, use [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), which re-exports everything here.
 
 > **Status:** early development (v0.x). The API may change.
 
 ## Install
 
 ```bash
-npm install @elastic-timetable/core
+npm install @blueheart0/elastic-timetable
 ```
 
 ESM only. Ships TypeScript types.
@@ -19,7 +19,7 @@ ESM only. Ships TypeScript types.
 ## Usage
 
 ```ts
-import { computeLayout } from "@elastic-timetable/core";
+import { computeLayout } from "@blueheart0/elastic-timetable";
 
 const columns = [
   { id: "a", label: "Room A" },

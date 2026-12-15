@@ -4,7 +4,7 @@
 대상: `main` 7041752 (PR 3 가상화, PR 4 Storybook 머지 이후).
 지켜야 할 원칙: [behavior.md](../behavior.md)의 특수 케이스 동작과 CSS Grid 배치는 그대로 두는 것을 전제로 수정안을 골랐습니다.
 
-**이 저장소가 하는 일:** 같은 시간대에 겹치는 일정을 좁게 나누지 않고 행 높이를 늘려 위아래로 쌓는 시간표입니다. `@elastic-timetable/core`가 행·열·줄 번호만 계산하고, `@elastic-timetable/react`가 그 번호를 CSS Grid에 꽂아 그리며, 큰 표에서는 보이는 행과 열만 렌더링합니다(가상화).
+**이 저장소가 하는 일:** 같은 시간대에 겹치는 일정을 좁게 나누지 않고 행 높이를 늘려 위아래로 쌓는 시간표입니다. `@blueheart0/elastic-timetable`가 행·열·줄 번호만 계산하고, `@blueheart0/elastic-timetable-react`가 그 번호를 CSS Grid에 꽂아 그리며, 큰 표에서는 보이는 행과 열만 렌더링합니다(가상화).
 **가정한 부하:** 브라우저 한 탭, 한 사람. 큰 표는 performance.md의 XL(288행 × 60열, 17,280칸) 수준, 아이템 수천 개.
 
 확인한 것: `pnpm lint`, `pnpm typecheck`, `pnpm test`(83개 통과), `pnpm build`가 모두 통과합니다. 아래 1번과 2번은 직접 실행해서 재현했습니다.

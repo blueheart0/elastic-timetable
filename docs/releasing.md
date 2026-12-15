@@ -2,17 +2,19 @@
 
 [한국어](./releasing.ko.md)
 
-`@elastic-timetable/core` and `@elastic-timetable/react` are released together and always have the same version.
+`@blueheart0/elastic-timetable` and `@blueheart0/elastic-timetable-react` are released together and always have the same version.
 Publishing is done only by the **Release** workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)),
 and that workflow runs only when a maintainer starts it by hand. Nothing is published on push, merge or tag.
 
 ## One-time setup
 
-1. **npm scope.** The packages are published under the `@elastic-timetable` scope, so an npm organization named
-   `elastic-timetable` must exist and the publishing account must be able to publish to it
-   (npmjs.com → Add Organization; the free plan is enough for public packages).
-2. **Token.** Create a granular access token on npmjs.com with _Read and write_ permission for the
-   `@elastic-timetable` scope (2FA bypass on, as CI cannot type a one-time password).
+1. **npm account.** The packages are published under the personal scope `@blueheart0`, which belongs to the npm user
+   `blueheart0`. No organization is needed: sign up on npmjs.com with that user name and turn on 2FA. A scoped package
+   is private by default, so both `package.json` files set `publishConfig.access: "public"` and the workflow passes
+   `--access public`; the first publish therefore creates public packages.
+2. **Token.** Create a granular access token on npmjs.com with _Read and write_ permission for packages. The packages
+   do not exist before the first release, so choose _All packages_ (you can narrow it to the two packages afterwards).
+   Turn on 2FA bypass, as CI cannot type a one-time password.
 3. **GitHub environment.** In the repository: Settings → Environments → `npm` (the first run creates it, or create it
    by hand) → add the secret `NPM_TOKEN` with that token. Optionally add yourself as a required reviewer so every run
    waits for one more click before it starts.

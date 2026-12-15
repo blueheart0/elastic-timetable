@@ -4,7 +4,7 @@ import {
   ElasticTimetable,
   type ElasticTimetableProps,
   type TimetableItem,
-} from "@elastic-timetable/react";
+} from "@blueheart0/elastic-timetable-react";
 import type { ReactNode } from "react";
 
 export interface TitledItem extends TimetableItem {

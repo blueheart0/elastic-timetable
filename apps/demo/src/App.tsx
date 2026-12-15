@@ -1,4 +1,10 @@
-import { type ColumnDef, ElasticTimetable, formatMinutes, type SpanMode, toMinutes } from "@elastic-timetable/react";
+import {
+  type ColumnDef,
+  ElasticTimetable,
+  formatMinutes,
+  type SpanMode,
+  toMinutes,
+} from "@blueheart0/elastic-timetable-react";
 import { useMemo, useState } from "react";
 import { type Booking, dayRoomColumns, makeBookings, roomColumns } from "./data";
 

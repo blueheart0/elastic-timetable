@@ -1,4 +1,4 @@
-# @elastic-timetable/core
+# @blueheart0/elastic-timetable
 
 [English](./README.md)
 
@@ -6,7 +6,7 @@
 항목이 여러 개 들어오면 옆으로 좁혀 넣는 대신 그 줄이 (모든 열에서 함께) 늘어나 항목을 순서대로 쌓습니다.
 
 이 패키지는 레이아웃 계산만 합니다. 바로 쓸 수 있는 React 컴포넌트는
-[`@elastic-timetable/react`](https://www.npmjs.com/package/@elastic-timetable/react)를 쓰세요. 이 패키지의 모든 것을
+[`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react)를 쓰세요. 이 패키지의 모든 것을
 다시 내보냅니다.
 
 > **상태:** 초기 개발 단계(v0.x)입니다. API가 바뀔 수 있습니다.
@@ -14,7 +14,7 @@
 ## 설치
 
 ```bash
-npm install @elastic-timetable/core
+npm install @blueheart0/elastic-timetable
 ```
 
 ESM 전용입니다. TypeScript 타입이 들어 있습니다.
@@ -22,7 +22,7 @@ ESM 전용입니다. TypeScript 타입이 들어 있습니다.
 ## 사용법
 
 ```ts
-import { computeLayout } from "@elastic-timetable/core";
+import { computeLayout } from "@blueheart0/elastic-timetable";
 
 const columns = [
   { id: "a", label: "A실" },

@@ -1,5 +1,5 @@
 {
-  "name": "@elastic-timetable/core",
+  "name": "@blueheart0/elastic-timetable",
   "version": "0.1.0",
   "description": "Framework-agnostic layout engine for elastic timetables: rows grow to stack concurrent items.",
   "license": "MIT",
@@ -12,7 +12,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "@elastic-timetable/source": "./src/index.ts",
+      "elastic-timetable-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }

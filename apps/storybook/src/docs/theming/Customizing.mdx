@@ -20,8 +20,8 @@ Plain CSS, no runtime. Load it once, before your own CSS. Server-rendered HTML i
 <Source
   language="ts"
   dark
-  code={`import "@elastic-timetable/react/styles.css";
-import "@elastic-timetable/react/themes/astryx-neutral.css"; // optional
+  code={`import "@blueheart0/elastic-timetable-react/styles.css";
+import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; // optional
 import "./my-timetable.css"; // your variables and overrides`}
 />
 
@@ -145,7 +145,7 @@ The stylesheet is not in a cascade layer, and unlayered rules beat every layered
   language="css"
   dark
   code={`@layer elastic-timetable, base, components, utilities;
-@import "@elastic-timetable/react/styles.css" layer(elastic-timetable);`}
+@import "@blueheart0/elastic-timetable-react/styles.css" layer(elastic-timetable);`}
 />
 
 Tailwind sets variables with arbitrary properties:

@@ -1,6 +1,6 @@
 // biome-ignore-all lint/a11y/useSemanticElements: mirrors ElasticTimetable's markup so both renderers create the same DOM.
 // biome-ignore-all lint/a11y/useFocusableInteractive: same as above.
-import { type CardPlacement, computeLayout, formatMinutes } from "@elastic-timetable/core";
+import { type CardPlacement, computeLayout, formatMinutes } from "@blueheart0/elastic-timetable";
 import { type CSSProperties, forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import type { BenchItem, Dataset } from "./data";
 

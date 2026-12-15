@@ -1,6 +1,6 @@
 // Automated accessibility checks (axe-core) on the rendered table in a real browser, in every mode that
 // changes the markup: read-only table, interactive grid, nested headers, virtualized.
-import type { ColumnDef, TimetableItem } from "@elastic-timetable/core";
+import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
 import axe from "axe-core";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";

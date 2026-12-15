@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@elastic-timetable/react";
+import type { ColumnDef } from "@blueheart0/elastic-timetable-react";
 import type { TitledItem } from "./helpers";
 
 const NAMES = ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh"];

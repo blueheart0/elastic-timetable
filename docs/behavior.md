@@ -2,7 +2,7 @@
 
 [한국어](./behavior.ko.md)
 
-This document pins down how `@elastic-timetable/core` lays out a timetable. These rules are what make
+This document pins down how `@blueheart0/elastic-timetable` lays out a timetable. These rules are what make
 elastic-timetable different from an ordinary calendar grid, so they are treated as the contract of the
 library: a change that breaks one of them is a breaking change.
 

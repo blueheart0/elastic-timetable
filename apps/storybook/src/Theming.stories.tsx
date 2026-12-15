@@ -1,4 +1,4 @@
-import { ElasticTimetable } from "@elastic-timetable/react";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { studioBookings, studioColumns } from "./samples";
@@ -67,7 +67,7 @@ const meta: Meta<Args> = {
     docs: {
       description: {
         component: [
-          "The default stylesheet (`@elastic-timetable/react/styles.css`) is plain CSS driven by public `--et-*` custom properties. Set them on `.et`, on any parent (`:root`, your app's theme wrapper) or in `style`; the nearest value wins.",
+          "The default stylesheet (`@blueheart0/elastic-timetable-react/styles.css`) is plain CSS driven by public `--et-*` custom properties. Set them on `.et`, on any parent (`:root`, your app's theme wrapper) or in `style`; the nearest value wins.",
           "Dark mode: by default the table follows the OS (`--et-color-scheme: light dark`). Set `--et-color-scheme: light` or `dark` on a parent, or add the class `et--light` / `et--dark`. The toolbar's **Color scheme** button does this on the page root, like an app would.",
           "Sizes stay CSS: rows are `--et-line-height` × lines, so changing a size never needs JavaScript. Placement variables (`--et-lines`, `--et-bar-lane`, `--et-bar-lanes`) belong to the renderer and are not part of the theme. See docs/theming.md.",
         ].join("\n\n"),

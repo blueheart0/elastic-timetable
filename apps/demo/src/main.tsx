@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@elastic-timetable/react/styles.css";
+import "@blueheart0/elastic-timetable-react/styles.css";
 import "./demo.css";
 import { App } from "./App";
 
