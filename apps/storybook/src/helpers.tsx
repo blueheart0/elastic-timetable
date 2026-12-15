@@ -6,6 +6,7 @@ import {
   type TimetableItem,
 } from "@blueheart0/elastic-timetable-react";
 import type { ReactNode } from "react";
+import { Bi, type L } from "./i18n";
 
 export interface TitledItem extends TimetableItem {
   readonly title: string;
@@ -26,7 +27,7 @@ export const item = (
 
 export interface ExampleProps<T extends TimetableItem> extends ElasticTimetableProps<T> {
   /** One or two sentences on what to look at. */
-  readonly note?: ReactNode;
+  readonly note?: L;
   /** Height of the scrolling box around the table. Omit to let the page scroll. */
   readonly frameHeight?: number | string;
   /** Show the items the layout did not place (`skipped`). */
@@ -62,7 +63,11 @@ export function Example<T extends TimetableItem>({
   }
   return (
     <div>
-      {note && <p className="sb-note">{note}</p>}
+      {note && (
+        <p className="sb-note">
+          <Bi {...note} />
+        </p>
+      )}
       {frameHeight === undefined ? (
         table
       ) : (
@@ -88,7 +93,7 @@ export function Example<T extends TimetableItem>({
 }
 
 /** Runs `fn` and shows the error it throws, for rules that reject bad input. */
-export function Throws({ note, fn }: { readonly note?: ReactNode; readonly fn: () => unknown }) {
+export function Throws({ note, fn }: { readonly note?: L; readonly fn: () => unknown }) {
   let message: string;
   try {
     fn();
@@ -98,7 +103,11 @@ export function Throws({ note, fn }: { readonly note?: ReactNode; readonly fn: (
   }
   return (
     <div>
-      {note && <p className="sb-note">{note}</p>}
+      {note && (
+        <p className="sb-note">
+          <Bi {...note} />
+        </p>
+      )}
       <pre className="sb-result sb-error" data-testid="error">
         {message}
       </pre>

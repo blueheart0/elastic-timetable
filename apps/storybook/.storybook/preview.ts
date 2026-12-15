@@ -13,6 +13,20 @@ import "@astryxdesign/theme-neutral/fonts.css";
 import "@astryxdesign/theme-matcha/fonts.css";
 import "@astryxdesign/theme-y2k/fonts.css";
 import "./preview.css";
+import { addons } from "storybook/preview-api";
+
+// The toolbar's language goes on the page root (`data-locale`), and preview.css shows one language from there.
+// Set here and not in a decorator so docs pages without stories (Introduction) follow it too.
+const applyLocale = ({ globals }: { globals: Record<string, unknown> }) => {
+  const locale = globals.locale === "ko" ? "ko" : "en";
+  document.documentElement.dataset.locale = locale;
+  document.documentElement.lang = locale;
+};
+addons.getChannel().on("setGlobals", applyLocale);
+addons.getChannel().on("updateGlobals", applyLocale);
+addons
+  .getChannel()
+  .on("globalsUpdated", ({ globals }: { globals: Record<string, unknown> }) => applyLocale({ globals }));
 
 type Scheme = "system" | "light" | "dark";
 const THEMES = ["et-theme-astryx-neutral", "et-theme-astryx-matcha", "et-theme-astryx-y2k"];
@@ -44,6 +58,18 @@ const preview: Preview = {
     controls: { expanded: true },
   },
   globalTypes: {
+    locale: {
+      description: "Language of the guides, notes and prop descriptions",
+      toolbar: {
+        title: "Language",
+        icon: "globe",
+        items: [
+          { value: "en", title: "English" },
+          { value: "ko", title: "한국어" },
+        ],
+        dynamicTitle: true,
+      },
+    },
     scheme: {
       description: "Color scheme of the tables (sets --et-color-scheme on the page root)",
       toolbar: {
@@ -72,7 +98,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: { scheme: "system", theme: "default" },
+  initialGlobals: { locale: "en", scheme: "system", theme: "default" },
   decorators: [withColorScheme],
 };
 

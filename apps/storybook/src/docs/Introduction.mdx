@@ -1,7 +1,10 @@
 import { Canvas, Meta } from "@storybook/addon-docs/blocks";
 import * as TimetableStories from "../ElasticTimetable.stories";
+import { En, Go, Ko } from "../i18n";
 
 <Meta title="Introduction" />
+
+<En>
 
 # elastic-timetable
 
@@ -9,7 +12,20 @@ A timetable layout for **dense, multi-resource scheduling**: time rows have a fi
 into the same row, **the row grows** (in every column at once) and stacks them in order. Cards never get squeezed side
 by side or hidden behind each other.
 
+</En>
+<Ko>
+
+# elastic-timetable
+
+여러 자원의 일정이 빽빽하게 몰리는 화면을 위한 **시간표 레이아웃**입니다. 시간 행은 간격이 고정이고, 일정 여러 개가
+같은 행에 들어가면 **그 행이 모든 열에서 함께 늘어나** 일정을 순서대로 쌓습니다. 카드가 옆으로 좁게 밀리거나 서로
+가려지는 일은 없습니다.
+
+</Ko>
+
 <Canvas of={TimetableStories.Basic} />
+
+<En>
 
 Typical calendars keep the time axis fixed and split overlapping events into ever-narrower columns. That breaks down
 when many short bookings pile up on the same resources: clinics, studios, salons, meeting rooms, labs.
@@ -19,26 +35,26 @@ elastic-timetable keeps every card full width and readable, and lets the axis st
 
 ## What you will find here
 
-| Section                                                                    | What it shows                                                                    |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| <a href="./?path=/docs/getting-started--docs" target="_top">Getting started</a> | Install, the smallest example, the shape of items and columns                    |
-| <a href="./?path=/docs/special-cases--docs" target="_top">Special cases</a>     | The behaviors that make this table different, each with the story that shows it |
-| <a href="./?path=/docs/elastictimetable--docs" target="_top">ElasticTimetable</a> | Every prop, with controls to try them                                            |
-| <a href="./?path=/docs/theming-overview--docs" target="_top">Theming</a>                 | The `--et-*` custom properties and dark mode, with live controls                 |
-| **Behavior**                                                               | One page per group of layout rules (R, P, S, M, C, T/I, V)                       |
-| **Large tables**                                                           | Automatic virtualization and find in page (Ctrl+F / Cmd+F) on 12,000-cell tables |
-| <a href="./?path=/story/playground--playground" target="_top">Playground</a>    | All options together on generated data                                           |
+| Section                                                          | What it shows                                                                    |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| <Go to="docs/getting-started--docs">Getting started</Go>         | Install, the smallest example, the shape of items and columns                    |
+| <Go to="docs/special-cases--docs">Special cases</Go>             | The behaviors that make this table different, each with the story that shows it  |
+| <Go to="docs/elastictimetable--docs">ElasticTimetable</Go>       | Every prop, with controls to try them                                            |
+| <Go to="docs/theming-overview--docs">Theming</Go>                | The `--et-*` custom properties and dark mode, with live controls                 |
+| **Behavior**                                                     | One page per group of layout rules (R, P, S, M, C, T/I, V)                       |
+| **Large tables**                                                 | Automatic virtualization and find in page (Ctrl+F / Cmd+F) on 12,000-cell tables |
+| <Go to="story/playground--playground">Playground</Go>            | All options together on generated data                                           |
 
 Each story has a short note above the table that says what to look at.
 
 ## Principles
 
-- **Rows grow, cards stay full width.** A row is as tall as its busiest cell; every column in that row grows with it,
+- Rows grow and cards stay full width. A row is as tall as its busiest cell; every column in that row grows with it,
   so times stay aligned.
-- **Placement is CSS.** The headless core (`@blueheart0/elastic-timetable`) computes row, column and line indices only. The
+- Placement is CSS. The headless core (`@blueheart0/elastic-timetable`) computes row, column and line indices only. The
   React renderer passes them to CSS Grid (`grid-row`, `grid-column`, `--et-lines`) and never measures the DOM to place
   a card. This was measured to be faster than JavaScript positioning at every size.
-- **Exact rules.** Every behavior has an id (R1, P4, …) in
+- Every behavior is an exact rule with an id (R1, P4, …) in
   [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md), and the tests and
   stories that guard it carry that id.
 
@@ -47,3 +63,45 @@ Each story has a short note above the table that says what to look at.
 - Source and README: [github.com/blueheart0/elastic-timetable](https://github.com/blueheart0/elastic-timetable)
 - Layout rules: [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
 - Performance measurements: [docs/performance.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/performance.md)
+
+</En>
+<Ko>
+
+일반적인 캘린더는 시간축을 고정하고 겹치는 일정을 점점 좁은 열로 나눕니다. 병원, 스튜디오, 미용실, 회의실, 실험실처럼
+같은 자원에 짧은 예약이 몰리면 이 방식은 버티지 못합니다. elastic-timetable은 카드를 항상 가로 전체로 두어 읽을 수
+있게 하고, 대신 시간축을 늘립니다.
+
+> **상태:** 초기 개발 단계(v0.x)입니다. API가 바뀔 수 있고 아직 npm에 배포하지 않았습니다.
+
+## 여기서 볼 수 있는 것
+
+| 구역                                                             | 내용                                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| <Go to="docs/getting-started--docs">Getting started</Go>         | 설치, 가장 작은 예제, 일정과 열의 형태                               |
+| <Go to="docs/special-cases--docs">Special cases</Go>             | 이 표를 다르게 만드는 동작과 각각을 보여 주는 스토리                 |
+| <Go to="docs/elastictimetable--docs">ElasticTimetable</Go>       | 모든 prop과 바로 바꿔 볼 수 있는 컨트롤                              |
+| <Go to="docs/theming-overview--docs">Theming</Go>                | `--et-*` 커스텀 프로퍼티와 다크 모드, 조절 가능한 컨트롤             |
+| **Behavior**                                                     | 레이아웃 규칙 묶음(R, P, S, M, C, T/I, V)별 페이지                   |
+| **Large tables**                                                 | 셀 12,000개짜리 표의 자동 가상화와 페이지 내 검색(Ctrl+F / Cmd+F)    |
+| <Go to="story/playground--playground">Playground</Go>            | 생성한 데이터에서 모든 옵션을 함께 시험                              |
+
+스토리마다 표 위에 무엇을 볼지 알려 주는 짧은 설명이 있습니다.
+
+## 설계 원칙
+
+- 행이 늘어나고 카드는 가로 전체를 씁니다. 행의 높이는 가장 붐비는 셀이 정하고, 그 행의 모든 열이 함께 늘어나서
+  시간이 맞춰집니다.
+- 배치는 CSS가 합니다. 헤드리스 코어(`@blueheart0/elastic-timetable`)는 행, 열, 줄 번호만 계산합니다. React
+  렌더러는 이 값을 CSS Grid(`grid-row`, `grid-column`, `--et-lines`)에 넘기고, 카드를 놓으려고 DOM을 재지 않습니다.
+  어떤 크기에서도 JavaScript로 위치를 잡는 것보다 빠르다고 측정했습니다.
+- 모든 동작은 정확한 규칙입니다. 동작마다 id(R1, P4 등)가 있고
+  [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)에 정리되어
+  있습니다. 이를 지키는 테스트와 스토리에도 같은 id가 붙어 있습니다.
+
+## 링크
+
+- 소스와 README: [github.com/blueheart0/elastic-timetable](https://github.com/blueheart0/elastic-timetable)
+- 레이아웃 규칙: [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
+- 성능 측정: [docs/performance.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/performance.ko.md)
+
+</Ko>

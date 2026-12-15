@@ -1,6 +1,7 @@
 import { computeLayout } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, plainColumns, Throws } from "../helpers";
+import { bi } from "../i18n";
 
 /** Time input and input validation — docs/behavior.md T1–T3, I1–I2. */
 const meta: Meta = {
@@ -9,8 +10,10 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component:
+        component: bi(
           "Every time form is reduced to minutes since 00:00 (the date comes from the column). Malformed times, duplicate item ids and non-finite `order` throw; these stories show the error message. Rules T1–T3 and I1–I2 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#time-input).",
+          "어떤 형식의 시각이든 00:00부터 지난 분으로 바뀝니다(날짜는 열이 정합니다). 형식이 잘못된 시각, 중복된 일정 id, 유한하지 않은 `order`는 에러를 던지고, 이 스토리들은 그 에러 메시지를 보여 줍니다. 규칙 T1–T3과 I1–I2는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#시간-입력)에 있습니다.",
+        ),
       },
     },
   },
@@ -25,7 +28,10 @@ export const T1AcceptedForms: Story = {
   name: "T1/T2 · Every accepted form",
   render: () => (
     <Example
-      note="Minutes, HH:mm, HH:mm:ss (seconds become a fraction), ISO date-time with offset, Date and {hour, minute}. Only the time of day is used."
+      note={{
+        en: "Minutes, HH:mm, HH:mm:ss (seconds become a fraction), ISO date-time with offset, Date and {hour, minute}. Only the time of day is used.",
+        ko: "분 단위 숫자, HH:mm, HH:mm:ss(초는 소수로 바뀝니다), 오프셋이 붙은 ISO 날짜시간, Date, {hour, minute}를 받습니다. 시각 부분만 씁니다.",
+      }}
       columns={plainColumns("min", "HH:mm", "HH:mm:ss", "ISO", "Date", "{hour}")}
       items={[
         item("a", "min", 540, 560, "540–560"),

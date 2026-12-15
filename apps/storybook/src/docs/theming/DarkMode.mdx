@@ -1,7 +1,10 @@
 import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
 import * as Playground from "../../Theming.stories";
+import { En, Ko } from "../../i18n";
 
 <Meta title="Theming/Dark mode" />
+
+<En>
 
 # Dark mode
 
@@ -14,12 +17,40 @@ set by `--et-color-scheme`:
 | Always light, or always dark       | `className="et--light"` or `className="et--dark"` on the table         |
 | Follow your app's own theme switch | `--et-color-scheme: light` or `dark` on the element your switch changes |
 
+</En>
+<Ko>
+
+# 다크 모드
+
+기본 색은 모두 라이트용과 다크용 한 쌍입니다. 어느 쪽이 보일지는 `--et-color-scheme`이 정하는 표의 색 구성에 달려
+있습니다.
+
+| 원하는 것                      | 방법                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------- |
+| OS 설정을 따름(기본값)         | 아무것도 하지 않습니다. `--et-color-scheme`의 기본값이 `light dark`입니다 |
+| 항상 라이트 또는 항상 다크     | 표에 `className="et--light"` 또는 `className="et--dark"`                  |
+| 앱의 테마 전환을 따름          | 전환이 바꾸는 요소에 `--et-color-scheme: light` 또는 `dark`               |
+
+</Ko>
+
 <Canvas of={Playground.SideBySide} sourceState="none" />
+
+<En>
 
 ## Follow your app's theme switch
 
 Most apps with a light/dark toggle change an attribute or class on `<html>`. Set the variable in the same place and
 every table follows; a table with its own `et--light` or `et--dark` keeps its own.
+
+</En>
+<Ko>
+
+## 앱의 테마 전환 따라가기
+
+라이트/다크 토글이 있는 대부분의 앱은 `<html>`의 속성이나 클래스를 바꿉니다. 같은 자리에서 변수를 지정하면 모든 표가
+따라가고, `et--light`나 `et--dark`를 직접 가진 표는 자기 설정을 유지합니다.
+
+</Ko>
 
 <Source
   language="css"
@@ -33,9 +64,20 @@ every table follows; a table with its own `et--light` or `et--dark` keeps its ow
 }`}
 />
 
+<En>
+
 ## Your own colors in both schemes
 
 A color you set is used in both schemes. To give it a dark value too, write `light-dark()`:
+
+</En>
+<Ko>
+
+## 두 스킴에 쓸 나만의 색
+
+직접 지정한 색은 두 스킴에서 똑같이 쓰입니다. 다크용 값을 따로 주려면 `light-dark()`를 쓰세요.
+
+</Ko>
 
 <Source
   language="css"
@@ -49,6 +91,8 @@ A color you set is used in both schemes. To give it a dark value too, write `lig
 
 <Canvas of={Playground.WarmLightDark} sourceState="none" />
 
+<En>
+
 Switch the toolbar's **Color scheme** to see this palette change with it.
 
 ## How it works
@@ -57,3 +101,17 @@ Switch the toolbar's **Color scheme** to see this palette change with it.
 [`light-dark()`](https://developer.mozilla.org/docs/Web/CSS/color_value/light-dark). Browsers without `light-dark()`
 (before Chrome 123, Firefox 120, Safari 17.5) show the light colors. In Windows High Contrast mode the table uses
 system colors and draws real borders for cards, bars and the current row.
+
+</En>
+<Ko>
+
+도구 모음의 **Color scheme**을 바꾸면 이 팔레트가 함께 바뀌는 것을 볼 수 있습니다.
+
+## 동작 방식
+
+`--et-color-scheme`은 표의 CSS `color-scheme`이 되고, 기본 색은 각각
+[`light-dark()`](https://developer.mozilla.org/docs/Web/CSS/color_value/light-dark)로 쓰여 있습니다. `light-dark()`를
+지원하지 않는 브라우저(Chrome 123, Firefox 120, Safari 17.5 이전)는 라이트 색을 보여 줍니다. Windows 고대비 모드에서는
+시스템 색을 쓰고 카드, 막대, 현재 행에 실제 테두리를 그립니다.
+
+</Ko>

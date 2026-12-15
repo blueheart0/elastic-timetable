@@ -34,6 +34,12 @@ Stories use the packages' TypeScript sources directly (no build step), like the 
 | `Large tables/Find in page`                  | Ctrl+F / Cmd+F on items that are not rendered, `getItemText`, `findInPage={false}`         |
 | `Playground`                                 | all options together                                                                       |
 
+The toolbar's **Language** button switches the guides, story notes and prop descriptions between English and Korean
+(`&globals=locale:ko` in the address keeps it in a shared link). Story titles and names stay English so links and
+sidebar order do not change. Text is written twice in the source: `note={{ en, ko }}` in stories, `bi(en, ko)` for
+descriptions and `<En>` / `<Ko>` blocks in MDX (see `apps/storybook/src/i18n.tsx`). Both languages are in the page and
+CSS shows one, so a missing translation is a type error for notes and is caught by the browser checks for the rest.
+
 Each story starts with a note that says what to look at. The `Behavior` groups, `ElasticTimetable` and `Theming` also
 have a **Docs** page that shows all their stories with a description of the rules.
 

@@ -21,7 +21,10 @@ export const AutoOn: Story = {
   name: "Auto on: 288 rows × 6 columns (1,728 cells)",
   render: () => (
     <Example
-      note="Above the 1,500-cell threshold, so virtualization turns on by itself. Scroll: the scrollbar should not jump and rows should keep their height."
+      note={{
+        en: "Above the 1,500-cell threshold, so virtualization turns on by itself. Scroll: the scrollbar should not jump and rows should keep their height.",
+        ko: "셀이 1,500개를 넘으므로 가상화가 저절로 켜집니다. 스크롤해 보세요. 스크롤바가 튀지 않고 행 높이도 그대로여야 합니다.",
+      }}
       columns={rooms6}
       items={rooms6Items}
       {...DAY}
@@ -36,7 +39,10 @@ export const AutoOff: Story = {
   name: "Auto off: 288 rows × 5 columns (1,440 cells)",
   render: () => (
     <Example
-      note="Below the threshold: everything is rendered (no .et-find elements, every row in the DOM)."
+      note={{
+        en: "Below the threshold: everything is rendered (no .et-find elements, every row in the DOM).",
+        ko: "기준 아래라서 전부 그려집니다(.et-find 요소가 없고 모든 행이 DOM에 있습니다).",
+      }}
       columns={rooms5}
       items={makeBookings(leafIds(rooms5), { from: 0, to: 1440, perColumn: 120 })}
       {...DAY}
@@ -52,7 +58,10 @@ export const RowsAndColumns: Story = {
   name: "Rows and columns: 7 days × 6 rooms (12,096 cells)",
   render: () => (
     <Example
-      note="Scroll sideways too: only nearby columns are rendered, and row heights do not change while scrolling sideways."
+      note={{
+        en: "Scroll sideways too: only nearby columns are rendered, and row heights do not change while scrolling sideways.",
+        ko: "가로로도 스크롤해 보세요. 가까운 열만 그려지고, 가로로 스크롤해도 행 높이는 바뀌지 않습니다.",
+      }}
       columns={wide}
       items={wideItems}
       {...DAY}
@@ -68,7 +77,10 @@ export const WrappingCards: Story = {
   render: () => (
     <div className="sb-wrap">
       <Example
-        note="Card text wraps, so off-screen rows are estimates. The scrollbar may adjust while scrolling, but the content must not jump, and scrolling sideways must not change row heights."
+        note={{
+          en: "Card text wraps, so off-screen rows are estimates. The scrollbar may adjust while scrolling, but the content must not jump, and scrolling sideways must not change row heights.",
+          ko: "카드 글자가 줄바꿈되어서 화면 밖 행은 높이를 추정합니다. 스크롤하는 동안 스크롤바는 조금 조정될 수 있지만 내용이 튀면 안 되고, 가로 스크롤로 행 높이가 바뀌어도 안 됩니다.",
+        }}
         columns={wide}
         items={wrapItems}
         {...DAY}
@@ -82,7 +94,10 @@ export const PageScroll: Story = {
   name: "Page as the scroll container",
   render: () => (
     <Example
-      note="No scrolling box: the page itself scrolls. Virtualization follows the window scroll."
+      note={{
+        en: "No scrolling box: the page itself scrolls. Virtualization follows the window scroll.",
+        ko: "스크롤 상자가 없고 페이지 자체가 스크롤됩니다. 가상화는 창 스크롤을 따라갑니다.",
+      }}
       columns={rooms6}
       items={rooms6Items}
       {...DAY}
@@ -94,7 +109,10 @@ export const ForcedOff: Story = {
   name: "virtualize={false}",
   render: () => (
     <Example
-      note="Same 1,728 cells with virtualization off, for comparison (everything rendered)."
+      note={{
+        en: "Same 1,728 cells with virtualization off, for comparison (everything rendered).",
+        ko: "비교용으로 같은 1,728셀에서 가상화를 끈 모습입니다(전부 그려집니다).",
+      }}
       columns={rooms6}
       items={rooms6Items}
       {...DAY}
@@ -108,7 +126,10 @@ export const Keyboard: Story = {
   name: "Keyboard and screen readers: clickable, 7 days × 6 rooms",
   render: () => (
     <Example
-      note="Cells and cards are buttons. Tab into the table (focus starts on the 12:00 row, the current time), then use the arrow keys, Page Up/Down and Ctrl+Home/End: focus stays on the cell even when it moves far outside the rendered rows. Screen readers read the cell as “Mon, Room 1, 12:00”."
+      note={{
+        en: "Cells and cards are buttons. Tab into the table (focus starts on the 12:00 row, the current time), then use the arrow keys, Page Up/Down and Ctrl+Home/End: focus stays on the cell even when it moves far outside the rendered rows. Screen readers read the cell as “Mon, Room 1, 12:00”.",
+        ko: "셀과 카드가 버튼입니다. Tab으로 표에 들어가면(포커스는 현재 시각인 12:00 행에서 시작합니다) 방향키, Page Up/Down, Ctrl+Home/End로 움직여 보세요. 그려진 행에서 한참 벗어나도 포커스는 그 셀에 남습니다. 스크린 리더는 이 셀을 “Mon, Room 1, 12:00”으로 읽습니다.",
+      }}
       columns={wide}
       items={wideItems}
       {...DAY}

@@ -1,4 +1,5 @@
 import type { ArgTypes } from "@storybook/react-vite";
+import { bi } from "./i18n";
 
 /**
  * The props table of `<ElasticTimetable>`, written by hand: Storybook reads component types with the TypeScript 6
@@ -8,63 +9,81 @@ const timeInput = "number | string | Date | { hour, minute }";
 
 export const timetableArgTypes = {
   items: {
-    description:
+    description: bi(
       "Items to place. Each has `id`, `column` (a leaf column id), `start`, `end` and optional `order`, plus any fields your own `renderItem` needs (the default card shows `title`).",
+      "배치할 일정입니다. 각 일정은 `id`, `column`(리프 열 id), `start`, `end`, 선택 항목인 `order`를 가지며, `renderItem`에 필요한 필드를 더 넣어도 됩니다(기본 카드는 `title`을 보여 줍니다).",
+    ),
     table: { category: "Data", type: { summary: "readonly TimetableItem[]" } },
     type: { name: "other", value: "TimetableItem[]", required: true },
     control: "object",
   },
   columns: {
-    description:
+    description: bi(
       "Column definitions `{ id, label?, children? }`. Columns with `children` are groups (e.g. a date); items go into leaf columns.",
+      "열 정의 `{ id, label?, children? }`입니다. `children`이 있는 열은 그룹(예: 날짜)이고, 일정은 리프 열에 들어갑니다.",
+    ),
     table: { category: "Data", type: { summary: "readonly ColumnDef[]" } },
     type: { name: "other", value: "ColumnDef[]", required: true },
     control: "object",
   },
   start: {
-    description:
+    description: bi(
       'Start of the visible axis (inclusive). `"HH:mm"`, minutes since 00:00, ISO strings, `Date`, or `{ hour, minute }` objects such as `Temporal.PlainTime`; only the time of day is used.',
+      '보이는 축의 시작입니다(포함). `"HH:mm"`, 00:00부터의 분, ISO 문자열, `Date`, `Temporal.PlainTime` 같은 `{ hour, minute }` 객체를 받고, 시각 부분만 씁니다.',
+    ),
     table: { category: "Time axis", type: { summary: timeInput } },
     type: { name: "other", value: "TimeInput", required: true },
     control: "text",
   },
   end: {
-    description:
+    description: bi(
       'End of the visible axis (exclusive). An `end` before `start` runs past midnight (`"22:00"` → `"02:00"`).',
+      '보이는 축의 끝입니다(미포함). `end`가 `start`보다 앞이면 자정을 넘깁니다(`"22:00"` → `"02:00"`).',
+    ),
     table: { category: "Time axis", type: { summary: timeInput } },
     type: { name: "other", value: "TimeInput", required: true },
     control: "text",
   },
   step: {
-    description: "Row size in minutes.",
+    description: bi("Row size in minutes.", "행 하나의 크기(분)입니다."),
     table: { category: "Time axis", type: { summary: "number" } },
     type: { name: "number", required: true },
     control: { type: "select" },
     options: [5, 10, 15, 20, 30, 60],
   },
   now: {
-    description: "Highlights the row containing this time. `null` or omitted: no highlight.",
+    description: bi(
+      "Highlights the row containing this time. `null` or omitted: no highlight.",
+      "이 시각이 들어 있는 행을 강조합니다. `null`이거나 생략하면 강조하지 않습니다.",
+    ),
     type: { name: "other", value: "TimeInput | null" },
     table: { category: "Time axis", type: { summary: `${timeInput} | null` } },
     control: "text",
   },
   mode: {
-    description:
+    description: bi(
       '`"start"`: one card where the item starts and a duration bar beside the rows it covers. `"repeat"`: the card repeats in every row it covers.',
+      '`"start"`는 일정이 시작하는 행에 카드 하나를 그리고 걸친 행 옆에 길이 막대를 붙입니다. `"repeat"`는 걸친 모든 행에 카드를 반복합니다.',
+    ),
     type: { name: "enum", value: ["start", "repeat"] },
     table: { category: "Layout", type: { summary: '"start" | "repeat"' }, defaultValue: { summary: '"start"' } },
     control: "inline-radio",
     options: ["start", "repeat"],
   },
   minLines: {
-    description: "Minimum height of a row in lines. `0` lets empty rows collapse.",
+    description: bi(
+      "Minimum height of a row in lines. `0` lets empty rows collapse.",
+      "행의 최소 높이(줄 수)입니다. `0`이면 빈 행이 접힙니다.",
+    ),
     type: { name: "number" },
     table: { category: "Layout", type: { summary: "number" }, defaultValue: { summary: "1" } },
     control: { type: "number", min: 0, max: 4 },
   },
   nextDayColumn: {
-    description:
+    description: bi(
       "Where the after-midnight part of an overnight item continues. Default: the column with the same position in the next top-level group (e.g. the same room on the next day). `false`: nowhere; a function picks the column id.",
+      "밤을 넘기는 일정의 자정 뒤 부분이 이어질 열입니다. 기본값은 다음 최상위 그룹에서 같은 위치에 있는 열입니다(예: 다음 날의 같은 방). `false`면 이어 그리지 않고, 함수를 주면 열 id를 직접 고릅니다.",
+    ),
     type: { name: "other", value: "function | false" },
     table: {
       category: "Layout",
@@ -74,8 +93,10 @@ export const timetableArgTypes = {
     control: false,
   },
   virtualize: {
-    description:
+    description: bi(
       '`"auto"`: render only rows and columns near the visible area once the table has `virtualizeThreshold` body cells. `true` / `false`: always / never.',
+      '`"auto"`는 본문 셀이 `virtualizeThreshold`개를 넘으면 보이는 영역 근처의 행과 열만 그립니다. `true` / `false`는 항상 / 절대 가상화합니다.',
+    ),
     type: { name: "other", value: '"auto" | boolean' },
     table: {
       category: "Large tables",
@@ -86,20 +107,28 @@ export const timetableArgTypes = {
     options: ["auto", true, false],
   },
   virtualizeThreshold: {
-    description: 'Body cells (rows × leaf columns) from which `virtualize="auto"` turns on.',
+    description: bi(
+      'Body cells (rows × leaf columns) from which `virtualize="auto"` turns on.',
+      '`virtualize="auto"`가 켜지는 본문 셀 수(행 × 리프 열)입니다.',
+    ),
     type: { name: "number" },
     table: { category: "Large tables", type: { summary: "number" }, defaultValue: { summary: "1500" } },
     control: { type: "number", min: 0, step: 100 },
   },
   findInPage: {
-    description:
+    description: bi(
       'Keep find in page (Ctrl+F / Cmd+F) working for rows and columns a virtualized table does not render, by adding their text with `hidden="until-found"`.',
+      '가상화된 표가 그리지 않은 행과 열에서도 페이지 내 검색(Ctrl+F / Cmd+F)이 되도록, 그 텍스트를 `hidden="until-found"`로 추가합니다.',
+    ),
     type: { name: "boolean" },
     table: { category: "Large tables", type: { summary: "boolean" }, defaultValue: { summary: "true" } },
     control: "boolean",
   },
   getItemText: {
-    description: 'Text that find in page searches for an item that is not rendered. Return `""` to leave it out.',
+    description: bi(
+      'Text that find in page searches for an item that is not rendered. Return `""` to leave it out.',
+      '그려지지 않은 일정에 대해 페이지 내 검색이 찾는 텍스트입니다. `""`를 돌려주면 검색 대상에서 뺍니다.',
+    ),
     type: { name: "function" },
     table: {
       category: "Large tables",
@@ -109,7 +138,7 @@ export const timetableArgTypes = {
     control: false,
   },
   renderItem: {
-    description: "Card content.",
+    description: bi("Card content.", "카드 내용입니다."),
     type: { name: "function" },
     table: {
       category: "Rendering",
@@ -119,7 +148,10 @@ export const timetableArgTypes = {
     control: false,
   },
   itemClassName: {
-    description: "Extra class names on an item's cards and duration bar, e.g. a category.",
+    description: bi(
+      "Extra class names on an item's cards and duration bar, e.g. a category.",
+      "일정의 카드와 길이 막대에 붙일 클래스 이름입니다. 예를 들어 분류를 나타낼 때 씁니다.",
+    ),
     type: { name: "function" },
     table: {
       category: "Rendering",
@@ -128,7 +160,7 @@ export const timetableArgTypes = {
     control: false,
   },
   renderTime: {
-    description: "Time label of a row.",
+    description: bi("Time label of a row.", "행의 시간 라벨입니다."),
     type: { name: "function" },
     table: {
       category: "Rendering",
@@ -138,7 +170,7 @@ export const timetableArgTypes = {
     control: false,
   },
   renderColumnHeader: {
-    description: "Header cell content.",
+    description: bi("Header cell content.", "머리글 셀의 내용입니다."),
     type: { name: "function" },
     table: {
       category: "Rendering",
@@ -148,20 +180,28 @@ export const timetableArgTypes = {
     control: false,
   },
   onItemClick: {
-    description: "Makes cards buttons (keyboard reachable). Called with the item and its placement.",
+    description: bi(
+      "Makes cards buttons (keyboard reachable). Called with the item and its placement.",
+      "카드를 버튼으로 만듭니다(키보드로 닿을 수 있습니다). 일정과 그 배치 정보를 받아 호출됩니다.",
+    ),
     type: { name: "function" },
     table: { category: "Events", type: { summary: "(item: T, placement: CardPlacement) => void" } },
     control: false,
   },
   onCellClick: {
-    description: "Makes the empty space of each cell a button. Called with `{ column, row, start, end }` (minutes).",
+    description: bi(
+      "Makes the empty space of each cell a button. Called with `{ column, row, start, end }` (minutes).",
+      "각 셀의 빈 부분을 버튼으로 만듭니다. `{ column, row, start, end }`(분)를 받아 호출됩니다.",
+    ),
     type: { name: "function" },
     table: { category: "Events", type: { summary: "(cell: CellInfo) => void" } },
     control: false,
   },
   getCellLabel: {
-    description:
+    description: bi(
       "Accessible name of a cell's button (with `onCellClick`). Defaults to the column's group labels, its label and the row's start time, e.g. `\"Mon, Room A, 09:00\"`.",
+      '셀 버튼의 접근성 이름입니다(`onCellClick`과 함께 씁니다). 기본값은 열의 그룹 라벨, 열 라벨, 행의 시작 시각을 이은 것입니다(예: `"Mon, Room A, 09:00"`).',
+    ),
     type: { name: "function" },
     table: {
       category: "Accessibility",
@@ -171,25 +211,31 @@ export const timetableArgTypes = {
     control: false,
   },
   timeColumnLabel: {
-    description: "Screen-reader text of the empty top-left header above the time labels.",
+    description: bi(
+      "Screen-reader text of the empty top-left header above the time labels.",
+      "시간 라벨 위에 있는 비어 있는 왼쪽 위 머리글의 스크린 리더용 텍스트입니다.",
+    ),
     type: { name: "string" },
     table: { category: "Accessibility", type: { summary: "string" }, defaultValue: { summary: '"Time"' } },
     control: "text",
   },
   "aria-label": {
-    description: "Accessible name of the table.",
+    description: bi("Accessible name of the table.", "표의 접근성 이름입니다."),
     type: { name: "string" },
     table: { category: "Accessibility", type: { summary: "string" }, defaultValue: { summary: '"Timetable"' } },
     control: "text",
   },
   className: {
-    description: "Extra class on the root element (`.et`).",
+    description: bi("Extra class on the root element (`.et`).", "루트 요소(`.et`)에 붙일 클래스입니다."),
     type: { name: "string" },
     table: { category: "Element", type: { summary: "string" } },
     control: "text",
   },
   style: {
-    description: "Inline style on the root element, e.g. `--et-*` custom properties.",
+    description: bi(
+      "Inline style on the root element, e.g. `--et-*` custom properties.",
+      "루트 요소의 인라인 스타일입니다. `--et-*` 커스텀 프로퍼티를 지정할 때 씁니다.",
+    ),
     type: { name: "object", value: {} },
     table: { category: "Element", type: { summary: "CSSProperties" } },
     control: "object",

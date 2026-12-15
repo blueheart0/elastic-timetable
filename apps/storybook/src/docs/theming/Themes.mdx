@@ -1,7 +1,10 @@
 import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
 import * as Astryx from "../../AstryxThemes.stories";
+import { En, Go, Ko } from "../../i18n";
 
 <Meta title="Theming/Themes" />
+
+<En>
 
 # Themes
 
@@ -14,12 +17,30 @@ corners, card treatment and line height; column widths and placement stay the sa
 `themes/astryx.css` maps every `--et-*` variable to an Astryx token, the same token Astryx's own components use for
 that job. The table reads the app's live tokens, so it follows the app's theme and its light/dark switch.
 
+</En>
+<Ko>
+
+# 테마
+
+테마는 `--et-*` 변수를 지정하는 CSS 클래스입니다. 패키지에는 Meta의 오픈소스 디자인 시스템
+[Astryx](https://github.com/facebook/astryx)(MIT)에서 가져온 테마가 들어 있습니다. 테마는 색, 글꼴, 모서리, 카드 모양,
+줄 높이를 바꾸고 열 너비와 배치는 그대로 둡니다.
+
+## Astryx 앱에서: 브리지
+
+`themes/astryx.css`는 모든 `--et-*` 변수를 같은 역할에 Astryx 컴포넌트가 쓰는 Astryx 토큰에 연결합니다. 표가 앱의
+Astryx 토큰을 그대로 읽으므로 앱의 테마와 라이트/다크 전환을 따라갑니다.
+
+</Ko>
+
 <Source
   language="css"
   dark
   code={`@import "@blueheart0/elastic-timetable-react/styles.css";
 @import "@blueheart0/elastic-timetable-react/themes/astryx.css";`}
 />
+
+<En>
 
 Then put `et-theme-astryx` on the table (`className="et-theme-astryx"`) or on any parent inside `data-astryx-theme`.
 
@@ -46,7 +67,39 @@ Then put `et-theme-astryx` on the table (`className="et-theme-astryx"`) or on an
 The table takes its light or dark scheme from the page, like the rest of the Astryx app, unless `et--light` or
 `et--dark` is set on it. Outside an Astryx theme the tokens are missing and the defaults apply.
 
+</En>
+<Ko>
+
+그다음 표에 `et-theme-astryx`를 붙이거나(`className="et-theme-astryx"`) `data-astryx-theme` 안쪽의 부모 요소에 붙입니다.
+
+| 표 변수 | Astryx 토큰 | Astryx에서 쓰는 곳 |
+| --- | --- | --- |
+| `--et-bg`, `--et-header-bg` | `--color-background-card` | 카드 표면. 표 머리글은 채우지 않음 |
+| `--et-fg`, `--et-card-fg` | `--color-text-primary` | 본문 글자 |
+| `--et-muted`, `--et-header-fg` | `--color-text-secondary` | 표 머리글 글자 |
+| `--et-header-font-weight` | `--font-weight-semibold` | 표 머리글 글자 |
+| `--et-header-align` | `start` | 표 머리글 글자 |
+| `--et-card-font-weight` | `--text-label-weight` | 라벨 |
+| `--et-line-height` | `--size-element-sm` | 작은 컨트롤의 높이 |
+| `--et-border` | `--color-border` | 표 셀 구분선 |
+| `--et-card-bg` | `--color-accent-muted` | 캘린더 범위, 선택된 표 행 |
+| `--et-card-border` | `--color-border-emphasized` | 캘린더의 "오늘" 테두리 |
+| `--et-card-radius` | `--radius-inner` | 카드 안쪽 모서리 |
+| `--et-bar` | `--color-accent` | 캘린더에서 선택한 날 |
+| `--et-focus` | `--color-accent` | 포커스 링(컴포넌트에서는 `--focus-outline-color`) |
+| `--et-hover` | `--color-overlay-hover` | 표 행 호버 |
+| `--et-now` | `--color-warning` 14 % on `--color-background-card` | 현재 시각 행 |
+| `--et-now-fg`, `--et-now-accent` | `--color-text-warning` | 경고 글자 |
+| `--et-font` | `--font-family-body` | 본문 글꼴 |
+
+표는 Astryx 앱의 다른 부분처럼 페이지에서 라이트/다크를 받아 오고, 표에 `et--light`나 `et--dark`가 있으면 그 설정을 씁니다.
+Astryx 테마 밖에서는 토큰이 없으므로 기본값이 적용됩니다.
+
+</Ko>
+
 <Canvas of={Astryx.BridgeNeutral} sourceState="none" />
+
+<En>
 
 ## Without Astryx: presets
 
@@ -55,12 +108,25 @@ Each preset is what the bridge computes inside one Astryx theme, plus that theme
 generated from the `@astryxdesign/theme-*` packages by `scripts/build-astryx-themes.mjs`, and CI fails if they go out
 of date.
 
+</En>
+<Ko>
+
+## Astryx 없이: 프리셋
+
+프리셋은 Astryx 테마 하나 안에서 브리지가 계산하는 값에 그 테마의 카드와 머리글 모양(이것도 토큰으로 쓰여 있습니다)을
+더한 것이라, 색뿐 아니라 형태와 글꼴도 다릅니다. Astryx 없이 동작합니다. `scripts/build-astryx-themes.mjs`가
+`@astryxdesign/theme-*` 패키지에서 생성하고, 내용이 오래되면 CI가 실패합니다.
+
+</Ko>
+
 <Source
   language="css"
   dark
   code={`@import "@blueheart0/elastic-timetable-react/styles.css";
 @import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; /* astryx-matcha.css, astryx-y2k.css */`}
 />
+
+<En>
 
 Then put `et-theme-astryx-neutral` (or `-matcha`, `-y2k`) on the table or a parent. The toolbar's **Theme** button
 does this for every story here.
@@ -70,7 +136,22 @@ does this for every story here.
 Astryx's default Card: filled grey washes without an outline, 6px corners. Headers in Figtree, grey, no fill. White
 and grey with a near-black accent; dark is charcoal.
 
+</En>
+<Ko>
+
+그다음 표나 부모 요소에 `et-theme-astryx-neutral`(또는 `-matcha`, `-y2k`)을 붙입니다. 도구 모음의 **Theme** 버튼이 여기
+있는 모든 스토리에 이 일을 해 줍니다.
+
+### Neutral
+
+Astryx의 기본 Card입니다. 윤곽선 없이 회색을 채운 면과 6px 모서리를 씁니다. 머리글은 Figtree 글꼴에 회색이고 채움이
+없습니다. 흰색과 회색에 거의 검은 강조색이고, 다크는 차콜입니다.
+
+</Ko>
+
 <Canvas of={Astryx.PresetNeutral} sourceState="none" />
+
+<En>
 
 ### Matcha
 
@@ -78,19 +159,55 @@ Matcha rounds everything and lifts surfaces: white cards raised on `--shadow-low
 line (Matcha's small control height). Olive on white; dark is
 green-black and sage.
 
+</En>
+
+<Ko>
+
+### Matcha
+
+Matcha는 모든 것을 둥글게 하고 면을 띄웁니다. 흰 카드가 `--shadow-low` 그림자로 떠 있고 모서리는 12px이며, 줄은 36px로
+여유롭습니다(Matcha의 작은 컨트롤 높이). 흰색 위의 올리브색이고, 다크는 검은 녹색과 세이지입니다.
+
+</Ko>
+
 <Canvas of={Astryx.PresetMatcha} sourceState="none" />
+
+<En>
 
 ### Y2K
 
 Y2K has no rounding and draws hard lines: square white cards with a dark outline and an accent stripe, a filled
 header band, a 32px line. Dark-brown ink on paper; dark is navy.
 
+</En>
+
+<Ko>
+
+### Y2K
+
+Y2K는 모서리를 둥글리지 않고 선을 또렷하게 긋습니다. 어두운 윤곽선과 강조 띠가 있는 네모난 흰 카드, 채워진 머리글 띠,
+32px 줄을 씁니다. 종이 위의 짙은 갈색 잉크이고, 다크는 남색입니다.
+
+</Ko>
+
 <Canvas of={Astryx.PresetY2k} sourceState="none" />
+
+<En>
 
 ## Make your own
 
 Start from this template, or from `themes/astryx.css` if your design system has its own tokens. Give the light values first (older browsers use them),
 then the light/dark pairs inside `@supports`.
+
+</En>
+<Ko>
+
+## 직접 만들기
+
+이 템플릿에서 시작하세요. 디자인 시스템에 자체 토큰이 있다면 `themes/astryx.css`에서 시작해도 됩니다. 라이트 값을 먼저
+쓰고(오래된 브라우저는 이 값을 씁니다), 라이트/다크 쌍은 `@supports` 안에 씁니다.
+
+</Ko>
 
 <Source
   language="css"
@@ -130,10 +247,25 @@ then the light/dark pairs inside `@supports`.
 }`}
 />
 
+<En>
+
 Rules of thumb:
 
 - Change sizes through the size variables, never with padding, borders or heights on cards and cells.
 - Keep text at 4.5:1 contrast or more, in both schemes. Remember the time labels (`--et-muted`, `--et-now-fg`) sit on
   `--et-header-bg`.
 - Write selectors as `:where(.my-theme) .et-card` so users can still override them with a plain class.
-- Try your values first with the <a href="./?path=/docs/theming-variable-controls--docs" target="_top">Variable controls</a>.
+- Try your values first with the <Go to="docs/theming-variable-controls--docs">Variable controls</Go>.
+
+</En>
+<Ko>
+
+경험칙:
+
+- 크기는 크기 변수로 바꾸고, 카드와 셀에 padding, border, height를 직접 주지 마세요.
+- 글자 대비는 두 스킴 모두에서 4.5:1 이상으로 유지하세요. 시간 라벨(`--et-muted`, `--et-now-fg`)이 `--et-header-bg` 위에
+  놓인다는 점을 기억하세요.
+- 사용자가 일반 클래스로 덮어쓸 수 있도록 선택자는 `:where(.my-theme) .et-card`처럼 쓰세요.
+- 값은 먼저 <Go to="docs/theming-variable-controls--docs">Variable controls</Go>에서 시험해 보세요.
+
+</Ko>
