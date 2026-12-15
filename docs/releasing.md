@@ -33,8 +33,8 @@ After the first release the packages exist on npm, and you can switch to
    bottom.
 3. Run `pnpm check:release` (versions and changelogs) and open a pull request. Merge it into `main` when CI passes.
 4. **Dry run.** Actions → Release → Run workflow on `main` with _publish_ off. It runs every check (lint, types,
-   tests, build, packed-package checks) and `pnpm publish --dry-run`. A warning says if something would still block a
-   real release.
+   tests, build, packed-package checks), checks `NPM_TOKEN` with `npm whoami` (the log shows the npm user), and runs
+   `pnpm publish --dry-run`. A warning says if something would still block a real release.
 5. **Publish.** Run it again with _publish_ on. It runs the same checks, publishes both packages with
    [provenance](https://docs.npmjs.com/generating-provenance-statements), pushes the tag `vx.y.z` and creates a GitHub
    release whose notes are the version's section of `CHANGELOG.md`.

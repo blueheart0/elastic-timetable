@@ -70,11 +70,17 @@ jobs:
           flags="--recursive --access public --no-git-checks"
           # Pre-releases (0.2.0-beta.1) go to the "next" dist-tag so `npm install` keeps getting the last stable version.
           case "$VERSION" in *-*) flags="$flags --tag next" ;; esac
-          if [ "$PUBLISH" = "true" ]; then
-            if [ -z "$NODE_AUTH_TOKEN" ]; then
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            if [ "$PUBLISH" = "true" ]; then
               echo "::error::The NPM_TOKEN secret is not set (Settings → Environments → npm → secrets)."
               exit 1
             fi
+            echo "::warning::Dry run: the NPM_TOKEN secret is not set, so the token was not checked."
+          else
+            # Fails here, before anything is uploaded, if the token is wrong or expired.
+            echo "npm user for NPM_TOKEN: $(npm whoami)"
+          fi
+          if [ "$PUBLISH" = "true" ]; then
             pnpm publish $flags --provenance
           else
             pnpm publish $flags --dry-run

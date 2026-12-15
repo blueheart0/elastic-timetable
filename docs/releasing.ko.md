@@ -32,8 +32,8 @@
    `[Unreleased]` 아래 항목을 오늘 날짜의 `## [x.y.z] - YYYY-MM-DD` 절로 옮기고, 맨 아래에 링크를 추가합니다.
 3. `pnpm check:release`(버전과 변경 기록 확인)를 실행하고 PR을 엽니다. CI가 통과하면 `main`에 머지합니다.
 4. **dry run.** Actions → Release → Run workflow를 `main`에서 *publish*를 끈 채로 실행합니다. 모든 검사(lint, 타입,
-   테스트, 빌드, 묶은 패키지 검사)와 `pnpm publish --dry-run`을 실행합니다. 실제 배포를 막을 문제가 남아 있으면 경고로
-   알려 줍니다.
+   테스트, 빌드, 묶은 패키지 검사)를 하고, `npm whoami`로 `NPM_TOKEN`을 확인한 뒤(로그에 npm 사용자가 나옵니다)
+   `pnpm publish --dry-run`을 실행합니다. 실제 배포를 막을 문제가 남아 있으면 경고로 알려 줍니다.
 5. **배포.** *publish*를 켜고 다시 실행합니다. 같은 검사를 거친 뒤 두 패키지를
    [provenance](https://docs.npmjs.com/generating-provenance-statements)와 함께 배포하고, `vx.y.z` 태그를 push하고,
    `CHANGELOG.md`의 해당 버전 절을 내용으로 GitHub release를 만듭니다.
