@@ -11,6 +11,10 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Fixed
+
+- Touch: dragging the resize handle ended right after it started, so the length could not be changed with a finger.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added
