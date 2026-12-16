@@ -4,8 +4,8 @@ const en = {
   nav: { docs: "Docs", storybook: "Storybook", github: "GitHub", npm: "npm", other: "한국어", otherLang: "ko" as Lang },
   scheme: { light: "Light", dark: "Dark", system: "Auto", label: "Color scheme" },
   hero: {
-    title: "A timetable whose rows grow when bookings pile up",
-    body: "When several bookings fall into one time slot, that row gets taller in every column and the bookings stack in order. Cards keep their full width, and the times still line up across rooms.",
+    title: "A timetable whose rows grow with the bookings",
+    body: "A React component for booking screens. When bookings share a time slot, that row grows in every column and they stack in order. Nothing is squeezed or hidden, and times stay aligned across rooms.",
     start: "Read the docs",
     storybook: "Open Storybook",
   },
@@ -30,37 +30,36 @@ const en = {
   },
   cases: {
     title: "What it handles",
-    intro:
-      "The library comes from front-desk screens where many short appointments land on the same rooms at the same minutes. These are the cases it handles that a calendar does not. Each one is a numbered rule with tests and a story.",
+    intro: "Cases a calendar grid does not cover. Each is a numbered rule with tests and a story.",
     items: [
       [
-        "Busy rows grow in every column",
-        "Three bookings at 09:00 in one room make that row three lines tall in every room, so an empty room still lines up with the busy one.",
+        "Rows grow in every column",
+        "Three bookings at 09:00 in one room make that row three lines tall in every room, so empty rooms still line up.",
       ],
       [
-        "You set the order inside a cell",
-        "Cards follow `order` (registration order, say), then input order. Starting a few minutes later inside the row does not move a card down.",
+        "You set the order in a cell",
+        "Cards stack by `order`, then by input order. Starting a few minutes later in the same row does not move a card down.",
       ],
       [
         "Bookings snap to rows",
-        "A booking at 09:07 goes in the 09:00 row. One that ends at 09:10 stays out of the 09:10 row, and a zero-length reminder still gets a row.",
+        "09:07 goes in the 09:00 row. A booking that ends at 09:10 stays out of the 09:10 row. A zero-length reminder still gets a row.",
       ],
       [
         "Long bookings",
-        '`mode="start"` draws one card and a thin bar beside the rows it covers. `mode="repeat"` puts a card in each of those rows.',
+        '`mode="start"` draws one card and a bar beside the rows it covers. `mode="repeat"` puts a card in each row.',
       ],
       [
-        "Overnight bookings",
-        "The axis can run from 22:00 to 02:00. A booking from 23:30 to 00:30 is treated as overnight and continues in the next day's column.",
+        "Past midnight",
+        "The axis can run from 22:00 to 02:00. A 23:30 to 00:30 booking continues in the next day's column.",
       ],
-      ["Days × rooms", "Columns can nest, such as dates and then rooms. A booking takes its date from its column."],
+      ["Days × rooms", "Columns nest, such as dates and then rooms."],
       [
         "Bad data throws",
         "Malformed times, duplicate ids and a NaN order throw an error instead of drawing a wrong schedule.",
       ],
       [
-        "A week of 5-minute rows",
-        "With over 12,000 cells, only the part near the viewport is rendered. Placement is still CSS Grid, and Ctrl+F still finds bookings that are off screen.",
+        "Large tables",
+        "A week of 5-minute rows (12,000+ cells) renders only the part near the viewport. Placement is still CSS Grid, and Ctrl+F finds bookings that are off screen.",
       ],
     ] as [string, string][],
     rules: "All layout rules",
@@ -70,20 +69,20 @@ const en = {
     install: "Install",
     use: "Render",
     needs:
-      "Needs React 19. ESM only, with TypeScript types. For other frameworks, the layout engine is published on its own as @blueheart0/elastic-timetable.",
+      "React 19, ESM only, TypeScript types included. The layout engine is also on npm by itself as @blueheart0/elastic-timetable.",
   },
   docs: {
     title: "Documentation",
     guide: "Guide",
     contributing: "Contributing",
     desc: {
-      api: "Every prop, keyboard use, large tables and the core API.",
-      behavior: "The exact layout rules, each with an id and tests.",
-      theming: "CSS variables, dark mode and the Astryx themes.",
-      customizing: "Style single parts, cascade layers, Tailwind, CSS Modules.",
-      performance: "Why placement is CSS Grid, measured, and how big tables stay fast.",
-      storybook: "Stories for every rule and the browser checks run in CI.",
-      releasing: "How a version is published to npm.",
+      api: "Props, keyboard use, large tables, core API.",
+      behavior: "Every layout rule, with an id and tests.",
+      theming: "CSS variables, dark mode, Astryx themes.",
+      customizing: "Single parts, cascade layers, Tailwind, CSS Modules.",
+      performance: "Why CSS Grid, with measurements.",
+      storybook: "A story per rule, plus CI browser checks.",
+      releasing: "Publishing a version to npm.",
     } as Record<string, string>,
     onThisPage: "On this page",
     edit: "Edit this page on GitHub",
@@ -100,7 +99,7 @@ const ko: Strings = {
   scheme: { light: "라이트", dark: "다크", system: "자동", label: "색상 모드" },
   hero: {
     title: "예약이 몰리면 줄이 늘어나는 시간표",
-    body: "한 시간 줄에 예약이 여러 개 들어오면 그 줄이 모든 열에서 함께 높아지고 예약은 순서대로 쌓입니다. 카드는 폭이 줄지 않고 방이 달라도 시간이 가로로 맞습니다.",
+    body: "예약 화면용 React 컴포넌트입니다. 한 시간대에 예약이 몰리면 그 줄이 모든 열에서 함께 높아지고 예약은 순서대로 쌓입니다. 카드가 좁아지거나 가려지지 않고 방이 달라도 시간이 맞습니다.",
     start: "문서 보기",
     storybook: "Storybook 열기",
   },
@@ -125,16 +124,15 @@ const ko: Strings = {
   },
   cases: {
     title: "다루는 경우",
-    intro:
-      "같은 방, 같은 시각에 짧은 예약이 몰리는 접수 화면에서 나온 라이브러리입니다. 아래는 일반 캘린더가 다루지 않는 경우입니다. 경우마다 번호 붙은 규칙과 테스트, 스토리가 있습니다.",
+    intro: "일반 캘린더 그리드가 다루지 않는 경우입니다. 경우마다 번호 붙은 규칙과 테스트, 스토리가 있습니다.",
     items: [
       [
         "바쁜 줄은 모든 열에서 늘어납니다",
-        "한 방의 09:00 예약이 세 개면 그 줄은 모든 방에서 세 칸 높이가 됩니다. 그래서 빈 방도 바쁜 방과 줄이 맞습니다.",
+        "한 방의 09:00 예약이 세 개면 그 줄은 모든 방에서 세 칸 높이가 되어 빈 방도 줄이 맞습니다.",
       ],
       [
         "칸 안의 순서는 직접 정합니다",
-        "카드는 `order`(예: 접수 순서) 순으로 쌓이고 `order`가 같으면 입력 순서를 따릅니다. 같은 줄 안에서 몇 분 늦게 시작해도 아래로 밀리지 않습니다.",
+        "카드는 `order` 순으로 쌓이고 같으면 입력 순서를 따릅니다. 같은 줄 안에서 몇 분 늦게 시작해도 아래로 밀리지 않습니다.",
       ],
       [
         "예약은 줄 단위로 놓입니다",
@@ -142,20 +140,20 @@ const ko: Strings = {
       ],
       [
         "여러 줄에 걸친 예약",
-        '`mode="start"`는 카드 하나와 걸친 줄 옆의 얇은 막대를 그립니다. `mode="repeat"`는 걸친 줄마다 카드를 놓습니다.',
+        '`mode="start"`는 카드 하나와 걸친 줄 옆의 막대를 그립니다. `mode="repeat"`는 걸친 줄마다 카드를 놓습니다.',
       ],
       [
         "자정을 넘는 예약",
         "시간축을 22:00부터 02:00까지 잡을 수 있습니다. 23:30에 시작해 00:30에 끝나는 예약은 다음 날 열에서 이어집니다.",
       ],
-      ["날짜 × 방", "열을 날짜 아래 방처럼 중첩할 수 있습니다. 예약의 날짜는 그 예약이 놓인 열에서 정해집니다."],
+      ["날짜 × 방", "열을 날짜 아래 방처럼 중첩할 수 있습니다."],
       [
         "잘못된 데이터는 오류를 냅니다",
-        "형식이 틀린 시간, 중복 id, NaN order가 들어오면 틀린 일정을 그리지 않고 오류를 냅니다.",
+        "형식이 틀린 시간, 중복 id, NaN order는 틀린 일정을 그리지 않고 오류를 냅니다.",
       ],
       [
-        "5분 단위 일주일",
-        "12,000칸이 넘으면 화면 근처만 그립니다. 배치는 그대로 CSS Grid이고 그리지 않은 예약도 Ctrl+F로 찾을 수 있습니다.",
+        "큰 표",
+        "5분 단위 일주일(12,000칸 이상)은 화면 근처만 그립니다. 배치는 CSS Grid 그대로이고 그리지 않은 예약도 Ctrl+F로 찾습니다.",
       ],
     ],
     rules: "레이아웃 규칙 전체",
@@ -165,20 +163,20 @@ const ko: Strings = {
     install: "설치",
     use: "그리기",
     needs:
-      "React 19가 필요합니다. ESM 전용이고 TypeScript 타입이 들어 있습니다. 다른 프레임워크에서 쓸 수 있게 레이아웃 엔진만 @blueheart0/elastic-timetable로 따로 배포합니다.",
+      "React 19, ESM 전용, TypeScript 타입 포함. 레이아웃 엔진만 @blueheart0/elastic-timetable로 따로 쓸 수도 있습니다.",
   },
   docs: {
     title: "문서",
     guide: "가이드",
     contributing: "기여하기",
     desc: {
-      api: "모든 prop, 키보드 사용, 큰 표, core API",
-      behavior: "정확한 레이아웃 규칙. 규칙마다 id와 테스트가 있습니다.",
+      api: "prop, 키보드 사용, 큰 표, core API",
+      behavior: "모든 레이아웃 규칙. 규칙마다 id와 테스트가 있습니다.",
       theming: "CSS 변수, 다크 모드, Astryx 테마",
       customizing: "부분별 스타일, cascade layer, Tailwind, CSS Modules",
-      performance: "배치를 CSS Grid로 하는 이유(측정 결과)와 큰 표를 빠르게 유지하는 방법",
-      storybook: "규칙별 스토리와 CI에서 도는 브라우저 검사",
-      releasing: "npm에 버전을 배포하는 방법",
+      performance: "CSS Grid로 배치하는 이유(측정 결과)",
+      storybook: "규칙별 스토리와 CI 브라우저 검사",
+      releasing: "npm 배포 방법",
     },
     onThisPage: "이 페이지 목차",
     edit: "GitHub에서 이 페이지 고치기",

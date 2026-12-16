@@ -52,6 +52,18 @@ export function HomePage({ lang }: { lang: Lang }) {
 
       <HeroDemo lang={lang} />
 
+      <section className="quick" aria-labelledby="quick-title">
+        <div className="section-head">
+          <Heading level={2} id="quick-title">
+            {t.quick.title}
+          </Heading>
+          <Text color="secondary" as="p" display="block" textWrap="pretty">
+            {t.quick.needs}
+          </Text>
+        </div>
+        <CodeBlock code={USAGE} language="tsx" title="Schedule.tsx" width="100%" />
+      </section>
+
       <section className="cases" aria-labelledby="cases-title">
         <div className="section-head">
           <Heading level={2} id="cases-title">
@@ -76,18 +88,6 @@ export function HomePage({ lang }: { lang: Lang }) {
         <Link href={href(lang, "docs/behavior")} isStandalone>
           {t.cases.rules}
         </Link>
-      </section>
-
-      <section className="quick" aria-labelledby="quick-title">
-        <div className="section-head">
-          <Heading level={2} id="quick-title">
-            {t.quick.title}
-          </Heading>
-          <Text color="secondary" as="p" display="block" textWrap="pretty">
-            {t.quick.needs}
-          </Text>
-        </div>
-        <CodeBlock code={USAGE} language="tsx" title="Schedule.tsx" width="100%" />
       </section>
 
       <section className="doc-index" aria-labelledby="docs-title">
