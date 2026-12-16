@@ -45,22 +45,25 @@ import "./my-timetable.css"; // 내 변수와 덮어쓰기
 
 아래 클래스 이름과 data 속성은 공개 인터페이스이며 메이저 버전이 아니면 바뀌지 않습니다.
 
-| 선택자                                       | 요소                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| `.et`                                        | 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual`도 붙음 |
-| `.et--light`, `.et--dark`                    | 고정 색 구성                                                        |
-| `.et-corner`                                 | 시간 열 위 왼쪽 위 모서리                                           |
-| `.et-header`                                 | 열 제목. `.et-header--leaf` 또는 `.et-header--group`(중첩 열)       |
-| `.et-time`                                   | 왼쪽 열의 시간 라벨. 현재 시각은 `.et-time--now`                    |
-| `.et-cell`                                   | 본문 셀. `now`가 든 행은 `.et-cell--now`                            |
-| `.et-card`                                   | 항목 카드(`onItemClick`이 있으면 `<button>`)                        |
-| `.et-card--continues`, `.et-card--continued` | `mode="repeat"`에서 카드가 다음 행으로 이어짐 / 위 행에서 이어짐    |
-| `.et-bar`                                    | 기간 막대(`mode="start"`, 여러 행에 걸친 항목)                      |
-| `.et-cell-hit`                               | `onCellClick`이 있을 때 카드 뒤의 클릭 영역                         |
-| `[data-column="<id>"]`                       | 열 제목과 본문 셀: 열 id                                            |
-| `[data-row="<index>"]`                       | 시간 라벨과 본문 셀: 행 번호                                        |
-| `[data-item="<id>"]`                         | 카드와 막대: 항목 id                                                |
-| `[aria-current="time"]`                      | 현재 행의 시간 라벨과 셀                                            |
+| 선택자                                       | 요소                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `.et`                                        | 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual`도 붙음                    |
+| `.et--light`, `.et--dark`                    | 고정 색 구성                                                                           |
+| `.et-corner`                                 | 시간 열 위 왼쪽 위 모서리                                                              |
+| `.et-header`                                 | 열 제목. `.et-header--leaf` 또는 `.et-header--group`(중첩 열)                          |
+| `.et-time`                                   | 왼쪽 열의 시간 라벨. 현재 시각은 `.et-time--now`                                       |
+| `.et-cell`                                   | 본문 셀. `now`가 든 행은 `.et-cell--now`                                               |
+| `.et-card`                                   | 항목 카드(`onItemClick`이 있으면 `<button>`)                                           |
+| `.et-card--continues`, `.et-card--continued` | `mode="repeat"`에서 카드가 다음 행으로 이어짐 / 위 행에서 이어짐                       |
+| `.et-bar`                                    | 기간 막대(`mode="start"`, 여러 행에 걸친 항목)                                         |
+| `.et-drop`, `.et-drop--refused`              | 옮기거나 길이를 바꾸는 동안의 놓을 자리 미리보기. `canDropItem`이 거절하면 `--refused` |
+| `.et-card--dragging`, `.et-resize-handle`    | 끌고 있는 카드. 카드 아래의 길이 핸들                                                  |
+| `.et--dragging`, `.et--editable`             | 표에 붙음. 끄는 동안 / `onItemMove`·`onItemResize`가 있을 때                           |
+| `.et-cell-hit`                               | `onCellClick`이 있을 때 카드 뒤의 클릭 영역                                            |
+| `[data-column="<id>"]`                       | 열 제목과 본문 셀: 열 id                                                               |
+| `[data-row="<index>"]`                       | 시간 라벨과 본문 셀: 행 번호                                                           |
+| `[data-item="<id>"]`                         | 카드와 막대: 항목 id                                                                   |
+| `[aria-current="time"]`                      | 현재 행의 시간 라벨과 셀                                                               |
 
 내부 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 어느 버전에서든 바뀔 수 있습니다.
 

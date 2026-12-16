@@ -116,6 +116,22 @@ Some rules were settled by a decision on an earlier open question; see [Decision
   table's corners, Page Up / Down by 10 rows. The focus stop starts at the current row (`now`). In a
   virtualized table the focused row and column are always rendered, so focus is never lost and
   focusing scrolls the target into view.
+- **V4 – Moving and resizing.** With `onItemMove` / `onItemResize` the table reports what a drop would
+  change and never changes `items`. Moving shifts the item by whole rows and keeps its length and the
+  minutes inside the row; the start stays on the axis, the end may run past the axis end or past
+  midnight. Resizing snaps the end to a row boundary: at least the start row, at most the last row, under
+  24 hours. The result is written as `column`, `start`, `end` in the form of `TimetableItem` (`end` below
+  `start` runs past midnight, `1440` is 24:00), so feeding it back to `computeLayout` lands the item on the
+  target row. The part of an overnight item carried into the next day's column cannot be moved; it can be
+  resized (the end of that day). The preview and the resize handle are placed by CSS Grid like the bars,
+  and the handle belongs to the card that carries the end (the last card in `"repeat"` mode, none when the
+  item runs past the axis end). A press that moves less than 4 px is a click.
+- **V5 – Keyboard move.** With `onItemMove` / `onItemResize`, Space on a card picks it up (Enter still
+  clicks when `onItemClick` is set), arrow keys and Page Up / Down choose the target, Space or Enter drops,
+  Escape cancels, Shift+Space resizes. Each step is announced through a `role="status"` region next to the
+  grid, and after a drop focus follows the item to where `items` placed it.
+- **V6 – Click and menu information.** `onItemClick` and `onItemContextMenu` get `{ anchor, point, via }`:
+  the card to attach a popover to, the pointer position (`null` from the keyboard) and how it was started.
 
 ## Decisions
 

@@ -166,6 +166,14 @@ row or column, Home / End go to the start or end of the row, Ctrl+Home / Ctrl+En
 Down move 10 rows. This works in virtualized tables too: the focused row is always rendered and scrolled into view.
 Without handlers the table is a plain `role="table"` with no buttons.
 
+## Moving and resizing
+
+Pass `onItemMove` (drag a card) and `onItemResize` (handle at the bottom of a card) and write the reported
+`column`, `start` and `end` back into your `items`; the table never changes them itself. Keyboard: Space picks an item
+up, arrow keys choose the target, Enter drops, Escape cancels, Shift+Space resizes. `canDropItem` refuses targets,
+`canDragItem` locks items, and `onItemClick` / `onItemContextMenu` get the card to anchor a menu or modal to. See
+the stories under "Behavior / E - Moving and resizing" and [docs/api.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.md#moving-and-resizing-items).
+
 ## Large tables
 
 From 1,500 body cells the table renders only the rows and columns near the visible area, and find in page still finds
@@ -183,6 +191,14 @@ Tab 정지점이 하나인 그리드가 됩니다. 방향키로 셀의 카드들
 끝으로, Ctrl+Home / Ctrl+End는 표의 모서리로 가며, Page Up / Page Down은 10행씩 움직입니다. 가상화된 표에서도
 마찬가지여서 포커스가 있는 행은 항상 그려지고 화면 안으로 스크롤됩니다. 핸들러가 없으면 버튼 없이 일반
 `role="table"`입니다.
+
+## 옮기기와 길이 바꾸기
+
+`onItemMove`(카드 끌기)와 `onItemResize`(카드 아래 핸들)를 넘기고, 알려 주는 `column`, `start`, `end`를 `items`에
+직접 반영하세요. 표가 스스로 바꾸지는 않습니다. 키보드는 Space로 집고, 방향키로 놓을 자리를 고르고, Enter로 놓고,
+Escape로 취소하며, Shift+Space는 길이 바꾸기입니다. `canDropItem`으로 자리를 거절하고 `canDragItem`으로 일정을
+잠그며, `onItemClick` / `onItemContextMenu`는 메뉴나 모달을 붙일 카드를 받습니다. "Behavior / E - Moving and
+resizing" 스토리와 [docs/api.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md#항목-옮기기와-길이-바꾸기)를 보세요.
 
 ## 큰 표
 

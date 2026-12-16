@@ -75,22 +75,27 @@ const columns = [
 
 ### 주요 props
 
-| Prop              | 타입                                    | 기본값                      |                                                         |
-| ----------------- | --------------------------------------- | --------------------------- | ------------------------------------------------------- |
-| `items`           | `TimetableItem[]`                       | —                           | `{ id, column, start, end, order? }`와 필요한 다른 필드 |
-| `columns`         | `ColumnDef[]`                           | —                           | `{ id, label?, children? }`                             |
-| `start` / `end`   | `TimeInput`                             | —                           | 보이는 범위 (end는 포함하지 않음)                       |
-| `step`            | `number`                                | —                           | 한 줄의 크기(분)                                        |
-| `mode`            | `"start" \| "repeat"`                   | `"start"`                   | 여러 줄에 걸친 항목을 보여 주는 방식                    |
-| `now`             | `TimeInput \| null`                     | —                           | 이 시각이 든 줄을 강조                                  |
-| `renderItem`      | `({ item, placement }) => ReactNode`    | `item.title` 또는 `item.id` | 카드 내용                                               |
-| `itemClassName`   | `(item) => string \| undefined`         | —                           | 항목의 카드와 기간 막대에 붙일 클래스                   |
-| `onItemClick`     | `(item, placement) => void`             | —                           | 카드를 버튼으로 만듦                                    |
-| `onCellClick`     | `({ column, row, start, end }) => void` | —                           | 칸의 빈 공간을 버튼으로 만듦                            |
-| `getCellLabel`    | `(cell, column) => string`              | 묶음, 열 이름, `HH:mm`      | 칸 버튼의 접근 가능한 이름                              |
-| `timeColumnLabel` | `string`                                | `"Time"`                    | 왼쪽 위 헤더의 스크린리더 텍스트                        |
-| `aria-label`      | `string`                                | `"Timetable"`               | 표의 접근 가능한 이름                                   |
-| `virtualize`      | `"auto" \| boolean`                     | `"auto"`                    | 화면 근처의 행/열만 그림                                |
+| Prop                | 타입                                    | 기본값                      |                                                         |
+| ------------------- | --------------------------------------- | --------------------------- | ------------------------------------------------------- |
+| `items`             | `TimetableItem[]`                       | —                           | `{ id, column, start, end, order? }`와 필요한 다른 필드 |
+| `columns`           | `ColumnDef[]`                           | —                           | `{ id, label?, children? }`                             |
+| `start` / `end`     | `TimeInput`                             | —                           | 보이는 범위 (end는 포함하지 않음)                       |
+| `step`              | `number`                                | —                           | 한 줄의 크기(분)                                        |
+| `mode`              | `"start" \| "repeat"`                   | `"start"`                   | 여러 줄에 걸친 항목을 보여 주는 방식                    |
+| `now`               | `TimeInput \| null`                     | —                           | 이 시각이 든 줄을 강조                                  |
+| `renderItem`        | `({ item, placement }) => ReactNode`    | `item.title` 또는 `item.id` | 카드 내용                                               |
+| `itemClassName`     | `(item) => string \| undefined`         | —                           | 항목의 카드와 기간 막대에 붙일 클래스                   |
+| `onItemClick`       | `(item, placement, info) => void`       | —                           | 카드를 버튼으로 만듦. `info`: `anchor`, `point`, `via`  |
+| `onItemContextMenu` | `(item, placement, info) => void`       | —                           | 오른쪽 클릭, 메뉴 키, Shift+F10                         |
+| `onItemMove`        | `(event) => void`                       | —                           | 끌기/키보드로 옮기기. 값은 사용자가 반영                |
+| `onItemResize`      | `(event) => void`                       | —                           | 길이 핸들/Shift+Space                                   |
+| `canDropItem`       | `(event) => boolean`                    | —                           | 끄는 중 그 자리를 거절                                  |
+| `canDragItem`       | `(item, kind) => boolean`               | —                           | 항목 잠금                                               |
+| `onCellClick`       | `({ column, row, start, end }) => void` | —                           | 칸의 빈 공간을 버튼으로 만듦                            |
+| `getCellLabel`      | `(cell, column) => string`              | 묶음, 열 이름, `HH:mm`      | 칸 버튼의 접근 가능한 이름                              |
+| `timeColumnLabel`   | `string`                                | `"Time"`                    | 왼쪽 위 헤더의 스크린리더 텍스트                        |
+| `aria-label`        | `string`                                | `"Timetable"`               | 표의 접근 가능한 이름                                   |
+| `virtualize`        | `"auto" \| boolean`                     | `"auto"`                    | 화면 근처의 행/열만 그림                                |
 
 모든 prop, 키보드 사용, 큰 표 동작(가상화, 페이지 내 찾기), core API: [React 컴포넌트 API](https://blueheart0.github.io/elastic-timetable/ko/docs/api).
 
