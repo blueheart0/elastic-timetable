@@ -164,6 +164,25 @@ describe("resizing", () => {
     expect(resized[0]).toMatchObject({ kind: "resize", column: "a", start: 570, end: 11 * 60 + 30 });
   });
 
+  it("keeps resizing when a touch moves its implicit capture from the handle to the card", async () => {
+    // A touch pointer is captured by the element it went down on (the handle). Capturing it on the card
+    // makes the browser fire lostpointercapture on the handle, and that event bubbles to the card.
+    const resized: ItemChangeEvent<TimetableItem>[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemResize={(e) => resized.push(e)} />);
+    const handle = document.querySelector("[data-et-resize]") as Element;
+    const a = centre(handle);
+    const b = centre(cell("a", 4));
+    fire("pointerdown", a.x, a.y, handle);
+    fire("pointermove", a.x + 1, a.y + 20);
+    handle.dispatchEvent(new PointerEvent("lostpointercapture", { pointerId: 1, isPrimary: true, bubbles: true }));
+    fire("pointermove", b.x, b.y);
+    await new Promise((r) => setTimeout(r, 30));
+    fire("pointerup", b.x, b.y);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(resized).toHaveLength(1);
+    expect(resized[0]).toMatchObject({ kind: "resize", end: 11 * 60 + 30 });
+  });
+
   it("has no handle on an item that runs past the axis end", async () => {
     await render(
       <ElasticTimetable

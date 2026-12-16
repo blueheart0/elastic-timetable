@@ -324,8 +324,8 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const onKey = (e: globalThis.KeyboardEvent) => {
         if (e.key === "Escape") finish(false);
       };
-      const onLost = () => {
-        if (started) finish(false);
+      const onLost = (e: Event) => {
+        if (started && e.target === press.card) finish(false);
       };
       if (longPress) {
         touchPress.current = true;
