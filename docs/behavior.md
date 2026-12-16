@@ -118,8 +118,9 @@ Some rules were settled by a decision on an earlier open question; see [Decision
   focusing scrolls the target into view.
 - **V4 – Moving and resizing.** With `onItemMove` / `onItemResize` the table reports what a drop would
   change and never changes `items`. Moving shifts the item by whole rows and keeps its length and the
-  minutes inside the row; the start stays on the axis, the end may run past the axis end or past
-  midnight. Resizing snaps the end to a row boundary: at least the start row, at most the last row, under
+  minutes inside the row; the start stays on the axis. A move whose end would be cut off (past the axis
+  end with no next-day column to show the rest) is refused, so the reported end is always one the table can
+  draw; running past midnight into a next-day column is fine. Letting go outside the table's body cancels. Resizing snaps the end to a row boundary: at least the start row, at most the last row, under
   24 hours. The result is written as `column`, `start`, `end` in the form of `TimetableItem` (`end` below
   `start` runs past midnight, `1440` is 24:00), so feeding it back to `computeLayout` lands the item on the
   target row. The part of an overnight item carried into the next day's column cannot be moved; it can be

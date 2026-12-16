@@ -50,6 +50,7 @@
   --_et-drop-refused: var(--et-drop-refused, #cf222e);
   --_et-drag-opacity: var(--et-drag-opacity, 0.45);
   --_et-handle-size: var(--et-handle-size, 6px);
+  --_et-handle-touch-size: var(--et-handle-touch-size, 16px);
 
   color-scheme: var(--et-color-scheme, light dark);
 
@@ -355,6 +356,13 @@ button.et-card {
   touch-action: none;
 }
 
+/* A finger needs a taller target than a pointer: the handle grows upwards into the card; the line stays as is. */
+@media (pointer: coarse) {
+  .et-resize-handle {
+    height: max(var(--_et-handle-size), var(--_et-handle-touch-size));
+  }
+}
+
 .et-resize-handle::after {
   content: "";
   position: absolute;
@@ -381,6 +389,13 @@ button.et-card {
   background: var(--_et-drop-bg);
   box-sizing: border-box;
   pointer-events: none;
+}
+
+/* While resizing, the card being resized sits at the top of the preview: put the label at the bottom, away from its title. */
+.et--resize .et-drop {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 
 .et-drop--refused {

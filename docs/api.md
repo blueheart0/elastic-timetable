@@ -140,7 +140,9 @@ the column's date at 00:00 (`startOnAxis` and `endOnAxis` do not wrap, which mat
 How the special cases behave:
 
 - A move keeps the item's length and its minutes inside the row (09:05 moved one row down is 09:35 with a 30-minute
-  step). The start stays on the axis; the end may run past the axis end or past midnight, as an item may.
+  step). The start stays on the axis; the end may run past midnight as an item may, but a move that would cut
+  the end off is refused (`allowed` is false: red preview, nothing is reported). That is the case when it runs past the
+  axis end and no next-day column shows the rest. An item that is already cut off may stay so.
 - A resize snaps the end to a row boundary. It is at least the start row and at most the last row, and below 24 hours.
   The handle is on the card that carries the end: in `"repeat"` mode the last card, and it is missing when the item
   runs past the axis end. The part of an overnight item in the next day's column has a handle of its own and
@@ -148,6 +150,8 @@ How the special cases behave:
 - The part carried over into the next day's column cannot be moved, only resized.
 - Dragging near the edge of a scroll container scrolls it, and a virtualized table keeps the dragged card rendered.
   Reading the pointer and the container's edges is input handling only; cards are still placed by CSS Grid.
+- Letting go outside the body of the table (below it, on the header, on another element) cancels the drag, and the
+  preview disappears while the pointer is there.
 - The drop preview is an `.et-drop` grid item (`.et-drop--refused` when `canDropItem` returns `false`).
 - A press that moves less than 4 px stays a click. On touch screens, holding a card for 0.4 s picks it up (it gets
   the class `et-card--armed`) and the next movement drags it; a finger that moves before that scrolls the table. The

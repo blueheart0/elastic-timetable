@@ -51,6 +51,8 @@ export interface EditSession<T extends TimetableItem> {
   /** `null` while the target would not change anything. */
   readonly change: ItemChangeEvent<T> | null;
   readonly allowed: boolean;
+  /** The pointer is outside the table's body: letting go there cancels, so there is no target to show. */
+  readonly outside: boolean;
 }
 
 interface PendingPress<T extends TimetableItem> {
@@ -121,7 +123,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const o = opts.current;
       const change = buildChange(o.layout, base.item, base.placement, base.kind, target, base.via);
       const allowed = change === null ? true : (o.canDropItem?.(change) ?? true);
-      return { ...base, target, change, allowed };
+      return { ...base, target, change, allowed, outside: false };
     },
     [],
   );
@@ -147,7 +149,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       setSession(null);
       if (!current) return;
       const o = opts.current;
-      const done = commit && current.change !== null && current.allowed;
+      const done = commit && current.change !== null && current.allowed && !current.outside;
       if (done && current.change) {
         if (current.via === "keyboard") pendingFocus.current = current.item.id;
         (current.kind === "move" ? o.onItemMove : o.onItemResize)?.(current.change);
@@ -194,7 +196,20 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const current = sessionRef.current;
       if (!current) return;
       const found = hit(x, y);
-      if (!found) return;
+      if (!found) {
+        // Left the body of the table (below it, the header, another element): letting go here cancels.
+        if (!current.outside) {
+          const next = { ...current, outside: true };
+          sessionRef.current = next;
+          setSession(next);
+        }
+        return;
+      }
+      if (current.outside) {
+        const back = { ...current, outside: false };
+        sessionRef.current = back;
+        setSession(back);
+      }
       setTarget({
         row: found.row,
         column: current.kind === "resize" || found.column === null ? current.target.column : found.column,

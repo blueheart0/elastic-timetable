@@ -45,7 +45,7 @@ function Movable({ mode }: { readonly mode: "start" | "repeat" }) {
   return (
     <Example<TitledItem>
       note={{
-        en: "Drag a card to another cell, or pull the handle at the bottom of a card to change its end. Touch: hold a card for a moment, then drag. Keyboard: focus a card, Space to pick up, arrow keys, Enter to drop, Escape to cancel, Shift+Space to resize.",
+        en: "Drag a card to another cell, or pull the handle at the bottom of a card to change its end. Touch: hold a card for a moment, then drag. Keyboard: focus a card, Space to pick up, arrow keys, Enter to drop, Escape to cancel, Shift+Space to resize. Letting go outside the table cancels.",
         ko: "카드를 다른 칸으로 끌거나 카드 아래의 핸들을 끌어 끝 시각을 바꿉니다. 터치는 카드를 잠깐 누르고 있다가 끕니다. 키보드는 카드에 포커스를 두고 Space로 집고, 방향키로 옮기고, Enter로 놓고, Escape로 취소하고, Shift+Space로 길이를 바꿉니다.",
       }}
       columns={plainColumns("A", "B", "C")}
@@ -111,8 +111,8 @@ function Overnight() {
   return (
     <Example<TitledItem>
       note={{
-        en: "An overnight item continues in the next day's column. The first part moves and resizes; the part after midnight (Day 2) has a handle of its own that changes the end, but cannot be moved.",
-        ko: "밤을 넘기는 일정은 다음 날 열에서 이어집니다. 앞부분은 옮기고 길이를 바꿀 수 있고, 자정 뒤 조각(Day 2)은 자기 핸들로 끝 시각만 바꿀 수 있으며 옮길 수는 없습니다.",
+        en: "An overnight item continues in the next day's column. The first part moves and resizes; the part after midnight (Day 2) has a handle of its own that changes the end, but cannot be moved. A move that would cut the end off at the axis end (Day 2 has no next day) is refused: the preview turns red.",
+        ko: "밤을 넘기는 일정은 다음 날 열에서 이어집니다. 앞부분은 옮기고 길이를 바꿀 수 있고, 자정 뒤 조각(Day 2)은 자기 핸들로 끝 시각만 바꿀 수 있으며 옮길 수는 없습니다. 축의 끝에서 끝이 잘리게 되는 이동(Day 2 다음 날은 없습니다)은 거부되어 미리보기가 빨개집니다.",
       }}
       columns={[
         { id: "d1", label: "Day 1", children: [{ id: "A", label: "Room" }] },
