@@ -22,9 +22,11 @@ import {
   type MouseEvent,
   memo,
   type ReactNode,
+  type Ref,
   useCallback,
   useDeferredValue,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -52,6 +54,15 @@ export interface CellInfo {
   readonly end: number;
 }
 
+/** What `ref` gives access to. */
+export interface ElasticTimetableHandle {
+  /**
+   * Moves keyboard focus to an item's card, for example back to where a modal was opened from. Returns `false`
+   * when the item has no card or cards are not focusable (no item handler is set).
+   */
+  readonly focusItem: (id: string) => boolean;
+}
+
 export interface RenderItemContext<T> {
   readonly item: T;
   readonly placement: CardPlacement;
@@ -61,6 +72,8 @@ export interface RenderItemContext<T> {
 export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Gives access to {@link ElasticTimetableHandle}, e.g. `focusItem`. */
+  readonly ref?: Ref<ElasticTimetableHandle>;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
   /**
@@ -190,6 +203,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     canDragItem,
     getDragMessage,
     onCellClick,
+    ref,
     getCellLabel = defaultGetCellLabel,
     timeColumnLabel = "Time",
     className,
@@ -281,6 +295,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     getDragMessage,
     getItemText,
     hasItemClick: onItemClick !== undefined,
+    onItemContextMenu,
   });
   const shape = useMemo<GridShape>(
     () => ({
@@ -292,6 +307,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     }),
     [rowCount, columnCount, cardsByCell, onCellClick, itemTargets],
   );
+  const [, setFocusRequest] = useState(0);
   const [focusPos, setFocusPos] = useState<GridPosition | null>(null);
   const active = interactive
     ? clampPosition(focusPos ?? { row: Math.max(0, nowRow), column: 0, index: 0 }, shape)
@@ -323,7 +339,10 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   const onContextMenu = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
       const card = (event.target as HTMLElement).closest<HTMLElement>(".et-card");
-      if (!onItemContextMenu || !card) return;
+      if (!card) return;
+      // The long press of a touch is handled by the hook; the browser's own menu for it is dropped.
+      if (edit.touchPress.current) return event.preventDefault();
+      if (!onItemContextMenu) return;
       event.preventDefault();
       if (edit.contextFromKey()) return;
       const found = edit.cardPlacement(card);
@@ -383,6 +402,25 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     moveFocus.current = true;
     setFocusPos({ row: prev.row, column: prev.columnIndex, index: (onCellClick ? 1 : 0) + line });
   }, [layout, edit.pendingFocus, itemById, cardsByCell, onCellClick]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focusItem: (id) => {
+        const card = itemTargets
+          ? layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === id && !p.carriedOver)
+          : undefined;
+        if (!card) return false;
+        const line = cardsByCell.get(`${card.row}:${card.columnIndex}`)?.indexOf(card) ?? 0;
+        moveFocus.current = true;
+        setFocusPos({ row: card.row, column: card.columnIndex, index: (onCellClick ? 1 : 0) + line });
+        // Render again even when the focus stop is already there, so the effect below focuses it.
+        setFocusRequest((n) => n + 1);
+        return true;
+      },
+    }),
+    [itemTargets, layout, cardsByCell, onCellClick],
+  );
 
   const session = edit.session;
   const drag = useMemo(() => {
@@ -518,9 +556,9 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
       onKeyUp={edit.editable ? edit.onKeyUp : undefined}
       onFocus={interactive ? onFocus : undefined}
       onBlur={edit.editable ? onBlur : undefined}
-      onPointerDown={edit.editable ? edit.onPointerDown : undefined}
-      onClickCapture={edit.editable ? onClickCapture : undefined}
-      onContextMenu={onItemContextMenu ? onContextMenu : undefined}
+      onPointerDown={edit.editable || onItemContextMenu ? edit.onPointerDown : undefined}
+      onClickCapture={edit.editable || onItemContextMenu ? onClickCapture : undefined}
+      onContextMenu={onItemContextMenu || edit.editable ? onContextMenu : undefined}
       onDragStart={edit.editable ? preventDefault : undefined}
       aria-rowcount={headerRows + rowCount}
       aria-colcount={columnCount + 1}

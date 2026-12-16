@@ -78,6 +78,7 @@ const columns = [
 | `onItemResize`        | `(event) => void`                            | —                           | Resize handle / Shift+Space; same event                       |
 | `canDropItem`         | `(event) => boolean`                         | —                           | Return `false` to refuse a target while dragging              |
 | `canDragItem`         | `(item, kind) => boolean`                    | —                           | Return `false` to lock an item                                |
+| `ref`                 | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem(id)` moves focus to an item's card                 |
 | `getDragMessage`      | `(message) => string`                        | English                     | Screen-reader text of the keyboard move                       |
 | `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | Makes empty cell space a button                               |
 | `getCellLabel`        | `(cell, column) => string`                   | groups, label, `HH:mm`      | Accessible name of a cell button                              |
@@ -148,10 +149,19 @@ How the special cases behave:
 - Dragging near the edge of a scroll container scrolls it, and a virtualized table keeps the dragged card rendered.
   Reading the pointer and the container's edges is input handling only; cards are still placed by CSS Grid.
 - The drop preview is an `.et-drop` grid item (`.et-drop--refused` when `canDropItem` returns `false`).
-- A press that moves less than 4 px stays a click. Touch drags start at the resize handle; a touch on a card body
-  scrolls the table, so use the keyboard mode or a menu to move items on touch screens.
+- A press that moves less than 4 px stays a click. On touch screens, holding a card for 0.4 s picks it up (it gets
+  the class `et-card--armed`) and the next movement drags it; a finger that moves before that scrolls the table. The
+  resize handle drags at once. Releasing a held card without moving calls `onItemContextMenu` (when set).
 - Update `items` in the same event handler (a plain `setState`). If you update later, for example after a request,
   the card jumps back for a moment; apply the change first and undo it when the request fails.
+
+To return focus to an item, for example when a modal closes, pass a `ref` and call `focusItem(id)`; it returns
+`false` when the item has no focusable card:
+
+```tsx
+const table = useRef<ElasticTimetableHandle>(null);
+<ElasticTimetable ref={table} onItemClick={(item) => openModal(item, () => table.current?.focusItem(item.id))} />;
+```
 
 To open a menu or modal for an item, use `onItemClick` and `onItemContextMenu`. Their third argument has `anchor`
 (the card, to attach a popover to and to return focus to), `point` (viewport position of the pointer, `null` from
@@ -163,6 +173,31 @@ the keyboard) and `via`:
   onItemContextMenu={(item, _p, info) => openMenu(item, info.point ?? info.anchor.getBoundingClientRect())}
 />;
 ```
+
+## Dates and date libraries
+
+Times can be given as `Date` objects (local wall-clock time), as dayjs or Moment objects (their `hour()` and `minute()`
+are read, so `dayjs.utc()` and `dayjs.tz()` keep their own time zone), as date-fns results (they are `Date`s), and as
+Temporal or Luxon objects. Only the time of day counts: the date of an item is decided by its column.
+
+Move and resize events hand back minutes. To store them as the same kind of value your items use:
+
+```ts
+import { minutesToDate, splitMinutes } from "@blueheart0/elastic-timetable-react";
+
+const day = new Date(2026, 11, 1); // the date of the item's column
+const apply = (e: ItemChangeEvent<Booking>) => {
+  // Date: use startOnAxis / endOnAxis, so an end after midnight lands on the next day.
+  const start = minutesToDate(day, e.startOnAxis);
+  const end = minutesToDate(day, e.endOnAxis);
+  // dayjs: dayjs(start), dayjs(end); date-fns: start and end are already Dates.
+  // Strings: formatMinutes(e.start), formatMinutes(e.end). Temporal: Temporal.PlainTime.from(splitMinutes(e.start)).
+};
+```
+
+`minutesToDate` counts wall-clock minutes from midnight, so a day with a DST change keeps the times you see in the
+table. Adding minutes with `addMinutes` or `dayjs().add(n, "minute")` counts elapsed time instead and can be an hour off
+on those days. dayjs and date-fns are not dependencies of the package.
 
 ## Large tables
 

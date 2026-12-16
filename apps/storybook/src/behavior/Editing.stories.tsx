@@ -1,7 +1,8 @@
 import type { ItemChangeEvent } from "@blueheart0/elastic-timetable-react";
-import { formatMinutes } from "@blueheart0/elastic-timetable-react";
+import { type ElasticTimetableHandle, formatMinutes, minutesToDate } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import dayjs, { type Dayjs } from "dayjs";
+import { useRef, useState } from "react";
 import { Example, item, plainColumns, type TitledItem } from "../helpers";
 import { bi } from "../i18n";
 
@@ -44,8 +45,8 @@ function Movable({ mode }: { readonly mode: "start" | "repeat" }) {
   return (
     <Example<TitledItem>
       note={{
-        en: "Drag a card to another cell, or pull the handle at the bottom of a card to change its end. Keyboard: focus a card, Space to pick up, arrow keys, Enter to drop, Escape to cancel, Shift+Space to resize.",
-        ko: "카드를 다른 칸으로 끌거나 카드 아래의 핸들을 끌어 끝 시각을 바꿉니다. 키보드는 카드에 포커스를 두고 Space로 집고, 방향키로 옮기고, Enter로 놓고, Escape로 취소하고, Shift+Space로 길이를 바꿉니다.",
+        en: "Drag a card to another cell, or pull the handle at the bottom of a card to change its end. Touch: hold a card for a moment, then drag. Keyboard: focus a card, Space to pick up, arrow keys, Enter to drop, Escape to cancel, Shift+Space to resize.",
+        ko: "카드를 다른 칸으로 끌거나 카드 아래의 핸들을 끌어 끝 시각을 바꿉니다. 터치는 카드를 잠깐 누르고 있다가 끕니다. 키보드는 카드에 포커스를 두고 Space로 집고, 방향키로 옮기고, Enter로 놓고, Escape로 취소하고, Shift+Space로 길이를 바꿉니다.",
       }}
       columns={plainColumns("A", "B", "C")}
       items={items}
@@ -136,14 +137,21 @@ export const E4Overnight: Story = {
 
 function WithMenu() {
   const [items] = useState(initial.slice(0, 2));
-  const [menu, setMenu] = useState<{ title: string; x: number; y: number } | null>(null);
+  const table = useRef<ElasticTimetableHandle>(null);
+  const [menu, setMenu] = useState<{ id: string; title: string; x: number; y: number } | null>(null);
+  const close = (id: string) => {
+    setMenu(null);
+    // Back to the card the menu came from, like after closing a modal.
+    queueMicrotask(() => table.current?.focusItem(id));
+  };
   const [log, setLog] = useState("—");
   return (
     <Example<TitledItem>
       note={{
-        en: "Click an item to run your own code (a modal, for example); right click, the ContextMenu key or Shift+F10 opens your own menu at the pointer or at the card. The info argument has the card to anchor to.",
-        ko: "항목을 클릭하면 직접 만든 코드(예를 들어 모달)가 실행되고, 오른쪽 클릭이나 ContextMenu 키, Shift+F10은 포인터나 카드 위치에 직접 만든 메뉴를 엽니다. info 인자에 붙일 카드가 들어 있습니다.",
+        en: "Click an item to run your own code (a modal, for example); right click, the ContextMenu key or Shift+F10 opens your own menu at the pointer or at the card. Choosing a menu entry returns focus to the card with `focusItem`. The info argument has the card to anchor to.",
+        ko: "항목을 클릭하면 직접 만든 코드(예를 들어 모달)가 실행되고, 오른쪽 클릭이나 ContextMenu 키, Shift+F10은 포인터나 카드 위치에 직접 만든 메뉴를 엽니다. 메뉴 항목을 고르면 `focusItem`으로 포커스가 그 카드로 돌아옵니다. info 인자에 붙일 카드가 들어 있습니다.",
       }}
+      ref={table}
       columns={plainColumns("A", "B")}
       items={items}
       start="09:00"
@@ -152,7 +160,7 @@ function WithMenu() {
       onItemClick={(it, _p, info) => setLog(`click: ${it.title} (${info.via})`)}
       onItemContextMenu={(it, _p, info) => {
         const box = info.anchor.getBoundingClientRect();
-        setMenu({ title: it.title, x: info.point?.x ?? box.left, y: info.point?.y ?? box.bottom });
+        setMenu({ id: it.id, title: it.title, x: info.point?.x ?? box.left, y: info.point?.y ?? box.bottom });
       }}
       footer={
         <>
@@ -169,10 +177,10 @@ function WithMenu() {
                 padding: 4,
               }}
             >
-              <button type="button" role="menuitem" onClick={() => setMenu(null)}>
+              <button type="button" role="menuitem" onClick={() => close(menu.id)}>
                 {menu.title}: Edit
               </button>
-              <button type="button" role="menuitem" onClick={() => setMenu(null)}>
+              <button type="button" role="menuitem" onClick={() => close(menu.id)}>
                 {menu.title}: Delete
               </button>
             </div>
@@ -186,4 +194,46 @@ function WithMenu() {
 export const E5Menu: Story = {
   name: "E5 · Click and context menu",
   render: () => <WithMenu />,
+};
+
+interface DatedItem extends TitledItem {
+  readonly start: Dayjs;
+  readonly end: Date;
+}
+
+const DAY = new Date(2026, 11, 1);
+
+function Dates() {
+  // `start` is a dayjs object and `end` a Date: both are accepted, and written back in the same kind.
+  const [items, setItems] = useState<DatedItem[]>([
+    { id: "a", column: "A", title: "Talk", start: dayjs(DAY).hour(9).minute(30), end: new Date(2026, 11, 1, 10, 30) },
+  ]);
+  const [log, setLog] = useState("—");
+  const change = (e: ItemChangeEvent<DatedItem>) => {
+    const start = dayjs(minutesToDate(DAY, e.startOnAxis));
+    const end = minutesToDate(DAY, e.endOnAxis);
+    setItems((list) => list.map((x) => (x.id === e.item.id ? { ...x, column: e.column, start, end } : x)));
+    setLog(`${start.format("HH:mm")}–${dayjs(end).format("HH:mm")} (${e.column})`);
+  };
+  return (
+    <Example<DatedItem>
+      note={{
+        en: "Items use a dayjs object for the start and a Date for the end. Move or resize the card: the callback gives minutes, and minutesToDate turns them back into a Date (wrap it in dayjs if you like). date-fns works on Dates, so it needs no adapter.",
+        ko: "일정의 시작은 dayjs 객체, 끝은 Date입니다. 카드를 옮기거나 길이를 바꾸면 콜백이 분 단위로 값을 주고, minutesToDate가 그것을 다시 Date로 바꿉니다(원하면 dayjs로 감싸세요). date-fns는 Date를 쓰므로 어댑터가 필요 없습니다.",
+      }}
+      columns={plainColumns("A", "B")}
+      items={items}
+      start="09:00"
+      end="12:00"
+      step={30}
+      onItemMove={change}
+      onItemResize={change}
+      footer={log}
+    />
+  );
+}
+
+export const E6Dates: Story = {
+  name: "E6 · Dates, dayjs and date-fns",
+  render: () => <Dates />,
 };

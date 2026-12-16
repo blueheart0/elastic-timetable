@@ -4,6 +4,8 @@ import { Text } from "@astryxdesign/core/Text";
 import {
   computeLayout,
   ElasticTimetable,
+  formatMinutes,
+  type ItemChangeEvent,
   type SpanMode,
   type TimetableItem,
   toMinutes,
@@ -63,9 +65,18 @@ export function HeroDemo({ lang }: { lang: Lang }) {
   const [mode, setMode] = useState<SpanMode>("start");
   const [theme, setTheme] = useState<(typeof THEMES)[number]["value"]>("astryx");
   const [clicked, setClicked] = useState<string | null>(null);
+  // Dragged bookings: the table only reports the new times, this state writes them back.
+  const [edits, setEdits] = useState<Record<string, { column: string; start: number; end: number }>>({});
 
   const base = useMemo(() => initial(lang), [lang]);
-  const items = useMemo(() => [...base, ...added], [base, added]);
+  const items = useMemo(
+    () => [...base, ...added].map((x) => (edits[x.id] ? { ...x, ...edits[x.id] } : x)),
+    [base, added, edits],
+  );
+  const change = (e: ItemChangeEvent<Booking>) => {
+    setEdits((prev) => ({ ...prev, [e.item.id]: { column: e.column, start: e.start, end: e.end } }));
+    setClicked(t.moved(e.item.title, `${formatMinutes(e.start)}–${formatMinutes(e.end)}`));
+  };
   const columns = useMemo(() => t.rooms.map((label, i) => ({ id: ROOMS[i] ?? String(i), label })), [t.rooms]);
 
   // The row the note talks about: 09:00 at first, 09:30 once bookings are added there.
@@ -100,7 +111,17 @@ export function HeroDemo({ lang }: { lang: Lang }) {
     <section className="hero-demo" aria-label={t.label}>
       <div className="hero-demo-bar">
         <Button label={t.add} variant="primary" size="sm" onClick={add} isDisabled={added.length >= 6} />
-        <Button label={t.reset} variant="ghost" size="sm" onClick={() => setAdded([])} isDisabled={!added.length} />
+        <Button
+          label={t.reset}
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setAdded([]);
+            setEdits({});
+            setClicked(null);
+          }}
+          isDisabled={!added.length && !Object.keys(edits).length}
+        />
         <span className="hero-demo-spacer" />
         <SegmentedControl size="sm" label={t.mode} value={mode} onChange={(v) => setMode(v as SpanMode)}>
           <SegmentedControlItem value="start" label={t.modeStart} />
@@ -122,12 +143,14 @@ export function HeroDemo({ lang }: { lang: Lang }) {
           step={10}
           mode={mode}
           now="09:34"
-          onItemClick={(item) => setClicked((item as Booking).title)}
+          onItemClick={(item) => setClicked(t.clicked((item as Booking).title))}
+          onItemMove={change}
+          onItemResize={change}
           itemClassName={(item) => (String(item.id).startsWith("new-") ? "hero-new" : undefined)}
         />
       </div>
       <Text type="supporting" color="secondary" display="block" as="p">
-        <span aria-live="polite">{clicked ? t.clicked(clicked) : t.note(row, lines)}</span>
+        <span aria-live="polite">{clicked ?? t.note(row, lines)}</span>
       </Text>
     </section>
   );

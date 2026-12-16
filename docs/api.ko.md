@@ -78,6 +78,7 @@ const columns = [
 | `onItemResize`        | `(event) => void`                            | —                           | 길이 핸들/Shift+Space. 같은 이벤트                      |
 | `canDropItem`         | `(event) => boolean`                         | —                           | 끄는 중 `false`를 돌려주면 그 자리를 거절               |
 | `canDragItem`         | `(item, kind) => boolean`                    | —                           | `false`를 돌려주면 항목을 잠금                          |
+| `ref`                 | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem(id)`로 항목의 카드로 포커스 이동             |
 | `getDragMessage`      | `(message) => string`                        | 영어                        | 키보드로 옮길 때 스크린리더가 읽는 문장                 |
 | `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | 칸의 빈 공간을 버튼으로 만듦                            |
 | `getCellLabel`        | `(cell, column) => string`                   | 묶음, 열 이름, `HH:mm`      | 칸 버튼의 접근 가능한 이름                              |
@@ -147,10 +148,19 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
 - 스크롤 영역의 가장자리 근처로 끌면 스크롤되고, 가상화된 표에서는 끌고 있는 카드가 계속 그려집니다. 포인터와
   영역 가장자리를 읽는 것은 입력 처리에만 쓰이고 카드는 여전히 CSS Grid로 배치합니다.
 - 놓을 자리 미리보기는 `.et-drop` grid 항목입니다(`canDropItem`이 `false`면 `.et-drop--refused`).
-- 4px보다 적게 움직인 누르기는 클릭으로 남습니다. 터치는 길이 핸들에서만 끌기가 시작되고 카드 본문을 만지면 표가
-  스크롤되므로, 터치 화면에서 옮기려면 키보드 모드나 메뉴를 쓰세요.
+- 4px보다 적게 움직인 누르기는 클릭으로 남습니다. 터치 화면에서는 카드를 0.4초 누르고 있으면 집히고
+  (`et-card--armed` 클래스가 붙습니다) 이어서 움직이면 끌립니다. 그 전에 손가락이 움직이면 표가 스크롤됩니다.
+  길이 핸들은 바로 끌립니다. 집은 카드를 움직이지 않고 놓으면 `onItemContextMenu`가 있을 때 호출됩니다.
 - `items`는 같은 이벤트 핸들러에서 갱신하세요(일반 `setState`). 요청이 끝난 뒤에 갱신하면 카드가 잠깐 제자리로
   돌아가 보입니다. 먼저 반영하고 요청이 실패하면 되돌리세요.
+
+모달을 닫을 때처럼 항목으로 포커스를 되돌리려면 `ref`를 넘기고 `focusItem(id)`를 호출하세요. 포커스할 카드가 없으면
+`false`를 돌려줍니다.
+
+```tsx
+const table = useRef<ElasticTimetableHandle>(null);
+<ElasticTimetable ref={table} onItemClick={(item) => openModal(item, () => table.current?.focusItem(item.id))} />;
+```
 
 항목의 메뉴나 모달은 `onItemClick`과 `onItemContextMenu`로 엽니다. 세 번째 인자에 `anchor`(팝오버를 붙이고
 포커스를 되돌릴 카드), `point`(포인터의 화면 좌표, 키보드면 `null`), `via`가 있습니다.
@@ -161,6 +171,32 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
   onItemContextMenu={(item, _p, info) => openMenu(item, info.point ?? info.anchor.getBoundingClientRect())}
 />;
 ```
+
+## 날짜와 날짜 라이브러리
+
+시간은 `Date` 객체(로컬 벽시계 시각), dayjs나 Moment 객체(`hour()`와 `minute()`를 읽으므로 `dayjs.utc()`와
+`dayjs.tz()`는 자기 시간대를 유지), date-fns의 결과(`Date`입니다), Temporal이나 Luxon 객체로 줄 수 있습니다. 시각
+부분만 쓰이고 일정의 날짜는 열이 정합니다.
+
+옮기기와 길이 바꾸기 이벤트는 분 단위 숫자를 돌려줍니다. 일정에 쓰는 것과 같은 종류의 값으로 저장하려면 이렇게
+바꿉니다.
+
+```ts
+import { minutesToDate, splitMinutes } from "@blueheart0/elastic-timetable-react";
+
+const day = new Date(2026, 11, 1); // 일정이 속한 열의 날짜
+const apply = (e: ItemChangeEvent<Booking>) => {
+  // Date: startOnAxis / endOnAxis를 쓰면 자정 뒤의 끝이 다음 날로 들어갑니다.
+  const start = minutesToDate(day, e.startOnAxis);
+  const end = minutesToDate(day, e.endOnAxis);
+  // dayjs: dayjs(start), dayjs(end). date-fns: start와 end가 이미 Date입니다.
+  // 문자열: formatMinutes(e.start), formatMinutes(e.end). Temporal: Temporal.PlainTime.from(splitMinutes(e.start)).
+};
+```
+
+`minutesToDate`는 자정부터 벽시계 기준으로 분을 세므로 서머타임이 바뀌는 날에도 표에 보이는 시각이 그대로 저장됩니다.
+`addMinutes`나 `dayjs().add(n, "minute")`는 흐른 시간을 세기 때문에 그런 날에는 한 시간 어긋날 수 있습니다. dayjs와
+date-fns는 패키지의 의존성이 아닙니다.
 
 ## 큰 표
 

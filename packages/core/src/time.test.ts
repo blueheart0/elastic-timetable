@@ -1,5 +1,52 @@
+import { addMinutes, format, startOfDay } from "date-fns";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc.js";
 import { describe, expect, it } from "vitest";
-import { formatMinutes, toMinutes } from "./time.js";
+import { computeLayout } from "./layout.js";
+import { formatMinutes, minutesToDate, splitMinutes, toMinutes } from "./time.js";
+
+dayjs.extend(utc);
+
+describe("date libraries", () => {
+  it("reads dayjs objects in their own time zone mode", () => {
+    expect(toMinutes(dayjs.utc("2026-12-01T09:30:15Z"))).toBe(570.25);
+    expect(toMinutes(dayjs("2026-12-01T14:20:00"))).toBe(860);
+  });
+
+  it("reads date-fns results, which are plain Dates", () => {
+    expect(toMinutes(addMinutes(startOfDay(new Date(2026, 11, 1)), 615))).toBe(615);
+  });
+
+  it("places items given as dayjs objects and Dates", () => {
+    const layout = computeLayout(
+      [
+        { id: "d", column: "a", start: dayjs("2026-12-01T09:30:00"), end: dayjs("2026-12-01T10:00:00") },
+        { id: "x", column: "a", start: new Date(2026, 11, 1, 10, 0), end: new Date(2026, 11, 1, 10, 30) },
+      ],
+      [{ id: "a" }],
+      { start: "09:00", end: "11:00", step: 30 },
+    );
+    const rows = layout.placements.filter((p) => p.kind === "card").map((p) => (p.kind === "card" ? p.row : -1));
+    expect(rows).toEqual([1, 2]);
+  });
+});
+
+describe("converting back", () => {
+  it("splits minutes into hour and minute, wrapping past midnight", () => {
+    expect(splitMinutes(570)).toEqual({ hour: 9, minute: 30 });
+    expect(splitMinutes(1470)).toEqual({ hour: 0, minute: 30 });
+    expect(dayjs("2026-12-01").hour(splitMinutes(615).hour).minute(splitMinutes(615).minute).format("HH:mm")).toBe(
+      "10:15",
+    );
+  });
+
+  it("makes a Date on a given day, rolling past midnight into the next day", () => {
+    const day = new Date(2026, 11, 1, 18, 45);
+    expect(format(minutesToDate(day, 570), "yyyy-MM-dd HH:mm")).toBe("2026-12-01 09:30");
+    expect(format(minutesToDate(day, 1470), "yyyy-MM-dd HH:mm")).toBe("2026-12-02 00:30");
+    expect(minutesToDate(day, 570.5).getSeconds()).toBe(30);
+  });
+});
 
 describe("toMinutes", () => {
   it("accepts minutes, time strings and ISO date-times", () => {

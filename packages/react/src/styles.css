@@ -335,6 +335,11 @@ button.et-card {
   cursor: not-allowed;
 }
 
+.et-card--armed {
+  outline: 2px solid var(--_et-drop);
+  outline-offset: 1px;
+}
+
 .et-card--dragging {
   opacity: var(--_et-drag-opacity);
 }

@@ -19,6 +19,7 @@ import {
   endRowOf,
   exceedsThreshold,
   type InputVia,
+  type ItemActionInfo,
   type ItemChangeEvent,
 } from "./drag.js";
 import { clippingAncestors } from "./useVirtualWindow.js";
@@ -37,6 +38,7 @@ export interface EditOptions<T extends TimetableItem> {
   readonly getItemText: (item: T) => string;
   /** The item has a click handler: then Enter clicks and only Space picks it up. */
   readonly hasItemClick: boolean;
+  readonly onItemContextMenu: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
 }
 
 /** A drag or keyboard move in progress. */
@@ -62,6 +64,9 @@ interface PendingPress<T extends TimetableItem> {
 }
 
 const EDGE = 40;
+/** Touch: how long to hold a card before it is picked up, and how far the finger may drift meanwhile. */
+const LONG_PRESS_MS = 400;
+const LONG_PRESS_SLOP = 8;
 const MAX_SCROLL = 20;
 
 const edgeSpeed = (distanceIntoEdge: number) =>
@@ -76,6 +81,8 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
   /** Item to focus once the caller's update has moved it (after a keyboard drop). */
   const pendingFocus = useRef<string | null>(null);
   const suppressClick = useRef(false);
+  /** A touch press on a card is in progress or just ended: the browser's own long-press menu is ours to replace. */
+  const touchPress = useRef(false);
   const swallowSpace = useRef(false);
   const lastContextKey = useRef(0);
   const cleanup = useRef<(() => void) | null>(null);
@@ -219,14 +226,19 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
 
   const onPointerDown = useCallback(
     (event: PointerEvent<HTMLElement>) => {
-      if (!editable || !event.isPrimary || sessionRef.current || cleanup.current) return;
+      const menu = opts.current.onItemContextMenu;
+      if (!(editable || menu) || !event.isPrimary || sessionRef.current || cleanup.current) return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       const target = event.target as HTMLElement;
       const card = target.closest<HTMLElement>(".et-card");
       if (!card) return;
       const handle = target.closest("[data-et-resize]") !== null;
-      // Touch moves are for the handle only: a touch on a card body scrolls the table.
-      if (!handle && (event.pointerType === "touch" || !card.hasAttribute("data-et-draggable"))) return;
+      const touch = event.pointerType === "touch";
+      const movable = card.hasAttribute("data-et-draggable");
+      // A touch on a card body scrolls the table; holding it still for a moment picks the card up (to move it
+      // or, on release, to open its menu). The handle drags at once.
+      const longPress = touch && !handle && (movable || menu !== undefined);
+      if (!handle && !longPress && (touch || !movable)) return;
       const found = cardPlacement(card);
       if (!found) return;
       const press: PendingPress<T> = {
@@ -240,6 +252,9 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const doc = card.ownerDocument;
       const win = doc.defaultView ?? window;
       let started = false;
+      let armed = !longPress;
+      let timer = 0;
+      const block = (e: Event) => e.preventDefault();
       let last = { x: event.clientX, y: event.clientY };
       let raf = 0;
       const scrollStep = () => {
@@ -265,13 +280,29 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
         if (e.pointerId !== press.pointerId) return;
         last = { x: e.clientX, y: e.clientY };
         if (!started) {
+          const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+          // Moving before the hold is over means the finger is scrolling: let it.
+          if (!armed) {
+            if (moved > LONG_PRESS_SLOP) finish(false);
+            return;
+          }
           if (!exceedsThreshold(e.clientX - press.x, e.clientY - press.y)) return;
+          // Held for the menu only (the item cannot be moved): moving away cancels.
+          if (longPress && !movable) return finish(false);
           started = true;
           beginPointer(press, e.clientX, e.clientY);
         } else retarget(e.clientX, e.clientY);
         if (!raf) raf = win.requestAnimationFrame(scrollStep);
       };
       const finish = (commit: boolean) => {
+        if (longPress && armed && !started && commit && menu) {
+          suppressClick.current = true;
+          menu(press.item, press.placement, {
+            anchor: press.card,
+            point: { x: press.x, y: press.y },
+            via: "pointer",
+          });
+        }
         if (started) suppressClick.current = true;
         if (started) end(commit, false);
         else {
@@ -296,12 +327,32 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const onLost = () => {
         if (started) finish(false);
       };
+      if (longPress) {
+        touchPress.current = true;
+        timer = win.setTimeout(() => {
+          armed = true;
+          press.card.classList.add("et-card--armed");
+          // The finger has not scrolled yet, so stopping touchmove keeps the page from starting to.
+          win.addEventListener("touchmove", block, { passive: false });
+          try {
+            press.card.setPointerCapture(press.pointerId);
+          } catch {
+            // The pointer is already gone.
+          }
+        }, LONG_PRESS_MS);
+      }
       win.addEventListener("pointermove", onMove);
       win.addEventListener("pointerup", onUp);
       win.addEventListener("pointercancel", onCancel);
       win.addEventListener("keydown", onKey);
       press.card.addEventListener("lostpointercapture", onLost);
       cleanup.current = () => {
+        win.clearTimeout(timer);
+        win.removeEventListener("touchmove", block);
+        press.card.classList.remove("et-card--armed");
+        win.setTimeout(() => {
+          touchPress.current = false;
+        }, 400);
         win.cancelAnimationFrame(raf);
         win.removeEventListener("pointermove", onMove);
         win.removeEventListener("pointerup", onUp);
@@ -429,6 +480,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     shouldSuppressClick,
     markContextKey,
     contextFromKey,
+    touchPress,
     cardPlacement,
   };
 }

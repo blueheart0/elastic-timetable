@@ -84,7 +84,7 @@ Some rules were settled by a decision on an earlier open question; see [Decision
 ## Time input
 
 - **T1 – Time of day only.** Every accepted form (minutes, `"HH:mm"`, `"HH:mm:ss"`, ISO date-time,
-  `Date`, Temporal-like `{ hour, minute }`) is reduced to minutes since 00:00. The date an item
+  `Date`, Temporal-like `{ hour, minute }`, dayjs / Moment objects) is reduced to minutes since 00:00. The date an item
   belongs to is decided by its column, not by its time.
 - **T2 – Seconds.** Seconds become a fraction of a minute.
 - **T3 – Strict parsing.** Strings must be a whole `"H:mm"`, `"HH:mm"`, `"HH:mm:ss(.sss)"` or ISO
