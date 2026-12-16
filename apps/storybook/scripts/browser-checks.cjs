@@ -2,6 +2,8 @@
 //
 //   1. Every story and docs page renders without an error (Storybook error screen or uncaught page error), and
 //      links between pages point to entries that exist.
+//      This runs once per language (toolbar "Language": English, 한국어). Each language must show only its own
+//      text, every note and docs page must have its Korean text, and links must keep the language.
 //   2. Virtualization: only rows/columns near the view are in the DOM, scrolling reaches the far end,
 //      content does not jump while scrolling, and sideways scrolling does not change row heights.
 //
@@ -22,11 +24,13 @@ function check(ok, message, detail) {
 }
 
 /** Opens a story in the preview iframe and waits until Storybook has rendered it. */
-async function open(page, id, viewMode = "story") {
+async function open(page, id, viewMode = "story", locale = "en") {
   const errors = [];
   const onError = (e) => errors.push(e.message);
   page.on("pageerror", onError);
-  await page.goto(`${base}/iframe.html?id=${id}&viewMode=${viewMode}`);
+  await page.goto(
+    `${base}/iframe.html?id=${id}&viewMode=${viewMode}${locale === "en" ? "" : `&globals=locale:${locale}`}`,
+  );
   await page.waitForFunction(() => {
     const c = document.body.classList;
     return c.contains("sb-show-main") || c.contains("sb-show-errordisplay") || c.contains("sb-show-nopreview");
@@ -80,6 +84,34 @@ function anchor() {
     if (r.top >= frame.top + 40 && r.bottom <= frame.bottom) return { text: card.textContent, top: r.top };
   }
   return null;
+}
+
+/**
+ * Runs in the page. Text written in both languages (data-i18n) must come in pairs, only the current language may be
+ * visible, and every note and docs page must have Korean text in Korean and none in English.
+ */
+function checkLanguage(locale) {
+  const problems = [];
+  const hangul = /[가-힣]/;
+  const visible = (el) => el.getClientRects().length > 0;
+  const all = [...document.querySelectorAll("[data-i18n]")];
+  const en = all.filter((e) => e.lang === "en");
+  const ko = all.filter((e) => e.lang === "ko");
+  if (en.length !== ko.length) problems.push(`${en.length} English and ${ko.length} Korean texts`);
+  const other = locale === "ko" ? en : ko;
+  if (other.some(visible)) problems.push(`${locale === "ko" ? "English" : "Korean"} text is visible`);
+  if (all.some((e) => /TODO\(ko\)/.test(e.textContent))) problems.push("TODO(ko) left in the text");
+  if (all.some((e) => e.textContent.trim() === "")) problems.push("empty text");
+  if (document.documentElement.lang !== locale) problems.push(`<html lang> is ${document.documentElement.lang}`);
+  for (const note of document.querySelectorAll(".sb-note")) {
+    if (hangul.test(note.innerText) !== (locale === "ko"))
+      problems.push(`note in the wrong language: ${note.innerText.slice(0, 40)}`);
+  }
+  const docs = document.querySelector("#storybook-docs");
+  if (docs && docs.querySelector("[data-i18n]") && hangul.test(docs.innerText) !== (locale === "ko")) {
+    problems.push("docs text is in the wrong language");
+  }
+  return problems;
 }
 
 async function virtualization(page) {
@@ -158,33 +190,55 @@ async function virtualization(page) {
 
   const index = await (await fetch(`${base}/index.json`)).json();
   const stories = Object.values(index.entries).filter((e) => e.type === "story");
-  for (const { id } of stories) {
-    const { errors, shown } = await open(page, id);
-    check(shown === "sb-show-main" && errors.length === 0, `renders: ${id}`, errors.length ? errors : undefined);
-  }
-  check(stories.length > 0, `${stories.length} stories found`);
-
-  // Docs pages: the MDX guides and the autodocs pages of the component and behavior groups.
   const ids = new Set(Object.keys(index.entries));
   const docs = Object.values(index.entries).filter((e) => e.type === "docs");
-  for (const { id } of docs) {
-    const { errors, shown } = await open(page, id, "docs");
-    const content = await page.evaluate(() => document.querySelector("#storybook-docs")?.textContent.length ?? 0);
-    check(
-      shown === "sb-show-main" && errors.length === 0 && content > 200,
-      `docs page renders: ${id}`,
-      errors.length ? errors : undefined,
-    );
-    // Links to other pages are written as ./?path=/docs/<id> or ./?path=/story/<id>.
-    const targets = await page.evaluate(() =>
-      [...document.querySelectorAll('#storybook-docs a[href*="?path=/"]')].map((a) => a.getAttribute("href")),
-    );
-    for (const href of targets) {
-      const target = href.replace(/^.*\?path=\/(docs|story)\//, "");
-      check(ids.has(target), `link from ${id} to ${target}`);
+  check(stories.length > 0, `${stories.length} stories found`);
+  check(docs.length > 0, `${docs.length} docs pages found`);
+
+  for (const locale of ["en", "ko"]) {
+    // Stories: render, and show only the notes of this language.
+    for (const { id } of stories) {
+      const { errors, shown } = await open(page, id, "story", locale);
+      check(
+        shown === "sb-show-main" && errors.length === 0,
+        `[${locale}] renders: ${id}`,
+        errors.length ? errors : undefined,
+      );
+      const problems = await page.evaluate(checkLanguage, locale);
+      check(problems.length === 0, `[${locale}] language of ${id}`, problems);
+    }
+
+    // Docs pages: the MDX guides and the autodocs pages of the component and behavior groups.
+    for (const { id } of docs) {
+      const { errors, shown } = await open(page, id, "docs", locale);
+      const content = await page.evaluate(() => document.querySelector("#storybook-docs")?.textContent.length ?? 0);
+      check(
+        shown === "sb-show-main" && errors.length === 0 && content > 200,
+        `[${locale}] docs page renders: ${id}`,
+        errors.length ? errors : undefined,
+      );
+      const problems = await page.evaluate(checkLanguage, locale);
+      check(problems.length === 0, `[${locale}] language of ${id}`, problems);
+      // Links to other pages are written as ./?path=/docs/<id> or ./?path=/story/<id>.
+      const targets = await page.evaluate(() =>
+        [...document.querySelectorAll('#storybook-docs a[href*="?path=/"]')].map((a) => a.getAttribute("href")),
+      );
+      for (const href of targets) {
+        const target = href.replace(/^.*\?path=\/(docs|story)\//, "").replace(/&.*$/, "");
+        check(ids.has(target), `[${locale}] link from ${id} to ${target}`);
+      }
     }
   }
-  check(docs.length > 0, `${docs.length} docs pages found`);
+
+  // A link to another page keeps the language (the page reloads the manager, so it goes in the address).
+  await open(page, "introduction--docs", "docs", "ko");
+  await page.locator('#storybook-docs a[href*="?path=/docs/getting-started"]:visible').first().click();
+  await page.waitForURL(/\?path=\/docs\/getting-started/);
+  check(page.url().includes("globals=locale:ko"), "a link clicked in Korean keeps the language", page.url());
+  await open(page, "introduction--docs", "docs", "en");
+  await page.locator('#storybook-docs a[href*="?path=/docs/getting-started"]:visible').first().click();
+  await page.waitForURL(/\?path=\/docs\/getting-started/);
+  check(!page.url().includes("globals="), "a link clicked in English stays English", page.url());
 
   await virtualization(page);
 

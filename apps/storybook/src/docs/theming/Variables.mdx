@@ -1,6 +1,9 @@
 import { Meta } from "@storybook/addon-docs/blocks";
+import { En, Ko } from "../../i18n";
 
 <Meta title="Theming/Variables" />
+
+<En>
 
 # Variables
 
@@ -66,3 +69,73 @@ Keep text at a contrast of 4.5:1 or more; the default palettes and the Astryx th
 | `--et-bar-lane`  | duration bar | Which lane the bar is in                   |
 
 The renderer sets these. Don't set them yourself.
+
+</En>
+<Ko>
+
+# 변수
+
+`styles.css`의 모든 공개 커스텀 프로퍼티입니다. `.et`, 부모 요소, `style` 어디에든 지정할 수 있습니다. `--_et-`로
+시작하는 이름은 내부용이라 버전이 바뀌면 달라질 수 있습니다.
+
+## 크기, 모양, 글꼴
+
+| 변수 | 기본값 | 설명 |
+| ------------------------- | ----------- | ------------------------------------- |
+| `--et-line-height` | `1.75rem` | 한 줄(쌓인 카드 하나)의 높이 |
+| `--et-line-gap` | `2px` | 쌓인 카드 사이의 간격 |
+| `--et-cell-padding` | `2px` | 본문 셀 안쪽 여백 |
+| `--et-column-min-width` | `9rem` | 리프 열의 최소 너비 |
+| `--et-time-width` | `4.5rem` | 시간 열의 너비 |
+| `--et-bar-width` | `4px` | 길이 막대의 너비 |
+| `--et-bar-gap` | `3px` | 길이 막대 사이의 간격 |
+| `--et-card-radius` | `4px` | 카드 모서리 반지름 |
+| `--et-font` | inherited | 표의 `font-family` |
+| `--et-font-size` | `0.8125rem` | 표 안의 글자 크기 |
+| `--et-header-font-weight` | `600` | 열 머리글의 글자 굵기 |
+| `--et-header-align` | `center` | 열 머리글의 `text-align` |
+| `--et-card-font-weight` | inherited | 카드 글자 굵기 |
+| `--et-card-shadow` | `none` | 카드의 `box-shadow`: 그림자나 안쪽 강조 띠(자리를 차지하지 않습니다) |
+
+행 높이는 `줄 수 × --et-line-height`에 간격과 여백을 더한 값이고, 모두 CSS가 계산합니다.
+
+## 색
+
+| 변수 | 라이트 | 다크 | 설명 |
+| ------------------ | ------------------ | --------- | -------------------------------------- |
+| `--et-bg` | `#ffffff` | `#0d1117` | 표 배경 |
+| `--et-fg` | `#1f2328` | `#e6edf3` | 글자색 |
+| `--et-muted` | `#6a737d` | `#8b949e` | 시간 라벨 |
+| `--et-border` | `#e1e4e8` | `#30363d` | 격자선 |
+| `--et-header-bg` | `#f6f8fa` | `#161b22` | 머리글과 시간 열 배경 |
+| `--et-header-fg` | `--et-fg` | `--et-fg` | 열 머리글 글자색 |
+| `--et-card-bg` | `#e8f0fe` | `#1c2d4a` | 카드 배경 |
+| `--et-card-fg` | `#1a3a6b` | `#cfe0ff` | 카드 글자색 |
+| `--et-card-border` | `#b6cdf7` | `#2f4f86` | 카드 테두리 |
+| `--et-bar` | `#4f86ec` | `#6ea2ff` | 길이 막대 |
+| `--et-now` | `#fff4e5` | `#2b2111` | `now`가 들어 있는 행의 배경 |
+| `--et-now-accent` | `#cf7300` | `#f08c00` | `now` 행의 강조선 |
+| `--et-now-fg` | `#a35200` | `#f08c00` | 현재 시각 라벨의 글자색 |
+| `--et-focus` | `#0969da` | `#4493f8` | 포커스 윤곽선 |
+| `--et-hover` | `--et-focus` at 6% | same | 클릭할 수 있는 빈 셀에 마우스를 올렸을 때 |
+
+직접 지정한 색은 라이트와 다크에 모두 적용됩니다. 스킴마다 다른 값을 쓰려면 `light-dark(라이트, 다크)`를 쓰세요.
+글자는 대비를 4.5:1 이상으로 유지하세요. 기본 팔레트와 Astryx 테마는 axe로 확인했습니다.
+
+## 색 구성
+
+| 변수 | 기본값 | 설명 |
+| ------------------- | ------------ | ------------------------------------------------------------------------------------- |
+| `--et-color-scheme` | `light dark` | `light`, `dark`, `light dark`(OS 설정을 따름) 중 하나입니다. `et--light`, `et--dark` 클래스로도 지정합니다 |
+
+## 테마가 아닌 것: 배치
+
+| 변수 | 지정되는 곳 | 설명 |
+| ---------------- | ------------ | ------------------------------------------ |
+| `--et-lines` | 본문 셀 | 행의 줄 수(행 높이, 카드 수) |
+| `--et-bar-lanes` | 본문 셀 | 막대가 들어갈 자리를 남기는 길이 막대 레인 수 |
+| `--et-bar-lane` | 길이 막대 | 막대가 놓인 레인 |
+
+렌더러가 지정하는 값입니다. 직접 지정하지 마세요.
+
+</Ko>

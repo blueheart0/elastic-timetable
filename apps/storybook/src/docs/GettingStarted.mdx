@@ -1,7 +1,10 @@
 import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
 import * as TimetableStories from "../ElasticTimetable.stories";
+import { En, Ko } from "../i18n";
 
 <Meta title="Getting started" />
+
+<En>
 
 # Getting started
 
@@ -9,14 +12,37 @@ import * as TimetableStories from "../ElasticTimetable.stories";
 
 > Not published to npm yet. Until then, clone the repository and use the workspace packages.
 
+</En>
+<Ko>
+
+# 시작하기
+
+## 설치
+
+> 아직 npm에 배포하지 않았습니다. 배포 전에는 저장소를 클론해서 워크스페이스 패키지를 쓰세요.
+
+</Ko>
+
 ```sh
 npm install @blueheart0/elastic-timetable-react
 ```
+
+<En>
 
 `@blueheart0/elastic-timetable-react` needs React 19 and re-exports everything from `@blueheart0/elastic-timetable`. Use the core alone
 when you render with something else.
 
 ## The smallest table
+
+</En>
+<Ko>
+
+`@blueheart0/elastic-timetable-react`는 React 19가 필요하고 `@blueheart0/elastic-timetable`의 모든 것을 다시 내보냅니다.
+React가 아닌 다른 방식으로 그린다면 코어만 쓰면 됩니다.
+
+## 가장 작은 표
+
+</Ko>
 
 <Source
   language="tsx"
@@ -42,6 +68,8 @@ export function Schedule() {
 
 <Canvas of={TimetableStories.Basic} sourceState="none" />
 
+<En>
+
 ## Items
 
 | Field    | Type        |                                                                                    |
@@ -58,6 +86,28 @@ Add any other fields you need. The default card shows `title` (or the `id`); pas
 
 Every time is reduced to minutes since 00:00. These are all 09:30:
 
+</En>
+<Ko>
+
+## 일정
+
+| 필드     | 타입        |                                                                              |
+| -------- | ----------- | ---------------------------------------------------------------------------- |
+| `id`     | `string`    | 겹치면 안 됩니다. 중복되면 에러를 던집니다.                                  |
+| `column` | `string`    | **리프** 열의 id입니다. 없는 id나 그룹 id는 에러 없이 건너뜁니다.            |
+| `start`  | `TimeInput` | 포함합니다.                                                                  |
+| `end`    | `TimeInput` | 포함하지 않습니다. `start`보다 앞이면 24:00을 넘기는 밤샘 일정입니다.        |
+| `order`  | `number?`   | 셀 안에서 쌓는 순서입니다. 없으면 맨 뒤에 입력 순서대로 놓입니다.            |
+
+필요한 필드는 얼마든지 더 넣을 수 있습니다. 기본 카드는 `title`(없으면 `id`)을 보여 주고, 다른 내용을 보이려면
+`renderItem`을 넘기세요.
+
+## 시간 입력
+
+어떤 시각이든 00:00부터 지난 분으로 바뀝니다. 아래는 모두 09:30입니다.
+
+</Ko>
+
 ```ts
 570; // minutes
 "09:30"; // or "9:30", "09:30:00"
@@ -66,6 +116,8 @@ new Date(2026, 11, 14, 9, 30); // local time of day
 Temporal.PlainTime.from("09:30"); // any { hour, minute } object
 ```
 
+<En>
+
 The date an item belongs to comes from its **column** (e.g. a day group), not from its time. Malformed strings such as
 `"25:99"` throw a `RangeError`.
 
@@ -73,6 +125,19 @@ The date an item belongs to comes from its **column** (e.g. a day group), not fr
 
 Columns with `children` are groups, and items go into the leaves. The header gets one row per level, and an overnight
 item continues in the same room on the next day.
+
+</En>
+<Ko>
+
+일정이 속하는 날짜는 시각이 아니라 **열**(예: 날짜 그룹)에서 옵니다. `"25:99"`처럼 형식이 잘못된 문자열은
+`RangeError`를 던집니다.
+
+## 열
+
+`children`이 있는 열은 그룹이고 일정은 리프에 들어갑니다. 머리글은 단계마다 한 줄씩 생기고, 밤을 넘기는 일정은 다음
+날의 같은 방에서 이어집니다.
+
+</Ko>
 
 <Canvas of={TimetableStories.NestedColumns} sourceState="none" />
 
@@ -91,6 +156,8 @@ const columns = [
 // items use leaf ids: { column: "mon/a", ... }
 ```
 
+<En>
+
 ## Clicks and keyboard
 
 Pass `onItemClick` and `onCellClick` to make cards and empty cell space real buttons (Enter or Space to activate).
@@ -106,6 +173,26 @@ items that are not rendered. See **Large tables** in the sidebar.
 
 ## Without React
 
+</En>
+<Ko>
+
+## 클릭과 키보드
+
+`onItemClick`과 `onCellClick`을 넘기면 카드와 셀의 빈 부분이 진짜 버튼이 됩니다(Enter나 Space로 누릅니다). 이때 표는
+Tab 정지점이 하나인 그리드가 됩니다. 방향키로 셀의 카드들을 지나 다음 행이나 열로 넘어가고, Home / End는 행의 처음과
+끝으로, Ctrl+Home / Ctrl+End는 표의 모서리로 가며, Page Up / Page Down은 10행씩 움직입니다. 가상화된 표에서도
+마찬가지여서 포커스가 있는 행은 항상 그려지고 화면 안으로 스크롤됩니다. 핸들러가 없으면 버튼 없이 일반
+`role="table"`입니다.
+
+## 큰 표
+
+본문 셀이 1,500개를 넘으면 보이는 영역 근처의 행과 열만 그리고, 그려지지 않은 일정도 페이지 내 검색으로 찾을 수
+있습니다. 사이드바의 **Large tables**를 보세요.
+
+## React 없이 쓰기
+
+</Ko>
+
 ```ts
 import { computeLayout } from "@blueheart0/elastic-timetable";
 
@@ -114,3 +201,4 @@ layout.rows; // [{ index, start, end, lines }]: lines is the row height in cards
 layout.placements; // cards { row, line, columnIndex, ... } and bars { rowStart, rowEnd, lane, ... }
 layout.skipped; // items outside the axis or in unknown columns, with a reason
 ```
+

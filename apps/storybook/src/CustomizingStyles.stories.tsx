@@ -1,6 +1,7 @@
 import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import "./recipes.css";
+import { bi } from "./i18n";
 import { type Booking, studioBookings, studioColumns } from "./samples";
 
 /** The kind of a booking, for the category-color recipe. */
@@ -37,8 +38,10 @@ const meta: Meta<typeof Recipe> = {
   parameters: {
     docs: {
       description: {
-        component:
+        component: bi(
           "Recipes that target the table's parts with plain CSS. The CSS for each one is in `apps/storybook/src/recipes.css`; the guide is the **Customizing styles** page.",
+          "표의 각 부분을 일반 CSS로 꾸미는 예제입니다. 예제마다 CSS는 `apps/storybook/src/recipes.css`에 있고, 설명은 **Customizing styles** 페이지에 있습니다.",
+        ),
       },
     },
   },

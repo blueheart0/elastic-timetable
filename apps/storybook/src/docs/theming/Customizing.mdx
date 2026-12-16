@@ -1,7 +1,10 @@
 import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
 import * as Recipes from "../../CustomizingStyles.stories";
+import { En, Go, Ko } from "../../i18n";
 
 <Meta title="Theming/Customizing styles" />
+
+<En>
 
 # Customizing styles
 
@@ -9,13 +12,33 @@ Three levels, from the safest to the most specific. Use the first one that does 
 
 | Level                     | What you change                                   | How                                                                                   |
 | ------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 1. Theme variables        | Colors, sizes, fonts, corners, shadows, dark mode | `--et-*` custom properties: <a href="./?path=/docs/theming-variables--docs" target="_top">Variables</a> |
+| 1. Theme variables        | Colors, sizes, fonts, corners, shadows, dark mode | `--et-*` custom properties: <Go to="docs/theming-variables--docs">Variables</Go> |
 | 2. Selectors on the parts | Anything the variables don't cover                | Your CSS on the class names and data attributes below                                 |
 | 3. Render functions       | What is inside a card, a time label or a header   | `renderItem`, `renderTime`, `renderColumnHeader`                                       |
 
 ## Loading the CSS
 
 Plain CSS, no runtime. Load it once, before your own CSS. Server-rendered HTML is styled on first paint.
+
+</En>
+<Ko>
+
+# 스타일 꾸미기
+
+가장 안전한 방법부터 가장 세밀한 방법까지 세 단계가 있습니다. 목적을 이루는 가장 앞의 단계를 쓰세요.
+
+| 단계                  | 바꾸는 것                                       | 방법                                                                                    |
+| --------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 1. 테마 변수          | 색, 크기, 글꼴, 모서리, 그림자, 다크 모드       | `--et-*` 커스텀 프로퍼티: <Go to="docs/theming-variables--docs">Variables</Go>          |
+| 2. 각 부분의 선택자   | 변수로 다룰 수 없는 모든 것                     | 아래 클래스 이름과 data 속성에 거는 직접 만든 CSS                                       |
+| 3. 렌더 함수          | 카드, 시간 라벨, 머리글의 내용                  | `renderItem`, `renderTime`, `renderColumnHeader`                                        |
+
+## CSS 불러오기
+
+런타임이 없는 일반 CSS입니다. 직접 만든 CSS보다 앞서 한 번만 불러오세요. 서버에서 렌더링한 HTML도 첫 화면부터 스타일이
+적용됩니다.
+
+</Ko>
 
 <Source
   language="ts"
@@ -24,6 +47,8 @@ Plain CSS, no runtime. Load it once, before your own CSS. Server-rendered HTML i
 import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; // optional
 import "./my-timetable.css"; // your variables and overrides`}
 />
+
+<En>
 
 ## Props on the table
 
@@ -62,6 +87,48 @@ Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `-
 The stylesheet uses single-class selectors, so rules under one more class win whatever the load order. Variables
 are read once on `.et`: to style one card or one column, set the property itself.
 
+</En>
+<Ko>
+
+## 표의 prop
+
+| Prop                 | 용도                                                                           |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `className`          | 루트 `.et`에 붙일 클래스: 테마 클래스, `et--dark`, 직접 만든 클래스            |
+| `style`              | 루트의 인라인 스타일. 예: `{ "--et-line-height": "1.5rem" }`                   |
+| `itemClassName`      | 일정의 카드와 길이 막대에 붙일 클래스. 예: 분류                                |
+| `renderItem`         | 카드의 내용(기본값: 일정의 `title`)                                            |
+| `renderTime`         | 시간 라벨의 내용(기본값: `HH:MM`)                                              |
+| `renderColumnHeader` | 열 머리글의 내용(기본값: 열의 `label`)                                         |
+
+## 각 부분
+
+공개된 이름이고 다음 메이저 버전까지 유지됩니다.
+
+| 선택자                                       | 요소                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `.et`                                        | 표. `.et--start` / `.et--repeat`(mode), `.et--virtual`도 있습니다            |
+| `.et--light`, `.et--dark`                    | 고정된 색 구성                                                               |
+| `.et-corner`                                 | 시간 열 위쪽의 왼쪽 위 모서리                                                |
+| `.et-header`                                 | 열 머리글. `.et-header--leaf` 또는 `.et-header--group`                       |
+| `.et-time`                                   | 시간 라벨. 현재 시각은 `.et-time--now`                                       |
+| `.et-cell`                                   | 본문 셀. 현재 행에서는 `.et-cell--now`                                       |
+| `.et-card`                                   | 일정의 카드(`onItemClick`을 주면 `<button>`)                                 |
+| `.et-card--continues`, `.et-card--continued` | `mode="repeat"`에서 다음 행으로 이어짐 / 윗 행에서 이어짐                    |
+| `.et-bar`                                    | 길이 막대                                                                    |
+| `.et-cell-hit`                               | `onCellClick`을 줬을 때 카드 뒤에 있는 클릭 영역                             |
+| `[data-column]`, `[data-row]`, `[data-item]` | 열 id(머리글, 셀), 행 번호(시간 라벨, 셀), 일정 id(카드, 막대)               |
+| `[aria-current="time"]`                      | 현재 행의 시간 라벨과 셀                                                     |
+
+내부 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 어느 버전에서든 바뀔 수 있습니다.
+
+## 선택자로 덮어쓰기
+
+스타일시트는 클래스 하나짜리 선택자만 쓰므로 클래스를 하나 더 붙인 규칙은 불러오는 순서와 상관없이 이깁니다. 변수는
+`.et`에서 한 번만 읽습니다. 카드 하나나 열 하나만 꾸미려면 프로퍼티를 직접 지정하세요.
+
+</Ko>
+
 <Source
   language="css"
   dark
@@ -75,6 +142,8 @@ are read once on `.et`: to style one card or one column, set the property itself
 }`}
 />
 
+<En>
+
 Keep the table working:
 
 - Sizes only through the size variables. No padding, borders or heights on cards and cells.
@@ -86,7 +155,24 @@ Keep the table working:
 
 A color per kind of item: `itemClassName` puts a class on the item's cards and duration bar.
 
+</En>
+<Ko>
+
+표가 계속 제대로 동작하게 하려면:
+
+- 크기는 크기 변수로만 바꿉니다. 카드와 셀에 padding, border, height를 주지 마세요.
+- `--et-lines`, `--et-bar-lanes`, `--et-bar-lane`은 절대 지정하지 마세요.
+- 카드나 셀의 `outline`을 바꾼다면 `:focus-visible`에 눈에 띄는 대체 표시를 주세요.
+- 그림자, 배경 이미지, 테두리 색과 스타일, 글꼴처럼 자리를 차지하지 않는 꾸밈은 괜찮습니다.
+
+## 예제
+
+분류마다 색을 줍니다. `itemClassName`이 일정의 카드와 길이 막대에 클래스를 붙입니다.
+
+</Ko>
+
 <Canvas of={Recipes.CategoryColors} sourceState="none" />
+
 
 <Source
   language="css"
@@ -102,9 +188,19 @@ A color per kind of item: `itemClassName` puts a class on the item's cards and d
 }`}
 />
 
+<En>
+
 One column set apart: headers and cells share `data-column`.
 
+</En>
+<Ko>
+
+열 하나만 눈에 띄게 합니다. 머리글과 셀이 같은 `data-column`을 갖습니다.
+
+</Ko>
+
 <Canvas of={Recipes.HighlightColumn} sourceState="none" />
+
 
 <Source
   language="css"
@@ -117,9 +213,19 @@ One column set apart: headers and cells share `data-column`.
 }`}
 />
 
+<En>
+
 In `mode="repeat"`, open dashed edges where an item continues.
 
+</En>
+<Ko>
+
+`mode="repeat"`에서 일정이 이어지는 쪽의 가장자리를 점선으로 열어 둡니다.
+
+</Ko>
+
 <Canvas of={Recipes.ContinuedItems} sourceState="none" />
+
 
 <Source
   language="css"
@@ -136,10 +242,23 @@ In `mode="repeat"`, open dashed edges where an item continues.
 }`}
 />
 
+<En>
+
 ## Cascade layers and Tailwind
 
 The stylesheet is not in a cascade layer, and unlayered rules beat every layered rule. If your CSS lives in `@layer`
 (Tailwind v4 utilities do), import the table into a layer before yours. Variables work either way.
+
+</En>
+<Ko>
+
+## 캐스케이드 레이어와 Tailwind
+
+스타일시트는 캐스케이드 레이어에 들어 있지 않고, 레이어에 없는 규칙은 모든 레이어 규칙을 이깁니다. 직접 만든 CSS가
+`@layer` 안에 있다면(Tailwind v4 유틸리티가 그렇습니다) 표의 스타일시트를 그보다 앞선 레이어로 불러오세요. 변수는
+어느 쪽이든 동작합니다.
+
+</Ko>
 
 <Source
   language="css"
@@ -148,7 +267,16 @@ The stylesheet is not in a cascade layer, and unlayered rules beat every layered
 @import "@blueheart0/elastic-timetable-react/styles.css" layer(elastic-timetable);`}
 />
 
+<En>
+
 Tailwind sets variables with arbitrary properties:
+
+</En>
+<Ko>
+
+Tailwind에서는 임의 프로퍼티로 변수를 지정합니다.
+
+</Ko>
 
 <Source
   language="tsx"
@@ -156,10 +284,22 @@ Tailwind sets variables with arbitrary properties:
   code={`<ElasticTimetable className="[--et-card-bg:var(--color-amber-100)] [--et-line-height:1.5rem]" … />`}
 />
 
+<En>
+
 ## CSS Modules and CSS-in-JS
 
 Custom properties are global, so variables from a module class or a styled component reach the table. Selectors on
 the parts need `:global` in CSS Modules:
+
+</En>
+<Ko>
+
+## CSS Modules와 CSS-in-JS
+
+커스텀 프로퍼티는 전역이라 모듈 클래스나 styled 컴포넌트의 변수가 표에도 닿습니다. 각 부분을 겨냥한 선택자는 CSS
+Modules에서 `:global`이 필요합니다.
+
+</Ko>
 
 <Source
   language="css"
@@ -173,4 +313,13 @@ the parts need `:global` in CSS Modules:
 }`}
 />
 
+<En>
+
 The full guide is `docs/customizing.md` in the repository.
+
+</En>
+<Ko>
+
+전체 안내는 저장소의 `docs/customizing.ko.md`에 있습니다.
+
+</Ko>

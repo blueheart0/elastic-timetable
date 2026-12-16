@@ -67,3 +67,9 @@ body.sb-show-main {
 [data-astryx-theme][data-theme="dark"] {
   color-scheme: dark;
 }
+
+/* Text written in both languages (src/i18n.tsx): show the one for the toolbar's language. */
+html:not([data-locale="ko"]) [data-i18n][lang="ko"],
+html[data-locale="ko"] [data-i18n][lang="en"] {
+  display: none;
+}

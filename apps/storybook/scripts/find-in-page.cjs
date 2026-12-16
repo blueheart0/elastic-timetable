@@ -53,8 +53,9 @@ app.whenReady().then(() => new BrowserWindow({ width: 1200, height: 800 }).loadU
     `Electron ${await app.evaluate(() => process.versions.electron)}, Chromium ${await app.evaluate(() => process.versions.chrome)}`,
   );
   let failed = 0;
-  for (const { id, needle, expectFound } of cases) {
-    await page.goto(`${base}/iframe.html?id=${id}&viewMode=story`);
+  // Each case runs in both languages: the note of the other language is hidden, so it must not be matched.
+  for (const [{ id, needle, expectFound }, locale] of cases.flatMap((c) => ["en", "ko"].map((l) => [c, l]))) {
+    await page.goto(`${base}/iframe.html?id=${id}&viewMode=story${locale === "en" ? "" : `&globals=locale:${locale}`}`);
     await page.waitForSelector(".et-card");
     // Find in page reveals and scrolls to a hidden="until-found" match during a rendering update, so it waits
     // for the page to produce frames. Right after a fresh Electron starts on a CI runner, frames can stall for
@@ -123,7 +124,7 @@ app.whenReady().then(() => new BrowserWindow({ width: 1200, height: 800 }).loadU
     }
     await page.waitForTimeout(expectFound ? 300 : 1500);
     after = await page.evaluate(probe, needle);
-    await page.screenshot({ path: path.join(dir, `${id}.png`) });
+    await page.screenshot({ path: path.join(dir, `${id}-${locale}.png`) });
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.stopFindInPage("clearSelection"),
     );
@@ -132,7 +133,7 @@ app.whenReady().then(() => new BrowserWindow({ width: 1200, height: 800 }).loadU
       : result.matches === 0 && !after.cardRendered;
     if (!ok) failed++;
     if (!ok || process.env.FIND_TIMELINE) console.log("  timeline:", await page.evaluate(() => window.__events));
-    console.log(`${ok ? "ok  " : "FAIL"} ${id} "${needle}": matches ${result.matches}`, { before, after });
+    console.log(`${ok ? "ok  " : "FAIL"} [${locale}] ${id} "${needle}": matches ${result.matches}`, { before, after });
   }
   console.log(`Screenshots: ${dir}`);
   await app.close();

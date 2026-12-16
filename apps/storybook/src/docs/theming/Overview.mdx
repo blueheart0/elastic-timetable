@@ -1,13 +1,27 @@
 import { Canvas, Meta, Source } from "@storybook/addon-docs/blocks";
 import * as Playground from "../../Theming.stories";
+import { En, Go, Ko } from "../../i18n";
 
 <Meta title="Theming/Overview" />
+
+<En>
 
 # Theming and CSS customization
 
 The table's look comes from one plain CSS file, `@blueheart0/elastic-timetable-react/styles.css`. Everything you are meant to
 change is a **public `--et-*` custom property**: colors, sizes, the font, and the color scheme. There is no theme
 object and no JavaScript: change a variable and the table restyles, row heights included.
+
+</En>
+<Ko>
+
+# 테마와 CSS 꾸미기
+
+표의 모양은 CSS 파일 하나, `@blueheart0/elastic-timetable-react/styles.css`에서 나옵니다. 바꿔도 되는 것은 모두 **공개된
+`--et-*` 커스텀 프로퍼티**입니다. 색, 크기, 글꼴, 색 구성(color scheme)이 여기에 속합니다. 테마 객체도 JavaScript도
+없고, 변수를 바꾸면 행 높이까지 포함해 표가 다시 스타일링됩니다.
+
+</Ko>
 
 <Source
   language="css"
@@ -22,6 +36,8 @@ object and no JavaScript: change a variable and the table restyles, row heights 
 />
 
 <Canvas of={Playground.Compact} sourceState="none" />
+
+<En>
 
 ## Where to set a variable
 
@@ -39,12 +55,12 @@ stylesheet itself never declares the public names (it reads them with a default)
 - **Colors**: background, text, grid lines, header band, cards, duration bars, the `now` row, focus and hover.
 - **Sizes**: line height and gap, cell padding, column and time-column widths, bar width and gap, card radius,
   font and font size, header weight.
-- **Color scheme**: light, dark, or follow the OS. See <a href="./?path=/docs/theming-dark-mode--docs" target="_top">Dark mode</a>.
+- **Color scheme**: light, dark, or follow the OS. See <Go to="docs/theming-dark-mode--docs">Dark mode</Go>.
 
-Every name, default and description is on <a href="./?path=/docs/theming-variables--docs" target="_top">Variables</a>.
-Try them live with the <a href="./?path=/docs/theming-variable-controls--docs" target="_top">Variable controls</a>.
+Every name, default and description is on <Go to="docs/theming-variables--docs">Variables</Go>.
+Try them live with the <Go to="docs/theming-variable-controls--docs">Variable controls</Go>.
 For anything the variables don't cover (single parts, render functions, layers, Tailwind, CSS Modules), see
-<a href="./?path=/docs/theming-customizing-styles--docs" target="_top">Customizing styles</a>.
+<Go to="docs/theming-customizing-styles--docs">Customizing styles</Go>.
 
 ## What you should not change
 
@@ -54,7 +70,7 @@ Likewise, keep borders at their default width and don't add padding or borders t
 change the size variables instead, so virtualized tables keep measuring the right sizes.
 
 Decoration that doesn't take space is fine: shadows, fonts of the time labels, letter spacing. The shipped Astryx
-themes change only colors, font and corner radius. See <a href="./?path=/docs/theming-themes--docs" target="_top">Themes</a>.
+themes change only colors, font and corner radius. See <Go to="docs/theming-themes--docs">Themes</Go>.
 
 ## The toolbar
 
@@ -62,3 +78,50 @@ Two toolbar buttons apply to every story in this Storybook, the way an app would
 
 - **Color scheme** (System / Light / Dark) sets `--et-color-scheme` on the page root.
 - **Theme** (Default / Astryx Neutral / Matcha / Y2K) puts a theme class on the page root.
+- **Language** (English / Korean) switches the guides, story notes and prop descriptions.
+
+</En>
+<Ko>
+
+## 변수를 지정할 곳
+
+| 위치                                    | 예시                                                          | 쓰임                                  |
+| --------------------------------------- | ------------------------------------------------------------- | ------------------------------------- |
+| 부모 요소(`:root`나 래퍼)               | `.my-schedule { --et-card-bg: #fff3bf }`                      | 앱 전체나 페이지 전체의 분위기        |
+| 클래스를 붙인 표                        | `<ElasticTimetable className="dense" />`와 `.dense { … }`     | 다른 표와 달라야 하는 표 하나         |
+| `style` prop                            | `style={{ "--et-line-height": "1.25rem" }}`                   | 실행 중에 계산하는 값                 |
+
+다른 상속 CSS 프로퍼티처럼 가장 가까운 값이 이기므로, 표에 지정한 값이 부모의 값보다 우선합니다. 스타일시트 자체는
+공개 이름을 선언하지 않고 기본값과 함께 읽기만 하므로 부모의 값이 가려지는 일은 없습니다.
+
+## 바꿀 수 있는 것
+
+- 색: 배경, 글자, 격자선, 머리글 띠, 카드, 길이 막대, `now` 행, 포커스와 호버.
+- 크기: 줄 높이와 간격, 셀 안쪽 여백, 열과 시간 열의 너비, 막대 너비와 간격, 카드 모서리, 글꼴과 글자 크기, 머리글
+  굵기.
+- 색 구성: 라이트, 다크, 또는 OS 설정을 따름. <Go to="docs/theming-dark-mode--docs">Dark mode</Go>를 보세요.
+
+모든 변수의 이름, 기본값, 설명은 <Go to="docs/theming-variables--docs">Variables</Go>에 있습니다.
+<Go to="docs/theming-variable-controls--docs">Variable controls</Go>에서 직접 바꿔 볼 수 있습니다. 변수로 다룰 수 없는
+것(개별 부분, 렌더 함수, 레이어, Tailwind, CSS Modules)은 <Go to="docs/theming-customizing-styles--docs">Customizing styles</Go>를
+보세요.
+
+## 바꾸면 안 되는 것
+
+배치는 CSS Grid가 합니다. 렌더러가 셀과 막대마다 `--et-lines`(행 높이, 카드 수), `--et-bar-lanes`, `--et-bar-lane`(길이
+막대 레인)을 지정합니다. 이 값들은 테마가 아니라 레이아웃이라서 직접 지정하면 그리드가 깨집니다. 같은 이유로 테두리는
+기본 두께를 유지하고, 카드나 셀에 직접 만든 CSS로 패딩이나 테두리를 더하지 마세요. 가상화된 표가 올바른 크기를 계속
+재려면 대신 크기 변수를 바꿔야 합니다.
+
+그림자, 시간 라벨의 글꼴, 자간처럼 자리를 차지하지 않는 꾸밈은 괜찮습니다. 함께 제공하는 Astryx 테마가 바꾸는 것은
+색, 글꼴, 모서리 반지름뿐입니다. <Go to="docs/theming-themes--docs">Themes</Go>를 보세요.
+
+## 도구 모음
+
+도구 모음의 버튼 두 개는 실제 앱처럼 이 Storybook의 모든 스토리에 적용됩니다.
+
+- **Color scheme**(System / Light / Dark)은 페이지 루트에 `--et-color-scheme`을 지정합니다.
+- **Theme**(Default / Astryx Neutral / Matcha / Y2K)은 페이지 루트에 테마 클래스를 붙입니다.
+- **Language**(English / 한국어)는 가이드, 스토리 설명, prop 설명의 언어를 바꿉니다.
+
+</Ko>
