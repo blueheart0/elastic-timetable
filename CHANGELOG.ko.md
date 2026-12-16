@@ -11,6 +11,28 @@
 
 ## [Unreleased]
 
+### 추가
+
+- `@blueheart0/elastic-timetable`: `itemSpan`, `moveSpan`, `resizeSpan`, `toItemTimes`. 놓을 칸(행과 열)을 항목의
+  새 `column`, `start`, `end`로 바꿔 주는 순수 함수입니다. 자정을 넘기는 일정, 다음 날 열로 이어진 조각, 자정을
+  넘는 축 같은 특수 케이스를 그대로 지킵니다.
+- `@blueheart0/elastic-timetable-react`: 카드를 끌어서 옮기기(`onItemMove`)와 마지막 카드 아래의 핸들로 길이 바꾸기
+  (`onItemResize`). 표는 `items`를 바꾸지 않고 새 값만 알려 주며, 값을 반영하는 일은 사용자가 합니다.
+  `canDropItem`으로 놓을 수 없는 칸을 거절하고 `canDragItem`으로 항목을 잠급니다. 미리보기는 막대와 같이 CSS
+  Grid로 배치하고, 가상화된 표에서도 동작합니다(끌고 있는 카드는 계속 그려지고 가장자리에서 자동 스크롤됩니다).
+- 키보드: Space로 집고, 방향키로 옮기고, Enter로 놓고, Escape로 취소합니다. Shift+Space는 길이 바꾸기입니다.
+  단계마다 live region으로 안내합니다(`getDragMessage`로 번역).
+- 시간에 `Date`, 문자열, 숫자, Temporal / Luxon 객체뿐 아니라 dayjs / Moment 객체도 쓸 수 있습니다(자기 시간대로 읽음). `minutesToDate(day, minutes)`와 `splitMinutes(minutes)`로 옮기기·길이 바꾸기 결과를 `Date`나 `{ hour, minute }`로 되돌립니다.
+- 터치: 카드를 0.4초 누르고 있으면 집혀서 옮길 수 있고, 움직이지 않고 놓으면 `onItemContextMenu`가 호출됩니다.
+- `ref`의 `focusItem(id)`로 항목의 카드에 포커스를 되돌립니다(예: 모달을 닫은 뒤).
+- `onItemContextMenu`(오른쪽 클릭, ContextMenu 키, Shift+F10)와 `onItemClick`의 세 번째 인자(메뉴나 모달을 붙일
+  카드, 포인터 위치).
+
+### 바뀜
+
+- `onItemMove`나 `onItemResize`가 있으면 Space는 클릭 대신 항목을 집습니다(Enter는 그대로 클릭). 이 props가 없는
+  표는 전과 같습니다.
+
 ## [0.1.0] - 2026-12-15
 
 첫 공개 버전입니다.

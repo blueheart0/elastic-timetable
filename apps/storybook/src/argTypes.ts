@@ -181,11 +181,71 @@ export const timetableArgTypes = {
   },
   onItemClick: {
     description: bi(
-      "Makes cards buttons (keyboard reachable). Called with the item and its placement.",
-      "카드를 버튼으로 만듭니다(키보드로 닿을 수 있습니다). 일정과 그 배치 정보를 받아 호출됩니다.",
+      "Makes cards buttons (keyboard reachable). Called with the item, its placement and `{ anchor, point, via }`: the card to anchor a popover to, the pointer position (`null` from the keyboard) and how it started.",
+      "카드를 버튼으로 만듭니다(키보드로 닿을 수 있습니다). 일정, 배치 정보, `{ anchor, point, via }`(팝오버를 붙일 카드, 포인터 위치(키보드면 `null`), 시작한 방법)를 받아 호출됩니다.",
     ),
     type: { name: "function" },
-    table: { category: "Events", type: { summary: "(item: T, placement: CardPlacement) => void" } },
+    table: {
+      category: "Events",
+      type: { summary: "(item: T, placement: CardPlacement, info: ItemActionInfo) => void" },
+    },
+    control: false,
+  },
+  onItemContextMenu: {
+    description: bi(
+      "Right click, the ContextMenu key or Shift+F10 on an item. The browser's menu is replaced; open your own menu or modal. Same arguments as `onItemClick`.",
+      "일정 위의 오른쪽 클릭, ContextMenu 키, Shift+F10입니다. 브라우저 메뉴를 대신하므로 직접 만든 메뉴나 모달을 여세요. 인자는 `onItemClick`과 같습니다.",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Events",
+      type: { summary: "(item: T, placement: CardPlacement, info: ItemActionInfo) => void" },
+    },
+    control: false,
+  },
+  onItemMove: {
+    description: bi(
+      "Turns on dragging a card (and Space + arrow keys). Called on drop with `{ kind, item, column, start, end, previous, via }`; write `column`, `start`, `end` into your items. The table never changes `items`.",
+      "카드 끌기(와 Space + 방향키)를 켭니다. 놓을 때 `{ kind, item, column, start, end, previous, via }`로 호출되고, `column`, `start`, `end`를 일정에 반영하세요. 표는 `items`를 바꾸지 않습니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: ItemChangeEvent<T>) => void" } },
+    control: false,
+  },
+  onItemResize: {
+    description: bi(
+      "Adds a resize handle at the bottom of an item's last card (and Shift+Space). The end snaps to a row boundary. Same event as `onItemMove`.",
+      "일정의 마지막 카드 아래에 길이 핸들을 붙입니다(Shift+Space도 됩니다). 끝은 행 경계에 맞춰집니다. 이벤트는 `onItemMove`와 같습니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: ItemChangeEvent<T>) => void" } },
+    control: false,
+  },
+  canDropItem: {
+    description: bi(
+      "Checked for each target while an item is held. Return `false` to refuse it: the preview turns red and dropping calls nothing.",
+      "일정을 쥔 동안 놓을 자리마다 호출됩니다. `false`를 돌려주면 그 자리를 거절합니다. 미리보기가 빨갛게 바뀌고 놓아도 아무것도 호출되지 않습니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: ItemChangeEvent<T>) => boolean" } },
+    control: false,
+  },
+  canDragItem: {
+    description: bi(
+      '`false` locks an item against `"move"` or `"resize"`. Keep the function stable, like `renderItem`.',
+      '`false`를 돌려주면 일정이 `"move"` 또는 `"resize"`되지 않도록 잠급니다. `renderItem`처럼 안정된 함수를 넘기세요.',
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: '(item: T, kind: "move" | "resize") => boolean' } },
+    control: false,
+  },
+  getDragMessage: {
+    description: bi(
+      "Text read to screen readers while an item is moved with the keyboard (and the instructions). Defaults to English; use it to translate.",
+      "키보드로 일정을 옮기는 동안 스크린리더가 읽는 문장(과 사용 안내)입니다. 기본값은 영어이고, 번역할 때 씁니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Accessibility", type: { summary: "(message: DragMessage<T>) => string" } },
     control: false,
   },
   onCellClick: {

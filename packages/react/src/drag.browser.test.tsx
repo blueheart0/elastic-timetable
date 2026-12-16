@@ -1,0 +1,425 @@
+// Moving and resizing in real Chromium: pointer drags with real hit testing, the keyboard mode, the preview,
+// and a table that is virtualized.
+
+import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { cleanup, render } from "vitest-browser-react";
+import type { ItemChangeEvent } from "./drag.js";
+import { ElasticTimetable, type ElasticTimetableHandle } from "./ElasticTimetable.js";
+
+const columns: ColumnDef[] = [
+  { id: "a", label: "Room A" },
+  { id: "b", label: "Room B" },
+];
+const base = { columns, start: "09:00", end: "12:00", step: 30 } as const;
+const items: TimetableItem[] = [{ id: "x", column: "a", start: "09:30", end: "10:30" }];
+
+afterEach(() => {
+  cleanup();
+  window.scrollTo(0, 0);
+});
+
+const cell = (column: string, row: number) =>
+  document.querySelector<HTMLElement>(`.et-cell[data-column="${column}"][data-row="${row}"]`) as HTMLElement;
+const centre = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+const fire = (type: string, x: number, y: number, target: EventTarget = window) =>
+  target.dispatchEvent(
+    new PointerEvent(type, { pointerId: 1, isPrimary: true, bubbles: true, clientX: x, clientY: y, button: 0 }),
+  );
+/** A mouse drag from an element to a cell, with a pause in between for React to render. */
+async function drag(from: Element, to: Element, hold = false) {
+  const a = centre(from);
+  const b = centre(to);
+  fire("pointerdown", a.x, a.y, from);
+  fire("pointermove", a.x + 1, a.y + 1);
+  fire("pointermove", b.x, b.y);
+  await new Promise((r) => setTimeout(r, 30));
+  if (!hold) {
+    fire("pointerup", b.x, b.y);
+    await new Promise((r) => setTimeout(r, 30));
+  }
+}
+
+describe("moving with the pointer", () => {
+  it("reports the new column and start, keeping the length, and does not click", async () => {
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    const clicks: string[] = [];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={items}
+        onItemMove={(e) => moves.push(e)}
+        onItemClick={(i) => clicks.push(i.id)}
+      />,
+    );
+    await drag(document.querySelector(".et-card") as Element, cell("b", 3));
+    expect(moves).toHaveLength(1);
+    expect(moves[0]).toMatchObject({ kind: "move", column: "b", start: 630, end: 690, via: "pointer" });
+    expect(moves[0]?.previous).toMatchObject({ column: "a", start: 570, end: 630 });
+    expect(clicks).toEqual([]);
+    expect(document.querySelector(".et-drop")).toBeNull();
+  });
+
+  it("shows the drop preview on the target cells while dragging", async () => {
+    await render(<ElasticTimetable {...base} items={items} onItemMove={() => {}} />);
+    await drag(document.querySelector(".et-card") as Element, cell("b", 2), true);
+    const drop = document.querySelector<HTMLElement>(".et-drop") as HTMLElement;
+    expect(drop.style.gridColumn).toBe("3");
+    expect(drop.style.gridRow).toContain("/");
+    expect(document.querySelector(".et--dragging")).not.toBeNull();
+    expect(document.querySelector(".et-card--dragging")).not.toBeNull();
+    fire("pointerup", 0, 0);
+  });
+
+  it("keeps a small movement a click", async () => {
+    const moves: unknown[] = [];
+    const clicks: string[] = [];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={items}
+        onItemMove={(e) => moves.push(e)}
+        onItemClick={(i) => clicks.push(i.id)}
+      />,
+    );
+    await page.getByRole("button", { name: /x/ }).click();
+    expect(moves).toEqual([]);
+    expect(clicks).toEqual(["x"]);
+  });
+
+  it("refuses a target with canDropItem: marked, and nothing is called", async () => {
+    const moves: unknown[] = [];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={items}
+        onItemMove={(e) => moves.push(e)}
+        canDropItem={(e) => e.column !== "b"}
+      />,
+    );
+    await drag(document.querySelector(".et-card") as Element, cell("b", 2), true);
+    expect(document.querySelector(".et-drop--refused")).not.toBeNull();
+    fire("pointerup", 0, 0);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(moves).toEqual([]);
+  });
+
+  it("cancels with Escape and when the pointer is cancelled", async () => {
+    const moves: unknown[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemMove={(e) => moves.push(e)} />);
+    await drag(document.querySelector(".et-card") as Element, cell("b", 2), true);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.querySelector(".et-drop")).toBeNull();
+    await drag(document.querySelector(".et-card") as Element, cell("b", 2), true);
+    fire("pointercancel", 0, 0);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(moves).toEqual([]);
+    expect(document.querySelector(".et-drop")).toBeNull();
+  });
+
+  it("locks items with canDragItem", async () => {
+    await render(<ElasticTimetable {...base} items={items} onItemMove={() => {}} canDragItem={() => false} />);
+    expect(document.querySelector("[data-et-draggable]")).toBeNull();
+  });
+
+  it("does not move the part carried over into the next day's column", async () => {
+    const moves: unknown[] = [];
+    const nightly: TimetableItem[] = [{ id: "n", column: "a", start: "23:00", end: "01:00" }];
+    await render(
+      <ElasticTimetable
+        {...base}
+        columns={[
+          { id: "d1", children: [{ id: "a" }] },
+          { id: "d2", children: [{ id: "b" }] },
+        ]}
+        start="22:00"
+        end="02:00"
+        items={nightly}
+        nextDayColumn={(id) => (id === "a" ? "b" : undefined)}
+        onItemMove={(e) => moves.push(e)}
+      />,
+    );
+    const cards = document.querySelectorAll<HTMLElement>(".et-card");
+    expect(cards.length).toBeGreaterThan(0);
+    for (const c of cards) {
+      if (c.closest(".et-cell")?.getAttribute("data-column") === "b")
+        expect(c.hasAttribute("data-et-draggable")).toBe(false);
+    }
+  });
+});
+
+describe("resizing", () => {
+  it("drags the handle to a new end row", async () => {
+    const resized: ItemChangeEvent<TimetableItem>[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemResize={(e) => resized.push(e)} />);
+    const handle = document.querySelector("[data-et-resize]") as Element;
+    await drag(handle, cell("a", 4));
+    expect(resized).toHaveLength(1);
+    expect(resized[0]).toMatchObject({ kind: "resize", column: "a", start: 570, end: 11 * 60 + 30 });
+  });
+
+  it("has no handle on an item that runs past the axis end", async () => {
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={[{ id: "l", column: "a", start: "11:00", end: "13:00" }]}
+        onItemResize={() => {}}
+      />,
+    );
+    expect(document.querySelector("[data-et-resize]")).toBeNull();
+  });
+});
+
+function Controlled() {
+  const [list, setList] = useState(items);
+  return (
+    <ElasticTimetable
+      {...base}
+      items={list}
+      onItemMove={(e) =>
+        setList((xs) =>
+          xs.map((x) => (x.id === e.item.id ? { ...x, column: e.column, start: e.start, end: e.end } : x)),
+        )
+      }
+    />
+  );
+}
+
+describe("moving with the keyboard", () => {
+  it("picks up with Space, moves with arrows, drops with Enter and announces it", async () => {
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemMove={(e) => moves.push(e)} />);
+    (document.querySelector(".et-card") as HTMLElement).focus();
+    await userEvent.keyboard(" ");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("picked up");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowRight}");
+    expect(document.querySelector(".et-drop")).not.toBeNull();
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("10:30");
+    await userEvent.keyboard("{Enter}");
+    expect(moves).toHaveLength(1);
+    expect(moves[0]).toMatchObject({ column: "b", start: 10 * 60 + 30, via: "keyboard" });
+  });
+
+  it("cancels with Escape", async () => {
+    const moves: unknown[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemMove={(e) => moves.push(e)} />);
+    (document.querySelector(".et-card") as HTMLElement).focus();
+    await userEvent.keyboard(" {ArrowDown}{Escape}");
+    expect(moves).toEqual([]);
+    expect(document.querySelector(".et-drop")).toBeNull();
+    expect(document.activeElement?.classList.contains("et-card")).toBe(true);
+  });
+
+  it("resizes with Shift+Space and Up / Down", async () => {
+    const resized: ItemChangeEvent<TimetableItem>[] = [];
+    await render(
+      <ElasticTimetable {...base} items={items} onItemMove={() => {}} onItemResize={(e) => resized.push(e)} />,
+    );
+    (document.querySelector(".et-card") as HTMLElement).focus();
+    await userEvent.keyboard("{Shift>} {/Shift}{ArrowDown}{Enter}");
+    expect(resized[0]).toMatchObject({ kind: "resize", end: 11 * 60 });
+  });
+
+  it("keeps Enter as a click when onItemClick is set, and Space picks up without clicking", async () => {
+    const clicks: string[] = [];
+    await render(
+      <ElasticTimetable {...base} items={items} onItemMove={() => {}} onItemClick={(i) => clicks.push(i.id)} />,
+    );
+    (document.querySelector(".et-card") as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(clicks).toEqual(["x"]);
+    await userEvent.keyboard(" {Escape}");
+    expect(clicks).toEqual(["x"]);
+  });
+
+  it("moves focus to the card where the update put it", async () => {
+    await render(<Controlled />);
+    (document.querySelector(".et-card") as HTMLElement).focus();
+    await userEvent.keyboard(" {ArrowDown}{ArrowRight}{Enter}");
+    await vi.waitFor(() => {
+      const focus = document.activeElement as HTMLElement;
+      expect(focus.dataset.item).toBe("x");
+      expect(focus.closest(".et-cell")?.getAttribute("data-column")).toBe("b");
+    });
+  });
+});
+
+describe("clicks and context menus", () => {
+  it("gives the anchor and the pointer position, or null from the keyboard", async () => {
+    const infos: { anchor: HTMLElement; point: unknown; via: string }[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemClick={(_i, _p, info) => infos.push(info)} />);
+    await page.getByRole("button", { name: /x/ }).click();
+    (document.querySelector(".et-card") as HTMLElement).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(infos[0]?.anchor.classList.contains("et-card")).toBe(true);
+    expect(infos[0]?.via).toBe("pointer");
+    expect(infos[0]?.point).toMatchObject({ x: expect.any(Number) });
+    expect(infos[1]).toMatchObject({ via: "keyboard", point: null });
+  });
+
+  it("opens your menu on right click and on the context menu key", async () => {
+    const seen: string[] = [];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={items}
+        onItemContextMenu={(i, _p, info) => seen.push(`${i.id}:${info.via}`)}
+      />,
+    );
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 });
+    card.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    card.focus();
+    await userEvent.keyboard("{ContextMenu}");
+    expect(seen).toEqual(["x:pointer", "x:keyboard"]);
+  });
+});
+
+describe("a virtualized table", () => {
+  it("keeps the dragged card mounted and scrolls near the edge", async () => {
+    const many: ColumnDef[] = Array.from({ length: 4 }, (_, i) => ({ id: `c${i}`, label: `C${i}` }));
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    await render(
+      <div style={{ height: 300, overflow: "auto" }} data-testid="frame">
+        <ElasticTimetable
+          columns={many}
+          start="00:00"
+          end="24:00"
+          step={5}
+          virtualize
+          items={[{ id: "v", column: "c0", start: "00:10", end: "00:20" }]}
+          onItemMove={(e) => moves.push(e)}
+        />
+      </div>,
+    );
+    const frame = document.querySelector('[data-testid="frame"]') as HTMLElement;
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const a = centre(card);
+    fire("pointerdown", a.x, a.y, card);
+    fire("pointermove", a.x + 1, a.y + 20);
+    const box = frame.getBoundingClientRect();
+    fire("pointermove", a.x + 1, box.bottom - 5);
+    await vi.waitFor(() => expect(frame.scrollTop).toBeGreaterThan(100), { timeout: 3000 });
+    expect(card.isConnected).toBe(true);
+    fire("pointerup", a.x + 1, box.bottom - 5);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(moves).toHaveLength(1);
+    expect(moves[0]?.start).toBeGreaterThan(20);
+  });
+});
+
+const touch = (type: string, x: number, y: number, target: EventTarget = window) =>
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      pointerId: 7,
+      pointerType: "touch",
+      isPrimary: true,
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+      button: 0,
+    }),
+  );
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("touch", () => {
+  it("picks a card up after a long press and drags it", async () => {
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemMove={(e) => moves.push(e)} />);
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const a = centre(card);
+    const b = centre(cell("b", 3));
+    touch("pointerdown", a.x, a.y, card);
+    await wait(450);
+    expect(card.classList.contains("et-card--armed")).toBe(true);
+    touch("pointermove", a.x + 6, a.y + 6);
+    touch("pointermove", b.x, b.y);
+    await wait(30);
+    touch("pointerup", b.x, b.y);
+    await wait(30);
+    expect(moves[0]).toMatchObject({ column: "b", start: 630 });
+  });
+
+  it("lets a moving finger scroll instead of picking the card up", async () => {
+    const moves: unknown[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemMove={(e) => moves.push(e)} />);
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const a = centre(card);
+    touch("pointerdown", a.x, a.y, card);
+    touch("pointermove", a.x, a.y + 30);
+    await wait(450);
+    touch("pointerup", a.x, a.y + 30);
+    expect(card.classList.contains("et-card--armed")).toBe(false);
+    expect(moves).toEqual([]);
+  });
+
+  it("opens the context menu on a long press without moving", async () => {
+    const seen: string[] = [];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={items}
+        onItemContextMenu={(i, _p, info) => seen.push(`${i.id}:${info.via}`)}
+      />,
+    );
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const a = centre(card);
+    touch("pointerdown", a.x, a.y, card);
+    await wait(450);
+    touch("pointerup", a.x, a.y);
+    expect(seen).toEqual(["x:pointer"]);
+  });
+
+  it("does not open the menu for a quick tap", async () => {
+    const seen: string[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemContextMenu={(i) => seen.push(i.id)} />);
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const a = centre(card);
+    touch("pointerdown", a.x, a.y, card);
+    touch("pointerup", a.x, a.y);
+    await wait(450);
+    expect(seen).toEqual([]);
+  });
+});
+
+describe("focusItem", () => {
+  it("focuses an item's card, e.g. after a modal closed", async () => {
+    let handle: ElasticTimetableHandle | null = null;
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={items}
+        onItemClick={() => {}}
+        ref={(h) => {
+          handle = h;
+        }}
+      />,
+    );
+    expect(handle).not.toBeNull();
+    expect((handle as unknown as ElasticTimetableHandle).focusItem("x")).toBe(true);
+    await vi.waitFor(() => expect((document.activeElement as HTMLElement).dataset.item).toBe("x"));
+    expect((handle as unknown as ElasticTimetableHandle).focusItem("nope")).toBe(false);
+  });
+
+  it("returns false when cards are not focusable", async () => {
+    let handle: ElasticTimetableHandle | null = null;
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={items}
+        ref={(h) => {
+          handle = h;
+        }}
+      />,
+    );
+    expect((handle as unknown as ElasticTimetableHandle).focusItem("x")).toBe(false);
+  });
+});

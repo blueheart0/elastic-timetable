@@ -32,6 +32,7 @@ const config: StorybookConfig = {
           "C - Columns",
           "T, I - Time input and validation",
           "V - React rendering",
+          "E - Moving and resizing",
         ],
         "Large tables",
         ["Virtualization", "Find in page"],

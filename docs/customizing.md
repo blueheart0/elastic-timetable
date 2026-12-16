@@ -56,6 +56,9 @@ These class names and data attributes are part of the public interface; they don
 | `.et-card`                                   | An item's card (a `<button>` when `onItemClick` is set)                     |
 | `.et-card--continues`, `.et-card--continued` | In `mode="repeat"`: the card continues in the next row / from the row above |
 | `.et-bar`                                    | A duration bar (`mode="start"`, items covering several rows)                |
+| `.et-drop`, `.et-drop--refused`              | The drop preview while moving / resizing; refused by `canDropItem`          |
+| `.et-card--dragging`, `.et-resize-handle`    | The card being dragged; the resize handle at the bottom of a card           |
+| `.et--dragging`, `.et--editable`             | On the table: while dragging; when `onItemMove` / `onItemResize` is set     |
 | `.et-cell-hit`                               | The clickable area behind the cards when `onCellClick` is set               |
 | `[data-column="<id>"]`                       | On headers and body cells: the column id                                    |
 | `[data-row="<index>"]`                       | On time labels and body cells: the row index                                |

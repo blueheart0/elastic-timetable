@@ -72,7 +72,14 @@ const columns = [
 | `itemClassName`       | `(item) => string \| undefined`              | —                           | Extra classes on an item's cards and duration bar             |
 | `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | Time label                                                    |
 | `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | Header content                                                |
-| `onItemClick`         | `(item, placement) => void`                  | —                           | Makes cards buttons                                           |
+| `onItemClick`         | `(item, placement, info) => void`            | —                           | Makes cards buttons; `info` has `anchor`, `point`, `via`      |
+| `onItemContextMenu`   | `(item, placement, info) => void`            | —                           | Right click, ContextMenu key, Shift+F10 on an item            |
+| `onItemMove`          | `(event) => void`                            | —                           | Drag / keyboard move; you write the values back               |
+| `onItemResize`        | `(event) => void`                            | —                           | Resize handle / Shift+Space; same event                       |
+| `canDropItem`         | `(event) => boolean`                         | —                           | Return `false` to refuse a target while dragging              |
+| `canDragItem`         | `(item, kind) => boolean`                    | —                           | Return `false` to lock an item                                |
+| `ref`                 | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem(id)` moves focus to an item's card                 |
+| `getDragMessage`      | `(message) => string`                        | English                     | Screen-reader text of the keyboard move                       |
 | `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | Makes empty cell space a button                               |
 | `getCellLabel`        | `(cell, column) => string`                   | groups, label, `HH:mm`      | Accessible name of a cell button                              |
 | `timeColumnLabel`     | `string`                                     | `"Time"`                    | Screen-reader text of the top-left header                     |
@@ -84,7 +91,7 @@ const columns = [
 
 ## Keyboard and screen readers
 
-With `onItemClick` or `onCellClick` the table becomes a `role="grid"` with a single Tab stop. The arrow keys move
+With `onItemClick`, `onItemMove` or `onCellClick` (or the other item handlers) the table becomes a `role="grid"` with a single Tab stop. The arrow keys move
 through a cell's cards and on into the next row or column, Home / End go to the start or end of the row,
 Ctrl+Home / Ctrl+End to the corners, and Page Up / Page Down move 10 rows; Enter or Space activates. In a virtualized
 table the focused row is always rendered and scrolled into view. Cell buttons are named after the column's groups,
@@ -92,6 +99,105 @@ the column and the time (`"Mon, Room A, 09:00"`, change it with `getCellLabel`),
 range for screen readers. Group headers span their columns (`aria-colspan`), so a cell is read under the right day
 and column, also in a virtualized table, and the row of `now` is marked `aria-current="time"`. Without click handlers
 the table is a plain `role="table"`.
+
+Moving with the keyboard (with `onItemMove` / `onItemResize`): Space picks up the focused item, the arrow keys
+(Page Up / Page Down for 10 rows) choose the target, Space or Enter drops it, Escape cancels, and Shift+Space resizes
+(Up / Down move the end). With `onItemClick` set, Enter still clicks the item. Each step is announced through a live
+region; change the text with `getDragMessage`. The context menu key and Shift+F10 call `onItemContextMenu`.
+
+## Moving and resizing items
+
+Pass `onItemMove` to let people drag a card to another row or column, and `onItemResize` for a handle at the bottom
+of an item's last card that moves its end. The table never changes `items` (controlled): it reports the new values
+and you write them back.
+
+```tsx
+const [items, setItems] = useState(initialItems);
+const apply = (e: ItemChangeEvent<MyItem>) =>
+  setItems((list) =>
+    list.map((x) => (x.id === e.item.id ? { ...x, column: e.column, start: e.start, end: e.end } : x)),
+  );
+
+<ElasticTimetable
+  items={items}
+  columns={columns}
+  start="09:00"
+  end="18:00"
+  step={30}
+  onItemMove={apply}
+  onItemResize={apply}
+  canDropItem={(e) => e.column !== "closed"} /* refused targets are marked and nothing is called */
+  canDragItem={(item) => !item.locked} /* keep it stable, like renderItem */
+/>;
+```
+
+The event has `kind` (`"move"` or `"resize"`), `item`, `placement` (the grabbed card), `column`, `start`, `end`,
+`previous` (the same values before) and `via` (`"pointer"` or `"keyboard"`). `start` and `end` are minutes since
+00:00 in the form of `TimetableItem`: `end` below `start` means the item runs past midnight, and `1440` is 24:00.
+Convert them for your own data: `formatMinutes(e.start)` for `"HH:mm"`; for a `Date`, add `e.startOnAxis` minutes to
+the column's date at 00:00 (`startOnAxis` and `endOnAxis` do not wrap, which matters on an axis past midnight).
+
+How the special cases behave:
+
+- A move keeps the item's length and its minutes inside the row (09:05 moved one row down is 09:35 with a 30-minute
+  step). The start stays on the axis; the end may run past the axis end or past midnight, as an item may.
+- A resize snaps the end to a row boundary. It is at least the start row and at most the last row, and below 24 hours.
+  The handle is on the card that carries the end: in `"repeat"` mode the last card, and it is missing when the item
+  runs past the axis end. The part of an overnight item in the next day's column has a handle of its own and
+  resizes the end in that day.
+- The part carried over into the next day's column cannot be moved, only resized.
+- Dragging near the edge of a scroll container scrolls it, and a virtualized table keeps the dragged card rendered.
+  Reading the pointer and the container's edges is input handling only; cards are still placed by CSS Grid.
+- The drop preview is an `.et-drop` grid item (`.et-drop--refused` when `canDropItem` returns `false`).
+- A press that moves less than 4 px stays a click. On touch screens, holding a card for 0.4 s picks it up (it gets
+  the class `et-card--armed`) and the next movement drags it; a finger that moves before that scrolls the table. The
+  resize handle drags at once. Releasing a held card without moving calls `onItemContextMenu` (when set).
+- Update `items` in the same event handler (a plain `setState`). If you update later, for example after a request,
+  the card jumps back for a moment; apply the change first and undo it when the request fails.
+
+To return focus to an item, for example when a modal closes, pass a `ref` and call `focusItem(id)`; it returns
+`false` when the item has no focusable card:
+
+```tsx
+const table = useRef<ElasticTimetableHandle>(null);
+<ElasticTimetable ref={table} onItemClick={(item) => openModal(item, () => table.current?.focusItem(item.id))} />;
+```
+
+To open a menu or modal for an item, use `onItemClick` and `onItemContextMenu`. Their third argument has `anchor`
+(the card, to attach a popover to and to return focus to), `point` (viewport position of the pointer, `null` from
+the keyboard) and `via`:
+
+```tsx
+<ElasticTimetable
+  onItemClick={(item, _p, info) => openModal(item, info.anchor)}
+  onItemContextMenu={(item, _p, info) => openMenu(item, info.point ?? info.anchor.getBoundingClientRect())}
+/>;
+```
+
+## Dates and date libraries
+
+Times can be given as `Date` objects (local wall-clock time), as dayjs or Moment objects (their `hour()` and `minute()`
+are read, so `dayjs.utc()` and `dayjs.tz()` keep their own time zone), as date-fns results (they are `Date`s), and as
+Temporal or Luxon objects. Only the time of day counts: the date of an item is decided by its column.
+
+Move and resize events hand back minutes. To store them as the same kind of value your items use:
+
+```ts
+import { minutesToDate, splitMinutes } from "@blueheart0/elastic-timetable-react";
+
+const day = new Date(2026, 11, 1); // the date of the item's column
+const apply = (e: ItemChangeEvent<Booking>) => {
+  // Date: use startOnAxis / endOnAxis, so an end after midnight lands on the next day.
+  const start = minutesToDate(day, e.startOnAxis);
+  const end = minutesToDate(day, e.endOnAxis);
+  // dayjs: dayjs(start), dayjs(end); date-fns: start and end are already Dates.
+  // Strings: formatMinutes(e.start), formatMinutes(e.end). Temporal: Temporal.PlainTime.from(splitMinutes(e.start)).
+};
+```
+
+`minutesToDate` counts wall-clock minutes from midnight, so a day with a DST change keeps the times you see in the
+table. Adding minutes with `addMinutes` or `dayjs().add(n, "minute")` counts elapsed time instead and can be an hour off
+on those days. dayjs and date-fns are not dependencies of the package.
 
 ## Large tables
 

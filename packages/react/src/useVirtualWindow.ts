@@ -56,7 +56,7 @@ const sameMetrics = (a: ThemeMetrics, b: ThemeMetrics) =>
 const isScrollable = (overflow: string) => overflow === "auto" || overflow === "scroll" || overflow === "overlay";
 
 /** Ancestors that clip the table, and the nearest one that scrolls vertically (`null`: the page). */
-function clippingAncestors(el: HTMLElement): { clippers: HTMLElement[]; scroller: HTMLElement | null } {
+export function clippingAncestors(el: HTMLElement): { clippers: HTMLElement[]; scroller: HTMLElement | null } {
   const clippers: HTMLElement[] = [];
   let scroller: HTMLElement | null = null;
   for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {

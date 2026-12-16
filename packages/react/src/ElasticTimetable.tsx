@@ -19,15 +19,20 @@ import {
   type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   memo,
   type ReactNode,
+  type Ref,
   useCallback,
   useDeferredValue,
+  useId,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { type DragMessage, type EditKind, type ItemActionInfo, type ItemChangeEvent, previewSegments } from "./drag.js";
 import {
   clampPosition,
   type GridPosition,
@@ -37,6 +42,7 @@ import {
   positionKey,
   targetCount,
 } from "./keyboard.js";
+import { useItemEdit } from "./useItemEdit.js";
 import { useVirtualWindow } from "./useVirtualWindow.js";
 import { DEFAULT_VIRTUALIZE_THRESHOLD, shouldVirtualize, type VirtualizeOption } from "./virtual.js";
 
@@ -48,6 +54,15 @@ export interface CellInfo {
   readonly end: number;
 }
 
+/** What `ref` gives access to. */
+export interface ElasticTimetableHandle {
+  /**
+   * Moves keyboard focus to an item's card, for example back to where a modal was opened from. Returns `false`
+   * when the item has no card or cards are not focusable (no item handler is set).
+   */
+  readonly focusItem: (id: string) => boolean;
+}
+
 export interface RenderItemContext<T> {
   readonly item: T;
   readonly placement: CardPlacement;
@@ -57,6 +72,8 @@ export interface RenderItemContext<T> {
 export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Gives access to {@link ElasticTimetableHandle}, e.g. `focusItem`. */
+  readonly ref?: Ref<ElasticTimetableHandle>;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
   /**
@@ -91,7 +108,36 @@ export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOp
   readonly itemClassName?: (item: T) => string | undefined;
   readonly renderTime?: (row: Row) => ReactNode;
   readonly renderColumnHeader?: (cell: HeaderCell) => ReactNode;
-  readonly onItemClick?: (item: T, placement: CardPlacement) => void;
+  /**
+   * Called when an item is clicked (or activated with Enter). `info.anchor` is the item's card, to anchor a
+   * popover to and to return focus to; `info.point` is the pointer position, `null` for the keyboard.
+   */
+  readonly onItemClick?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
+  /**
+   * Called for a right click, a long press-free context menu key (ContextMenu, Shift+F10) on an item.
+   * The browser's own menu is replaced. Use it to open your own menu or modal.
+   */
+  readonly onItemContextMenu?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
+  /**
+   * Turns on moving items by dragging a card (or with the keyboard: Space, arrow keys, Enter). The table never
+   * changes `items`; write `event.column`, `event.start` and `event.end` into your state. Only the part of an
+   * overnight item that sits in its own column can be moved; the part carried over into the next column cannot.
+   */
+  readonly onItemMove?: (event: ItemChangeEvent<T>) => void;
+  /**
+   * Turns on resizing: a handle at the bottom of an item's last card (or Shift+Space, then Up / Down). The end
+   * snaps to a row boundary. Same writing back as `onItemMove`.
+   */
+  readonly onItemResize?: (event: ItemChangeEvent<T>) => void;
+  /**
+   * Checked while an item is held, for each target. Return `false` to refuse it: the preview is marked invalid and
+   * dropping calls nothing. Keep it free of side effects.
+   */
+  readonly canDropItem?: (event: ItemChangeEvent<T>) => boolean;
+  /** Return `false` to lock an item against `"move"` or `"resize"`. Keep the function stable, like `renderItem`. */
+  readonly canDragItem?: (item: T, kind: EditKind) => boolean;
+  /** Text read out to screen readers while an item is moved with the keyboard. Defaults to English. */
+  readonly getDragMessage?: (message: DragMessage<T>) => string;
   readonly onCellClick?: (cell: CellInfo) => void;
   /**
    * Accessible name of a cell's button (with `onCellClick`). Defaults to the column's group labels, its
@@ -150,7 +196,14 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     findInPage = true,
     getItemText = defaultGetItemText,
     onItemClick,
+    onItemContextMenu,
+    onItemMove,
+    onItemResize,
+    canDropItem,
+    canDragItem,
+    getDragMessage,
     onCellClick,
+    ref,
     getCellLabel = defaultGetCellLabel,
     timeColumnLabel = "Time",
     className,
@@ -211,6 +264,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   const rowCount = layout.rows.length;
   const columnCount = layout.columns.length;
   const virtual = shouldVirtualize(virtualize, rowCount, columnCount, virtualizeThreshold);
+  const describedById = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
   const cornerRef = useRef<HTMLDivElement>(null);
@@ -222,21 +276,38 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   const allCards = virtual && visible.contentVaries;
 
   // Keyboard navigation (role="grid") when cells or cards are clickable: one tab stop, arrow keys move focus.
-  const interactive = onCellClick !== undefined || onItemClick !== undefined;
+  const itemTargets =
+    onItemClick !== undefined ||
+    onItemContextMenu !== undefined ||
+    onItemMove !== undefined ||
+    onItemResize !== undefined;
+  const interactive = onCellClick !== undefined || itemTargets;
+  const edit = useItemEdit<T>({
+    layout,
+    itemById,
+    cardsByCell,
+    rootRef,
+    cornerRef,
+    onItemMove,
+    onItemResize,
+    canDropItem,
+    canDragItem,
+    getDragMessage,
+    getItemText,
+    hasItemClick: onItemClick !== undefined,
+    onItemContextMenu,
+  });
   const shape = useMemo<GridShape>(
     () => ({
       rowCount,
       columnCount,
       pageSize: PAGE_ROWS,
       targets: (row, column) =>
-        targetCount(
-          cardsByCell.get(`${row}:${column}`)?.length ?? 0,
-          onCellClick !== undefined,
-          onItemClick !== undefined,
-        ),
+        targetCount(cardsByCell.get(`${row}:${column}`)?.length ?? 0, onCellClick !== undefined, itemTargets),
     }),
-    [rowCount, columnCount, cardsByCell, onCellClick, onItemClick],
+    [rowCount, columnCount, cardsByCell, onCellClick, itemTargets],
   );
+  const [, setFocusRequest] = useState(0);
   const [focusPos, setFocusPos] = useState<GridPosition | null>(null);
   const active = interactive
     ? clampPosition(focusPos ?? { row: Math.max(0, nowRow), column: 0, index: 0 }, shape)
@@ -244,6 +315,18 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   const moveFocus = useRef(false);
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
+      if (edit.onKeyDown(event)) return;
+      edit.pendingFocus.current = null;
+      if (onItemContextMenu && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
+        const card = (event.target as HTMLElement).closest<HTMLElement>(".et-card");
+        const found = card && edit.cardPlacement(card);
+        if (card && found) {
+          event.preventDefault();
+          edit.markContextKey();
+          onItemContextMenu(found.item, found.placement, { anchor: card, point: null, via: "keyboard" });
+          return;
+        }
+      }
       const from = parsePosition((event.target as HTMLElement).closest<HTMLElement>("[data-et-pos]")?.dataset.etPos);
       const to = from && nextPosition(from, event, shape);
       if (!to) return;
@@ -251,7 +334,40 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
       moveFocus.current = true;
       setFocusPos(to);
     },
-    [shape],
+    [shape, edit, onItemContextMenu],
+  );
+  const onContextMenu = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      const card = (event.target as HTMLElement).closest<HTMLElement>(".et-card");
+      if (!card) return;
+      // The long press of a touch is handled by the hook; the browser's own menu for it is dropped.
+      if (edit.touchPress.current) return event.preventDefault();
+      if (!onItemContextMenu) return;
+      event.preventDefault();
+      if (edit.contextFromKey()) return;
+      const found = edit.cardPlacement(card);
+      if (found) {
+        onItemContextMenu(found.item, found.placement, {
+          anchor: card,
+          point: { x: event.clientX, y: event.clientY },
+          via: "pointer",
+        });
+      }
+    },
+    [edit, onItemContextMenu],
+  );
+  const onClickCapture = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (edit.shouldSuppressClick()) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    },
+    [edit],
+  );
+  const onBlur = useCallback(
+    (event: FocusEvent<HTMLDivElement>) => edit.onBlur(event.relatedTarget, event.currentTarget),
+    [edit],
   );
   const onFocus = useCallback((event: FocusEvent<HTMLDivElement>) => {
     const pos = parsePosition((event.target as HTMLElement).closest<HTMLElement>("[data-et-pos]")?.dataset.etPos);
@@ -272,6 +388,60 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
       ?.focus();
   });
 
+  // After a keyboard drop, focus follows the item to where the caller's update put it.
+  useLayoutEffect(() => {
+    const id = edit.pendingFocus.current;
+    if (id === null) return;
+    const card = layout.placements.find(
+      (p): p is CardPlacement => p.kind === "card" && p.itemId === id && !p.carriedOver,
+    );
+    const prev = itemById.has(id) ? card : undefined;
+    if (!prev) return;
+    const line = cardsByCell.get(`${prev.row}:${prev.columnIndex}`)?.indexOf(prev) ?? 0;
+    edit.pendingFocus.current = null;
+    moveFocus.current = true;
+    setFocusPos({ row: prev.row, column: prev.columnIndex, index: (onCellClick ? 1 : 0) + line });
+  }, [layout, edit.pendingFocus, itemById, cardsByCell, onCellClick]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focusItem: (id) => {
+        const card = itemTargets
+          ? layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === id && !p.carriedOver)
+          : undefined;
+        if (!card) return false;
+        const line = cardsByCell.get(`${card.row}:${card.columnIndex}`)?.indexOf(card) ?? 0;
+        moveFocus.current = true;
+        setFocusPos({ row: card.row, column: card.columnIndex, index: (onCellClick ? 1 : 0) + line });
+        // Render again even when the focus stop is already there, so the effect below focuses it.
+        setFocusRequest((n) => n + 1);
+        return true;
+      },
+    }),
+    [itemTargets, layout, cardsByCell, onCellClick],
+  );
+
+  const session = edit.session;
+  const drag = useMemo(() => {
+    if (!session?.change) return null;
+    const { item, change } = session;
+    const preview = computeLayout([{ ...item, column: change.column, start: change.start, end: change.end }], columns, {
+      start,
+      end,
+      step,
+      mode,
+      minLines,
+      ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+    });
+    return {
+      segments: previewSegments(preview.placements),
+      allowed: session.allowed,
+      label: `${formatMinutes(change.start)}–${formatMinutes(change.end)}`,
+    };
+  }, [session, columns, start, end, step, mode, minLines, nextDayColumn]);
+  const pinned = session ? session.placement : null;
+
   const headerRows = layout.headerRowCount;
   const gridStyle: CSSProperties = {
     ...style,
@@ -287,10 +457,12 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
 
   const bodyRows: ReactNode[] = [];
   // The focused row is rendered even outside the window, so focus is never lost while scrolling.
+  // The row of an item being dragged is rendered too: its card holds the pointer capture.
   const rowsToRender: number[] = [];
-  if (active && active.row < first) rowsToRender.push(active.row);
+  const outside = [...new Set([active?.row, pinned?.row].filter((r): r is number => r !== undefined))];
+  for (const r of outside) if (r < first) rowsToRender.push(r);
   for (let r = first; r < last; r++) rowsToRender.push(r);
-  if (active && active.row >= last) rowsToRender.push(active.row);
+  for (const r of outside) if (r >= last) rowsToRender.push(r);
   for (const r of rowsToRender) {
     const row = layout.rows[r];
     if (!row) continue;
@@ -316,6 +488,13 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         onCellClick={onCellClick}
         getCellLabel={getCellLabel}
         interactive={interactive}
+        cardsFocusable={itemTargets}
+        movable={onItemMove !== undefined}
+        resizable={onItemResize !== undefined}
+        canDragItem={canDragItem}
+        draggingItemId={session?.item.id}
+        describedBy={edit.editable ? describedById : undefined}
+        pinColumn={pinned?.row === row.index ? pinned.columnIndex : -1}
         activeColumn={isActiveRow && active ? active.column : -1}
         activeIndex={isActiveRow && active ? active.index : -1}
       />,
@@ -353,17 +532,34 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     }
   }
 
-  return (
+  const grid = (
     // biome-ignore lint/a11y/noStaticElementInteractions: the role is "table" or "grid" (set below); the handlers are only attached for "grid", which is interactive.
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-label is supported by both "table" and "grid"; the rule cannot see the role through the expression.
     <div
       ref={rootRef}
-      className={["et", `et--${mode}`, virtual && "et--virtual", className].filter(Boolean).join(" ")}
+      className={[
+        "et",
+        `et--${mode}`,
+        virtual && "et--virtual",
+        edit.editable && "et--editable",
+        session && "et--dragging",
+        session && `et--${session.kind}`,
+        session && !session.allowed && "et--drop-refused",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={gridStyle}
       role={interactive ? "grid" : "table"}
       aria-label={props["aria-label"] ?? "Timetable"}
       onKeyDown={interactive ? onKeyDown : undefined}
+      onKeyUp={edit.editable ? edit.onKeyUp : undefined}
       onFocus={interactive ? onFocus : undefined}
+      onBlur={edit.editable ? onBlur : undefined}
+      onPointerDown={edit.editable || onItemContextMenu ? edit.onPointerDown : undefined}
+      onClickCapture={edit.editable || onItemContextMenu ? onClickCapture : undefined}
+      onContextMenu={onItemContextMenu || edit.editable ? onContextMenu : undefined}
+      onDragStart={edit.editable ? preventDefault : undefined}
       aria-rowcount={headerRows + rowCount}
       aria-colcount={columnCount + 1}
     >
@@ -427,12 +623,43 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         );
       })}
 
+      {drag?.segments.map((seg, i) => (
+        <div
+          key={`${seg.columnIndex}:${seg.carriedOver}`}
+          className={["et-drop", !drag.allowed && "et-drop--refused", seg.carriedOver && "et-drop--continued"]
+            .filter(Boolean)
+            .join(" ")}
+          aria-hidden="true"
+          style={{
+            gridRow: `${bodyRow(seg.rowStart)} / ${bodyRow(seg.rowEnd) + 1}`,
+            gridColumn: bodyColumn(seg.columnIndex),
+          }}
+        >
+          {i === 0 && <span className="et-drop-label">{drag.label}</span>}
+        </div>
+      ))}
+
       {findRows}
 
       {virtual && <div ref={probeRef} className="et-probe" aria-hidden="true" />}
     </div>
   );
+  if (!edit.editable) return grid;
+  // The announcements sit beside the grid, not in it: a grid may only contain rows.
+  return (
+    <>
+      {grid}
+      <div className="et-sr-only">
+        <div role="status" aria-live="polite" aria-atomic="true">
+          {edit.liveText}
+        </div>
+        <div id={describedById}>{edit.instructions}</div>
+      </div>
+    </>
+  );
 }
+
+const preventDefault = (event: { preventDefault: () => void }) => event.preventDefault();
 
 interface BodyRowProps<T extends TimetableItem> {
   readonly row: Row;
@@ -452,7 +679,18 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly renderItem: (ctx: RenderItemContext<T>) => ReactNode;
   readonly itemClassName: ((item: T) => string | undefined) | undefined;
   readonly renderTime: (row: Row) => ReactNode;
-  readonly onItemClick: ((item: T, placement: CardPlacement) => void) | undefined;
+  readonly onItemClick: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
+  /** Cards are focusable buttons: they react to a click, a context menu, or can be moved. */
+  readonly cardsFocusable: boolean;
+  readonly movable: boolean;
+  readonly resizable: boolean;
+  readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
+  /** Id of the item being dragged, to mark its cards. */
+  readonly draggingItemId: string | undefined;
+  /** Id of the element with the keyboard instructions. */
+  readonly describedBy: string | undefined;
+  /** Column that must be rendered although it is outside the window (the drag source), or -1. */
+  readonly pinColumn: number;
   readonly onCellClick: ((cell: CellInfo) => void) | undefined;
   readonly getCellLabel: (cell: CellInfo, column: LeafColumn) => string;
   /** role="grid": cells are gridcells and take part in arrow-key navigation. */
@@ -480,6 +718,13 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     itemClassName,
     renderTime,
     onItemClick,
+    cardsFocusable,
+    movable,
+    resizable,
+    canDragItem,
+    draggingItemId,
+    describedBy,
+    pinColumn,
     onCellClick,
     getCellLabel,
     interactive,
@@ -507,12 +752,13 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     );
   };
   // Also walk the other columns when they render cards (allCards) or hold the focus stop.
-  const everyColumn = allCards || (activeColumn >= 0 && (activeColumn < firstColumn || activeColumn >= lastColumn));
+  const outsideColumn = (c: number) => c >= 0 && (c < firstColumn || c >= lastColumn);
+  const everyColumn = allCards || outsideColumn(activeColumn) || outsideColumn(pinColumn);
   for (let c = everyColumn ? 0 : firstColumn; c < (everyColumn ? columns.length : lastColumn); c++) {
     const column = columns[c];
     if (!column) continue;
     const found = cardsByCell.get(`${row.index}:${column.index}`);
-    if ((c < firstColumn || c >= lastColumn) && !found && c !== activeColumn) continue;
+    if ((c < firstColumn || c >= lastColumn) && !found && c !== activeColumn && c !== pinColumn) continue;
     const cellCards = found ?? [];
     const lanes = barLanes[column.id] ?? 0;
     const info: CellInfo = { column: column.id, row: row.index, start: row.start, end: row.end };
@@ -521,8 +767,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     const isActiveCell = c === activeColumn;
     // Roving tabindex: only the focus stop of the grid is in the tab order.
     const tabIndexOf = (index: number) => (isActiveCell && index === activeIndex ? 0 : -1);
-    const focusSelf =
-      interactive && targetCount(cellCards.length, onCellClick !== undefined, onItemClick !== undefined) === 0;
+    const focusSelf = interactive && targetCount(cellCards.length, onCellClick !== undefined, cardsFocusable) === 0;
     const cardOffset = onCellClick ? 1 : 0;
     cells.push(
       // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-colindex is supported by both "cell" and "gridcell"; the rule cannot see the role through the expression.
@@ -570,21 +815,34 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
               {renderItem({ item, placement })}
             </>
           );
+          const canMove = movable && !placement.carriedOver && canDragItem?.(item, "move") !== false;
+          const canResize =
+            resizable && placement.isLast && !placement.clippedEnd && canDragItem?.(item, "resize") !== false;
+          if (draggingItemId === placement.itemId) classes.push("et-card--dragging");
           const shared = {
             className: classes.join(" "),
             "data-item": placement.itemId,
             "data-line": placement.line,
           };
-          return onItemClick ? (
+          return cardsFocusable ? (
             <button
               key={`${placement.itemId}:${placement.row}`}
               type="button"
               {...shared}
+              data-et-draggable={canMove ? "" : undefined}
+              aria-describedby={canMove || canResize ? describedBy : undefined}
               tabIndex={tabIndexOf(cardOffset + line)}
               data-et-pos={positionKey(row.index, c, cardOffset + line)}
-              onClick={() => onItemClick(item, placement)}
+              onClick={(event) =>
+                onItemClick?.(item, placement, {
+                  anchor: event.currentTarget,
+                  point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                  via: event.detail === 0 ? "keyboard" : "pointer",
+                })
+              }
             >
               {content}
+              {canResize && <span className="et-resize-handle" data-et-resize="" aria-hidden="true" />}
             </button>
           ) : (
             <div key={`${placement.itemId}:${placement.row}`} {...shared}>

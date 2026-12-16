@@ -5,11 +5,18 @@
  * - `string`: `"HH:mm"`, `"HH:mm:ss"`, or an ISO date-time whose time part is used (`"2026-12-01T09:30"`)
  * - `Date`: its local wall-clock time is used
  * - `{ hour, minute }`: any object with these fields, e.g. `Temporal.PlainTime`,
- *   `Temporal.PlainDateTime` or `Temporal.ZonedDateTime`
+ *   `Temporal.PlainDateTime`, `Temporal.ZonedDateTime` or a Luxon `DateTime`
+ * - dayjs and Moment objects: `hour()` and `minute()` are methods there, and are read in the object's own time zone
+ *   (date-fns works on `Date`)
  *
  * Only the time of day matters. Which date an item belongs to is decided by its column.
  */
-export type TimeInput = number | string | Date | { readonly hour: number; readonly minute: number };
+export type TimeInput =
+  | number
+  | string
+  | Date
+  | { readonly hour: number; readonly minute: number; readonly second?: number }
+  | { readonly hour: () => number; readonly minute: () => number; readonly second?: () => number };
 
 /** A column definition. Columns with `children` are groups (e.g. a date) whose children are the real columns (e.g. rooms). */
 export interface ColumnDef {

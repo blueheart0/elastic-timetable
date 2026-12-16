@@ -72,22 +72,27 @@ const columns = [
 
 ### Main props
 
-| Prop              | Type                                    | Default                   |                                                               |
-| ----------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
-| `items`           | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
-| `columns`         | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
-| `start` / `end`   | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
-| `step`            | `number`                                | —                         | Row size in minutes                                           |
-| `mode`            | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
-| `now`             | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
-| `renderItem`      | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
-| `itemClassName`   | `(item) => string \| undefined`         | —                         | Extra classes on an item's cards and duration bar             |
-| `onItemClick`     | `(item, placement) => void`             | —                         | Makes cards buttons                                           |
-| `onCellClick`     | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
-| `getCellLabel`    | `(cell, column) => string`              | groups, label, `HH:mm`    | Accessible name of a cell button                              |
-| `timeColumnLabel` | `string`                                | `"Time"`                  | Screen-reader text of the top-left header                     |
-| `aria-label`      | `string`                                | `"Timetable"`             | Accessible name of the table                                  |
-| `virtualize`      | `"auto" \| boolean`                     | `"auto"`                  | Render only rows/columns near the viewport                    |
+| Prop                | Type                                    | Default                   |                                                               |
+| ------------------- | --------------------------------------- | ------------------------- | ------------------------------------------------------------- |
+| `items`             | `TimetableItem[]`                       | —                         | `{ id, column, start, end, order? }` plus any fields you need |
+| `columns`           | `ColumnDef[]`                           | —                         | `{ id, label?, children? }`                                   |
+| `start` / `end`     | `TimeInput`                             | —                         | Visible range (end is exclusive)                              |
+| `step`              | `number`                                | —                         | Row size in minutes                                           |
+| `mode`              | `"start" \| "repeat"`                   | `"start"`                 | How items covering several rows are shown                     |
+| `now`               | `TimeInput \| null`                     | —                         | Highlights the row containing this time                       |
+| `renderItem`        | `({ item, placement }) => ReactNode`    | `item.title` or `item.id` | Card content                                                  |
+| `itemClassName`     | `(item) => string \| undefined`         | —                         | Extra classes on an item's cards and duration bar             |
+| `onItemClick`       | `(item, placement, info) => void`       | —                         | Makes cards buttons; `info`: `anchor`, `point`, `via`         |
+| `onItemContextMenu` | `(item, placement, info) => void`       | —                         | Right click, ContextMenu key, Shift+F10                       |
+| `onItemMove`        | `(event) => void`                       | —                         | Drag / keyboard move; you write the values back               |
+| `onItemResize`      | `(event) => void`                       | —                         | Resize handle / Shift+Space                                   |
+| `canDropItem`       | `(event) => boolean`                    | —                         | Refuse a target while dragging                                |
+| `canDragItem`       | `(item, kind) => boolean`               | —                         | Lock an item                                                  |
+| `onCellClick`       | `({ column, row, start, end }) => void` | —                         | Makes empty cell space a button                               |
+| `getCellLabel`      | `(cell, column) => string`              | groups, label, `HH:mm`    | Accessible name of a cell button                              |
+| `timeColumnLabel`   | `string`                                | `"Time"`                  | Screen-reader text of the top-left header                     |
+| `aria-label`        | `string`                                | `"Timetable"`             | Accessible name of the table                                  |
+| `virtualize`        | `"auto" \| boolean`                     | `"auto"`                  | Render only rows/columns near the viewport                    |
 
 All props, keyboard use, large-table behavior (virtualization, find in page) and the core API: [React component API](https://blueheart0.github.io/elastic-timetable/docs/api).
 

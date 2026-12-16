@@ -11,6 +11,28 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- `@blueheart0/elastic-timetable`: `itemSpan`, `moveSpan`, `resizeSpan` and `toItemTimes`, pure functions that turn a
+  drop target (rows and a column) into the new `column`, `start` and `end` of an item. They keep the special cases:
+  overnight items, the part carried into the next day's column, and axes that run past midnight.
+- `@blueheart0/elastic-timetable-react`: move items by dragging a card (`onItemMove`) and resize them with a handle at
+  the bottom of the last card (`onItemResize`). The table does not change `items`: it reports the new values and you
+  write them back. `canDropItem` refuses targets, `canDragItem` locks items. The preview is placed by CSS Grid like
+  the duration bars, and works in virtualized tables (the dragged card stays rendered, the table scrolls near its edge).
+- Keyboard: Space picks an item up, arrow keys move it, Enter drops it, Escape cancels; Shift+Space resizes. Steps are
+  announced in a live region (`getDragMessage` to translate).
+- Times can be dayjs / Moment objects (read in their own time zone) as well as `Date`, strings, numbers and Temporal / Luxon objects. `minutesToDate(day, minutes)` and `splitMinutes(minutes)` turn a move or resize result back into a `Date` or `{ hour, minute }`.
+- Touch: holding a card for 0.4 s picks it up to move it, or opens `onItemContextMenu` when released in place.
+- `ref` with `focusItem(id)` to return focus to an item's card (for example after closing a modal).
+- `onItemContextMenu` (right click, ContextMenu key, Shift+F10) and a third argument of `onItemClick` with the card to
+  anchor a menu or modal to and the pointer position.
+
+### Changed
+
+- With `onItemMove` or `onItemResize`, Space picks an item up instead of clicking it (Enter still clicks). Tables
+  without these props behave as before.
+
 ## [0.1.0] - 2026-12-15
 
 First public release.

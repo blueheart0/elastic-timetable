@@ -24,6 +24,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "dayjs": "^1.11.23",
     "playwright": "^1.66.0",
     "storybook": "^11.0.5",
     "typescript": "^7.0.2",

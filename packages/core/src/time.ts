@@ -38,10 +38,35 @@ export function toMinutes(input: TimeInput): number {
     return input.getHours() * 60 + input.getMinutes() + input.getSeconds() / 60;
   }
   if (typeof input === "object" && input !== null && "hour" in input && "minute" in input) {
-    const second = (input as { second?: number }).second ?? 0;
-    return fromParts(input.hour, input.minute, second, input);
+    // Temporal and Luxon have `hour` / `minute` as numbers; dayjs and Moment have them as methods, which also
+    // respect the object's own time zone or UTC mode.
+    const read = (value: unknown): number =>
+      typeof value === "function" ? (value as () => number).call(input) : (value as number);
+    const { second } = input as { second?: unknown };
+    return fromParts(read(input.hour), read(input.minute), second === undefined ? 0 : read(second), input);
   }
   throw new TypeError(`Unsupported time input: ${String(input)}`);
+}
+
+/**
+ * Splits minutes since 00:00 into `{ hour, minute }` (wrapping past midnight), the shape that `Temporal.PlainTime`,
+ * Luxon's `set` and dayjs / date-fns setters take, e.g. `dayjs(day).hour(h).minute(m)`.
+ */
+export function splitMinutes(minutes: number): { hour: number; minute: number } {
+  const total = Math.round(minutes);
+  const wrapped = ((total % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return { hour: Math.floor(wrapped / 60), minute: wrapped % 60 };
+}
+
+/**
+ * Turns minutes on the axis into a `Date` on a given day, in local wall-clock time: `minutesToDate(day, 570)` is
+ * 09:30 on that day, `1470` is 00:30 on the next day (use `startOnAxis` / `endOnAxis` of a move or resize event).
+ * Only the year, month and day of `day` are used.
+ */
+export function minutesToDate(day: Date, minutes: number): Date {
+  // The Date constructor rolls minutes over into later days, and counts wall-clock time across a DST change.
+  const whole = Math.floor(minutes);
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, whole, Math.round((minutes - whole) * 60));
 }
 
 /** Formats minutes since 00:00 as `"HH:mm"`. Values of 24:00 or more wrap past midnight. */

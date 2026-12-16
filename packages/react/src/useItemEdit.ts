@@ -1,0 +1,486 @@
+/**
+ * Moving and resizing items with the pointer or the keyboard, and the click / context menu information.
+ *
+ * Placement stays with CSS Grid: the hook only works out which cell is the drop target (from the cell under the
+ * pointer, through its data attributes, or from the arrow keys) and what times that means. Reading the position of
+ * the pointer and the edges of the scroll container is input handling (auto-scroll), not placement.
+ * The table never changes the data: it calls `onItemMove` / `onItemResize` and the caller updates `items`.
+ */
+import type { CardPlacement, TimetableItem, TimetableLayout } from "@blueheart0/elastic-timetable";
+import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  buildChange,
+  type DragMessage,
+  type DragMessageType,
+  type DragTarget,
+  defaultDragMessage,
+  dragKeyAction,
+  type EditKind,
+  endRowOf,
+  exceedsThreshold,
+  type InputVia,
+  type ItemActionInfo,
+  type ItemChangeEvent,
+} from "./drag.js";
+import { clippingAncestors } from "./useVirtualWindow.js";
+
+export interface EditOptions<T extends TimetableItem> {
+  readonly layout: TimetableLayout;
+  readonly itemById: ReadonlyMap<string, T>;
+  readonly cardsByCell: ReadonlyMap<string, readonly CardPlacement[]>;
+  readonly rootRef: { readonly current: HTMLElement | null };
+  readonly cornerRef: { readonly current: HTMLElement | null };
+  readonly onItemMove: ((event: ItemChangeEvent<T>) => void) | undefined;
+  readonly onItemResize: ((event: ItemChangeEvent<T>) => void) | undefined;
+  readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
+  readonly canDropItem: ((event: ItemChangeEvent<T>) => boolean) | undefined;
+  readonly getDragMessage: ((message: DragMessage<T>) => string) | undefined;
+  readonly getItemText: (item: T) => string;
+  /** The item has a click handler: then Enter clicks and only Space picks it up. */
+  readonly hasItemClick: boolean;
+  readonly onItemContextMenu: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
+}
+
+/** A drag or keyboard move in progress. */
+export interface EditSession<T extends TimetableItem> {
+  readonly kind: EditKind;
+  readonly via: InputVia;
+  readonly item: T;
+  readonly placement: CardPlacement;
+  readonly target: DragTarget;
+  /** `null` while the target would not change anything. */
+  readonly change: ItemChangeEvent<T> | null;
+  readonly allowed: boolean;
+}
+
+interface PendingPress<T extends TimetableItem> {
+  readonly pointerId: number;
+  readonly x: number;
+  readonly y: number;
+  readonly card: HTMLElement;
+  readonly item: T;
+  readonly placement: CardPlacement;
+  readonly kind: EditKind;
+}
+
+const EDGE = 40;
+/** Touch: how long to hold a card before it is picked up, and how far the finger may drift meanwhile. */
+const LONG_PRESS_MS = 400;
+const LONG_PRESS_SLOP = 8;
+const MAX_SCROLL = 20;
+
+const edgeSpeed = (distanceIntoEdge: number) =>
+  Math.round(MAX_SCROLL * Math.min(1, Math.max(0, distanceIntoEdge) / EDGE));
+
+export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
+  const opts = useRef(options);
+  opts.current = options;
+  const [session, setSession] = useState<EditSession<T> | null>(null);
+  const sessionRef = useRef<EditSession<T> | null>(null);
+  const [liveText, setLiveText] = useState("");
+  /** Item to focus once the caller's update has moved it (after a keyboard drop). */
+  const pendingFocus = useRef<string | null>(null);
+  const suppressClick = useRef(false);
+  /** A touch press on a card is in progress or just ended: the browser's own long-press menu is ours to replace. */
+  const touchPress = useRef(false);
+  const swallowSpace = useRef(false);
+  const lastContextKey = useRef(0);
+  const cleanup = useRef<(() => void) | null>(null);
+  const live = useRef(0);
+
+  const editable = options.onItemMove !== undefined || options.onItemResize !== undefined;
+
+  const message = useCallback(
+    (
+      type: DragMessageType,
+      s: Pick<EditSession<T>, "kind" | "item" | "change" | "allowed"> & { target?: DragTarget },
+    ) => {
+      const o = opts.current;
+      const column = s.target ? o.layout.columns[s.target.column] : undefined;
+      const m: DragMessage<T> = {
+        type,
+        kind: s.kind,
+        item: s.item,
+        candidate: s.change,
+        allowed: s.allowed,
+        column,
+        label: o.getItemText(s.item),
+      };
+      return (o.getDragMessage ?? defaultDragMessage)(m);
+    },
+    [],
+  );
+  const announce = useCallback((text: string) => {
+    // Alternate a trailing space so the same sentence is read again.
+    live.current += 1;
+    setLiveText(live.current % 2 ? text : `${text} `);
+  }, []);
+
+  const evaluate = useCallback(
+    (base: Pick<EditSession<T>, "kind" | "via" | "item" | "placement">, target: DragTarget): EditSession<T> => {
+      const o = opts.current;
+      const change = buildChange(o.layout, base.item, base.placement, base.kind, target, base.via);
+      const allowed = change === null ? true : (o.canDropItem?.(change) ?? true);
+      return { ...base, target, change, allowed };
+    },
+    [],
+  );
+
+  const setTarget = useCallback(
+    (target: DragTarget) => {
+      const current = sessionRef.current;
+      if (!current || (current.target.row === target.row && current.target.column === target.column)) return;
+      const next = evaluate(current, target);
+      sessionRef.current = next;
+      setSession(next);
+      return next;
+    },
+    [evaluate],
+  );
+
+  const end = useCallback(
+    (commit: boolean, announceIt: boolean) => {
+      const current = sessionRef.current;
+      sessionRef.current = null;
+      cleanup.current?.();
+      cleanup.current = null;
+      setSession(null);
+      if (!current) return;
+      const o = opts.current;
+      const done = commit && current.change !== null && current.allowed;
+      if (done && current.change) {
+        if (current.via === "keyboard") pendingFocus.current = current.item.id;
+        (current.kind === "move" ? o.onItemMove : o.onItemResize)?.(current.change);
+      }
+      if (announceIt) announce(message(done ? "drop" : "cancel", current));
+    },
+    [announce, message],
+  );
+
+  // A source item that left the layout (its data changed during the drag) ends the drag.
+  useEffect(() => {
+    const current = sessionRef.current;
+    if (current && !options.itemById.has(current.item.id)) end(false, false);
+  });
+  useEffect(() => () => cleanup.current?.(), []);
+
+  const cardPlacement = useCallback((card: HTMLElement): { item: T; placement: CardPlacement } | null => {
+    const o = opts.current;
+    const cell = card.closest<HTMLElement>(".et-cell");
+    const column = cell?.dataset.column;
+    const index = o.layout.columns.find((c) => c.id === column)?.index;
+    const id = card.dataset.item;
+    if (!cell || index === undefined || id === undefined) return null;
+    const placement = o.cardsByCell.get(`${cell.dataset.row}:${index}`)?.find((p) => p.itemId === id);
+    const item = o.itemById.get(id);
+    return placement && item ? { item, placement } : null;
+  }, []);
+
+  /** The cell under a viewport point, or `null` outside the table's body (header, gaps, other elements). */
+  const hit = useCallback((x: number, y: number): { row: number; column: number | null } | null => {
+    const root = opts.current.rootRef.current;
+    if (!root) return null;
+    const el = root.ownerDocument.elementFromPoint(x, y);
+    if (!el || !root.contains(el)) return null;
+    const holder = el.closest<HTMLElement>("[data-row]");
+    if (!holder || !root.contains(holder)) return null;
+    const row = Number(holder.dataset.row);
+    const column = opts.current.layout.columns.find((c) => c.id === holder.dataset.column)?.index ?? null;
+    return Number.isInteger(row) ? { row, column } : null;
+  }, []);
+
+  const retarget = useCallback(
+    (x: number, y: number) => {
+      const current = sessionRef.current;
+      if (!current) return;
+      const found = hit(x, y);
+      if (!found) return;
+      setTarget({
+        row: found.row,
+        column: current.kind === "resize" || found.column === null ? current.target.column : found.column,
+      });
+    },
+    [hit, setTarget],
+  );
+
+  const beginPointer = useCallback(
+    (press: PendingPress<T>, x: number, y: number) => {
+      const o = opts.current;
+      const start: DragTarget =
+        press.kind === "resize"
+          ? { row: endRowOf(o.layout, press.placement), column: press.placement.columnIndex }
+          : { row: press.placement.row, column: press.placement.columnIndex };
+      const base = { kind: press.kind, via: "pointer" as const, item: press.item, placement: press.placement };
+      const first = evaluate(base, start);
+      sessionRef.current = first;
+      setSession(first);
+      try {
+        press.card.setPointerCapture(press.pointerId);
+      } catch {
+        // The pointer is already gone; the move and up listeners below still end the drag.
+      }
+      retarget(x, y);
+    },
+    [evaluate, retarget],
+  );
+
+  const onPointerDown = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      const menu = opts.current.onItemContextMenu;
+      if (!(editable || menu) || !event.isPrimary || sessionRef.current || cleanup.current) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const target = event.target as HTMLElement;
+      const card = target.closest<HTMLElement>(".et-card");
+      if (!card) return;
+      const handle = target.closest("[data-et-resize]") !== null;
+      const touch = event.pointerType === "touch";
+      const movable = card.hasAttribute("data-et-draggable");
+      // A touch on a card body scrolls the table; holding it still for a moment picks the card up (to move it
+      // or, on release, to open its menu). The handle drags at once.
+      const longPress = touch && !handle && (movable || menu !== undefined);
+      if (!handle && !longPress && (touch || !movable)) return;
+      const found = cardPlacement(card);
+      if (!found) return;
+      const press: PendingPress<T> = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        card,
+        ...found,
+        kind: handle ? "resize" : "move",
+      };
+      const doc = card.ownerDocument;
+      const win = doc.defaultView ?? window;
+      let started = false;
+      let armed = !longPress;
+      let timer = 0;
+      const block = (e: Event) => e.preventDefault();
+      let last = { x: event.clientX, y: event.clientY };
+      let raf = 0;
+      const scrollStep = () => {
+        raf = 0;
+        const root = opts.current.rootRef.current;
+        if (!root || !sessionRef.current) return;
+        const { scroller } = clippingAncestors(root);
+        const box = scroller?.getBoundingClientRect();
+        const corner = opts.current.cornerRef.current;
+        const top = (box?.top ?? 0) + (corner?.offsetHeight ?? 0);
+        const left = (box?.left ?? 0) + (corner?.offsetWidth ?? 0);
+        const bottom = box?.bottom ?? win.innerHeight;
+        const right = box?.right ?? win.innerWidth;
+        const dy = edgeSpeed(last.y - (bottom - EDGE)) - edgeSpeed(top + EDGE - last.y);
+        const dx = edgeSpeed(last.x - (right - EDGE)) - edgeSpeed(left + EDGE - last.x);
+        if (dx === 0 && dy === 0) return;
+        if (scroller) scroller.scrollBy(dx, dy);
+        else win.scrollBy(dx, dy);
+        retarget(last.x, last.y);
+        raf = win.requestAnimationFrame(scrollStep);
+      };
+      const onMove = (e: globalThis.PointerEvent) => {
+        if (e.pointerId !== press.pointerId) return;
+        last = { x: e.clientX, y: e.clientY };
+        if (!started) {
+          const moved = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+          // Moving before the hold is over means the finger is scrolling: let it.
+          if (!armed) {
+            if (moved > LONG_PRESS_SLOP) finish(false);
+            return;
+          }
+          if (!exceedsThreshold(e.clientX - press.x, e.clientY - press.y)) return;
+          // Held for the menu only (the item cannot be moved): moving away cancels.
+          if (longPress && !movable) return finish(false);
+          started = true;
+          beginPointer(press, e.clientX, e.clientY);
+        } else retarget(e.clientX, e.clientY);
+        if (!raf) raf = win.requestAnimationFrame(scrollStep);
+      };
+      const finish = (commit: boolean) => {
+        if (longPress && armed && !started && commit && menu) {
+          suppressClick.current = true;
+          menu(press.item, press.placement, {
+            anchor: press.card,
+            point: { x: press.x, y: press.y },
+            via: "pointer",
+          });
+        }
+        if (started) suppressClick.current = true;
+        if (started) end(commit, false);
+        else {
+          cleanup.current?.();
+          cleanup.current = null;
+        }
+        // The click that follows the pointer up is swallowed once; a drag that never ends in a click must not
+        // swallow the next real one.
+        win.setTimeout(() => {
+          suppressClick.current = false;
+        }, 0);
+      };
+      const onUp = (e: globalThis.PointerEvent) => {
+        if (e.pointerId === press.pointerId) finish(true);
+      };
+      const onCancel = (e: globalThis.PointerEvent) => {
+        if (e.pointerId === press.pointerId) finish(false);
+      };
+      const onKey = (e: globalThis.KeyboardEvent) => {
+        if (e.key === "Escape") finish(false);
+      };
+      const onLost = () => {
+        if (started) finish(false);
+      };
+      if (longPress) {
+        touchPress.current = true;
+        timer = win.setTimeout(() => {
+          armed = true;
+          press.card.classList.add("et-card--armed");
+          // The finger has not scrolled yet, so stopping touchmove keeps the page from starting to.
+          win.addEventListener("touchmove", block, { passive: false });
+          try {
+            press.card.setPointerCapture(press.pointerId);
+          } catch {
+            // The pointer is already gone.
+          }
+        }, LONG_PRESS_MS);
+      }
+      win.addEventListener("pointermove", onMove);
+      win.addEventListener("pointerup", onUp);
+      win.addEventListener("pointercancel", onCancel);
+      win.addEventListener("keydown", onKey);
+      press.card.addEventListener("lostpointercapture", onLost);
+      cleanup.current = () => {
+        win.clearTimeout(timer);
+        win.removeEventListener("touchmove", block);
+        press.card.classList.remove("et-card--armed");
+        win.setTimeout(() => {
+          touchPress.current = false;
+        }, 400);
+        win.cancelAnimationFrame(raf);
+        win.removeEventListener("pointermove", onMove);
+        win.removeEventListener("pointerup", onUp);
+        win.removeEventListener("pointercancel", onCancel);
+        win.removeEventListener("keydown", onKey);
+        press.card.removeEventListener("lostpointercapture", onLost);
+      };
+    },
+    [beginPointer, cardPlacement, editable, end, retarget],
+  );
+
+  /** The card that carries an item's end: the one the keyboard resizes. */
+  const resizeCard = useCallback((id: string, focused: CardPlacement): CardPlacement | undefined => {
+    const fits = (p: CardPlacement) => p.isLast && !p.clippedEnd;
+    if (fits(focused)) return focused;
+    return opts.current.layout.placements.find(
+      (p): p is CardPlacement => p.kind === "card" && p.itemId === id && fits(p),
+    );
+  }, []);
+
+  /** Handles a key press for a keyboard move in progress or starting. Returns `true` when the key was used. */
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLElement>): boolean => {
+      const o = opts.current;
+      const current = sessionRef.current;
+      if (current && current.via === "keyboard") {
+        const action = dragKeyAction(event.key, current.kind);
+        if (!action || event.ctrlKey || event.metaKey || event.altKey) return false;
+        event.preventDefault();
+        if (event.key === " ") swallowSpace.current = true;
+        if (action.type === "move") {
+          const row = Math.min(o.layout.rows.length - 1, Math.max(0, current.target.row + action.rows));
+          const column = Math.min(o.layout.columns.length - 1, Math.max(0, current.target.column + action.columns));
+          const next = setTarget({ row, column });
+          if (next) announce(message("over", next));
+        } else if (action.type === "commit") end(true, true);
+        else if (action.type === "cancel") end(false, true);
+        return true;
+      }
+      if (!editable || current) return false;
+      const card = (event.target as HTMLElement).closest<HTMLElement>(".et-card");
+      if (!card || event.ctrlKey || event.metaKey || event.altKey) return false;
+      const pick = event.key === " " || (event.key === "Enter" && !o.hasItemClick);
+      if (!pick) return false;
+      event.preventDefault();
+      if (event.key === " ") swallowSpace.current = true;
+      const found = cardPlacement(card);
+      if (!found) return true;
+      const wantsResize = event.shiftKey || !card.hasAttribute("data-et-draggable");
+      const kind: EditKind = wantsResize ? "resize" : "move";
+      const placement = kind === "resize" ? resizeCard(found.item.id, found.placement) : found.placement;
+      const base = { kind, via: "keyboard" as const, item: found.item };
+      const allowed =
+        kind === "resize"
+          ? o.onItemResize !== undefined && o.canDragItem?.(found.item, "resize") !== false
+          : card.hasAttribute("data-et-draggable");
+      if (!placement || !allowed) {
+        announce(message("unavailable", { ...base, change: null, allowed: false }));
+        return true;
+      }
+      const start: DragTarget =
+        kind === "resize"
+          ? { row: endRowOf(o.layout, placement), column: placement.columnIndex }
+          : { row: placement.row, column: placement.columnIndex };
+      const first = evaluate({ ...base, placement }, start);
+      sessionRef.current = first;
+      setSession(first);
+      announce(message("pickup", first));
+      return true;
+    },
+    [announce, cardPlacement, editable, end, evaluate, message, resizeCard, setTarget],
+  );
+
+  /** Space activates a button on key up; after Space picked up, moved or dropped an item it must not click. */
+  const onKeyUp = useCallback((event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === " " && swallowSpace.current) {
+      swallowSpace.current = false;
+      event.preventDefault();
+    }
+  }, []);
+
+  const onBlur = useCallback(
+    (relatedTarget: EventTarget | null, root: HTMLElement) => {
+      const current = sessionRef.current;
+      if (current?.via === "keyboard" && !(relatedTarget instanceof Node && root.contains(relatedTarget))) {
+        end(false, false);
+      }
+    },
+    [end],
+  );
+
+  /** `true` for the click that ends a drag, so it does not also count as a click on the item. */
+  const shouldSuppressClick = useCallback(() => suppressClick.current, []);
+  const markContextKey = useCallback(() => {
+    lastContextKey.current = Date.now();
+  }, []);
+  const contextFromKey = useCallback(() => Date.now() - lastContextKey.current < 100, []);
+
+  const instructions = useMemo(
+    () =>
+      editable
+        ? (options.getDragMessage ?? defaultDragMessage)({
+            type: "instructions",
+            kind: "move",
+            item: null,
+            candidate: null,
+            allowed: true,
+            column: undefined,
+            label: "",
+          })
+        : "",
+    [editable, options.getDragMessage],
+  );
+
+  return {
+    editable,
+    session,
+    liveText,
+    instructions,
+    pendingFocus,
+    onPointerDown,
+    onKeyDown,
+    onKeyUp,
+    onBlur,
+    shouldSuppressClick,
+    markContextKey,
+    contextFromKey,
+    touchPress,
+    cardPlacement,
+  };
+}

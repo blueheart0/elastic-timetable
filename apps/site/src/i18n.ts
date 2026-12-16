@@ -22,6 +22,8 @@ const en = {
     modeRepeat: "Card in every row",
     theme: "Theme",
     clicked: (title: string) => `Clicked: ${title}`,
+    moved: (title: string, time: string) =>
+      `Moved: ${title} to ${time}. Drag a card to move it, or its bottom edge to resize.`,
     rooms: ["Studio A", "Studio B", "Fitting room"],
     names: ["Kim", "Park", "Cho", "Lee", "Han", "Oh", "Jung", "Kang", "Yoon", "Lim", "Seo", "Shin", "Kwon", "Song"],
     services: ["Profile shoot", "Check-in", "Consult", "Family shoot", "Fitting", "Review", "Product shoot", "Wrap-up"],
@@ -115,6 +117,8 @@ const ko: Strings = {
     modeRepeat: "줄마다 카드",
     theme: "테마",
     clicked: (title: string) => `클릭: ${title}`,
+    moved: (title: string, time: string) =>
+      `옮김: ${title}, ${time}. 카드를 끌면 옮기고 아래쪽 가장자리를 끌면 길이가 바뀝니다.`,
     rooms: ["A 스튜디오", "B 스튜디오", "피팅룸"],
     names: ["김", "박", "조", "이", "한", "오", "정", "강", "윤", "임", "서", "신", "권", "송"],
     services: ["프로필 촬영", "접수", "상담", "가족 촬영", "피팅", "검토", "제품 촬영", "마무리"],
