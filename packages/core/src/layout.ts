@@ -28,6 +28,21 @@ interface Span {
   readonly rowEnd: number;
 }
 
+/**
+ * An item's start and end in minutes on the axis: an item starting after midnight on an axis that runs
+ * past midnight belongs to the next day, and an end before the start runs past midnight (R4, P2).
+ */
+export function normalizeItemMinutes(item: TimetableItem, axisStart: number, axisEnd: number): [number, number] {
+  let s = toMinutes(item.start);
+  let e = toMinutes(item.end);
+  if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
+    s += MINUTES_PER_DAY;
+    e += MINUTES_PER_DAY;
+  }
+  if (e < s) e += MINUTES_PER_DAY;
+  return [s, e];
+}
+
 function compareOrder(a: Span, b: Span): number {
   const ao = a.item.order ?? Number.POSITIVE_INFINITY;
   const bo = b.item.order ?? Number.POSITIVE_INFINITY;
@@ -109,15 +124,7 @@ export function computeLayout(
       skipped.push({ itemId: item.id, reason: "unknown-column" });
       return;
     }
-    let s = toMinutes(item.start);
-    let e = toMinutes(item.end);
-    // On an axis past midnight, an item starting after midnight belongs to the next day.
-    if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
-      s += MINUTES_PER_DAY;
-      e += MINUTES_PER_DAY;
-    }
-    // An end before the start means the item runs past midnight into the next day.
-    if (e < s) e += MINUTES_PER_DAY;
+    const [s, e] = normalizeItemMinutes(item, axisStart, axisEnd);
     let placed = addSpan(item, inputIndex, item.column, columnIndex, s, e, false);
     // The part after midnight also shows in the next day's column, as far as that column's axis reaches.
     if (e > MINUTES_PER_DAY) {

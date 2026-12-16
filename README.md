@@ -146,7 +146,7 @@ CI also runs the Storybook in a real browser (every story renders, virtualizatio
 - [x] Keyboard navigation (arrow keys, `role="grid"`)
 - [x] Documentation site
 - [x] npm release (0.1.0)
-- [ ] Drag to move items between rows and columns, resize by rows
+- [x] Drag to move items between rows and columns, resize by rows (pointer and keyboard)
 - [ ] Limiting duration-bar lanes in very busy columns
 
 ## License

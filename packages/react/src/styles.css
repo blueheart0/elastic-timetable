@@ -44,6 +44,12 @@
   --_et-now-fg: var(--et-now-fg, #a35200);
   --_et-focus: var(--et-focus, #0969da);
   --_et-hover: var(--et-hover, color-mix(in srgb, var(--_et-focus) 6%, transparent));
+  /* Moving and resizing: the drop preview, a refused drop, the card being dragged, the resize handle. */
+  --_et-drop: var(--et-drop, var(--_et-focus));
+  --_et-drop-bg: var(--et-drop-bg, color-mix(in srgb, var(--_et-drop) 14%, transparent));
+  --_et-drop-refused: var(--et-drop-refused, #cf222e);
+  --_et-drag-opacity: var(--et-drag-opacity, 0.45);
+  --_et-handle-size: var(--et-handle-size, 6px);
 
   color-scheme: var(--et-color-scheme, light dark);
 
@@ -81,6 +87,7 @@
     --_et-now-accent: var(--et-now-accent, light-dark(#cf7300, #f08c00));
     --_et-now-fg: var(--et-now-fg, light-dark(#a35200, #f08c00));
     --_et-focus: var(--et-focus, light-dark(#0969da, #4493f8));
+    --_et-drop-refused: var(--et-drop-refused, light-dark(#cf222e, #ff7b72));
   }
 }
 
@@ -303,6 +310,99 @@ button.et-card {
   white-space: pre-line;
 }
 
+/* Moving and resizing items. The preview is a grid item like the bars: placed by grid-row / grid-column. */
+.et--editable .et-card[data-et-draggable] {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.et--dragging,
+.et--dragging * {
+  cursor: grabbing;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.et--resize,
+.et--resize * {
+  cursor: ns-resize;
+}
+
+.et--drop-refused,
+.et--drop-refused * {
+  cursor: not-allowed;
+}
+
+.et-card--dragging {
+  opacity: var(--_et-drag-opacity);
+}
+
+.et-resize-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--_et-handle-size);
+  cursor: ns-resize;
+  /* A touch on the handle drags instead of scrolling. */
+  touch-action: none;
+}
+
+.et-resize-handle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 1.25rem;
+  height: 2px;
+  margin-left: -0.625rem;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0;
+}
+
+.et-card:hover .et-resize-handle::after,
+.et-card:focus-visible .et-resize-handle::after {
+  opacity: 0.5;
+}
+
+.et-drop {
+  z-index: 1;
+  margin: var(--_et-cell-padding);
+  border: 2px dashed var(--_et-drop);
+  border-radius: var(--_et-card-radius);
+  background: var(--_et-drop-bg);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.et-drop--refused {
+  border-color: var(--_et-drop-refused);
+  background: color-mix(in srgb, var(--_et-drop-refused) 14%, transparent);
+}
+
+/* The part after midnight: joined to the previous day's part. */
+.et-drop--continued {
+  border-top-style: solid;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.et-drop-label {
+  display: block;
+  padding: 0 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--_et-drop);
+  white-space: nowrap;
+}
+
+.et-drop--refused .et-drop-label {
+  color: var(--_et-drop-refused);
+}
+
 /* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so
    give cards, bars and the current row real borders in system colours. */
 @media (forced-colors: active) {
@@ -312,6 +412,16 @@ button.et-card {
   .et-bar {
     background: CanvasText;
     forced-color-adjust: none;
+  }
+  .et-drop {
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+  .et-drop--refused {
+    border-color: GrayText;
+  }
+  .et-resize-handle::after {
+    background: CanvasText;
   }
   .et-time--now,
   .et-cell--now {
