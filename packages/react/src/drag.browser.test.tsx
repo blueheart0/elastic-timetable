@@ -123,6 +123,86 @@ describe("moving with the pointer", () => {
     expect(document.querySelector(".et-drop")).toBeNull();
   });
 
+  it("cancels when the pointer is let go outside the body of the table, and hides the preview there", async () => {
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemMove={(e) => moves.push(e)} />);
+    const card = document.querySelector(".et-card") as Element;
+    const a = centre(card);
+    const inside = centre(cell("b", 3));
+    fire("pointerdown", a.x, a.y, card);
+    fire("pointermove", a.x + 1, a.y + 1);
+    fire("pointermove", inside.x, inside.y);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.querySelector(".et-drop")).not.toBeNull();
+    const header = document.querySelector(".et-header") as Element;
+    const h = centre(header);
+    fire("pointermove", h.x, h.y);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(document.querySelector(".et-drop")).toBeNull();
+    expect(document.querySelector(".et")?.classList.contains("et--drop-refused")).toBe(true);
+    fire("pointerup", h.x, h.y);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(moves).toHaveLength(0);
+  });
+
+  it("drops again when the pointer comes back into the table", async () => {
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemMove={(e) => moves.push(e)} />);
+    const card = document.querySelector(".et-card") as Element;
+    const a = centre(card);
+    const h = centre(document.querySelector(".et-header") as Element);
+    const target = centre(cell("b", 3));
+    fire("pointerdown", a.x, a.y, card);
+    fire("pointermove", a.x + 1, a.y + 1);
+    fire("pointermove", h.x, h.y);
+    fire("pointermove", target.x, target.y);
+    await new Promise((r) => setTimeout(r, 30));
+    fire("pointerup", target.x, target.y);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(moves).toHaveLength(1);
+  });
+
+  it("refuses a move that would cut the end off at the axis end, and allows one that fits", async () => {
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    await render(<ElasticTimetable {...base} items={items} onItemMove={(e) => moves.push(e)} />);
+    const card = document.querySelector(".et-card") as Element;
+    // 09:30–10:30 moved to the last row (11:30) would end at 12:30; the axis ends at 12:00.
+    await drag(card, cell("a", 5), true);
+    expect(document.querySelector(".et-drop--refused")).not.toBeNull();
+    fire("pointerup", 0, 0);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(moves).toHaveLength(0);
+    // 11:00 start ends at 12:00: it fits.
+    await drag(card, cell("a", 4));
+    expect(moves).toHaveLength(1);
+    expect(moves[0]).toMatchObject({ start: 11 * 60, end: 12 * 60 });
+  });
+
+  it("allows an overnight move when the next-day column shows the rest, and refuses it in a column without one", async () => {
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    await render(
+      <ElasticTimetable
+        columns={columns}
+        start="00:00"
+        end="24:00"
+        step={60}
+        nextDayColumn={(id) => (id === "a" ? "b" : undefined)}
+        items={[{ id: "n", column: "a", start: "22:00", end: "01:00" }]}
+        onItemMove={(e) => moves.push(e)}
+      />,
+    );
+    const card = document.querySelector('.et-cell[data-column="a"] .et-card') as Element;
+    await drag(card, cell("a", 23));
+    expect(moves).toHaveLength(1);
+    expect(moves[0]).toMatchObject({ column: "a", start: 23 * 60, end: 2 * 60 });
+    // Column b has no next day: 23:00–02:00 there would lose its end.
+    await drag(card, cell("b", 23), true);
+    expect(document.querySelector(".et-drop--refused")).not.toBeNull();
+    fire("pointerup", 0, 0);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(moves).toHaveLength(1);
+  });
+
   it("locks items with canDragItem", async () => {
     await render(<ElasticTimetable {...base} items={items} onItemMove={() => {}} canDragItem={() => false} />);
     expect(document.querySelector("[data-et-draggable]")).toBeNull();

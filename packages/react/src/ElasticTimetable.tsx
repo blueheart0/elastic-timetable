@@ -9,6 +9,7 @@ import {
   type HeaderCell,
   type LayoutOptions,
   type LeafColumn,
+  type Placement,
   type Row,
   type TimeInput,
   type TimetableItem,
@@ -282,6 +283,40 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     onItemMove !== undefined ||
     onItemResize !== undefined;
   const interactive = onCellClick !== undefined || itemTargets;
+  /** The layout of one item with the values a drop would give it: the drop preview, and the end check below. */
+  const layoutOfChange = useCallback(
+    (item: T, change: ItemChangeEvent<T>) =>
+      computeLayout([{ ...item, column: change.column, start: change.start, end: change.end }], columns, {
+        start,
+        end,
+        step,
+        mode,
+        minLines,
+        ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+      }),
+    [columns, start, end, step, mode, minLines, nextDayColumn],
+  );
+  /**
+   * A move that would cut the end off (it runs past the axis end and no next-day column shows the rest) is
+   * refused, so the end the table reports is always one it can draw. An item that is already cut off may stay so.
+   */
+  const guardedCanDrop = useCallback(
+    (event: ItemChangeEvent<T>) => {
+      if (event.kind === "move") {
+        // Cut off: the end passes the axis end and no card in a next-day column carries it on, or the carried
+        // part passes that column's axis end too.
+        const cut = (placements: readonly Placement[]) => {
+          const cards = placements.filter((p): p is CardPlacement => p.kind === "card");
+          const carried = cards.filter((p) => p.carriedOver);
+          return carried.length > 0 ? carried.some((p) => p.clippedEnd) : cards.some((p) => p.clippedEnd);
+        };
+        const wasCut = cut(layout.placements.filter((p) => p.itemId === event.item.id));
+        if (!wasCut && cut(layoutOfChange(event.item, event).placements)) return false;
+      }
+      return canDropItem?.(event) ?? true;
+    },
+    [layout, layoutOfChange, canDropItem],
+  );
   const edit = useItemEdit<T>({
     layout,
     itemById,
@@ -290,7 +325,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     cornerRef,
     onItemMove,
     onItemResize,
-    canDropItem,
+    canDropItem: guardedCanDrop,
     canDragItem,
     getDragMessage,
     getItemText,
@@ -424,22 +459,16 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
 
   const session = edit.session;
   const drag = useMemo(() => {
-    if (!session?.change) return null;
+    // Outside the table a drop does nothing, so there is nothing to preview.
+    if (!session?.change || session.outside) return null;
     const { item, change } = session;
-    const preview = computeLayout([{ ...item, column: change.column, start: change.start, end: change.end }], columns, {
-      start,
-      end,
-      step,
-      mode,
-      minLines,
-      ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
-    });
+    const preview = layoutOfChange(item, change);
     return {
       segments: previewSegments(preview.placements),
       allowed: session.allowed,
       label: `${formatMinutes(change.start)}–${formatMinutes(change.end)}`,
     };
-  }, [session, columns, start, end, step, mode, minLines, nextDayColumn]);
+  }, [session, layoutOfChange]);
   const pinned = session ? session.placement : null;
 
   const headerRows = layout.headerRowCount;
@@ -544,7 +573,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         edit.editable && "et--editable",
         session && "et--dragging",
         session && `et--${session.kind}`,
-        session && !session.allowed && "et--drop-refused",
+        session && (!session.allowed || session.outside) && "et--drop-refused",
         className,
       ]
         .filter(Boolean)

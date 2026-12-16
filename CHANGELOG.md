@@ -11,6 +11,13 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Changed
+
+- Letting go of a dragged item outside the body of the table now cancels the drag (it used to drop on the last cell the pointer crossed), and the preview disappears while the pointer is outside.
+- A move that would cut the item's end off (past the axis end, with no next-day column to show the rest) is refused like a `canDropItem` refusal, so the reported end always matches what is drawn.
+- While resizing, the preview's time label sits at the bottom so it no longer overlaps the card's title.
+- On touch screens (`pointer: coarse`) the resize handle is taller (`--et-handle-touch-size`, 16px); the visible line is unchanged.
+
 ### Fixed
 
 - Touch: dragging the resize handle ended right after it started, so the length could not be changed with a finger.
