@@ -1,6 +1,6 @@
 {
   "name": "@blueheart0/elastic-timetable",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework-agnostic layout engine for elastic timetables: rows grow to stack concurrent items.",
   "license": "MIT",
   "author": "blueheart0 (https://github.com/blueheart0)",

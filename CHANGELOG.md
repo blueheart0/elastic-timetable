@@ -11,6 +11,8 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### Added
 
 - `@blueheart0/elastic-timetable`: `itemSpan`, `moveSpan`, `resizeSpan` and `toItemTimes`, pure functions that turn a
@@ -76,4 +78,5 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0
 [0.1.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.1.0

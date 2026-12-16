@@ -11,6 +11,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### 추가
 
 - `@blueheart0/elastic-timetable`: `itemSpan`, `moveSpan`, `resizeSpan`, `toItemTimes`. 놓을 칸(행과 열)을 항목의
@@ -75,4 +77,5 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0
 [0.1.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.1.0
