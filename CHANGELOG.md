@@ -11,6 +11,8 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-17
+
 ### Changed
 
 - Letting go of a dragged item outside the body of the table now cancels the drag (it used to drop on the last cell the pointer crossed), and the preview disappears while the pointer is outside.
@@ -93,5 +95,6 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1
 [0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0
 [0.1.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.1.0

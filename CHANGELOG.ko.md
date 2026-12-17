@@ -11,6 +11,8 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-17
+
 ### Changed
 
 - 끌던 일정을 표 본문 밖에서 놓으면 이제 취소됩니다(예전에는 포인터가 마지막으로 지난 칸에 놓였습니다). 포인터가 밖에 있는 동안 미리보기는 사라집니다.
@@ -92,5 +94,6 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1
 [0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0
 [0.1.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.1.0

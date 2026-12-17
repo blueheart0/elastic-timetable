@@ -46,7 +46,7 @@ function Movable({ mode }: { readonly mode: "start" | "repeat" }) {
     <Example<TitledItem>
       note={{
         en: "Drag a card to another cell, or pull the handle at the bottom of a card to change its end. Touch: hold a card for a moment, then drag. Keyboard: focus a card, Space to pick up, arrow keys, Enter to drop, Escape to cancel, Shift+Space to resize. Letting go outside the table cancels.",
-        ko: "카드를 다른 칸으로 끌거나 카드 아래의 핸들을 끌어 끝 시각을 바꿉니다. 터치는 카드를 잠깐 누르고 있다가 끕니다. 키보드는 카드에 포커스를 두고 Space로 집고, 방향키로 옮기고, Enter로 놓고, Escape로 취소하고, Shift+Space로 길이를 바꿉니다.",
+        ko: "카드를 다른 칸으로 끌거나 카드 아래의 핸들을 끌어 끝 시각을 바꿉니다. 터치는 카드를 잠깐 누르고 있다가 끕니다. 키보드는 카드에 포커스를 두고 Space로 집고, 방향키로 옮기고, Enter로 놓고, Escape로 취소하고, Shift+Space로 길이를 바꿉니다. 표 밖에서 놓으면 취소됩니다.",
       }}
       columns={plainColumns("A", "B", "C")}
       items={items}
