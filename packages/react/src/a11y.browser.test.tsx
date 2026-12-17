@@ -3,7 +3,7 @@
 import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
 import axe from "axe-core";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { ElasticTimetable } from "./ElasticTimetable.js";
 
@@ -80,6 +80,57 @@ describe("accessibility (axe-core)", () => {
         </div>,
       ),
     ).toEqual([]);
+  });
+
+  it("editable grid (idle and while dragging)", async () => {
+    await render(
+      <main>
+        <ElasticTimetable
+          {...base}
+          onItemClick={() => {}}
+          onItemContextMenu={() => {}}
+          onItemMove={() => {}}
+          onItemResize={() => {}}
+        />
+      </main>,
+    );
+    const root = document.querySelector(".et") as HTMLElement;
+    const idleResult = await axe.run(root, { rules: { "color-contrast": { enabled: true } } });
+    expect(idleResult.violations).toEqual([]);
+
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const a = card.getBoundingClientRect();
+    const target = document.querySelector('.et-cell[data-column="b"][data-row="2"]') as HTMLElement;
+    const b = target.getBoundingClientRect();
+    card.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        clientX: a.left + a.width / 2,
+        clientY: a.top + a.height / 2,
+        button: 0,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        clientX: b.left + b.width / 2,
+        clientY: b.top + b.height / 2,
+        button: 0,
+      }),
+    );
+    await vi.waitFor(() => expect(document.querySelector(".et-drop")).not.toBeNull());
+    const dragResult = await axe.run(root, { rules: { "color-contrast": { enabled: false } } });
+    expect(dragResult.violations).toEqual([]);
+    const labelContrast = await axe.run(
+      { include: [root], exclude: [[".et-card--dragging"]] },
+      { rules: { "color-contrast": { enabled: true } } },
+    );
+    expect(labelContrast.violations).toEqual([]);
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, isPrimary: true, bubbles: true, button: 0 }));
   });
 });
 

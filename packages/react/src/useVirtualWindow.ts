@@ -55,16 +55,22 @@ const sameMetrics = (a: ThemeMetrics, b: ThemeMetrics) =>
 
 const isScrollable = (overflow: string) => overflow === "auto" || overflow === "scroll" || overflow === "overlay";
 
-/** Ancestors that clip the table, and the nearest one that scrolls vertically (`null`: the page). */
-export function clippingAncestors(el: HTMLElement): { clippers: HTMLElement[]; scroller: HTMLElement | null } {
+/** Ancestors that clip the table, and the nearest ones that scroll vertically or horizontally (`null`: the page). */
+export function clippingAncestors(el: HTMLElement): {
+  clippers: HTMLElement[];
+  scroller: HTMLElement | null;
+  xScroller: HTMLElement | null;
+} {
   const clippers: HTMLElement[] = [];
   let scroller: HTMLElement | null = null;
+  let xScroller: HTMLElement | null = null;
   for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
     const cs = getComputedStyle(p);
     if (cs.overflowX !== "visible" || cs.overflowY !== "visible") clippers.push(p);
     if (!scroller && isScrollable(cs.overflowY)) scroller = p;
+    if (!xScroller && isScrollable(cs.overflowX)) xScroller = p;
   }
-  return { clippers, scroller };
+  return { clippers, scroller, xScroller };
 }
 
 const unknownHeights = (n: number) => new Float64Array(n).fill(Number.NaN);
@@ -188,7 +194,9 @@ export function useVirtualWindow(
     const root = refs.root.current;
     if (!root) return;
     const refresh = () => {
-      Object.assign(state.current, clippingAncestors(root));
+      const { clippers, scroller } = clippingAncestors(root);
+      state.current.clippers = clippers;
+      state.current.scroller = scroller;
       const probe = refs.probe.current;
       if (probe) {
         const m = readMetrics(probe);

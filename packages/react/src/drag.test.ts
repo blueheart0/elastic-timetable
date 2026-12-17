@@ -2,6 +2,7 @@ import { type CardPlacement, computeLayout } from "@blueheart0/elastic-timetable
 import { describe, expect, it } from "vitest";
 import {
   buildChange,
+  clampDragRow,
   type DragMessage,
   defaultDragMessage,
   dragKeyAction,
@@ -49,6 +50,64 @@ describe("buildChange", () => {
     expect(
       buildChange(layout, item, { ...cardOf(layout), carriedOver: true }, "move", { row: 3, column: 0 }, "pointer"),
     ).toBeNull();
+  });
+});
+
+describe("clampDragRow", () => {
+  it("clamps move rows to axis bounds, including repeat mode, clippedStart, and short last rows", () => {
+    const start = layoutOf("start");
+    expect(clampDragRow(start, item, cardOf(start), "move", -5)).toBe(0);
+    expect(clampDragRow(start, item, cardOf(start), "move", 99)).toBe(5);
+
+    const repeat = layoutOf("repeat");
+    const lastCard = repeat.placements.filter(
+      (p): p is CardPlacement => p.kind === "card" && p.isLast,
+    )[0] as CardPlacement;
+    // Last card is at row 2 while item starts at row 1, so moving to row 0 shifts placement.row to 1.
+    expect(clampDragRow(repeat, item, lastCard, "move", 0)).toBe(1);
+
+    const clippedItem = { id: "c", column: "a", start: "08:30", end: "10:00" };
+    const clippedLayout = computeLayout([clippedItem], [{ id: "a" }], { start: "09:00", end: "12:00", step: 30 });
+    expect(clampDragRow(clippedLayout, clippedItem, cardOf(clippedLayout), "move", -3)).toBe(0);
+
+    const shortLayout = computeLayout([{ id: "s", column: "a", start: "09:00", end: "09:10" }], [{ id: "a" }], {
+      start: "09:00",
+      end: "09:25",
+      step: 10,
+    });
+    expect(
+      clampDragRow(
+        shortLayout,
+        { id: "s", column: "a", start: "09:00", end: "09:10" },
+        cardOf(shortLayout),
+        "move",
+        10,
+      ),
+    ).toBe(2);
+  });
+
+  it("clamps resize rows to start row, 24h cap, carriedOver, and short last rows", () => {
+    const start = layoutOf("start");
+    expect(clampDragRow(start, item, cardOf(start), "resize", 0)).toBe(1);
+    expect(clampDragRow(start, item, cardOf(start), "resize", 99)).toBe(5);
+    expect(clampDragRow(start, item, cardOf(start), "resize", 2)).toBe(2);
+
+    const fullDayItem = { id: "d", column: "a", start: "00:00", end: "01:00" };
+    const fullDay = computeLayout([fullDayItem], [{ id: "a" }], { start: "00:00", end: "24:00", step: 30 });
+    expect(clampDragRow(fullDay, fullDayItem, cardOf(fullDay), "resize", 100)).toBe(46);
+
+    const overnight = { id: "n", column: "a", start: "23:00", end: "01:00" };
+    const day = computeLayout(
+      [overnight],
+      [
+        { id: "d1", children: [{ id: "a" }] },
+        { id: "d2", children: [{ id: "b" }] },
+      ],
+      { start: "00:00", end: "24:00", step: 60 },
+    );
+    const carried = day.placements.find((p): p is CardPlacement => p.kind === "card" && p.carriedOver) as CardPlacement;
+    expect(clampDragRow(day, overnight, carried, "resize", -2)).toBe(0);
+    expect(clampDragRow(day, overnight, carried, "resize", 2)).toBe(2);
   });
 });
 
