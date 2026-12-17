@@ -66,3 +66,8 @@ pnpm --filter storybook build-storybook
 7. **Git / PR 워크플로**:
    - `blueheart0/elastic-timetable` 저장소는 squash-only 병합과 병합 후 브랜치 자동 삭제를 사용합니다.
    - 커밋 제목과 PR 제목은 간결한 한국어로 작성하고, 변경 이유와 검증 결과를 요약합니다.
+
+## 개인 위키(`llm-wiki`) 연동 조회 규칙 (Multi-Repo Remote / 로컬 공용)
+
+- 같은 워크스페이스 또는 상위 디렉토리(`../llm-wiki`)에 `llm-wiki` 저장소가 함께 연결되어 있다면, 과거 설계 결정·트러블슈팅을 추측하지 말고 먼저 `llm-wiki/index.md`를 읽은 뒤 관련 페이지(`wiki/projects/develop-elastic-timetable.md`, `wiki/concepts/elastic-timetable-*`, `wiki/howto/elastic-timetable-*` 등) 1~3개만 조회합니다.
+- `llm-wiki`는 읽기 전용으로만 참고하고 직접 수정하지 않습니다. 연결되어 있지 않으면 이 규칙은 무시합니다.
