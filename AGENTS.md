@@ -23,6 +23,7 @@
 
 - **런타임 요구사항**: Node `>=22` (CI 기준 Node 24), `pnpm@12.23.0` (`packageManager`).
 - **초기 환경 구성 명령**:
+
   ```bash
   corepack enable
   pnpm install --frozen-lockfile
