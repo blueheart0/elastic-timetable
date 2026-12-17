@@ -1,0 +1,67 @@
+# AGENTS.md
+
+`blueheart0/elastic-timetable` 모노레포에서 작업하는 AI 에이전트를 위한 프로젝트 안내서입니다.
+
+## 프로젝트 개요
+
+- **목적**: 병원·스튜디오·미용실처럼 같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 탄력적 시간표 라이브러리.
+- **핵심 동작**: 시간 줄 간격은 고정이고, 한 줄에 예약이 여러 개 몰리면 그 줄이 모든 열에서 함께 늘어나며 카드는 `order`(및 입력 순서)대로 쌓입니다.
+- **현재 버전**: `0.2.0` (`0.x` 초기 개발 단계, API 변경 가능). React 19 + ESM 전용 + TypeScript(`typescript@^7.0.2`).
+
+## 저장소 구조
+
+- `packages/core` (`@blueheart0/elastic-timetable`): 의존성 없는 프레임워크 무관 레이아웃 엔진 (`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`).
+- `packages/react` (`@blueheart0/elastic-timetable-react`): CSS Grid 기반 `<ElasticTimetable>` React 19 컴포넌트, 기본 `styles.css` (`--et-*` 변수, `light-dark()`), `themes/astryx*.css` 프리셋.
+- `apps/demo`: 라이브러리 소스를 핫 리로드하는 데모 앱 (`pnpm dev`).
+- `apps/storybook`: 레이아웃 규칙별 스토리, 한국어/영어 전환, 큰 표/가상화/Ctrl+F 검증 (`pnpm storybook`).
+- `apps/site`: GitHub Pages용 랜딩 및 문서 사이트 (`pnpm --filter site dev`).
+- `apps/bench`: CSS Grid 및 가상화 성능 벤치마크.
+- `docs/`: 영문(`*.md`)과 한국어(`*.ko.md`) 문서 쌍 (`api`, `behavior`, `theming`, `customizing`, `performance`, `storybook`, `releasing`).
+- `scripts/`: `build-astryx-themes.mjs`, `check-packages.mjs`, `check-release.mjs`, `coverage-summary.mjs`.
+
+## Remote `/env-setup` 및 개발 환경
+
+- **런타임 요구사항**: Node `>=22` (CI 기준 Node 24), `pnpm@12.23.0` (`packageManager`).
+- **초기 환경 구성 명령**:
+  ```bash
+  corepack enable
+  pnpm install --frozen-lockfile
+  pnpm exec playwright install --with-deps chromium
+  ```
+- `vitest.config.ts`의 브라우저 테스트(`*.browser.test.{ts,tsx}`)는 Playwright Chromium을 사용합니다. 시스템 Chrome 경로가 있으면 `CHROMIUM=/path/to/chrome` 환경 변수로 지정할 수 있습니다.
+
+## 검증 명령어 (CI 기준)
+
+작업 후 관련 검증을 실행하세요. PR 전에는 아래 CI 기준을 모두 만족해야 합니다.
+
+```bash
+pnpm lint                                      # Biome 검사 (format + lint)
+pnpm check:release                             # 두 패키지 버전 일치 및 CHANGELOG 섹션 확인
+pnpm typecheck                                 # 전체 워크스페이스 타입 검사
+pnpm test                                      # 단위(unit) + 브라우저(browser) Vitest 실행
+pnpm test:coverage                             # 커버리지 기준 포함 테스트 (vitest.config.ts)
+node scripts/build-astryx-themes.mjs --check   # Astryx 테마 프리셋 동기화 검사
+pnpm build                                     # packages/* 빌드
+node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js')"
+pnpm check:packages                            # pack 후 publint + are-the-types-wrong 검사
+pnpm --filter demo build
+pnpm --filter site build
+pnpm --filter storybook build-storybook
+```
+
+## 핵심 컨벤션 및 주의사항
+
+1. **코드 스타일 (Biome)**: `biome.json` 기준 — 스페이스 2칸, 큰따옴표(`"`), trailing comma(`all`), 세미콜론(`always`), 줄 너비 120, import 자동 정렬.
+2. **문서 한/영 동시 관리**: 공개 API·동작·테마·릴리스 변경 시 `README.md`/`README.ko.md`, `CHANGELOG.md`/`CHANGELOG.ko.md`, `docs/*.md`/`docs/*.ko.md`를 함께 갱신합니다.
+3. **레이아웃 동작 명세 연동**: 레이아웃 계산이나 렌더링 규칙을 바꾸면 `docs/behavior.md`·`docs/behavior.ko.md`의 번호 붙은 규칙 ID와 대응하는 테스트·Storybook 스토리를 함께 업데이트합니다.
+4. **접근성(a11y) 유지**:
+   - 표 구조(`role="table"` / 상호작용 시 `role="grid"`), roving tabindex 방향키 이동, `aria-current="time"`, `aria-colspan`/`aria-rowspan`/`aria-colindex` 정합성을 깨뜨리지 않습니다.
+   - 브라우저 테스트의 `axe-core` 검사와 Biome 접근성 lint 규칙을 통과해야 합니다.
+5. **ESM 및 패키지 배포 제약**:
+   - `packages/core`와 `packages/react`의 버전은 항상 동일하게 유지합니다.
+   - 빌드된 `dist/index.js`가 번들러 없이 순수 Node ESM에서 바로 `import`되어야 하므로 상대 경로 import 규칙(`.js` 확장자 등)과 `package.json` `exports`를 유지합니다.
+   - 배포되는 `packages/*`에는 `workspace:` 의존성 범위가 남지 않도록 `pnpm check:packages`로 확인합니다(`@blueheart0/elastic-timetable-react`는 pack 시 변환 검증).
+6. **커버리지 임계값**: `vitest.config.ts`에 `statements: 95`, `branches: 87`, `functions: 95`, `lines: 97` 기준이 설정되어 있습니다.
+7. **Git / PR 워크플로**:
+   - `blueheart0/elastic-timetable` 저장소는 squash-only 병합과 병합 후 브랜치 자동 삭제를 사용합니다.
+   - 커밋 제목과 PR 제목은 간결한 한국어로 작성하고, 변경 이유와 검증 결과를 요약합니다.
