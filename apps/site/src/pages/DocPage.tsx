@@ -16,10 +16,16 @@ const plugins = [headingLinks];
 export function DocPage({ lang, slug }: { lang: Lang; slug: string }) {
   const t = strings(lang);
   const [query, setQuery] = useState("");
+  const [navOpen, setNavOpen] = useState(false);
   const body = docBody(slug, lang);
   const outline = useOutlineFromMarkdown(body ?? "", { plugins }).filter((i) => i.level <= 3);
   const title = docTitle(slug, lang);
   const hits = useMemo(() => searchDocs(query, lang), [query, lang]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 문서 이동 시 모바일 메뉴를 닫습니다.
+  useEffect(() => {
+    setNavOpen(false);
+  }, [slug]);
 
   useEffect(() => {
     document.title = `${title} · elastic-timetable`;
@@ -41,49 +47,64 @@ export function DocPage({ lang, slug }: { lang: Lang; slug: string }) {
   return (
     <div className="doc-layout">
       <div className="doc-nav">
-        <div className="doc-search">
-          <input
-            type="search"
-            className="doc-search-input"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.docs.searchPlaceholder}
-            aria-label={t.docs.searchLabel}
-          />
-          {query.trim() !== "" && (
-            <section className="doc-search-results" aria-label={t.docs.searchLabel}>
-              {hits.length === 0 ? (
-                <p className="doc-search-empty">{t.docs.searchEmpty}</p>
-              ) : (
-                hits.map((hit) => (
-                  <a
-                    key={hit.slug}
-                    className="doc-search-item"
-                    href={href(lang, `docs/${hit.slug}`)}
-                    onClick={() => setQuery("")}
-                  >
-                    <span className="doc-search-title">{hit.title}</span>
-                    <span className="doc-search-snippet">{hit.snippet}</span>
-                  </a>
-                ))
-              )}
-            </section>
-          )}
+        <button
+          type="button"
+          className="doc-nav-toggle"
+          aria-expanded={navOpen}
+          aria-controls="doc-nav-panel"
+          onClick={() => setNavOpen((v) => !v)}
+        >
+          <span>{navOpen ? t.docs.menuClose : t.docs.menuOpen}</span>
+          <span aria-hidden="true">{navOpen ? "▴" : "▾"}</span>
+        </button>
+        <div id="doc-nav-panel" className="doc-nav-panel" data-open={navOpen}>
+          <div className="doc-search">
+            <input
+              type="search"
+              className="doc-search-input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.docs.searchPlaceholder}
+              aria-label={t.docs.searchLabel}
+            />
+            {query.trim() !== "" && (
+              <section className="doc-search-results" aria-label={t.docs.searchLabel}>
+                {hits.length === 0 ? (
+                  <p className="doc-search-empty">{t.docs.searchEmpty}</p>
+                ) : (
+                  hits.map((hit) => (
+                    <a
+                      key={hit.slug}
+                      className="doc-search-item"
+                      href={href(lang, `docs/${hit.slug}`)}
+                      onClick={() => {
+                        setQuery("");
+                        setNavOpen(false);
+                      }}
+                    >
+                      <span className="doc-search-title">{hit.title}</span>
+                      <span className="doc-search-snippet">{hit.snippet}</span>
+                    </a>
+                  ))
+                )}
+              </section>
+            )}
+          </div>
+          <SideNav>
+            {groups.map((g) => (
+              <SideNavSection key={g.key} title={g.title}>
+                {DOCS.filter((d) => d.group === g.key).map((d) => (
+                  <SideNavItem
+                    key={d.slug}
+                    label={docTitle(d.slug, lang)}
+                    href={href(lang, `docs/${d.slug}`)}
+                    isSelected={d.slug === slug}
+                  />
+                ))}
+              </SideNavSection>
+            ))}
+          </SideNav>
         </div>
-        <SideNav>
-          {groups.map((g) => (
-            <SideNavSection key={g.key} title={g.title}>
-              {DOCS.filter((d) => d.group === g.key).map((d) => (
-                <SideNavItem
-                  key={d.slug}
-                  label={docTitle(d.slug, lang)}
-                  href={href(lang, `docs/${d.slug}`)}
-                  isSelected={d.slug === slug}
-                />
-              ))}
-            </SideNavSection>
-          ))}
-        </SideNav>
       </div>
       <article className="doc-article">
         <Heading level={1}>{title}</Heading>

@@ -50,7 +50,7 @@ props 표는 [`apps/storybook/src/argTypes.ts`](../apps/storybook/src/argTypes.t
 ## 브라우저 검사
 
 CI(`.github/workflows/ci.yml`의 `browser` 작업)는 Storybook을 빌드해서 띄운 뒤 실제 브라우저로 스크립트 두 개를 실행합니다.
-둘 다 Storybook 주소를 인자로 받아요(기본값 `http://localhost:6006`이라 `pnpm storybook`에도 그대로 쓸 수 있습니다).
+둘 다 Storybook 주소를 인자로 받습니다(기본값 `http://localhost:6006`이라 `pnpm storybook`에도 그대로 쓸 수 있습니다).
 
 - [`apps/storybook/scripts/browser-checks.cjs`](../apps/storybook/scripts/browser-checks.cjs) (`pnpm --filter storybook test:browser`),
   헤드리스 Chromium:
@@ -59,7 +59,7 @@ CI(`.github/workflows/ci.yml`의 `browser` 작업)는 Storybook을 빌드해서 
   - `Large tables/Virtualization`: 기준 이상이면 화면 근처 행만, 기준 미만이면 모든 행이 DOM에 있는지, 스크롤할 때 내용이
     튀지 않고 따라 움직이는지, 마지막 행(`23:55`)까지 스크롤되는지, 근처 열만 그려지는지, 가로 스크롤해도 행 높이가
     바뀌지 않는지(줄바꿈 카드 포함)
-  - Playwright의 Chromium이 필요해요(`pnpm --filter storybook exec playwright install chromium`). 또는 `CHROMIUM`에
+  - Playwright의 Chromium이 필요합니다(`pnpm --filter storybook exec playwright install chromium`). 또는 `CHROMIUM`에
     Chrome 실행 파일 경로를 넣습니다.
 - [`apps/storybook/scripts/find-in-page.cjs`](../apps/storybook/scripts/find-in-page.cjs) (`pnpm --filter storybook test:find`):
   아래의 페이지 내 찾기 검사입니다. CI에서는 `xvfb-run`으로 실행합니다.
@@ -79,7 +79,7 @@ CI 러너에서 막 시작한 Electron은 몇 초 동안(측정값 최대 8.5초
 직접 확인하는 방법:
 
 1. `Large tables/Find in page/Far-away item`을 열고 "Open canvas in new tab"을 눌러 story만 따로 엽니다.
-2. Ctrl+F / Cmd+F로 `Zebra-7731`을 찾아요 (Day 7 / Room 6, 23:30).
+2. Ctrl+F / Cmd+F로 `Zebra-7731`을 찾습니다 (Day 7 / Room 6, 23:30).
 3. 기대 결과: 표가 아래와 오른쪽으로 스크롤되고 그 자리에 실제 카드가 보입니다.
 4. "getItemText" story에서는 `Quokka`, "Far-away item with wrapping cards"에서는 `Zebra-7731`로 똑같이 확인합니다.
 5. "findInPage={false}"에서는 그 행과 열을 스크롤해서 화면에 보이기 전까지 찾아지지 않습니다.

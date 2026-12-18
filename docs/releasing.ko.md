@@ -52,12 +52,8 @@
 
 ## 웹사이트 (GitHub Pages)
 
-<https://blueheart0.github.io/elastic-timetable/>의 웹사이트는 랜딩 페이지와 모든 `docs/*.md` 문서를 영어와
-한국어로 보여 주고(`apps/site`, [Astryx](https://github.com/facebook/astryx) 컴포넌트로 만듦), Storybook은
-`/storybook/` 아래에 있습니다. **Pages** 워크플로([`.github/workflows/pages.yml`](../.github/workflows/pages.yml))가
-사이트, 문서, 패키지, Storybook을 바꾸는 `main` push마다, 그리고 Actions 탭에서 직접 실행할 때 둘을 빌드해서
-배포합니다. 처음 한 번 **Settings → Pages → Build and deployment → Source: GitHub Actions**를 설정해야 하고 무료
-플랜에서 GitHub Pages를 쓰려면 저장소가 공개여야 합니다.
+<https://blueheart0.github.io/elastic-timetable/>의 웹사이트(`apps/site`, [Astryx](https://github.com/facebook/astryx) 기반)는 랜딩 페이지와 `docs/*.md` 문서를 영어·한국어로 제공하며, Storybook은 `/storybook/` 경로에 함께 배포됩니다.
 
-`docs/images/`의 README 이미지는 사이트 라이브 예시의 스크린샷입니다. 패키지 README는 npm에서도 보이도록 이
-이미지를 `raw.githubusercontent.com` 주소로 연결합니다.
+**Pages** 워크플로([`.github/workflows/pages.yml`](../.github/workflows/pages.yml))는 사이트·문서·패키지·Storybook을 수정하는 `main` push나 수동 실행 시 둘을 빌드해 배포합니다. 최초 1회 **Settings → Pages → Build and deployment → Source: GitHub Actions** 설정이 필요하며, 무료 플랜에서 GitHub Pages를 쓰려면 저장소가 공개여야 합니다.
+
+`docs/images/`의 README 이미지는 사이트 라이브 예시 스크린샷이며, npm에서도 보이도록 `raw.githubusercontent.com` 주소로 연결합니다.
