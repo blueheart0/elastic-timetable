@@ -58,7 +58,7 @@ export function HomePage({ lang }: { lang: Lang }) {
             {t.quick.title}
           </Heading>
           <Text color="secondary" as="p" display="block" textWrap="pretty">
-            {t.quick.needs}
+            <Markdown display="inline">{t.quick.needs}</Markdown>
           </Text>
         </div>
         <CodeBlock code={USAGE} language="tsx" title="Schedule.tsx" width="100%" />
@@ -85,7 +85,7 @@ export function HomePage({ lang }: { lang: Lang }) {
             </div>
           ))}
         </dl>
-        <Link href={href(lang, "docs/behavior")} isStandalone>
+        <Link href={href(lang, "docs/behavior")} isStandalone className="cases-more">
           {t.cases.rules}
         </Link>
       </section>

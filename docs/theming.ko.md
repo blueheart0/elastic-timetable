@@ -77,8 +77,8 @@
 | `--et-card-radius`        | `4px`       | 카드 모서리 둥글기                                             |
 | `--et-font`               | 상속        | 표의 `font-family`                                             |
 | `--et-font-size`          | `0.8125rem` | 표 안 글자 크기                                                |
-| `--et-header-font-weight` | `600`       | 열 제목 글자 굵기                                              |
-| `--et-header-align`       | `center`    | 열 제목 `text-align`                                           |
+| `--et-header-font-weight` | `600`       | 열 헤더 글자 굵기                                              |
+| `--et-header-align`       | `center`    | 열 헤더 `text-align`                                           |
 | `--et-card-font-weight`   | 상속        | 카드 글자 굵기                                                 |
 | `--et-card-shadow`        | `none`      | 카드 `box-shadow`: 그림자나 안쪽 강조 띠(자리를 차지하지 않음) |
 
@@ -93,8 +93,8 @@ probe 요소에서 이 크기를 다시 읽고 창 크기가 바뀌면 변경을
 | `--et-fg`                | `#1f2328`         | `#e6edf3` | 글자                                                                |
 | `--et-muted`             | `#6a737d`         | `#8b949e` | 시간 라벨                                                           |
 | `--et-border`            | `#e1e4e8`         | `#30363d` | 격자 선                                                             |
-| `--et-header-bg`         | `#f6f8fa`         | `#161b22` | 열 제목과 시간 열 배경                                              |
-| `--et-header-fg`         | `--et-fg`         | `--et-fg` | 열 제목 글자                                                        |
+| `--et-header-bg`         | `#f6f8fa`         | `#161b22` | 열 헤더와 시간 열 배경                                              |
+| `--et-header-fg`         | `--et-fg`         | `--et-fg` | 열 헤더 글자                                                        |
 | `--et-card-bg`           | `#e8f0fe`         | `#1c2d4a` | 카드 배경                                                           |
 | `--et-card-fg`           | `#1a3a6b`         | `#cfe0ff` | 카드 글자                                                           |
 | `--et-card-border`       | `#b6cdf7`         | `#2f4f86` | 카드 테두리                                                         |
@@ -107,9 +107,9 @@ probe 요소에서 이 크기를 다시 읽고 창 크기가 바뀌면 변경을
 | `--et-disabled-bg`       | `--et-fg`의 5%    | 같음      | `isCellDisabled`로 비활성화된 셀 배경                               |
 | `--et-drop`              | `--et-focus`      | 같음      | 놓을 자리 미리보기의 테두리                                         |
 | `--et-drop-bg`           | `--et-drop`의 14% | 같음      | 놓을 자리 미리보기의 배경                                           |
-| `--et-drop-refused`      | `#cf222e`         | `#ff7b72` | `canDropItem`이 거절한 자리의 미리보기                              |
+| `--et-drop-refused`      | `#cf222e`         | `#ff7b72` | `canDropItem`이 거부한 자리의 미리보기                              |
 | `--et-drag-opacity`      | `0.45`            | 같음      | 끌고 있는 카드의 투명도                                             |
-| `--et-handle-size`       | `6px`             | 같음      | 길이 조절 핸들의 높이                                               |
+| `--et-handle-size`       | `6px`             | 같음      | 리사이즈 핸들의 높이                                                |
 | `--et-handle-touch-size` | `16px`            | 같음      | 터치 화면(`pointer: coarse`)에서 핸들의 높이 (카드 높이의 최대 40%) |
 
 두 기본 팔레트 모두 axe 색 대비 검사를 통과합니다(`theme.browser.test.tsx`, `a11y.browser.test.tsx`에서 검사).
@@ -168,7 +168,7 @@ Astryx 테마 밖에서는 토큰이 없으므로 기본값이 적용됩니다.
 각 프리셋은 Astryx 테마 하나에서 연결 테마의 값을 가져오고 그 테마가 자기 컴포넌트에 쓰는 카드와 제목 처리를
 같은 토큰으로 더합니다. 그래서 색뿐 아니라 모양과 글꼴도 다릅니다.
 
-| 클래스                    | Astryx 테마 | 카드                                                             | 열 제목                  | 줄 높이 |
+| 클래스                    | Astryx 테마 | 카드                                                             | 열 헤더                  | 줄 높이 |
 | ------------------------- | ----------- | ---------------------------------------------------------------- | ------------------------ | ------- |
 | `et-theme-astryx-neutral` | Neutral     | 테두리 없이 채운 회색, 6px 모서리(Astryx 기본 Card)              | Figtree, 회색, 바탕 없음 | 28px    |
 | `et-theme-astryx-matcha`  | Matcha      | 흰 카드가 `--shadow-low`로 떠 있음, 12px 모서리(Matcha는 둥글게) | 올리브색, 바탕 없음      | 36px    |
