@@ -1,0 +1,349 @@
+import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
+import {
+  type CardPlacement,
+  computeLayout,
+  type Row,
+  type TimetableItem,
+  type TimetableLayout,
+} from "@blueheart0/elastic-timetable";
+import { expect } from "vitest";
+import {
+  buildChange,
+  clampDragRow,
+  type DropResult,
+  defaultDragMessage,
+  dragKeyAction,
+  type ItemChangeEvent,
+  normalizeDropResult,
+  previewSegments,
+} from "../drag.js";
+import { clampPosition, type GridShape, nextPosition, parsePosition } from "../keyboard.js";
+import {
+  bodyRowTracks,
+  DEFAULT_METRICS,
+  rowSizes,
+  shouldVirtualize,
+  type VirtualizeOption,
+  visibleColumns,
+  visibleRows,
+} from "../virtual.js";
+
+const feature = await loadFeature("./interaction-logic.feature");
+
+describeFeature(feature, ({ Rule }) => {
+  Rule("Drag result normalization and change calculation (drag.ts)", ({ RuleScenario, RuleScenarioOutline }) => {
+    RuleScenarioOutline("normalizeDropResult maps return values to allowed flag and reason", ({ When, Then }, vars) => {
+      let actual: ReturnType<typeof normalizeDropResult>;
+
+      When('normalizing drop result "<input>"', () => {
+        let input: DropResult | undefined;
+        if (vars.input === "undefined") input = undefined;
+        else if (vars.input === "true") input = true;
+        else if (vars.input === "false") input = false;
+        else if (vars.input === "spaces") input = "   ";
+        else input = vars.input;
+        actual = normalizeDropResult(input);
+      });
+      Then('allowed is <allowed> and reason is "<reason>"', () => {
+        const expected = vars.reason
+          ? { allowed: vars.allowed === "true", reason: vars.reason }
+          : { allowed: vars.allowed === "true" };
+        expect(actual).toEqual(expected);
+      });
+    });
+
+    RuleScenario(
+      "buildChange builds move and two-edge resize events and blocks carriedOver move",
+      ({ Given, And, When, Then }) => {
+        let layout: TimetableLayout;
+        let item: TimetableItem;
+        let placement: CardPlacement;
+        let change: ItemChangeEvent<TimetableItem> | null;
+
+        Given('a timetable layout from "09:00" to "11:00" with step 30 and columns "a, b"', () => {
+          layout = computeLayout([], [{ id: "a" }, { id: "b" }], { start: "09:00", end: "11:00", step: 30 });
+        });
+        And('an item "e1" in column "a" from "09:30" to "10:30"', () => {
+          item = { id: "e1", column: "a", start: "09:30", end: "10:30" };
+          placement = {
+            kind: "card",
+            itemId: "e1",
+            column: "a",
+            columnIndex: 0,
+            row: 1,
+            line: 0,
+            rowSpan: 2,
+            isFirst: true,
+            isLast: true,
+            clippedStart: false,
+            clippedEnd: false,
+            carriedOver: false,
+          };
+        });
+        When('building a "move" change to row 0 column 1', () => {
+          change = buildChange(layout, item, placement, "move", { row: 0, column: 1 }, "pointer");
+        });
+        Then('change has kind "move" column "b" start 540 end 600', () => {
+          expect(change).toMatchObject({ kind: "move", column: "b", start: 540, end: 600 });
+        });
+        When('building a "resize" change on edge "start" to row 0 column 0', () => {
+          change = buildChange(layout, item, placement, "resize", { row: 0, column: 0 }, "pointer", "start");
+        });
+        Then('change has kind "resize" edge "start" column "a" start 540 end 630', () => {
+          expect(change).toMatchObject({ kind: "resize", edge: "start", column: "a", start: 540, end: 630 });
+        });
+        When('building a "resize" change on edge "end" to row 3 column 0', () => {
+          change = buildChange(layout, item, placement, "resize", { row: 3, column: 0 }, "keyboard", "end");
+        });
+        Then('change has kind "resize" edge "end" column "a" start 570 end 660', () => {
+          expect(change).toMatchObject({ kind: "resize", edge: "end", column: "a", start: 570, end: 660 });
+        });
+        When('building a "move" change for a carriedOver placement', () => {
+          change = buildChange(
+            layout,
+            item,
+            { ...placement, carriedOver: true, clippedStart: true },
+            "move",
+            { row: 0, column: 1 },
+            "pointer",
+          );
+        });
+        Then("change is null", () => {
+          expect(change).toBeNull();
+        });
+      },
+    );
+
+    RuleScenario(
+      "clampDragRow, previewSegments, dragKeyAction, and defaultDragMessage stay consistent",
+      ({ Given, And, When, Then }) => {
+        let layout: TimetableLayout;
+        let item: TimetableItem;
+        let placement: CardPlacement;
+        let clamped = 0;
+        let segments: ReturnType<typeof previewSegments> = [];
+        let moveAction: ReturnType<typeof dragKeyAction>;
+        let resizeAction: ReturnType<typeof dragKeyAction>;
+        let message = "";
+
+        Given('a timetable layout from "09:00" to "11:00" with step 30 and columns "a, b"', () => {
+          layout = computeLayout([], [{ id: "a" }, { id: "b" }], { start: "09:00", end: "11:00", step: 30 });
+        });
+        And('an item "e2" in column "a" from "09:30" to "10:30"', () => {
+          item = { id: "e2", column: "a", start: "09:30", end: "10:30" };
+          placement = {
+            kind: "card",
+            itemId: "e2",
+            column: "a",
+            columnIndex: 0,
+            row: 1,
+            line: 0,
+            rowSpan: 2,
+            isFirst: true,
+            isLast: true,
+            clippedStart: false,
+            clippedEnd: false,
+            carriedOver: false,
+          };
+        });
+        When('clamping drag row to 20 for "move"', () => {
+          clamped = clampDragRow(layout, item, placement, "move", 20);
+        });
+        Then("clamped row is 3", () => {
+          expect(clamped).toBe(3);
+        });
+        When("grouping preview segments for a card and bar in column 0", () => {
+          segments = previewSegments([
+            placement,
+            {
+              kind: "bar",
+              itemId: "e2",
+              column: "a",
+              columnIndex: 0,
+              rowStart: 1,
+              rowEnd: 3,
+              lane: 0,
+              carriedOver: false,
+            },
+          ]);
+        });
+        Then("there is 1 segment covering rows 1 to 3", () => {
+          expect(segments).toEqual([{ columnIndex: 0, rowStart: 1, rowEnd: 3, carriedOver: false }]);
+        });
+        When('mapping drag key "ArrowLeft" in "move" mode', () => {
+          moveAction = dragKeyAction("ArrowLeft", "move");
+        });
+        Then('key action type is "move" with columns -1', () => {
+          expect(moveAction).toEqual({ type: "move", rows: 0, columns: -1 });
+        });
+        When('mapping drag key "ArrowLeft" in "resize" mode', () => {
+          resizeAction = dragKeyAction("ArrowLeft", "resize");
+        });
+        Then('key action type is "ignore"', () => {
+          expect(resizeAction).toEqual({ type: "ignore" });
+        });
+        When('formatting refused drag message with reason "Closed room"', () => {
+          const candidate = buildChange(layout, item, placement, "move", { row: 0, column: 1 }, "keyboard");
+          message = defaultDragMessage({
+            type: "over",
+            kind: "move",
+            item,
+            candidate,
+            allowed: false,
+            reason: "Closed room",
+            column: layout.columns[1],
+            label: "Booking",
+          });
+        });
+        Then('message contains "not allowed: Closed room"', () => {
+          expect(message).toContain("not allowed: Closed room");
+        });
+      },
+    );
+  });
+
+  Rule("Grid keyboard navigation (keyboard.ts)", ({ RuleScenario }) => {
+    RuleScenario("nextPosition mirrors Left and Right in RTL mode and walks cell targets", ({ Given, When, Then }) => {
+      let shape: GridShape;
+      let next: ReturnType<typeof nextPosition>;
+
+      Given("a 4x3 grid with pageSize 2 and 2 targets in row 0 column 0", () => {
+        shape = {
+          rowCount: 4,
+          columnCount: 3,
+          pageSize: 2,
+          targets: (row, col) => (row === 0 && col === 0 ? 2 : 1),
+        };
+      });
+      When('pressing "ArrowDown" from row 0 column 0 index 0', () => {
+        next = nextPosition({ row: 0, column: 0, index: 0 }, { key: "ArrowDown" }, shape);
+      });
+      Then("next position is row 0 column 0 index 1", () => {
+        expect(next).toEqual({ row: 0, column: 0, index: 1 });
+      });
+      When('pressing "ArrowRight" from row 0 column 0 index 0 in LTR', () => {
+        next = nextPosition({ row: 0, column: 0, index: 0 }, { key: "ArrowRight", rtl: false }, shape);
+      });
+      Then("next position is row 0 column 1 index 0", () => {
+        expect(next).toEqual({ row: 0, column: 1, index: 0 });
+      });
+      When('pressing "ArrowRight" from row 0 column 1 index 0 in RTL', () => {
+        next = nextPosition({ row: 0, column: 1, index: 0 }, { key: "ArrowRight", rtl: true }, shape);
+      });
+      Then("next position is row 0 column 0 index 0", () => {
+        expect(next).toEqual({ row: 0, column: 0, index: 0 });
+      });
+      When('pressing "End" with ctrl from row 0 column 0 index 0', () => {
+        next = nextPosition({ row: 0, column: 0, index: 0 }, { key: "End", ctrlKey: true }, shape);
+      });
+      Then("next position is row 3 column 2 index 0", () => {
+        expect(next).toEqual({ row: 3, column: 2, index: 0 });
+      });
+      When('pressing "PageDown" from row 0 column 0 index 0', () => {
+        next = nextPosition({ row: 0, column: 0, index: 0 }, { key: "PageDown" }, shape);
+      });
+      Then("next position is row 2 column 0 index 0", () => {
+        expect(next).toEqual({ row: 2, column: 0, index: 0 });
+      });
+    });
+
+    RuleScenario("clampPosition and parsePosition guard invalid values", ({ Given, When, Then }) => {
+      let shape: GridShape;
+      let clamped: ReturnType<typeof clampPosition>;
+      let parsed: ReturnType<typeof parsePosition>;
+      let bad: ReturnType<typeof parsePosition>;
+
+      Given("a 4x3 grid with pageSize 2 and 2 targets in row 0 column 0", () => {
+        shape = {
+          rowCount: 4,
+          columnCount: 3,
+          pageSize: 2,
+          targets: (row, col) => (row === 0 && col === 0 ? 2 : 1),
+        };
+      });
+      When("clamping position row 9 column 9 index 5", () => {
+        clamped = clampPosition({ row: 9, column: 9, index: 5 }, shape);
+      });
+      Then("clamped position is row 3 column 2 index 0", () => {
+        expect(clamped).toEqual({ row: 3, column: 2, index: 0 });
+      });
+      When('parsing position string "1:2:0"', () => {
+        parsed = parsePosition("1:2:0");
+      });
+      Then("parsed position is row 1 column 2 index 0", () => {
+        expect(parsed).toEqual({ row: 1, column: 2, index: 0 });
+      });
+      When('parsing position string "1:-1:0"', () => {
+        bad = parsePosition("1:-1:0");
+      });
+      Then("parsed position is null", () => {
+        expect(bad).toBeNull();
+      });
+    });
+  });
+
+  Rule("Virtualization window math (virtual.ts)", ({ RuleScenario, RuleScenarioOutline }) => {
+    RuleScenarioOutline("shouldVirtualize respects auto threshold and explicit overrides", ({ When, Then }, vars) => {
+      let actual = false;
+
+      When('checking shouldVirtualize with option "<option>" rows <rows> cols <cols> threshold 1500', () => {
+        const opt: VirtualizeOption = vars.option === "auto" ? "auto" : vars.option === "true";
+        actual = shouldVirtualize(opt, Number(vars.rows), Number(vars.cols), 1500);
+      });
+      Then("virtualized is <expected>", () => {
+        expect(actual).toBe(vars.expected === "true");
+      });
+    });
+
+    RuleScenario(
+      "rowSizes, visibleRows, visibleColumns, and bodyRowTracks compute tracks accurately",
+      ({ Given, When, Then }) => {
+        let rows: Row[] = [];
+        let sizes: ReturnType<typeof rowSizes>;
+        let rowRangeResult: [number, number] = [0, 0];
+        let colRangeResult: [number, number] = [0, 0];
+        let tracks = "";
+
+        Given('default theme metrics and 6 rows with lines "1, 2, 1, 1, 1, 1"', () => {
+          rows = [1, 2, 1, 1, 1, 1].map((lines, index) => ({
+            index,
+            start: 540 + index * 10,
+            end: 550 + index * 10,
+            lines,
+          }));
+        });
+        When("computing rowSizes with row 0 measured at 66 px", () => {
+          const measured = new Float64Array(rows.length).fill(Number.NaN);
+          measured[0] = 66;
+          sizes = rowSizes(rows, DEFAULT_METRICS, measured);
+        });
+        Then("rowSizes ratio is 2", () => {
+          expect(sizes.ratio).toBe(2);
+        });
+        When("computing visibleRows for viewport 0 to 120 with overscan 0", () => {
+          rowRangeResult = visibleRows(sizes.offsets, 0, 120, 0);
+        });
+        Then("visible range is 0 to 2", () => {
+          expect(rowRangeResult).toEqual([0, 2]);
+        });
+        When('computing visibleColumns with custom offsets "0, 100, 300, 500" for 120 to 320 overscan 0', () => {
+          colRangeResult = visibleColumns(3, 572, 120, 320, DEFAULT_METRICS, 0, new Float64Array([0, 100, 300, 500]));
+        });
+        Then("visible column range is 1 to 3", () => {
+          expect(colRangeResult).toEqual([1, 3]);
+        });
+        When("formatting bodyRowTracks for rendered rows 2 to 4", () => {
+          tracks = bodyRowTracks(rows, 2, 4);
+        });
+        Then(
+          'tracks string equals "calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) calc(2 * var(--_et-line-height) + 1 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) repeat(2, auto) repeat(2, calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px))"',
+          () => {
+            expect(tracks).toBe(
+              "calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) calc(2 * var(--_et-line-height) + 1 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) repeat(2, auto) repeat(2, calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px))",
+            );
+          },
+        );
+      },
+    );
+  });
+});

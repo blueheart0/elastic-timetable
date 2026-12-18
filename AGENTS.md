@@ -40,7 +40,10 @@ pnpm lint                                      # Biome 검사 (format + lint)
 pnpm check:release                             # 두 패키지 버전 일치 및 CHANGELOG 섹션 확인
 pnpm typecheck                                 # 전체 워크스페이스 타입 검사
 pnpm test                                      # 단위(unit) + 브라우저(browser) Vitest 실행
+pnpm test:bdd                                  # vitest-cucumber BDD 스펙 실행
 pnpm test:coverage                             # 커버리지 기준 포함 테스트 (vitest.config.ts)
+pnpm test:mutation                             # Stryker 변이 테스트 (stryker.config.mjs, 단위 테스트 기반)
+pnpm test:mutation:bdd                         # Stryker 변이 테스트 (stryker.bdd.config.mjs, BDD 시나리오 전체 실행)
 node scripts/build-astryx-themes.mjs --check   # Astryx 테마 프리셋 동기화 검사
 pnpm build                                     # packages/* 빌드
 node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js')"

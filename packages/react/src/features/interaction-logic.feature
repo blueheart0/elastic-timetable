@@ -1,0 +1,90 @@
+Feature: React interaction, keyboard navigation, and virtualization logic
+  Pure logic modules backing ElasticTimetable: drag.ts, keyboard.ts, and virtual.ts.
+
+  Rule: Drag result normalization and change calculation (drag.ts)
+
+    Scenario Outline: normalizeDropResult maps return values to allowed flag and reason
+      When normalizing drop result "<input>"
+      Then allowed is <allowed> and reason is "<reason>"
+
+      Examples:
+        | input        | allowed | reason      |
+        | undefined    | true    |             |
+        | true         | true    |             |
+        | false        | false   |             |
+        | Closed room  | false   | Closed room |
+        | spaces       | false   |             |
+
+    Scenario: buildChange builds move and two-edge resize events and blocks carriedOver move
+      Given a timetable layout from "09:00" to "11:00" with step 30 and columns "a, b"
+      And an item "e1" in column "a" from "09:30" to "10:30"
+      When building a "move" change to row 0 column 1
+      Then change has kind "move" column "b" start 540 end 600
+      When building a "resize" change on edge "start" to row 0 column 0
+      Then change has kind "resize" edge "start" column "a" start 540 end 630
+      When building a "resize" change on edge "end" to row 3 column 0
+      Then change has kind "resize" edge "end" column "a" start 570 end 660
+      When building a "move" change for a carriedOver placement
+      Then change is null
+
+    Scenario: clampDragRow, previewSegments, dragKeyAction, and defaultDragMessage stay consistent
+      Given a timetable layout from "09:00" to "11:00" with step 30 and columns "a, b"
+      And an item "e2" in column "a" from "09:30" to "10:30"
+      When clamping drag row to 20 for "move"
+      Then clamped row is 3
+      When grouping preview segments for a card and bar in column 0
+      Then there is 1 segment covering rows 1 to 3
+      When mapping drag key "ArrowLeft" in "move" mode
+      Then key action type is "move" with columns -1
+      When mapping drag key "ArrowLeft" in "resize" mode
+      Then key action type is "ignore"
+      When formatting refused drag message with reason "Closed room"
+      Then message contains "not allowed: Closed room"
+
+  Rule: Grid keyboard navigation (keyboard.ts)
+
+    Scenario: nextPosition mirrors Left and Right in RTL mode and walks cell targets
+      Given a 4x3 grid with pageSize 2 and 2 targets in row 0 column 0
+      When pressing "ArrowDown" from row 0 column 0 index 0
+      Then next position is row 0 column 0 index 1
+      When pressing "ArrowRight" from row 0 column 0 index 0 in LTR
+      Then next position is row 0 column 1 index 0
+      When pressing "ArrowRight" from row 0 column 1 index 0 in RTL
+      Then next position is row 0 column 0 index 0
+      When pressing "End" with ctrl from row 0 column 0 index 0
+      Then next position is row 3 column 2 index 0
+      When pressing "PageDown" from row 0 column 0 index 0
+      Then next position is row 2 column 0 index 0
+
+    Scenario: clampPosition and parsePosition guard invalid values
+      Given a 4x3 grid with pageSize 2 and 2 targets in row 0 column 0
+      When clamping position row 9 column 9 index 5
+      Then clamped position is row 3 column 2 index 0
+      When parsing position string "1:2:0"
+      Then parsed position is row 1 column 2 index 0
+      When parsing position string "1:-1:0"
+      Then parsed position is null
+
+  Rule: Virtualization window math (virtual.ts)
+
+    Scenario Outline: shouldVirtualize respects auto threshold and explicit overrides
+      When checking shouldVirtualize with option "<option>" rows <rows> cols <cols> threshold 1500
+      Then virtualized is <expected>
+
+      Examples:
+        | option | rows | cols | expected |
+        | auto   | 100  | 15   | true     |
+        | auto   | 100  | 14   | false    |
+        | true   | 2    | 2    | true     |
+        | false  | 200  | 20   | false    |
+
+    Scenario: rowSizes, visibleRows, visibleColumns, and bodyRowTracks compute tracks accurately
+      Given default theme metrics and 6 rows with lines "1, 2, 1, 1, 1, 1"
+      When computing rowSizes with row 0 measured at 66 px
+      Then rowSizes ratio is 2
+      When computing visibleRows for viewport 0 to 120 with overscan 0
+      Then visible range is 0 to 2
+      When computing visibleColumns with custom offsets "0, 100, 300, 500" for 120 to 320 overscan 0
+      Then visible column range is 1 to 3
+      When formatting bodyRowTracks for rendered rows 2 to 4
+      Then tracks string equals "calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) calc(2 * var(--_et-line-height) + 1 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) repeat(2, auto) repeat(2, calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px))"

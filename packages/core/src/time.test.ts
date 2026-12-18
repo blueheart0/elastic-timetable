@@ -54,11 +54,16 @@ describe("toMinutes", () => {
     expect(toMinutes("09:30")).toBe(570);
     expect(toMinutes("9:05")).toBe(545);
     expect(toMinutes("09:30:30")).toBe(570.5);
+    expect(toMinutes("09:30:15.125")).toBeCloseTo(570 + 15.125 / 60, 10);
+    expect(toMinutes("09:30:00+0900")).toBe(570);
+    expect(toMinutes("09:30:00+09")).toBe(570);
+    expect(toMinutes("24:00")).toBe(1440);
     expect(toMinutes("2026-12-01T13:40:00+09:00")).toBe(820);
   });
 
-  it("uses the local wall-clock time of a Date", () => {
+  it("uses the local wall-clock time of a Date including seconds", () => {
     expect(toMinutes(new Date(2026, 11, 1, 14, 20))).toBe(860);
+    expect(toMinutes(new Date(2026, 11, 1, 14, 20, 30))).toBe(860.5);
   });
 
   it("accepts Temporal objects (or anything with hour and minute)", () => {
@@ -68,10 +73,26 @@ describe("toMinutes", () => {
     if (T) expect(toMinutes(T.PlainTime.from("10:10"))).toBe(610);
   });
 
-  it("rejects invalid input", () => {
-    expect(() => toMinutes("noon")).toThrow(RangeError);
-    expect(() => toMinutes(Number.NaN)).toThrow(RangeError);
-    expect(() => toMinutes(new Date("nope"))).toThrow(RangeError);
+  it("rejects invalid input and out-of-range time parts", () => {
+    expect(() => toMinutes("noon")).toThrow(/Invalid time string: "noon"/);
+    expect(() => toMinutes("24:00:01")).toThrow(RangeError);
+    expect(() => toMinutes("24:01")).toThrow('Invalid time: "24:01"');
+    expect(() => toMinutes("25:00")).toThrow(RangeError);
+    expect(() => toMinutes(Number.NaN)).toThrow(/Invalid time: NaN/);
+    expect(() => toMinutes(new Date("nope"))).toThrow("Invalid Date");
+    expect(() => toMinutes({ hour: 1.5, minute: 0 })).toThrow(RangeError);
+    expect(() => toMinutes({ hour: 9, minute: 1.5 })).toThrow(RangeError);
+    expect(() => toMinutes({ hour: 9, minute: 0, second: Number.NaN })).toThrow(RangeError);
+    expect(() => toMinutes({ hour: -1, minute: 0 })).toThrow(RangeError);
+    expect(() => toMinutes({ hour: 9, minute: -1 })).toThrow(RangeError);
+    expect(() => toMinutes({ hour: 9, minute: 60 })).toThrow('Invalid time: {"hour":9,"minute":60}');
+    expect(() => toMinutes({ hour: 9, minute: 0, second: -1 })).toThrow(RangeError);
+    expect(() => toMinutes({ hour: 9, minute: 0, second: 60 })).toThrow(RangeError);
+    expect(() => toMinutes(null as never)).toThrow(TypeError);
+    expect(() => toMinutes(null as never)).toThrow(/Unsupported time input: null/);
+    expect(() => toMinutes({} as never)).toThrow(TypeError);
+    expect(() => toMinutes({ hour: 9 } as never)).toThrow(TypeError);
+    expect(() => toMinutes(true as never)).toThrow(TypeError);
   });
 });
 

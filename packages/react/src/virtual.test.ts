@@ -29,31 +29,50 @@ describe("virtualization math", () => {
   });
 
   it("finds the rows in view with overscan", () => {
+    expect(visibleRows(new Float64Array([0]), 0, 100)).toEqual([0, 0]);
+    expect(visibleRows(new Float64Array([]), 0, 100)).toEqual([0, 0]);
     const { offsets } = rowSizes(rows(Array(100).fill(1)), DEFAULT_METRICS); // 33px each
     expect(visibleRows(offsets, 0, 330, 0)).toEqual([0, 10]);
+    expect(visibleRows(offsets, 660, 660, 0)).toEqual([20, 21]);
     expect(visibleRows(offsets, 660, 990, 2)).toEqual([18, 32]);
     expect(visibleRows(offsets, 99999, 100500, 0)).toEqual([99, 100]);
   });
 
   it("finds the columns in view from equal column widths", () => {
+    expect(visibleColumns(0, 500, 0, 100, DEFAULT_METRICS)).toEqual([0, 0]);
     // 10 columns in 1512px: (1512 - 72) / 10 = 144px each
     expect(visibleColumns(10, 1512, 0, 300, DEFAULT_METRICS, 0)).toEqual([0, 3]);
     expect(visibleColumns(10, 1512, 500, 800, DEFAULT_METRICS, 1)).toEqual([2, 7]);
+    expect(visibleColumns(4, 1000, 9999, 10500, DEFAULT_METRICS, 0)).toEqual([3, 4]);
+    expect(visibleColumns(4, 1000, 500, 100, DEFAULT_METRICS, 0)).toEqual([2, 3]);
   });
 
-  it("finds the columns in view from custom column offsets", () => {
+  it("finds the columns in view from custom column offsets and falls back on mismatched length", () => {
     const offsets = new Float64Array([0, 240, 360, 660, 800]);
     expect(visibleColumns(4, 900, 0, 250, DEFAULT_METRICS, 0, offsets)).toEqual([0, 2]);
     expect(visibleColumns(4, 900, 250, 500, DEFAULT_METRICS, 1, offsets)).toEqual([0, 4]);
     expect(visibleColumns(4, 900, 670, 900, DEFAULT_METRICS, 0, offsets)).toEqual([3, 4]);
+    const skewed = new Float64Array([0, 50, 100, 700, 800]);
+    expect(visibleColumns(4, 900, 120, 200, DEFAULT_METRICS, 0, skewed)).toEqual([2, 3]);
+    expect(visibleColumns(4, 900, 450, 600, DEFAULT_METRICS, 0, new Float64Array([0, 50, 100]))).toEqual([2, 3]);
   });
 
-  it("uses measured heights and scales the estimates of rows not measured yet", () => {
+  it("uses measured heights, ignores sub-pixel noise, and scales multi-line estimates", () => {
     const measured = new Float64Array([66, Number.NaN, 66, Number.NaN]);
     const sized = rowSizes(rows([1, 1, 1, 1]), DEFAULT_METRICS, measured);
     expect(sized.ratio).toBe(2);
     expect([...sized.sizes]).toEqual([66, 66, 66, 66]);
     expect(sized.offsets[4]).toBe(264);
+
+    const noisy = rowSizes(rows([1]), DEFAULT_METRICS, new Float64Array([33 * 1.0005]));
+    expect(noisy.ratio).toBe(1);
+    const scaled = rowSizes(rows([1]), DEFAULT_METRICS, new Float64Array([33 * 1.002]));
+    expect(scaled.ratio).toBeCloseTo(1.002, 5);
+
+    const multi = rowSizes(rows([1, 2, 1]), DEFAULT_METRICS, new Float64Array([33, Number.NaN, 33]));
+    expect(multi.sizes[1]).toBe(63);
+    const multiMeasured = rowSizes(rows([1, 2, 1]), DEFAULT_METRICS, new Float64Array([33, 126, Number.NaN]));
+    expect(multiMeasured.ratio).toBeCloseTo(159 / 96, 5);
   });
 
   it("keeps rendered rows auto and sizes the others", () => {
@@ -61,6 +80,10 @@ describe("virtualization math", () => {
     expect(tracks).toBe(
       "repeat(2, calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px)) auto " +
         "repeat(2, calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px))",
+    );
+    expect(bodyRowTracks(rows([1, 2, 1]), 0, 1)).toBe(
+      "auto calc(2 * var(--_et-line-height) + 1 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) " +
+        "calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px)",
     );
     expect(bodyRowTracks(rows([1, 1]), 0, 2, () => "10px")).toBe("repeat(2, auto)");
   });

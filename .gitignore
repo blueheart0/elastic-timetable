@@ -12,3 +12,5 @@ coverage/
 !.env.example
 storybook-static/
 .vitest/
+.stryker-tmp/
+reports/
