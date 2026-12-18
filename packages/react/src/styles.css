@@ -354,12 +354,15 @@ button.et-card {
   cursor: ns-resize;
   /* A touch on the handle drags instead of scrolling. */
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-/* A finger needs a taller target than a pointer: the handle grows upwards into the card; the line stays as is. */
+/* A finger needs a taller target than a pointer: the handle grows upwards into the card up to 40% of its height so the middle stays free to tap, scroll, or move. */
 @media (pointer: coarse) {
   .et-resize-handle {
-    height: max(var(--_et-handle-size), var(--_et-handle-touch-size));
+    height: min(max(var(--_et-handle-size), var(--_et-handle-touch-size)), 40%);
   }
 }
 
@@ -415,12 +418,12 @@ button.et-card {
   padding: 0 0.375rem;
   font-size: 0.75rem;
   line-height: 1.25;
-  color: var(--_et-drop);
+  color: color-mix(in srgb, var(--_et-drop) 80%, var(--_et-fg));
   white-space: nowrap;
 }
 
 .et-drop--refused .et-drop-label {
-  color: var(--_et-drop-refused);
+  color: color-mix(in srgb, var(--_et-drop-refused) 80%, var(--_et-fg));
 }
 
 /* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so

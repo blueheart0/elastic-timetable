@@ -11,16 +11,22 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-17
+
 ### Changed
 
 - Letting go of a dragged item outside the body of the table now cancels the drag (it used to drop on the last cell the pointer crossed), and the preview disappears while the pointer is outside.
 - A move that would cut the item's end off (past the axis end, with no next-day column to show the rest) is refused like a `canDropItem` refusal, so the reported end always matches what is drawn.
 - While resizing, the preview's time label sits at the bottom so it no longer overlaps the card's title.
-- On touch screens (`pointer: coarse`) the resize handle is taller (`--et-handle-touch-size`, 16px); the visible line is unchanged.
+- On touch screens (`pointer: coarse`) the resize handle is taller (`--et-handle-touch-size`, 16px, capped at 40% of the card height so the center stays free to tap, scroll, or move); the visible line is unchanged.
 
 ### Fixed
 
 - Touch: dragging the resize handle ended right after it started, so the length could not be changed with a finger.
+- Touch: holding a card to arm it without `onItemContextMenu` no longer fires `onItemClick` on release, consecutive touches keep native context menus suppressed, a second finger cancels a pending long press, and coarse resize handles no longer cover the card's vertical center.
+- Keyboard moving & resizing: the drop preview now scrolls into view clear of sticky headers and time labels, boundary presses no longer drift past limits in `"repeat"` mode or during resize, locked cards announce unavailable moves properly, dropping back in place announces no change, and clicking another card cancels the keyboard drag.
+- Overnight items: the drop preview label stays on the grabbed day segment, and `carriedOver` cards keep focus after keyboard resizing and work with `focusItem`.
+- Pointer & scrolling: horizontal-only scroll containers now auto-scroll near edges, edge auto-scroll stops cleanly at scroll limits, drop preview labels meet 4.5:1 contrast, custom `data-row` attributes inside `renderItem` no longer break hit testing, and drags cancel cleanly on window blur, mid-drag item/handler changes, or releasing outside the table without a prior move outside.
 
 ## [0.2.0] - 2026-12-16
 
@@ -89,5 +95,6 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1
 [0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0
 [0.1.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.1.0

@@ -89,29 +89,29 @@ from a hidden probe element and follow changes after a resize.
 
 ### Colors
 
-| Variable                 | Light              | Dark      | What                                                      |
-| ------------------------ | ------------------ | --------- | --------------------------------------------------------- |
-| `--et-bg`                | `#ffffff`          | `#0d1117` | Table background                                          |
-| `--et-fg`                | `#1f2328`          | `#e6edf3` | Text                                                      |
-| `--et-muted`             | `#6a737d`          | `#8b949e` | Time labels                                               |
-| `--et-border`            | `#e1e4e8`          | `#30363d` | Grid lines                                                |
-| `--et-header-bg`         | `#f6f8fa`          | `#161b22` | Header and time column background                         |
-| `--et-header-fg`         | `--et-fg`          | `--et-fg` | Column header text                                        |
-| `--et-card-bg`           | `#e8f0fe`          | `#1c2d4a` | Card background                                           |
-| `--et-card-fg`           | `#1a3a6b`          | `#cfe0ff` | Card text                                                 |
-| `--et-card-border`       | `#b6cdf7`          | `#2f4f86` | Card border                                               |
-| `--et-bar`               | `#4f86ec`          | `#6ea2ff` | Duration bar                                              |
-| `--et-now`               | `#fff4e5`          | `#2b2111` | Background of the row containing `now`                    |
-| `--et-now-accent`        | `#cf7300`          | `#f08c00` | Accent line of the `now` row                              |
-| `--et-now-fg`            | `#a35200`          | `#f08c00` | Text of the current time label                            |
-| `--et-focus`             | `#0969da`          | `#4493f8` | Focus outline                                             |
-| `--et-hover`             | `--et-focus` at 6% | same      | Hover on a clickable empty cell                           |
-| `--et-drop`              | `--et-focus`       | same      | Border of the drop preview                                |
-| `--et-drop-bg`           | `--et-drop` at 14% | same      | Fill of the drop preview                                  |
-| `--et-drop-refused`      | `#cf222e`          | `#ff7b72` | Preview of a target `canDropItem` refuses                 |
-| `--et-drag-opacity`      | `0.45`             | same      | Opacity of the card being dragged                         |
-| `--et-handle-size`       | `6px`              | same      | Height of the resize handle                               |
-| `--et-handle-touch-size` | `16px`             | same      | Height of the handle on touch screens (`pointer: coarse`) |
+| Variable                 | Light              | Dark      | What                                                                                    |
+| ------------------------ | ------------------ | --------- | --------------------------------------------------------------------------------------- |
+| `--et-bg`                | `#ffffff`          | `#0d1117` | Table background                                                                        |
+| `--et-fg`                | `#1f2328`          | `#e6edf3` | Text                                                                                    |
+| `--et-muted`             | `#6a737d`          | `#8b949e` | Time labels                                                                             |
+| `--et-border`            | `#e1e4e8`          | `#30363d` | Grid lines                                                                              |
+| `--et-header-bg`         | `#f6f8fa`          | `#161b22` | Header and time column background                                                       |
+| `--et-header-fg`         | `--et-fg`          | `--et-fg` | Column header text                                                                      |
+| `--et-card-bg`           | `#e8f0fe`          | `#1c2d4a` | Card background                                                                         |
+| `--et-card-fg`           | `#1a3a6b`          | `#cfe0ff` | Card text                                                                               |
+| `--et-card-border`       | `#b6cdf7`          | `#2f4f86` | Card border                                                                             |
+| `--et-bar`               | `#4f86ec`          | `#6ea2ff` | Duration bar                                                                            |
+| `--et-now`               | `#fff4e5`          | `#2b2111` | Background of the row containing `now`                                                  |
+| `--et-now-accent`        | `#cf7300`          | `#f08c00` | Accent line of the `now` row                                                            |
+| `--et-now-fg`            | `#a35200`          | `#f08c00` | Text of the current time label                                                          |
+| `--et-focus`             | `#0969da`          | `#4493f8` | Focus outline                                                                           |
+| `--et-hover`             | `--et-focus` at 6% | same      | Hover on a clickable empty cell                                                         |
+| `--et-drop`              | `--et-focus`       | same      | Border of the drop preview                                                              |
+| `--et-drop-bg`           | `--et-drop` at 14% | same      | Fill of the drop preview                                                                |
+| `--et-drop-refused`      | `#cf222e`          | `#ff7b72` | Preview of a target `canDropItem` refuses                                               |
+| `--et-drag-opacity`      | `0.45`             | same      | Opacity of the card being dragged                                                       |
+| `--et-handle-size`       | `6px`              | same      | Height of the resize handle                                                             |
+| `--et-handle-touch-size` | `16px`             | same      | Height of the handle on touch screens (`pointer: coarse`), up to 40% of the card height |
 
 Both default palettes pass the axe colour-contrast check (tested in `theme.browser.test.tsx` and
 `a11y.browser.test.tsx`). If you change text or background colors, keep text at 4.5:1 or more.

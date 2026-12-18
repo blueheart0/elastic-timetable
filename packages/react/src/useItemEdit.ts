@@ -6,10 +6,11 @@
  * the pointer and the edges of the scroll container is input handling (auto-scroll), not placement.
  * The table never changes the data: it calls `onItemMove` / `onItemResize` and the caller updates `items`.
  */
-import type { CardPlacement, TimetableItem, TimetableLayout } from "@blueheart0/elastic-timetable";
+import { type CardPlacement, type TimetableItem, type TimetableLayout, toMinutes } from "@blueheart0/elastic-timetable";
 import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildChange,
+  clampDragRow,
   type DragMessage,
   type DragMessageType,
   type DragTarget,
@@ -81,10 +82,12 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
   const sessionRef = useRef<EditSession<T> | null>(null);
   const [liveText, setLiveText] = useState("");
   /** Item to focus once the caller's update has moved it (after a keyboard drop). */
-  const pendingFocus = useRef<string | null>(null);
+  const pendingFocus = useRef<{ readonly id: string; readonly carriedOver: boolean } | null>(null);
   const suppressClick = useRef(false);
+  const suppressTimer = useRef(0);
   /** A touch press on a card is in progress or just ended: the browser's own long-press menu is ours to replace. */
   const touchPress = useRef(false);
+  const touchPressTimer = useRef(0);
   const swallowSpace = useRef(false);
   const lastContextKey = useRef(0);
   const cleanup = useRef<(() => void) | null>(null);
@@ -151,20 +154,47 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const o = opts.current;
       const done = commit && current.change !== null && current.allowed && !current.outside;
       if (done && current.change) {
-        if (current.via === "keyboard") pendingFocus.current = current.item.id;
+        if (current.via === "keyboard") {
+          pendingFocus.current = { id: current.item.id, carriedOver: current.placement.carriedOver };
+        }
         (current.kind === "move" ? o.onItemMove : o.onItemResize)?.(current.change);
       }
-      if (announceIt) announce(message(done ? "drop" : "cancel", current));
+      if (announceIt) {
+        const type = done || (commit && current.change === null && !current.outside) ? "drop" : "cancel";
+        announce(message(type, current));
+      }
     },
     [announce, message],
   );
 
-  // A source item that left the layout (its data changed during the drag) ends the drag.
+  // A source item that left or changed in the layout (or whose handler turned off) ends the drag.
   useEffect(() => {
     const current = sessionRef.current;
-    if (current && !options.itemById.has(current.item.id)) end(false, false);
+    if (!current) return;
+    const latest = options.itemById.get(current.item.id);
+    const placed = options.cardsByCell
+      .get(`${current.placement.row}:${current.placement.columnIndex}`)
+      ?.some((p) => p.itemId === current.item.id && p.carriedOver === current.placement.carriedOver);
+    const active = current.kind === "move" ? options.onItemMove !== undefined : options.onItemResize !== undefined;
+    if (
+      !latest ||
+      latest.column !== current.item.column ||
+      toMinutes(latest.start) !== toMinutes(current.item.start) ||
+      toMinutes(latest.end) !== toMinutes(current.item.end) ||
+      !placed ||
+      !active
+    ) {
+      end(false, false);
+    }
   });
-  useEffect(() => () => cleanup.current?.(), []);
+  useEffect(
+    () => () => {
+      cleanup.current?.();
+      window.clearTimeout(suppressTimer.current);
+      window.clearTimeout(touchPressTimer.current);
+    },
+    [],
+  );
 
   const cardPlacement = useCallback((card: HTMLElement): { item: T; placement: CardPlacement } | null => {
     const o = opts.current;
@@ -184,7 +214,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     if (!root) return null;
     const el = root.ownerDocument.elementFromPoint(x, y);
     if (!el || !root.contains(el)) return null;
-    const holder = el.closest<HTMLElement>("[data-row]");
+    const holder = el.closest<HTMLElement>(".et-cell, .et-time");
     if (!holder || !root.contains(holder)) return null;
     const row = Number(holder.dataset.row);
     const column = opts.current.layout.columns.find((c) => c.id === holder.dataset.column)?.index ?? null;
@@ -243,7 +273,10 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     (event: PointerEvent<HTMLElement>) => {
       const menu = opts.current.onItemContextMenu;
       if (!(editable || menu) || !event.isPrimary || sessionRef.current || cleanup.current) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
+      pendingFocus.current = null;
+      window.clearTimeout(suppressTimer.current);
+      suppressClick.current = false;
+      if (event.button !== 0) return;
       const target = event.target as HTMLElement;
       const card = target.closest<HTMLElement>(".et-card");
       if (!card) return;
@@ -276,18 +309,28 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
         raf = 0;
         const root = opts.current.rootRef.current;
         if (!root || !sessionRef.current) return;
-        const { scroller } = clippingAncestors(root);
-        const box = scroller?.getBoundingClientRect();
+        const { scroller: yScroller, xScroller } = clippingAncestors(root);
+        const yBox = yScroller ? yScroller.getBoundingClientRect() : null;
+        const xBox = xScroller ? xScroller.getBoundingClientRect() : null;
         const corner = opts.current.cornerRef.current;
-        const top = (box?.top ?? 0) + (corner?.offsetHeight ?? 0);
-        const left = (box?.left ?? 0) + (corner?.offsetWidth ?? 0);
-        const bottom = box?.bottom ?? win.innerHeight;
-        const right = box?.right ?? win.innerWidth;
+        const top = (yBox && yScroller ? yBox.top + yScroller.clientTop : 0) + (corner?.offsetHeight ?? 0);
+        const left = (xBox && xScroller ? xBox.left + xScroller.clientLeft : 0) + (corner?.offsetWidth ?? 0);
+        const bottom = yBox && yScroller ? yBox.top + yScroller.clientTop + yScroller.clientHeight : win.innerHeight;
+        const right = xBox && xScroller ? xBox.left + xScroller.clientLeft + xScroller.clientWidth : win.innerWidth;
         const dy = edgeSpeed(last.y - (bottom - EDGE)) - edgeSpeed(top + EDGE - last.y);
         const dx = edgeSpeed(last.x - (right - EDGE)) - edgeSpeed(left + EDGE - last.x);
         if (dx === 0 && dy === 0) return;
-        if (scroller) scroller.scrollBy(dx, dy);
-        else win.scrollBy(dx, dy);
+        const beforeY = yScroller ? yScroller.scrollTop : win.scrollY;
+        const beforeX = xScroller ? xScroller.scrollLeft : win.scrollX;
+        if (yScroller === xScroller) {
+          (yScroller ?? win).scrollBy(dx, dy);
+        } else {
+          if (dy !== 0) (yScroller ?? win).scrollBy(0, dy);
+          if (dx !== 0) (xScroller ?? win).scrollBy(dx, 0);
+        }
+        const afterY = yScroller ? yScroller.scrollTop : win.scrollY;
+        const afterX = xScroller ? xScroller.scrollLeft : win.scrollX;
+        if (afterY === beforeY && afterX === beforeX) return;
         retarget(last.x, last.y);
         raf = win.requestAnimationFrame(scrollStep);
       };
@@ -311,14 +354,13 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       };
       const finish = (commit: boolean) => {
         if (longPress && armed && !started && commit && menu) {
-          suppressClick.current = true;
           menu(press.item, press.placement, {
             anchor: press.card,
             point: { x: press.x, y: press.y },
             via: "pointer",
           });
         }
-        if (started) suppressClick.current = true;
+        if (started || (longPress && armed)) suppressClick.current = true;
         if (started) end(commit, false);
         else {
           cleanup.current?.();
@@ -326,24 +368,39 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
         }
         // The click that follows the pointer up is swallowed once; a drag that never ends in a click must not
         // swallow the next real one.
-        win.setTimeout(() => {
-          suppressClick.current = false;
-        }, 0);
+        if (suppressClick.current) {
+          win.clearTimeout(suppressTimer.current);
+          suppressTimer.current = win.setTimeout(
+            () => {
+              suppressClick.current = false;
+            },
+            touch ? 400 : 0,
+          );
+        }
       };
       const onUp = (e: globalThis.PointerEvent) => {
-        if (e.pointerId === press.pointerId) finish(true);
+        if (e.pointerId !== press.pointerId) return;
+        if (started) retarget(e.clientX, e.clientY);
+        finish(true);
       };
       const onCancel = (e: globalThis.PointerEvent) => {
         if (e.pointerId === press.pointerId) finish(false);
       };
+      const onOtherDown = (e: globalThis.PointerEvent) => {
+        if (e.pointerId !== press.pointerId && !started) finish(false);
+      };
       const onKey = (e: globalThis.KeyboardEvent) => {
         if (e.key === "Escape") finish(false);
       };
+      const onWinBlur = () => finish(false);
       const onLost = (e: Event) => {
-        if (started && e.target === press.card) finish(false);
+        if ((started || armed) && e.target === press.card) finish(false);
       };
-      if (longPress) {
+      if (touch) {
+        win.clearTimeout(touchPressTimer.current);
         touchPress.current = true;
+      }
+      if (longPress) {
         timer = win.setTimeout(() => {
           armed = true;
           press.card.classList.add("et-card--armed");
@@ -359,20 +416,27 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       win.addEventListener("pointermove", onMove);
       win.addEventListener("pointerup", onUp);
       win.addEventListener("pointercancel", onCancel);
+      win.addEventListener("pointerdown", onOtherDown);
       win.addEventListener("keydown", onKey);
+      win.addEventListener("blur", onWinBlur);
       press.card.addEventListener("lostpointercapture", onLost);
       cleanup.current = () => {
         win.clearTimeout(timer);
         win.removeEventListener("touchmove", block);
         press.card.classList.remove("et-card--armed");
-        win.setTimeout(() => {
-          touchPress.current = false;
-        }, 400);
+        if (touch) {
+          win.clearTimeout(touchPressTimer.current);
+          touchPressTimer.current = win.setTimeout(() => {
+            touchPress.current = false;
+          }, 400);
+        }
         win.cancelAnimationFrame(raf);
         win.removeEventListener("pointermove", onMove);
         win.removeEventListener("pointerup", onUp);
         win.removeEventListener("pointercancel", onCancel);
+        win.removeEventListener("pointerdown", onOtherDown);
         win.removeEventListener("keydown", onKey);
+        win.removeEventListener("blur", onWinBlur);
         press.card.removeEventListener("lostpointercapture", onLost);
       };
     },
@@ -395,11 +459,20 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const current = sessionRef.current;
       if (current && current.via === "keyboard") {
         const action = dragKeyAction(event.key, current.kind);
-        if (!action || event.ctrlKey || event.metaKey || event.altKey) return false;
+        if (!action || event.ctrlKey || event.metaKey || event.altKey) {
+          suppressClick.current = false;
+          return false;
+        }
         event.preventDefault();
         if (event.key === " ") swallowSpace.current = true;
         if (action.type === "move") {
-          const row = Math.min(o.layout.rows.length - 1, Math.max(0, current.target.row + action.rows));
+          const row = clampDragRow(
+            o.layout,
+            current.item,
+            current.placement,
+            current.kind,
+            current.target.row + action.rows,
+          );
           const column = Math.min(o.layout.columns.length - 1, Math.max(0, current.target.column + action.columns));
           const next = setTarget({ row, column });
           if (next) announce(message("over", next));
@@ -407,23 +480,33 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
         else if (action.type === "cancel") end(false, true);
         return true;
       }
-      if (!editable || current) return false;
+      if (!editable || current) {
+        suppressClick.current = false;
+        return false;
+      }
       const card = (event.target as HTMLElement).closest<HTMLElement>(".et-card");
-      if (!card || event.ctrlKey || event.metaKey || event.altKey) return false;
+      if (!card || event.ctrlKey || event.metaKey || event.altKey) {
+        suppressClick.current = false;
+        return false;
+      }
       const pick = event.key === " " || (event.key === "Enter" && !o.hasItemClick);
-      if (!pick) return false;
+      if (!pick) {
+        suppressClick.current = false;
+        return false;
+      }
       event.preventDefault();
       if (event.key === " ") swallowSpace.current = true;
       const found = cardPlacement(card);
       if (!found) return true;
-      const wantsResize = event.shiftKey || !card.hasAttribute("data-et-draggable");
+      const movable = card.hasAttribute("data-et-draggable");
+      const resizeTarget = resizeCard(found.item.id, found.placement);
+      const canResize =
+        o.onItemResize !== undefined && o.canDragItem?.(found.item, "resize") !== false && resizeTarget !== undefined;
+      const wantsResize = event.shiftKey || (!movable && (o.onItemMove === undefined || canResize));
       const kind: EditKind = wantsResize ? "resize" : "move";
-      const placement = kind === "resize" ? resizeCard(found.item.id, found.placement) : found.placement;
+      const placement = kind === "resize" ? resizeTarget : found.placement;
       const base = { kind, via: "keyboard" as const, item: found.item };
-      const allowed =
-        kind === "resize"
-          ? o.onItemResize !== undefined && o.canDragItem?.(found.item, "resize") !== false
-          : card.hasAttribute("data-et-draggable");
+      const allowed = kind === "resize" ? canResize : movable;
       if (!placement || !allowed) {
         announce(message("unavailable", { ...base, change: null, allowed: false }));
         return true;
@@ -450,17 +533,25 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
   }, []);
 
   const onBlur = useCallback(
-    (relatedTarget: EventTarget | null, root: HTMLElement) => {
+    (target: EventTarget | null, relatedTarget: EventTarget | null, root: HTMLElement) => {
       const current = sessionRef.current;
-      if (current?.via === "keyboard" && !(relatedTarget instanceof Node && root.contains(relatedTarget))) {
+      if (current?.via === "keyboard" && relatedTarget !== target) {
         end(false, false);
+      }
+      if (!(relatedTarget instanceof Node && root.contains(relatedTarget))) {
+        pendingFocus.current = null;
       }
     },
     [end],
   );
 
   /** `true` for the click that ends a drag, so it does not also count as a click on the item. */
-  const shouldSuppressClick = useCallback(() => suppressClick.current, []);
+  const shouldSuppressClick = useCallback(() => {
+    if (!suppressClick.current) return false;
+    suppressClick.current = false;
+    window.clearTimeout(suppressTimer.current);
+    return true;
+  }, []);
   const markContextKey = useCallback(() => {
     lastContextKey.current = Date.now();
   }, []);

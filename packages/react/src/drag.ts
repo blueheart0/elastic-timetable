@@ -91,6 +91,29 @@ export function buildChange<T extends TimetableItem>(
   return { ...toItemTimes(next), kind, item, placement, previous, via };
 }
 
+/** Clamps a target row index to the valid bounds of a move or resize so keyboard movement never drifts past limits. */
+export function clampDragRow(
+  layout: TimetableLayout,
+  item: TimetableItem,
+  placement: CardPlacement,
+  kind: EditKind,
+  row: number,
+): number {
+  const span = itemSpan(layout, item);
+  const axisStart = layout.rows[0]?.start ?? 0;
+  if (kind === "move") {
+    const moved = moveSpan(layout, span, row - placement.row);
+    const origRow = Math.floor((span.start - axisStart) / layout.step);
+    const movedRow = Math.floor((moved.start - axisStart) / layout.step);
+    return Math.min(layout.rows.length - 1, Math.max(0, placement.row + (movedRow - origRow)));
+  }
+  const curEnd = endRowOf(layout, placement);
+  const resized = resizeSpan(layout, span, row - curEnd, { carriedOver: placement.carriedOver });
+  if (resized === span) return curEnd;
+  const offset = placement.carriedOver ? 24 * 60 : 0;
+  return Math.ceil((resized.end - offset - axisStart) / layout.step) - 1;
+}
+
 /** A rectangle of the preview, in body rows and leaf columns. */
 export interface PreviewSegment {
   readonly columnIndex: number;

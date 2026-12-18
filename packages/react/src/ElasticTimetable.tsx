@@ -401,7 +401,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     [edit],
   );
   const onBlur = useCallback(
-    (event: FocusEvent<HTMLDivElement>) => edit.onBlur(event.relatedTarget, event.currentTarget),
+    (event: FocusEvent<HTMLDivElement>) => edit.onBlur(event.target, event.relatedTarget, event.currentTarget),
     [edit],
   );
   const onFocus = useCallback((event: FocusEvent<HTMLDivElement>) => {
@@ -425,12 +425,14 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
 
   // After a keyboard drop, focus follows the item to where the caller's update put it.
   useLayoutEffect(() => {
-    const id = edit.pendingFocus.current;
-    if (id === null) return;
-    const card = layout.placements.find(
-      (p): p is CardPlacement => p.kind === "card" && p.itemId === id && !p.carriedOver,
-    );
-    const prev = itemById.has(id) ? card : undefined;
+    const pending = edit.pendingFocus.current;
+    if (pending === null) return;
+    const card =
+      layout.placements.find(
+        (p): p is CardPlacement =>
+          p.kind === "card" && p.itemId === pending.id && p.carriedOver === pending.carriedOver,
+      ) ?? layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === pending.id);
+    const prev = itemById.has(pending.id) ? card : undefined;
     if (!prev) return;
     const line = cardsByCell.get(`${prev.row}:${prev.columnIndex}`)?.indexOf(prev) ?? 0;
     edit.pendingFocus.current = null;
@@ -443,7 +445,9 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     () => ({
       focusItem: (id) => {
         const card = itemTargets
-          ? layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === id && !p.carriedOver)
+          ? (layout.placements.find(
+              (p): p is CardPlacement => p.kind === "card" && p.itemId === id && !p.carriedOver,
+            ) ?? layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === id))
           : undefined;
         if (!card) return false;
         const line = cardsByCell.get(`${card.row}:${card.columnIndex}`)?.indexOf(card) ?? 0;
@@ -457,19 +461,36 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     [itemTargets, layout, cardsByCell, onCellClick],
   );
 
+  const dropAnchorRef = useRef<HTMLSpanElement>(null);
   const session = edit.session;
   const drag = useMemo(() => {
     // Outside the table a drop does nothing, so there is nothing to preview.
     if (!session?.change || session.outside) return null;
     const { item, change } = session;
     const preview = layoutOfChange(item, change);
+    const segments = previewSegments(preview.placements);
+    const labelIndex = Math.max(
+      0,
+      segments.findIndex((seg) => seg.carriedOver === session.placement.carriedOver),
+    );
     return {
-      segments: previewSegments(preview.placements),
+      segments,
+      labelIndex,
       allowed: session.allowed,
       label: `${formatMinutes(change.start)}–${formatMinutes(change.end)}`,
     };
   }, [session, layoutOfChange]);
   const pinned = session ? session.placement : null;
+
+  const scrollKey = session?.via === "keyboard" ? `${session.target.row}:${session.target.column}` : "";
+  useLayoutEffect(() => {
+    if (!scrollKey) return;
+    const el = dropAnchorRef.current ?? rootRef.current?.querySelector<HTMLElement>(".et-card--dragging");
+    if (!el) return;
+    el.style.scrollMarginTop = `${(cornerRef.current?.offsetHeight ?? 0) + 4}px`;
+    el.style.scrollMarginLeft = `${(cornerRef.current?.offsetWidth ?? 0) + 4}px`;
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [scrollKey]);
 
   const headerRows = layout.headerRowCount;
   const gridStyle: CSSProperties = {
@@ -488,7 +509,9 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   // The focused row is rendered even outside the window, so focus is never lost while scrolling.
   // The row of an item being dragged is rendered too: its card holds the pointer capture.
   const rowsToRender: number[] = [];
-  const outside = [...new Set([active?.row, pinned?.row].filter((r): r is number => r !== undefined))];
+  const outside = [...new Set([active?.row, pinned?.row].filter((r): r is number => r !== undefined))].sort(
+    (a, b) => a - b,
+  );
   for (const r of outside) if (r < first) rowsToRender.push(r);
   for (let r = first; r < last; r++) rowsToRender.push(r);
   for (const r of outside) if (r >= last) rowsToRender.push(r);
@@ -664,7 +687,11 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
             gridColumn: bodyColumn(seg.columnIndex),
           }}
         >
-          {i === 0 && <span className="et-drop-label">{drag.label}</span>}
+          {i === drag.labelIndex && (
+            <span ref={dropAnchorRef} className="et-drop-label">
+              {drag.label}
+            </span>
+          )}
         </div>
       ))}
 
