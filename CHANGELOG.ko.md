@@ -17,9 +17,17 @@
 - `<ElasticTimetable>`에 `cellClassName`과 `isCellDisabled` prop을 추가했습니다(`.et-cell--disabled`, `[data-disabled]`, `aria-disabled="true"`, `--et-disabled-bg` 토큰 적용, 빈 셀 클릭 차단 및 비활성화 셀 위·경유 드롭/리사이즈 거부, `role="grid"` 방향키 이동 유지).
 - `ElasticTimetableHandle`에 명령형 스크롤 메서드(`scrollToTime`, `scrollToNow`, `scrollToColumn`)와 `ScrollToOptions` 타입을 추가해 일반 표와 가상화 표 모두에서 동작합니다.
 - 경쟁 라이브러리 비교 및 헤드리스 코어 가이드(`docs/comparison*.md`), `apps/site/public/llms.txt`, 문서 사이트 클라이언트 검색·이전/다음 이동, Storybook `M4BarLaneCap`·`E7DisabledCells`·`VirtualizedEditing`·`Showcases`(`ClinicReception`, `MobileTouch`) 스토리를 추가했습니다.
+- `resizeEdges` prop(`"end" | "start" | "both"`)과 코어 `resizeSpan(..., { edge })`, `.et-resize-handle--start`/`--end`, 키보드 시작 가장자리 리사이즈(`Alt+Shift+Space`), 양쪽 핸들 터치 높이 균형(`.et-card--resize-both`)을 추가했습니다.
+- `canDropItem`, `canSelectRange`, `canDropExternal`에서 문자열 거부 사유(`DropResult = boolean | string`)를 반환해 미리보기(`.et-drop-reason`)와 라이브 영역(`DragMessage.reason`)으로 안내할 수 있습니다.
+- 빈 영역 시간 범위 선택(`onRangeSelect`, `canSelectRange`, `RangeSelectEvent`: 포인터 드래그 및 키보드 `Shift+ArrowUp`/`ArrowDown` + `Enter`/`Space`, `onCellClick` 미발동)을 지원합니다.
+- 외부 HTML5 드래그 앤 드롭(`onExternalDrop`, `canDropExternal`, `externalDropDuration`, `ExternalDropEvent`)과 실시간 그리드 미리보기를 지원합니다.
+- `ColumnDef`/`LeafColumn`의 열별 `width` 및 `minWidth` 지정을 지원해 CSS Grid 트랙, `--_et-table-min-width`, 가변 열 너비 2D 가상화 오프셋에 반영합니다.
+- `dir="rtl"` 논리 레이아웃·좌우 방향키 반전·가상화 뷰포트·`scrollToColumn` 지원과 `@media print` 인쇄 스타일을 추가했습니다.
+- Storybook `E8AdvancedEditing`·`C5ColumnWidths` 스토리와 API·동작 명세(`C5`, `V8`)·선택자 문서를 갱신했습니다.
 
 ### Changed
 
+- LTR/RTL 전환이 자연스럽게 동작하도록 `styles.css`의 수평 물리 속성을 논리 CSS 속성(`border-inline-*`, `inset-inline-*`, `padding-inline-start`, `margin-inline-start`, `text-align: start/end`)으로 전환했습니다.
 - Storybook 가이드(`Introduction`, `GettingStarted`, `SpecialCases`), props(`ref`), `Playground` 스토리를 배포 상태에 맞추고 드래그 이동·리사이즈·클릭 체험을 연결했습니다.
 - 공개 CSS 선택자 표, 테마 변수(`--et-disabled-bg`), 동작 명세(`M4`, `V7`), API 실전 레시피(`docs/*.md`, `docs/*.ko.md`, Storybook MDX)를 동기화하고 랜딩 페이지 기능 소개 및 초기 데모 안내 문구를 보완했습니다.
 

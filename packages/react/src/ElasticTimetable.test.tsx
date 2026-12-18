@@ -220,4 +220,38 @@ describe("ElasticTimetable", () => {
     expect(html).toMatch(/class="et-cell-hit" aria-label="Room B, 09:20" aria-disabled="true"/);
     expect(html).not.toMatch(/<button[^>]*\sdisabled(?:=|[\s>])/);
   });
+
+  it("renders start/both/end resize handles and grid semantics for range selection and external drop without SSR issues", () => {
+    const twoRows = [{ id: "1", column: "a", start: "09:00", end: "09:20" }];
+    const startHtml = render({ items: twoRows, onItemResize: () => {}, resizeEdges: "start" });
+    expect(startHtml).toContain('data-et-resize="start"');
+    expect(startHtml).not.toContain('data-et-resize="end"');
+
+    const bothHtml = render({ items: twoRows, onItemResize: () => {}, resizeEdges: "both" });
+    expect(bothHtml).toContain("et-card--resize-both");
+    expect(bothHtml).toContain('data-et-resize="start"');
+    expect(bothHtml).toContain('data-et-resize="end"');
+
+    const rangeHtml = render({ onRangeSelect: () => {}, onExternalDrop: () => {} });
+    expect(rangeHtml).toContain('role="grid"');
+  });
+
+  it("writes per-column CSS Grid tracks and --_et-table-min-width when ColumnDef width or minWidth is set", () => {
+    const html = render({
+      columns: [
+        { id: "fixed", width: 220 },
+        { id: "flex", width: "2fr", minWidth: "10rem" },
+        { id: "bounded", width: 300, minWidth: 160 },
+        { id: "mm", width: "minmax(120px, 1fr)" },
+        { id: "rem", width: "15rem" },
+        { id: "plain", minWidth: 140 },
+      ],
+    });
+    expect(html).toContain(
+      "grid-template-columns:var(--_et-time-width) 220px minmax(10rem, 2fr) minmax(160px, 300px) minmax(120px, 1fr) 15rem minmax(140px, 1fr)",
+    );
+    expect(html).toContain(
+      "--_et-table-min-width:calc(var(--_et-time-width) + 220px + 10rem + 160px + var(--_et-column-min-width) + 15rem + 140px + 1px)",
+    );
+  });
 });

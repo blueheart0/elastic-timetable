@@ -127,8 +127,12 @@ export function visibleColumns(
   right: number,
   m: ThemeMetrics,
   overscan = OVERSCAN_COLUMNS,
+  offsets?: Float64Array,
 ): [number, number] {
   if (columnCount <= 0) return [0, 0];
+  if (offsets && offsets.length === columnCount + 1) {
+    return visibleRows(offsets, left, right, overscan);
+  }
   const width = Math.max(m.columnMinWidth, (tableWidth - m.timeWidth) / columnCount, 1);
   const first = Math.min(columnCount - 1, Math.max(0, Math.floor(left / width)));
   const last = Math.min(columnCount, Math.max(first + 1, Math.ceil(right / width)));

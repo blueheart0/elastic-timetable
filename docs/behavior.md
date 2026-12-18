@@ -85,6 +85,10 @@ Some rules were settled by a decision on an earlier open question; see [Decision
   deepest level spans the remaining header rows.
 - **C3 – Unique ids.** Column ids must be unique across all levels; a duplicate throws.
 - **C4 – Empty group.** A column with an empty `children` array is a leaf.
+- **C5 – Column widths.** A leaf column definition may set `width` or `minWidth` (numbers are pixels;
+  strings are CSS Grid track or length values such as `"14rem"` or `"2fr"`). When set, the React renderer
+  generates per-column CSS Grid tracks, scales `--_et-table-min-width`, and measures column offsets for 2D
+  virtualization; otherwise all columns share `minmax(var(--et-column-min-width), 1fr)`.
 
 ## Time input
 
@@ -144,6 +148,15 @@ Some rules were settled by a decision on an earlier open question; see [Decision
   without getting stuck), suppresses `onCellClick`, and refuses drops or resizes whose placement lands on or
   crosses any disabled cell. The imperative `ref` handle exposes `focusItem`, `scrollToTime`, `scrollToNow`,
   and `scrollToColumn`, working across both plain and virtualized tables.
+- **V8 – Advanced editing, RTL and print.** `resizeEdges` exposes handles on `"end"`, `"start"`, or `"both"`
+  edges (keyboard `Shift+Space` and `Alt+Shift+Space` for the start edge; `edge` is reported on the change
+  event). Guard callbacks (`canDropItem`, `canSelectRange`, `canDropExternal`) return `boolean | string`: a
+  string rejects the target and renders `.et-drop-reason` in the preview and in live announcements.
+  `onRangeSelect` lets pointer drags across empty cells or `Shift+ArrowUp`/`ArrowDown` + `Enter`/`Space`
+  select a single-column time range without triggering `onCellClick`. `onExternalDrop` accepts HTML5
+  `DragEvent` drops sized by `externalDropDuration`. Under `dir="rtl"`, CSS Grid, sticky headers/time labels,
+  virtualization, `scrollToColumn`, and Left/Right arrow navigation adapt logically, and `@media print` forces a
+  light palette, disables sticky headers, and hides drag handles and previews.
 
 ## Decisions
 

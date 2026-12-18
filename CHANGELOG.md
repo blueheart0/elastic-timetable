@@ -16,10 +16,17 @@ changes; they are listed under **Breaking**.
 - `maxBarLanes` option on `computeLayout` and `<ElasticTimetable>` (`"start"` mode) to cap parallel duration-bar lanes per column and report omitted bars in `TimetableLayout.hiddenBars`.
 - `cellClassName` and `isCellDisabled` props on `<ElasticTimetable>` (`.et-cell--disabled`, `[data-disabled]`, `aria-disabled="true"`, `--et-disabled-bg`, click suppression, and drop/resize target refusal while preserving `role="grid"` arrow navigation).
 - Imperative scroll helpers on `ElasticTimetableHandle` (`scrollToTime`, `scrollToNow`, `scrollToColumn`) with `ScrollToOptions` supporting both plain and virtualized tables.
-- Framework comparison & headless core guide (`docs/comparison*.md`), `apps/site/public/llms.txt`, client-side documentation search and prev/next navigation, plus Storybook `M4BarLaneCap`, `E7DisabledCells`, `VirtualizedEditing`, and `Showcases` (`ClinicReception`, `MobileTouch`) stories.
+- `resizeEdges` prop (`"end" | "start" | "both"`) and core `resizeSpan(..., { edge })` with `.et-resize-handle--start`/`--end`, `Alt+Shift+Space` keyboard start-edge resize, and `.et-card--resize-both` touch target balancing.
+- String refusal reasons (`DropResult = boolean | string`) on `canDropItem`, `canSelectRange`, and `canDropExternal`, displayed inside `.et-drop-reason` and read in live screen-reader announcements (`DragMessage.reason`).
+- Empty-area range selection (`onRangeSelect`, `canSelectRange`, `RangeSelectEvent`) supporting pointer drag and keyboard `Shift+ArrowUp`/`ArrowDown` + `Enter`/`Space` without triggering `onCellClick`.
+- HTML5 external drag-and-drop support (`onExternalDrop`, `canDropExternal`, `externalDropDuration`, `ExternalDropEvent`) with live grid drop previews.
+- Per-column `width` and `minWidth` on `ColumnDef`/`LeafColumn`, propagated to CSS Grid tracks, `--_et-table-min-width`, and variable-width 2D virtualization offsets.
+- RTL (`dir="rtl"`) layout, flipped keyboard navigation (`ArrowLeft`/`ArrowRight`), RTL viewport/scroll handling (`scrollToColumn`), and `@media print` styling.
+- Storybook `E8AdvancedEditing` and `C5ColumnWidths` stories plus updated API, behavior (`C5`, `V8`), and selector docs.
 
 ### Changed
 
+- Logical CSS properties (`border-inline-*`, `border-block-*`, `inset-inline-*`, `padding-inline-start`, `margin-inline-start`, `text-align: start/end`) across `styles.css` for seamless LTR/RTL switching.
 - Storybook guides (`Introduction`, `GettingStarted`, `SpecialCases`), props (`ref`), and the `Playground` story now match published `0.2.x` packages and enable interactive drag-to-move, resize, and click actions.
 - Synchronized public CSS selector, theming token (`--et-disabled-bg`), behavior (`M4`, `V7`), and API recipe docs (`docs/*.md`, `docs/*.ko.md`, Storybook MDX), and updated landing page feature cards and demo hints.
 

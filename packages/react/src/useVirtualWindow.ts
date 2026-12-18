@@ -43,7 +43,7 @@ function readMetrics(probe: HTMLElement): ThemeMetrics {
     lineHeight: px(cs.height),
     lineGap: px(cs.paddingBottom),
     cellPadding: px(cs.paddingTop),
-    timeWidth: px(cs.paddingLeft),
+    timeWidth: px(cs.paddingInlineStart),
     columnMinWidth: px(cs.width),
   };
 }
@@ -86,6 +86,23 @@ function carryOver(prevRows: readonly Row[], prev: Float64Array, rows: readonly 
   return next;
 }
 
+function readColumnOffsets(root: HTMLElement, columnCount: number): Float64Array | null {
+  const headers = root.querySelectorAll<HTMLElement>(":scope > .et-row > .et-header--leaf[data-et-col-index]");
+  if (headers.length !== columnCount) return null;
+  const widths = new Float64Array(columnCount);
+  for (const h of headers) {
+    const idx = Number(h.dataset.etColIndex);
+    if (Number.isInteger(idx) && idx >= 0 && idx < columnCount) {
+      widths[idx] = h.getBoundingClientRect().width;
+    }
+  }
+  const offsets = new Float64Array(columnCount + 1);
+  for (let i = 0; i < columnCount; i++) {
+    offsets[i + 1] = (offsets[i] ?? 0) + (widths[i] ?? 0);
+  }
+  return offsets;
+}
+
 /**
  * Tracks which rows and columns of the table are near the visible area.
  *
@@ -106,6 +123,7 @@ export function useVirtualWindow(
   },
   rows: readonly Row[],
   columnCount: number,
+  hasCustomColumnWidths = false,
 ): VirtualWindow {
   const rowCount = rows.length;
   const [range, setRange] = useState<VirtualRange>(() => [
@@ -131,6 +149,8 @@ export function useVirtualWindow(
     sized,
     metrics,
     columnCount,
+    hasCustomColumnWidths,
+    columnOffsets: null as Float64Array | null,
     clippers: [] as HTMLElement[],
     scroller: null as HTMLElement | null,
     /**
@@ -144,8 +164,9 @@ export function useVirtualWindow(
   state.current.sized = sized;
   state.current.metrics = metrics;
   state.current.columnCount = columnCount;
+  state.current.hasCustomColumnWidths = hasCustomColumnWidths;
 
-  /** Body area visible on screen, in px from the top-left of the first body cell. */
+  /** Body area visible on screen, in px from the top-start edge of the first body cell. */
   const viewport = useCallback(() => {
     const root = refs.root.current;
     if (!root) return null;
@@ -163,6 +184,18 @@ export function useVirtualWindow(
     }
     const box = root.getBoundingClientRect();
     const bodyTop = box.top + root.clientTop + (refs.corner.current?.offsetHeight ?? 0);
+    if (getComputedStyle(root).direction === "rtl") {
+      const borderRight = box.width - root.clientWidth - root.clientLeft;
+      const bodyStart = box.right - borderRight - metrics.timeWidth;
+      return {
+        bodyTop,
+        top: top - bodyTop,
+        bottom: bottom - bodyTop,
+        left: bodyStart - right,
+        right: bodyStart - left,
+        width: root.clientWidth,
+      };
+    }
     const bodyLeft = box.left + root.clientLeft + metrics.timeWidth;
     return {
       bodyTop,
@@ -177,9 +210,17 @@ export function useVirtualWindow(
   const compute = useCallback((): VirtualRange | null => {
     const v = viewport();
     if (!v) return null;
-    const { sized, metrics, columnCount } = state.current;
+    const { sized, metrics, columnCount, columnOffsets } = state.current;
     const [first, last] = visibleRows(sized.offsets, v.top, v.bottom);
-    const [c0, c1] = visibleColumns(columnCount, v.width, v.left, v.right, metrics);
+    const [c0, c1] = visibleColumns(
+      columnCount,
+      v.width,
+      v.left,
+      v.right,
+      metrics,
+      undefined,
+      columnOffsets ?? undefined,
+    );
     return [first, last, c0, c1];
   }, [viewport]);
 
@@ -204,6 +245,9 @@ export function useVirtualWindow(
         const m = readMetrics(probe);
         if (m.lineHeight > 0) setMetrics((prev) => (sameMetrics(prev, m) ? prev : m));
       }
+      state.current.columnOffsets = state.current.hasCustomColumnWidths
+        ? readColumnOffsets(root, state.current.columnCount)
+        : null;
     };
     refresh();
     apply(compute(), false);
@@ -311,8 +355,13 @@ export function useVirtualWindow(
 
   // Rows or columns changed (new data, other range) or sizes did: recompute the window before paint.
   useIsomorphicLayoutEffect(() => {
-    if (enabled) apply(compute(), false);
-  }, [enabled, sized, columnCount, compute, apply]);
+    if (!enabled) return;
+    const root = refs.root.current;
+    if (root) {
+      state.current.columnOffsets = hasCustomColumnWidths ? readColumnOffsets(root, columnCount) : null;
+    }
+    apply(compute(), false);
+  }, [enabled, sized, columnCount, hasCustomColumnWidths, refs, compute, apply]);
 
   const first = Math.min(range[0], rowCount);
   const last = Math.min(range[1], rowCount);

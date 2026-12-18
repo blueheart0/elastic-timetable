@@ -320,4 +320,39 @@ describe("useVirtualWindow in a browser", () => {
     expect(sh.scrollToTime("01:00", { block: "start" })).toBe(true);
     expect(sh.scrollToColumn("room-5", { inline: "center" })).toBe(true);
   });
+
+  it("supports dir='rtl' scrollToColumn and custom column widths in 2D virtualization", async () => {
+    const rtlCols = Array.from({ length: 30 }, (_, i) => ({
+      id: `col-${i}`,
+      label: `Col ${i}`,
+      width: i < 3 ? 280 : 120,
+    }));
+    let handle: ElasticTimetableHandle | null = null;
+    await render(
+      <div dir="rtl" data-testid="rtl-frame" style={{ height: 220, width: 520, overflow: "auto" }}>
+        <ElasticTimetable
+          items={[]}
+          columns={rtlCols}
+          start="00:00"
+          end="24:00"
+          step={15}
+          ref={(x) => {
+            handle = x;
+          }}
+        />
+      </div>,
+    );
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(document.querySelector(".et")?.classList.contains("et--virtual")).toBe(true);
+    expect(document.querySelector('.et-cell[data-column="col-0"]')).not.toBeNull();
+    expect(document.querySelector('.et-cell[data-column="col-29"]')).toBeNull();
+
+    const h = handle as unknown as ElasticTimetableHandle;
+    expect(h.scrollToColumn("col-25", { inline: "start" })).toBe(true);
+    await expect.poll(() => document.querySelector('.et-cell[data-column="col-25"]')).not.toBeNull();
+    const colRect = (document.querySelector('.et-header[data-column="col-25"]') as HTMLElement).getBoundingClientRect();
+    const cornerLeft = (document.querySelector(".et-corner") as HTMLElement).getBoundingClientRect().left;
+    expect(Math.abs(colRect.right - cornerLeft)).toBeLessThanOrEqual(2);
+    expect(h.scrollToColumn("col-0", { inline: "nearest" })).toBe(true);
+  });
 });

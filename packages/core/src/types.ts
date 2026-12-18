@@ -22,6 +22,10 @@ export type TimeInput =
 export interface ColumnDef {
   readonly id: string;
   readonly label?: string;
+  /** Optional CSS width or track size (numbers are treated as pixels). Ignored on group columns with `children`. */
+  readonly width?: number | string;
+  /** Optional minimum CSS width (numbers are treated as pixels). Ignored on group columns with `children`. */
+  readonly minWidth?: number | string;
   readonly children?: readonly ColumnDef[];
 }
 
@@ -85,6 +89,10 @@ export interface LeafColumn {
   readonly path: readonly string[];
   /** Labels of ancestor groups, outermost first (e.g. `["Mon 1 Dec"]` for a room under a date). */
   readonly pathLabels: readonly string[];
+  /** Optional CSS width or track size (numbers are treated as pixels). */
+  readonly width?: number | string;
+  /** Optional minimum CSS width (numbers are treated as pixels). */
+  readonly minWidth?: number | string;
 }
 
 /** A cell in the column header. Header rows are numbered from 0 (outermost group). */

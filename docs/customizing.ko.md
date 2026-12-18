@@ -46,26 +46,27 @@ import "./my-timetable.css"; // 내 변수와 덮어쓰기
 
 아래 클래스 이름과 data 속성은 공개 인터페이스이며 메이저 버전이 아니면 바뀌지 않습니다.
 
-| 선택자                                                                   | 요소                                                                                            |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `.et`                                                                    | 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual`도 붙음                             |
-| `.et--light`, `.et--dark`                                                | 고정 색 구성                                                                                    |
-| `.et-corner`                                                             | 시간 열 위 왼쪽 위 모서리                                                                       |
-| `.et-header`                                                             | 열 제목. `.et-header--leaf` 또는 `.et-header--group`(중첩 열)                                   |
-| `.et-time`                                                               | 왼쪽 열의 시간 라벨. 현재 시각은 `.et-time--now`                                                |
-| `.et-cell`                                                               | 본문 셀. `now`가 든 행은 `.et-cell--now`, `isCellDisabled`가 `true`면 `.et-cell--disabled`      |
-| `.et-card`                                                               | 항목 카드(`onItemClick`이 있으면 `<button>`)                                                    |
-| `.et-card--continues`, `.et-card--continued`                             | `mode="repeat"`에서 카드가 다음 행으로 이어짐 / 위 행에서 이어짐                                |
-| `.et-bar`                                                                | 기간 막대(`mode="start"`, 여러 행에 걸친 항목)                                                  |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`, `.et-drop-label` | 옮기거나 길이를 바꾸는 동안의 놓을 자리 미리보기, 거절 상태, 자정 뒤 이어짐, 미리보기 시간 라벨 |
-| `.et-card--dragging`, `.et-card--armed`, `.et-resize-handle`             | 끌고 있는 카드, 터치 길게 누르기로 집힌 카드, 카드 아래의 길이 핸들                             |
-| `.et--editable`, `.et--dragging`, `.et--resize`, `.et--drop-refused`     | 표에 붙음: 편집 가능할 때, 끄는 동안, 길이 바꾸는 동안, 자리가 거절되었을 때                    |
-| `.et-cell-hit`                                                           | `onCellClick`이 있을 때 카드 뒤의 클릭 영역                                                     |
-| `[data-column="<id>"]`                                                   | 열 제목과 본문 셀: 열 id                                                                        |
-| `[data-row="<index>"]`                                                   | 시간 라벨과 본문 셀: 행 번호                                                                    |
-| `[data-item="<id>"]`                                                     | 카드와 막대: 항목 id                                                                            |
-| `[data-disabled]`                                                        | `isCellDisabled`로 비활성화된 본문 셀(버튼 또는 셀에 `aria-disabled="true"`가 함께 붙음)        |
-| `[aria-current="time"]`                                                  | 현재 행의 시간 라벨과 셀                                                                        |
+| 선택자                                                                                                                                      | 요소                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `.et`                                                                                                                                       | 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual`도 붙음                                    |
+| `.et--light`, `.et--dark`                                                                                                                   | 고정 색 구성                                                                                           |
+| `.et-corner`                                                                                                                                | 시간 열 위 왼쪽 위 모서리                                                                              |
+| `.et-header`                                                                                                                                | 열 제목. `.et-header--leaf` 또는 `.et-header--group`(중첩 열)                                          |
+| `.et-time`                                                                                                                                  | 왼쪽 열의 시간 라벨. 현재 시각은 `.et-time--now`                                                       |
+| `.et-cell`                                                                                                                                  | 본문 셀. `now`가 든 행은 `.et-cell--now`, `isCellDisabled`가 `true`면 `.et-cell--disabled`             |
+| `.et-card`                                                                                                                                  | 항목 카드(`onItemClick`이 있으면 `<button>`)                                                           |
+| `.et-card--continues`, `.et-card--continued`                                                                                                | `mode="repeat"`에서 카드가 다음 행으로 이어짐 / 위 행에서 이어짐                                       |
+| `.et-bar`                                                                                                                                   | 기간 막대(`mode="start"`, 여러 행에 걸친 항목)                                                         |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`, `.et-drop-label`, `.et-drop-reason`                                                 | 옮기기·길이 바꾸기·외부 드롭 미리보기, 거절 상태, 자정 뒤 이어짐, 미리보기 시간 라벨, 거절 사유 텍스트 |
+| `.et-select`, `.et-select--refused`, `.et-select-label`                                                                                     | 시간 범위 선택 미리보기(`onRangeSelect`), 거절 상태, 선택 시간·사유 라벨                               |
+| `.et-card--dragging`, `.et-card--armed`, `.et-card--resize-both`, `.et-resize-handle`, `.et-resize-handle--start`, `.et-resize-handle--end` | 끌고 있는 카드, 터치 길게 누르기로 집힌 카드, 양쪽 핸들 카드, 길이 조절 핸들(`--start` / `--end`)      |
+| `.et--editable`, `.et--dragging`, `.et--resize`, `.et--resize-start`, `.et--resize-end`, `.et--selecting`, `.et--drop-refused`              | 표에 붙음: 편집 가능할 때, 끄는 동안, 길이 바꾸는 동안(가장자리별), 범위 선택 중, 자리가 거절되었을 때 |
+| `.et-cell-hit`                                                                                                                              | `onCellClick`이 있을 때 카드 뒤의 클릭 영역                                                            |
+| `[data-column="<id>"]`                                                                                                                      | 열 제목과 본문 셀: 열 id                                                                               |
+| `[data-row="<index>"]`                                                                                                                      | 시간 라벨과 본문 셀: 행 번호                                                                           |
+| `[data-item="<id>"]`                                                                                                                        | 카드와 막대: 항목 id                                                                                   |
+| `[data-disabled]`                                                                                                                           | `isCellDisabled`로 비활성화된 본문 셀(버튼 또는 셀에 `aria-disabled="true"`가 함께 붙음)               |
+| `[aria-current="time"]`                                                                                                                     | 현재 행의 시간 라벨과 셀                                                                               |
 
 내부 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 어느 버전에서든 바뀔 수 있습니다.
 

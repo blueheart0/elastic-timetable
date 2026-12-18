@@ -467,3 +467,47 @@ describe("sticky headers", () => {
     expect(Math.abs(topLeaf.bottom - r2.bottom)).toBeLessThanOrEqual(1);
   });
 });
+
+describe("RTL layout and custom column widths", () => {
+  it("places the time column on the right and insets duration bars at inline-start in dir='rtl'", async () => {
+    await render(
+      <div dir="rtl">
+        <ElasticTimetable {...base} />
+      </div>,
+    );
+    const time = (document.querySelector('.et-time[data-row="0"]') as HTMLElement).getBoundingClientRect();
+    const cellA = (
+      document.querySelector('.et-cell[data-column="a"][data-row="0"]') as HTMLElement
+    ).getBoundingClientRect();
+    const cellB = (
+      document.querySelector('.et-cell[data-column="b"][data-row="0"]') as HTMLElement
+    ).getBoundingClientRect();
+    expect(time.left).toBeGreaterThanOrEqual(cellA.right - 1);
+    expect(cellA.left).toBeGreaterThanOrEqual(cellB.right - 1);
+
+    const cellEl = document.querySelector('.et-cell[data-column="a"][data-row="0"]') as HTMLElement;
+    const cs = getComputedStyle(cellEl);
+    expect(Number.parseFloat(cs.paddingRight)).toBeGreaterThan(Number.parseFloat(cs.paddingLeft));
+
+    const nowTime = document.querySelector(".et-time--now") as HTMLElement;
+    expect(getComputedStyle(nowTime).boxShadow).toContain("-3px");
+  });
+
+  it("renders custom fixed, fractional, and minimum column widths", async () => {
+    const customCols: ColumnDef[] = [
+      { id: "fixed", label: "Fixed", width: 240 },
+      { id: "flex", label: "Wide", width: "2fr", minWidth: 120 },
+      { id: "auto", label: "Narrow", minWidth: 100 },
+    ];
+    await render(
+      <div style={{ width: "840px" }}>
+        <ElasticTimetable items={[]} columns={customCols} start="09:00" end="10:00" step={30} />
+      </div>,
+    );
+    const fixedBox = (document.querySelector('.et-header[data-column="fixed"]') as HTMLElement).getBoundingClientRect();
+    const flexBox = (document.querySelector('.et-header[data-column="flex"]') as HTMLElement).getBoundingClientRect();
+    const autoBox = (document.querySelector('.et-header[data-column="auto"]') as HTMLElement).getBoundingClientRect();
+    expect(Math.abs(fixedBox.width - 240)).toBeLessThanOrEqual(2);
+    expect(flexBox.width).toBeGreaterThan(autoBox.width * 1.5);
+  });
+});

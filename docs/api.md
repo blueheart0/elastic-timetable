@@ -58,39 +58,45 @@ const columns = [
 
 ## Props
 
-| Prop                  | Type                                         | Default                     |                                                                 |
-| --------------------- | -------------------------------------------- | --------------------------- | --------------------------------------------------------------- |
-| `items`               | `TimetableItem[]`                            | —                           | `{ id, column, start, end, order? }` plus any fields you need   |
-| `columns`             | `ColumnDef[]`                                | —                           | `{ id, label?, children? }`                                     |
-| `start` / `end`       | `TimeInput`                                  | —                           | Visible range (end is exclusive)                                |
-| `step`                | `number`                                     | —                           | Row size in minutes                                             |
-| `mode`                | `"start" \| "repeat"`                        | `"start"`                   | How items covering several rows are shown                       |
-| `minLines`            | `number`                                     | `1`                         | Minimum lines per row                                           |
-| `maxBarLanes`         | `number`                                     | `Infinity`                  | Max duration-bar lanes per column in `"start"` mode (`0`: hide) |
-| `nextDayColumn`       | `(columnId) => string \| undefined \| false` | same position in next group | Where the after-midnight part of an overnight item continues    |
-| `now`                 | `TimeInput \| null`                          | —                           | Highlights the row containing this time                         |
-| `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` or `item.id`   | Card content                                                    |
-| `itemClassName`       | `(item) => string \| undefined`              | —                           | Extra classes on an item's cards and duration bar               |
-| `cellClassName`       | `(cell, column) => string \| undefined`      | —                           | Extra classes on a body cell (see `isCellDisabled`)             |
-| `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | Time label                                                      |
-| `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | Header content                                                  |
-| `onItemClick`         | `(item, placement, info) => void`            | —                           | Makes cards buttons; `info` has `anchor`, `point`, `via`        |
-| `onItemContextMenu`   | `(item, placement, info) => void`            | —                           | Right click, ContextMenu key, Shift+F10 on an item              |
-| `onItemMove`          | `(event) => void`                            | —                           | Drag / keyboard move; you write the values back                 |
-| `onItemResize`        | `(event) => void`                            | —                           | Resize handle / Shift+Space; same event                         |
-| `canDropItem`         | `(event) => boolean`                         | —                           | Return `false` to refuse a target while dragging                |
-| `canDragItem`         | `(item, kind) => boolean`                    | —                           | Return `false` to lock an item                                  |
-| `isCellDisabled`      | `(cell, column) => boolean`                  | —                           | Disables empty-cell clicks and refuses drops over the cell      |
-| `ref`                 | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`    |
-| `getDragMessage`      | `(message) => string`                        | English                     | Screen-reader text of the keyboard move                         |
-| `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | Makes empty cell space a button                                 |
-| `getCellLabel`        | `(cell, column) => string`                   | groups, label, `HH:mm`      | Accessible name of a cell button                                |
-| `timeColumnLabel`     | `string`                                     | `"Time"`                    | Screen-reader text of the top-left header                       |
-| `aria-label`          | `string`                                     | `"Timetable"`               | Accessible name of the table                                    |
-| `virtualize`          | `"auto" \| boolean`                          | `"auto"`                    | Render only rows/columns near the viewport (see below)          |
-| `virtualizeThreshold` | `number`                                     | `1500`                      | Body cells from which `"auto"` turns virtualization on          |
-| `findInPage`          | `boolean`                                    | `true`                      | Keep Ctrl+F working for rows/columns not rendered               |
-| `getItemText`         | `(item) => string`                           | `item.title` or `item.id`   | Item text that find in page searches while not rendered         |
+| Prop                   | Type                                         | Default                     |                                                                       |
+| ---------------------- | -------------------------------------------- | --------------------------- | --------------------------------------------------------------------- |
+| `items`                | `TimetableItem[]`                            | —                           | `{ id, column, start, end, order? }` plus any fields you need         |
+| `columns`              | `ColumnDef[]`                                | —                           | `{ id, label?, width?, minWidth?, children? }`                        |
+| `start` / `end`        | `TimeInput`                                  | —                           | Visible range (end is exclusive)                                      |
+| `step`                 | `number`                                     | —                           | Row size in minutes                                                   |
+| `mode`                 | `"start" \| "repeat"`                        | `"start"`                   | How items covering several rows are shown                             |
+| `minLines`             | `number`                                     | `1`                         | Minimum lines per row                                                 |
+| `maxBarLanes`          | `number`                                     | `Infinity`                  | Max duration-bar lanes per column in `"start"` mode (`0`: hide)       |
+| `nextDayColumn`        | `(columnId) => string \| undefined \| false` | same position in next group | Where the after-midnight part of an overnight item continues          |
+| `now`                  | `TimeInput \| null`                          | —                           | Highlights the row containing this time                               |
+| `renderItem`           | `({ item, placement }) => ReactNode`         | `item.title` or `item.id`   | Card content                                                          |
+| `itemClassName`        | `(item) => string \| undefined`              | —                           | Extra classes on an item's cards and duration bar                     |
+| `cellClassName`        | `(cell, column) => string \| undefined`      | —                           | Extra classes on a body cell (see `isCellDisabled`)                   |
+| `renderTime`           | `(row) => ReactNode`                         | `"HH:mm"`                   | Time label                                                            |
+| `renderColumnHeader`   | `(cell) => ReactNode`                        | `cell.label`                | Header content                                                        |
+| `onItemClick`          | `(item, placement, info) => void`            | —                           | Makes cards buttons; `info` has `anchor`, `point`, `via`              |
+| `onItemContextMenu`    | `(item, placement, info) => void`            | —                           | Right click, ContextMenu key, Shift+F10 on an item                    |
+| `onItemMove`           | `(event) => void`                            | —                           | Drag / keyboard move; you write the values back                       |
+| `onItemResize`         | `(event) => void`                            | —                           | Resize handles / Shift+Space / Alt+Shift+Space; same event            |
+| `resizeEdges`          | `"end" \| "start" \| "both"`                 | `"end"`                     | Which card edge(s) expose resize handles (`start`, `end`, `both`)     |
+| `canDropItem`          | `(event) => DropResult`                      | —                           | Return `false` or a refusal reason string while dragging              |
+| `canDragItem`          | `(item, kind) => boolean`                    | —                           | Return `false` to lock an item                                        |
+| `isCellDisabled`       | `(cell, column) => boolean`                  | —                           | Disables empty-cell clicks and refuses drops/selections over the cell |
+| `onRangeSelect`        | `(event: RangeSelectEvent) => void`          | —                           | Drag across empty space or Shift+Arrow + Enter/Space to select a slot |
+| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`    | —                           | Return `false` or a reason string to refuse a selected range          |
+| `onExternalDrop`       | `(event: ExternalDropEvent) => void`         | —                           | Accept HTML5 `DragEvent` drops from outside the timetable             |
+| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult`   | —                           | Return `false` or a reason string while hovering an external drag     |
+| `externalDropDuration` | `number \| ((dt: DataTransfer) => number)`   | `step`                      | Preview & drop duration in minutes for external drags                 |
+| `ref`                  | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`          |
+| `getDragMessage`       | `(message) => string`                        | English                     | Screen-reader text of the keyboard move                               |
+| `onCellClick`          | `({ column, row, start, end }) => void`      | —                           | Makes empty cell space a button                                       |
+| `getCellLabel`         | `(cell, column) => string`                   | groups, label, `HH:mm`      | Accessible name of a cell button                                      |
+| `timeColumnLabel`      | `string`                                     | `"Time"`                    | Screen-reader text of the top-left header                             |
+| `aria-label`           | `string`                                     | `"Timetable"`               | Accessible name of the table                                          |
+| `virtualize`           | `"auto" \| boolean`                          | `"auto"`                    | Render only rows/columns near the viewport (see below)                |
+| `virtualizeThreshold`  | `number`                                     | `1500`                      | Body cells from which `"auto"` turns virtualization on                |
+| `findInPage`           | `boolean`                                    | `true`                      | Keep Ctrl+F working for rows/columns not rendered                     |
+| `getItemText`          | `(item) => string`                           | `item.title` or `item.id`   | Item text that find in page searches while not rendered               |
 
 > **Note on `renderItem`:** In interactive tables (`onItemClick`, `onItemMove`, etc.), the card itself is rendered as a `<button>`. Do not nest interactive elements such as `<button>` or `<a href>` inside `renderItem`; open popovers or secondary actions from `onItemClick` or `onItemContextMenu` instead.
 
@@ -106,15 +112,17 @@ and column, also in a virtualized table, and the row of `now` is marked `aria-cu
 the table is a plain `role="table"`.
 
 Moving with the keyboard (with `onItemMove` / `onItemResize`): Space picks up the focused item, the arrow keys
-(Page Up / Page Down for 10 rows) choose the target, Space or Enter drops it, Escape cancels, and Shift+Space resizes
-(Up / Down move the end). With `onItemClick` set, Enter still clicks the item. Each step is announced through a live
-region; change the text with `getDragMessage`. The context menu key and Shift+F10 call `onItemContextMenu`.
+(Page Up / Page Down for 10 rows) choose the target, Space or Enter drops it, Escape cancels, Shift+Space resizes
+the end edge (and Alt+Shift+Space resizes the start edge when `resizeEdges` includes `"start"`). With `onItemClick`
+set, Enter still clicks the item. Each step is announced through a live region (including any refusal reason);
+change the text with `getDragMessage`. The context menu key and Shift+F10 call `onItemContextMenu`. Inside a
+`dir="rtl"` container, Left and Right arrow keys reverse to match visual order.
 
 ## Moving and resizing items
 
-Pass `onItemMove` to let people drag a card to another row or column, and `onItemResize` for a handle at the bottom
-of an item's last card that moves its end. The table never changes `items` (controlled): it reports the new values
-and you write them back.
+Pass `onItemMove` to let people drag a card to another row or column, and `onItemResize` to resize items by pointer
+or keyboard (`resizeEdges` defaults to `"end"`; pass `"start"` or `"both"` to enable top-edge handles as well). The
+table never changes `items` (controlled): it reports the new values and you write them back.
 
 ```tsx
 const [items, setItems] = useState(initialItems);
@@ -131,12 +139,16 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
   step={30}
   onItemMove={apply}
   onItemResize={apply}
-  canDropItem={(e) => e.column !== "closed"} /* refused targets are marked and nothing is called */
+  resizeEdges="both"
+  canDropItem={(e) => (e.column === "closed" ? "Closed room" : true)} /* false or a string refuses the target */
   canDragItem={(item) => !item.locked} /* keep it stable, like renderItem */
+  onRangeSelect={(e) => openCreateModal(e)}
+  onExternalDrop={(e) => addFromPalette(e)}
 />;
 ```
 
-The event has `kind` (`"move"` or `"resize"`), `item`, `placement` (the grabbed card), `column`, `start`, `end`,
+The event has `kind` (`"move"` or `"resize"`), optional `edge` (`"start"` or `"end"` when resizing), `item`,
+`placement` (the grabbed card), `column`, `start`, `end`,
 `previous` (the same values before) and `via` (`"pointer"` or `"keyboard"`). `start` and `end` are minutes since
 00:00 in the form of `TimetableItem`: `end` below `start` means the item runs past midnight, and `1440` is 24:00.
 Convert them for your own data: `formatMinutes(e.start)` for `"HH:mm"`; for a `Date`, add `e.startOnAxis` minutes to
@@ -148,16 +160,27 @@ How the special cases behave:
   step). The start stays on the axis; the end may run past midnight as an item may, but a move that would cut
   the end off is refused (`allowed` is false: red preview, nothing is reported). That is the case when it runs past the
   axis end and no next-day column shows the rest. An item that is already cut off may stay so.
-- A resize snaps the end to a row boundary. It is at least the start row and at most the last row, and below 24 hours.
-  The handle is on the card that carries the end: in `"repeat"` mode the last card, and it is missing when the item
-  runs past the axis end. The part of an overnight item in the next day's column has a handle of its own and
-  resizes the end in that day.
+- A resize snaps the moved edge (`"end"` or `"start"`) to a row boundary (below 24 hours). Handles appear on the
+  matching cards according to `resizeEdges`: `.et-resize-handle--start` on the first unclipped card and
+  `.et-resize-handle--end` on the last unclipped card (in `"repeat"` mode, the first / last card respectively;
+  `.et-card--resize-both` adjusts coarse touch targets to 28% per edge). The part of an overnight item in the next
+  day's column keeps its end handle and resizes the end in that day.
 - The part carried over into the next day's column cannot be moved, only resized.
 - Dragging near the edge of a scroll container scrolls it, and a virtualized table keeps the dragged card rendered.
   Reading the pointer and the container's edges is input handling only; cards are still placed by CSS Grid.
 - Letting go outside the body of the table (below it, on the header, on another element) cancels the drag, and the
   preview disappears while the pointer is there.
-- The drop preview is an `.et-drop` grid item (`.et-drop--refused` when `canDropItem` returns `false`).
+- The drop preview is an `.et-drop` grid item (`.et-drop--refused` when `canDropItem` returns `false` or a reason
+  string; the reason renders in `.et-drop-reason` and is passed to `getDragMessage` as `message.reason`).
+- With `onRangeSelect`, dragging across empty cells in one column—or pressing `Shift+ArrowUp`/`ArrowDown` then
+  `Enter`/`Space`—draws an `.et-select` preview and emits `{ column, columnIndex, start, end, via }` without firing
+  `onCellClick`. Disabled cells and `canSelectRange` (`boolean | string`) refuse invalid ranges.
+- With `onExternalDrop`, HTML5 `DragEvent` drags from outside elements preview a slot sized by
+  `externalDropDuration` (minutes or `(dataTransfer) => number`, default `step`), honor `isCellDisabled` and
+  `canDropExternal` (`boolean | string`), and pass `{ column, columnIndex, row, start, end, dataTransfer }` on drop.
+- Under `dir="rtl"` and `@media print`: CSS logical properties mirror columns, sticky time labels, duration bars, and
+  `scrollToColumn` cleanly for RTL, while printing switches to a light scheme, unsticks headers, and hides interactive
+  handles and previews.
 - A press that moves less than 4 px stays a click. On touch screens, holding a card for 0.4 s picks it up (it gets
   the class `et-card--armed`) and the next movement drags it; a finger that moves before that scrolls the table. The
   resize handle drags at once. Releasing a held card without moving calls `onItemContextMenu` (when set).
@@ -293,3 +316,8 @@ for (const p of layout.placements) {
   grid.append(card);
 }
 ```
+
+### Exported TypeScript types
+
+- **Core (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`, accepted by `resizeSpan(..., { edge })`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`.
+- **React (`@blueheart0/elastic-timetable-react`)**: `ElasticTimetableProps`, `ElasticTimetableHandle`, `ScrollToOptions`, `ItemChangeEvent`, `ResizeEdges` (`"end" | "start" | "both"`), `DropResult` (`boolean | string`), `DragMessage`, `RangeSelectEvent`, `ExternalDropEvent`, `CellInfo`, `RenderItemContext`, `ItemActionInfo`.

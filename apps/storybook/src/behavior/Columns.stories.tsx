@@ -1,9 +1,10 @@
 import { computeLayout } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { Example, item, Throws } from "../helpers";
-import { bi } from "../i18n";
+import { Bi, bi } from "../i18n";
 
-/** Columns — docs/behavior.md C1–C4. */
+/** Columns — docs/behavior.md C1–C5. */
 const meta: Meta = {
   title: "Behavior/C - Columns",
   tags: ["autodocs"],
@@ -11,8 +12,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "Columns can be nested (e.g. dates × rooms); the header gets one row per level. Ids must be unique. Rules C1–C4 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#columns).",
-          "열은 중첩할 수 있고(예: 날짜 × 방) 머리글은 단계마다 한 줄씩 생깁니다. id는 겹치면 안 됩니다. 규칙 C1–C4는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#열)에 있습니다.",
+          "Columns can be nested (e.g. dates × rooms) and can optionally set per-column `width` / `minWidth`; the header gets one row per level. Ids must be unique. Rules C1–C5 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#columns).",
+          "열은 중첩할 수 있고(예: 날짜 × 방) 리프 열마다 `width` / `minWidth`를 지정할 수도 있으며 머리글은 단계마다 한 줄씩 생깁니다. id는 겹치면 안 됩니다. 규칙 C1–C5는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#열)에 있습니다.",
         ),
       },
     },
@@ -105,3 +106,45 @@ export const C4EmptyGroup: Story = {
     />
   ),
 };
+
+export const C5ColumnWidths: Story = {
+  name: "C5 · Column widths & RTL",
+  render: () => <ColumnWidthsDemo />,
+};
+
+function ColumnWidthsDemo() {
+  const [dir, setDir] = useState<"ltr" | "rtl">("ltr");
+  return (
+    <div style={{ display: "grid", gap: "0.75rem" }}>
+      <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <button type="button" onClick={() => setDir((d) => (d === "ltr" ? "rtl" : "ltr"))}>
+          <Bi en={`Direction: ${dir.toUpperCase()} (toggle)`} ko={`방향: ${dir.toUpperCase()} (전환)`} />
+        </button>
+      </div>
+      <div dir={dir}>
+        <Example
+          note={{
+            en: "Each leaf column can specify width / minWidth (px number, rem, or fr). Toggle direction to inspect RTL logical layout and duration bars.",
+            ko: "리프 열마다 width / minWidth(숫자 px, rem, fr)를 지정할 수 있습니다. 방향 전환 버튼으로 RTL 논리 레이아웃과 막대 위치를 확인해 보세요.",
+          }}
+          columns={[
+            { id: "fixed", label: "Fixed (200px)", width: 200 },
+            { id: "wide", label: "Wide (2fr)", width: "2fr", minWidth: 120 },
+            { id: "compact", label: "Min (10rem)", width: "10rem" },
+            { id: "flex", label: "Auto (1fr)", minWidth: 100 },
+          ]}
+          items={[
+            item("c1", "fixed", "09:00", "10:00", "Follow-up"),
+            item("c2", "wide", "09:00", "09:30", "Consult"),
+            item("c3", "wide", "09:00", "09:30", "Prep"),
+            item("c4", "compact", "09:30", "10:00", "Lab"),
+          ]}
+          start="09:00"
+          end="10:30"
+          step={30}
+          now="09:15"
+        />
+      </div>
+    </div>
+  );
+}

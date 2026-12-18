@@ -27,7 +27,7 @@ pnpm build-storybook    # 정적 빌드: apps/storybook/storybook-static
 | `Behavior/P - Which rows an item occupies`   | P1–P7 (배치되지 않은 항목은 표 아래에 표시)                                    |
 | `Behavior/S - Stacking inside a cell`        | S1, S2, S4                                                                     |
 | `Behavior/M - Items that cover several rows` | M1–M3                                                                          |
-| `Behavior/C - Columns`                       | C1–C4                                                                          |
+| `Behavior/C - Columns`                       | C1–C5                                                                          |
 | `Behavior/T, I - Time input and validation`  | T1–T3, I1–I2 (오류는 글로 표시)                                                |
 | `Behavior/V - React rendering`               | V1–V2                                                                          |
 | `Large tables/Virtualization`                | 1,500칸 기준 자동 켜짐/꺼짐, 행·열 가상화, 줄바꿈 카드, 페이지 스크롤          |

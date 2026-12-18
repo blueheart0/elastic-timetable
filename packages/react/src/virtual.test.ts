@@ -41,6 +41,13 @@ describe("virtualization math", () => {
     expect(visibleColumns(10, 1512, 500, 800, DEFAULT_METRICS, 1)).toEqual([2, 7]);
   });
 
+  it("finds the columns in view from custom column offsets", () => {
+    const offsets = new Float64Array([0, 240, 360, 660, 800]);
+    expect(visibleColumns(4, 900, 0, 250, DEFAULT_METRICS, 0, offsets)).toEqual([0, 2]);
+    expect(visibleColumns(4, 900, 250, 500, DEFAULT_METRICS, 1, offsets)).toEqual([0, 4]);
+    expect(visibleColumns(4, 900, 670, 900, DEFAULT_METRICS, 0, offsets)).toEqual([3, 4]);
+  });
+
   it("uses measured heights and scales the estimates of rows not measured yet", () => {
     const measured = new Float64Array([66, Number.NaN, 66, Number.NaN]);
     const sized = rowSizes(rows([1, 1, 1, 1]), DEFAULT_METRICS, measured);

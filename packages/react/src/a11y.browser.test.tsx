@@ -230,4 +230,25 @@ describe("table structure screen readers read", () => {
     expect(current.map((e) => e.getAttribute("role"))).toEqual(["rowheader", "cell", "cell", "cell", "cell"]);
     expect(current[0]?.textContent).toBe("09:10");
   });
+
+  it("passes axe-core with resizeEdges='both', onRangeSelect, and dir='rtl'", async () => {
+    expect(
+      await violations(
+        <div dir="rtl">
+          <ElasticTimetable
+            items={items}
+            columns={nested}
+            start="09:00"
+            end="12:00"
+            step={10}
+            now="09:15"
+            onItemMove={() => {}}
+            onItemResize={() => {}}
+            resizeEdges="both"
+            onRangeSelect={() => {}}
+          />
+        </div>,
+      ),
+    ).toEqual([]);
+  });
 });

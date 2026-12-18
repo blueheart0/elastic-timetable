@@ -134,4 +134,17 @@ describe("keyboard navigation", () => {
     await userEvent.keyboard("{Enter}");
     expect(clicked).toEqual(["b@1"]);
   });
+
+  it("reverses ArrowLeft and ArrowRight inside a dir='rtl' container", async () => {
+    await render(
+      <div dir="rtl">
+        <ElasticTimetable {...small} onCellClick={() => {}} />
+      </div>,
+    );
+    (document.querySelector('[data-et-pos="0:0:0"]') as HTMLElement).focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focused()).toBe("0:1:0");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focused()).toBe("0:0:0");
+  });
 });

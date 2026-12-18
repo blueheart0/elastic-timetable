@@ -58,13 +58,16 @@
   display: grid;
   position: relative;
   box-sizing: border-box;
-  min-width: calc(var(--_et-time-width) + var(--_et-columns, 0) * var(--_et-column-min-width) + 1px);
+  min-width: var(
+    --_et-table-min-width,
+    calc(var(--_et-time-width) + var(--_et-columns, 0) * var(--_et-column-min-width) + 1px)
+  );
   background: var(--_et-bg);
   color: var(--_et-fg);
   font-family: var(--et-font, inherit);
   font-size: var(--_et-font-size);
-  border-top: 1px solid var(--_et-border);
-  border-left: 1px solid var(--_et-border);
+  border-block-start: 1px solid var(--_et-border);
+  border-inline-start: 1px solid var(--_et-border);
 }
 
 /* Shorthands for --et-color-scheme on the table itself. */
@@ -103,8 +106,8 @@
 .et-header,
 .et-time,
 .et-cell {
-  border-right: 1px solid var(--_et-border);
-  border-bottom: 1px solid var(--_et-border);
+  border-inline-end: 1px solid var(--_et-border);
+  border-block-end: 1px solid var(--_et-border);
   box-sizing: border-box;
   min-width: 0;
 }
@@ -119,7 +122,7 @@
 }
 
 .et-corner {
-  left: 0;
+  inset-inline-start: 0;
   z-index: 4;
 }
 
@@ -134,13 +137,13 @@
 
 .et-time {
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   z-index: 2;
   background: var(--_et-header-bg);
   color: var(--_et-muted);
   padding: var(--_et-cell-padding) 0.5rem;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
   line-height: var(--_et-line-height);
 }
 
@@ -150,14 +153,23 @@
   box-shadow: inset 3px 0 0 var(--_et-now-accent);
 }
 
+[dir="rtl"] .et-time--now,
+.et[dir="rtl"] .et-time--now {
+  box-shadow: inset -3px 0 0 var(--_et-now-accent);
+}
+
 .et-cell {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--_et-line-gap);
   padding: var(--_et-cell-padding);
-  /* Leaves room on the left for duration bars ("start" mode). */
-  padding-left: calc(var(--_et-cell-padding) + var(--et-bar-lanes, 0) * (var(--_et-bar-width) + var(--_et-bar-gap)));
+  /* Leaves room at inline-start for duration bars ("start" mode). */
+  padding-inline-start: calc(
+    var(--_et-cell-padding) +
+    var(--et-bar-lanes, 0) *
+    (var(--_et-bar-width) + var(--_et-bar-gap))
+  );
   /* + 1px: the bottom border is inside the box (border-box), so an empty cell is exactly as tall as a full one. */
   min-height: calc(
     var(--et-lines, 1) *
@@ -248,7 +260,7 @@ button.et-card {
   width: 100%;
   margin: 0;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -259,15 +271,15 @@ button.et-card {
 
 /* "repeat" mode: visually join the copies of an item across rows. */
 .et-card--continued {
-  border-top-style: dashed;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+  border-block-start-style: dashed;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 
 .et-card--continues {
-  border-bottom-style: dashed;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
+  border-block-end-style: dashed;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 
 .et-bar {
@@ -275,7 +287,11 @@ button.et-card {
   justify-self: start;
   width: var(--_et-bar-width);
   margin: var(--_et-cell-padding) 0;
-  margin-left: calc(var(--_et-cell-padding) + var(--et-bar-lane, 0) * (var(--_et-bar-width) + var(--_et-bar-gap)));
+  margin-inline-start: calc(
+    var(--_et-cell-padding) +
+    var(--et-bar-lane, 0) *
+    (var(--_et-bar-width) + var(--_et-bar-gap))
+  );
   border-radius: var(--_et-bar-width);
   background: var(--_et-bar);
   pointer-events: none;
@@ -296,11 +312,12 @@ button.et-card {
 .et-probe {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   box-sizing: content-box;
   width: var(--_et-column-min-width);
   height: var(--_et-line-height);
-  padding: var(--_et-cell-padding) 0 var(--_et-line-gap) var(--_et-time-width);
+  padding-block: var(--_et-cell-padding) var(--_et-line-gap);
+  padding-inline: var(--_et-time-width) 0;
   visibility: hidden;
   pointer-events: none;
 }
@@ -362,9 +379,7 @@ button.et-card {
 
 .et-resize-handle {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset-inline: 0;
   height: var(--_et-handle-size);
   cursor: ns-resize;
   /* A touch on the handle drags instead of scrolling. */
@@ -374,24 +389,42 @@ button.et-card {
   -webkit-touch-callout: none;
 }
 
-/* A finger needs a taller target than a pointer: the handle grows upwards into the card up to 40% of its height so the middle stays free to tap, scroll, or move. */
+.et-resize-handle--start {
+  top: 0;
+}
+
+.et-resize-handle--end {
+  bottom: 0;
+}
+
+/* A finger needs a taller target than a pointer: the handle grows into the card up to 40% (28% when both handles exist) so the middle stays free to tap, scroll, or move. */
 @media (pointer: coarse) {
   .et-resize-handle {
     height: min(max(var(--_et-handle-size), var(--_et-handle-touch-size)), 40%);
+  }
+  .et-card--resize-both .et-resize-handle {
+    height: min(max(var(--_et-handle-size), var(--_et-handle-touch-size)), 28%);
   }
 }
 
 .et-resize-handle::after {
   content: "";
   position: absolute;
-  left: 50%;
-  bottom: 1px;
+  inset-inline: 0;
   width: 1.25rem;
   height: 2px;
-  margin-left: -0.625rem;
+  margin-inline: auto;
   border-radius: 1px;
   background: currentColor;
   opacity: 0;
+}
+
+.et-resize-handle--start::after {
+  top: 1px;
+}
+
+.et-resize-handle--end::after {
+  bottom: 1px;
 }
 
 .et-card:hover .et-resize-handle::after,
@@ -409,8 +442,8 @@ button.et-card {
   pointer-events: none;
 }
 
-/* While resizing, the card being resized sits at the top of the preview: put the label at the bottom, away from its title. */
-.et--resize .et-drop {
+/* While resizing the end edge, the card sits at the top of the preview: put the label at the bottom, away from its title. */
+.et--resize-end .et-drop {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -423,22 +456,51 @@ button.et-card {
 
 /* The part after midnight: joined to the previous day's part. */
 .et-drop--continued {
-  border-top-style: solid;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+  border-block-start-style: solid;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 
-.et-drop-label {
+.et-drop-label,
+.et-select-label {
   display: block;
   padding: 0 0.375rem;
   font-size: 0.75rem;
   line-height: 1.25;
   color: color-mix(in srgb, var(--_et-drop) 80%, var(--_et-fg));
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.et-drop--refused .et-drop-label {
+.et-drop--refused .et-drop-label,
+.et-select--refused .et-select-label {
   color: color-mix(in srgb, var(--_et-drop-refused) 80%, var(--_et-fg));
+}
+
+.et-drop-reason {
+  font-weight: 600;
+}
+
+.et--selecting,
+.et--selecting * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.et-select {
+  z-index: 1;
+  margin: var(--_et-cell-padding);
+  border: 2px solid var(--_et-drop);
+  border-radius: var(--_et-card-radius);
+  background: var(--_et-drop-bg);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.et-select--refused {
+  border-color: var(--_et-drop-refused);
+  background: color-mix(in srgb, var(--_et-drop-refused) 14%, transparent);
 }
 
 /* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so
@@ -451,11 +513,13 @@ button.et-card {
     background: CanvasText;
     forced-color-adjust: none;
   }
-  .et-drop {
+  .et-drop,
+  .et-select {
     border-color: Highlight;
     forced-color-adjust: none;
   }
-  .et-drop--refused {
+  .et-drop--refused,
+  .et-select--refused {
     border-color: GrayText;
   }
   .et-resize-handle::after {
@@ -474,5 +538,31 @@ button.et-card {
   .et-card:focus-visible,
   .et-cell:focus-visible {
     outline: 2px solid Highlight;
+  }
+}
+
+@media print {
+  .et {
+    --et-color-scheme: light;
+    color-scheme: light;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    min-width: 0;
+    width: 100%;
+  }
+  .et-corner,
+  .et-header,
+  .et-time {
+    position: static;
+  }
+  .et-cell,
+  .et-card {
+    break-inside: avoid;
+  }
+  .et-resize-handle,
+  .et-drop,
+  .et-select,
+  .et-cell-hit {
+    display: none;
   }
 }

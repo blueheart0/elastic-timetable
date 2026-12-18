@@ -94,6 +94,27 @@ describe("resizeSpan", () => {
     expect(resizeSpan(day, carried, 1, { carriedOver: true }).end).toBe(1560);
     expect(resizeSpan(day, carried, -5, { carriedOver: true })).toEqual(carried);
   });
+
+  it("moves the start edge by rows with edge: 'start' while keeping bounds and 24h cap", () => {
+    expect(resizeSpan(layout, span, -1, { edge: "start" }).start).toBe(570);
+    expect(resizeSpan(layout, span, 1, { edge: "start" }).start).toBe(630);
+    expect(resizeSpan(layout, span, 10, { edge: "start" }).start).toBe(630);
+    expect(resizeSpan(layout, span, -10, { edge: "start" }).start).toBe(540);
+    expect(resizeSpan(layout, { ...span, start: 610 }, 0, { edge: "start" })).toEqual({ ...span, start: 610 });
+    expect(resizeSpan(layout, span, 0, { edge: "start" })).toBe(span);
+    expect(resizeSpan(layout, { column: "a", start: 600, end: 600 }, -1, { edge: "start" })).toEqual({
+      column: "a",
+      start: 570,
+      end: 600,
+    });
+
+    const long = layoutOf([], { start: "00:00", end: "24:00", step: 30 });
+    const capped = resizeSpan(long, { column: "a", start: 1380, end: 1440 }, -100, { edge: "start" });
+    expect(1440 - capped.start).toBeLessThan(1440);
+    expect(resizeSpan(long, { column: "b", start: 1380, end: 1500 }, -1, { carriedOver: true, edge: "start" })).toEqual(
+      { column: "b", start: 1380, end: 1500 },
+    );
+  });
 });
 
 describe("toItemTimes", () => {

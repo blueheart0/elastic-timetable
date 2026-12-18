@@ -80,6 +80,10 @@
   모두 차지합니다.
 - **C3 – 고유 id.** 열 id는 모든 단계를 통틀어 고유해야 하며 중복되면 에러가 납니다.
 - **C4 – 빈 그룹.** `children`이 빈 배열인 열은 리프로 취급합니다.
+- **C5 – 열별 너비.** 리프 열 정의에는 `width` 또는 `minWidth`를 지정할 수 있습니다(숫자는 px, 문자열은
+  `"14rem"`, `"2fr"` 같은 CSS Grid 트랙/길이 값). 지정되면 React 렌더러가 열별 CSS Grid 트랙과
+  `--_et-table-min-width`를 생성하고 2차원 가상화에서도 열 오프셋을 측정해 반영하며, 미지정 시에는 모든
+  열이 `minmax(var(--et-column-min-width), 1fr)`을 균등하게 나눕니다.
 
 ## 시간 입력
 
@@ -132,6 +136,14 @@
   (`role="grid"`의 roving tabindex 방향키 이동이 끊기지 않도록 포커스 가능 상태는 유지), `onCellClick`을
   막으며, 이동·길이 바꾸기가 비활성화 셀 위에 놓이거나 비활성화 셀을 가로지르면 거부합니다. `ref` 핸들은
   `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`을 제공하며 일반 표와 가상화 표 모두에서 동작합니다.
+- **V8 – 고급 편집, RTL 및 인쇄.** `resizeEdges`는 `"end"`, `"start"`, `"both"` 가장자리에 리사이즈 핸들을
+  배치하며(키보드 `Shift+Space` 및 시작 가장자리 `Alt+Shift+Space`), 변경 이벤트에 `edge`를 전달합니다.
+  `canDropItem`, `canSelectRange`, `canDropExternal` 가드가 문자열을 반환하면 대상을 거부하면서 미리보기
+  (`.et-drop-reason`)와 라이브 안내에 거부 사유를 표시합니다. `onRangeSelect`는 빈 영역 드래그 또는
+  `Shift+ArrowUp`/`ArrowDown` + `Enter`/`Space`로 `onCellClick`을 발동하지 않고 단일 열 시간 범위를
+  선택합니다. `onExternalDrop`은 `externalDropDuration` 길이로 외부 HTML5 `DragEvent` 드롭을 미리 보고
+  수락합니다. `dir="rtl"`에서는 논리적 CSS 속성, 좌우 방향키, 가상화 뷰포트, `scrollToColumn`이 함께
+  반전되며, `@media print`에서는 라이트 팔레트·정적 헤더·편집 UI 숨김을 적용합니다.
 
 ## 결정 사항
 

@@ -27,7 +27,7 @@ Stories use the packages' TypeScript sources directly (no build step), like the 
 | `Behavior/P - Which rows an item occupies`   | P1–P7 (skipped items are listed under the table)                                           |
 | `Behavior/S - Stacking inside a cell`        | S1, S2, S4                                                                                 |
 | `Behavior/M - Items that cover several rows` | M1–M3                                                                                      |
-| `Behavior/C - Columns`                       | C1–C4                                                                                      |
+| `Behavior/C - Columns`                       | C1–C5                                                                                      |
 | `Behavior/T, I - Time input and validation`  | T1–T3, I1–I2 (errors are shown as text)                                                    |
 | `Behavior/V - React rendering`               | V1–V2                                                                                      |
 | `Large tables/Virtualization`                | auto on/off around the 1,500-cell threshold, rows and columns, wrapping cards, page scroll |
