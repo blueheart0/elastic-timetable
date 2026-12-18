@@ -14,5 +14,6 @@ export {
   type ElasticTimetableHandle,
   type ElasticTimetableProps,
   type RenderItemContext,
+  type ScrollToOptions,
 } from "./ElasticTimetable.js";
 export { DEFAULT_VIRTUALIZE_THRESHOLD, type VirtualizeOption } from "./virtual.js";

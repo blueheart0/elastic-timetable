@@ -342,6 +342,47 @@ describe("Items that cover several rows", () => {
       [1, false, true],
     ]);
   });
+
+  it("M4 caps bar lanes per column and counts hidden bars", () => {
+    const layout = computeLayout(
+      [
+        item("a1", "a", "09:00", "09:50"),
+        item("a2", "a", "09:10", "09:30"),
+        item("a3", "a", "09:10", "09:40"),
+        item("a4", "a", "09:20", "09:50"),
+        item("a5", "a", "09:30", "10:00"),
+      ],
+      columns,
+      { ...base, maxBarLanes: 2 },
+    );
+    expect(layout.barLanes).toEqual({ a: 2, b: 0 });
+    expect(layout.hiddenBars).toEqual({ a: 2, b: 0 });
+    // "a1" (lane 0), "a2" (lane 1, ends 09:30), then "a5" reuses lane 1 at 09:30.
+    expect(bars(layout).map((b) => [b.itemId, b.lane])).toEqual([
+      ["a1", 0],
+      ["a2", 1],
+      ["a5", 1],
+    ]);
+    expect(cards(layout)).toHaveLength(5);
+  });
+
+  it("M4 hides all bars when maxBarLanes is 0 and allows Infinity for unlimited", () => {
+    const list = [item("a1", "a", "09:00", "09:30"), item("a2", "a", "09:00", "09:30")];
+    const zero = computeLayout(list, columns, { ...base, maxBarLanes: 0 });
+    expect(zero.barLanes).toEqual({ a: 0, b: 0 });
+    expect(zero.hiddenBars).toEqual({ a: 2, b: 0 });
+    expect(bars(zero)).toEqual([]);
+
+    const inf = computeLayout(list, columns, { ...base, maxBarLanes: Number.POSITIVE_INFINITY });
+    expect(inf.barLanes).toEqual({ a: 2, b: 0 });
+    expect(inf.hiddenBars).toEqual({ a: 0, b: 0 });
+  });
+
+  it("M4 rejects negative or non-integer maxBarLanes", () => {
+    for (const bad of [-1, 1.5, Number.NaN]) {
+      expect(() => computeLayout([], columns, { ...base, maxBarLanes: bad })).toThrow(RangeError);
+    }
+  });
 });
 
 describe("Columns", () => {

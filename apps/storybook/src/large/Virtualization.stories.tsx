@@ -1,7 +1,10 @@
+import { type ElasticTimetableHandle, formatMinutes, type ItemChangeEvent } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useRef, useState } from "react";
 import { fn } from "storybook/test";
 import { dayRoomColumns, leafIds, makeBookings, roomColumns } from "../data";
 import { Example } from "../helpers";
+import { Bi } from "../i18n";
 
 /**
  * Large tables: automatic virtualization from 1,500 body cells (see README "Large tables" and docs/performance.md).
@@ -140,4 +143,53 @@ export const Keyboard: Story = {
       onItemClick={fn()}
     />
   ),
+};
+
+function VirtualizedEditingDemo() {
+  const [items, setItems] = useState(wideItems);
+  const [log, setLog] = useState("—");
+  const ref = useRef<ElasticTimetableHandle>(null);
+
+  const onEdit = (e: ItemChangeEvent<(typeof wideItems)[number]>) => {
+    setItems((prev) =>
+      prev.map((x) => (x.id === e.item.id ? { ...x, column: e.column, start: e.start, end: e.end } : x)),
+    );
+    setLog(`${e.kind}: ${e.item.title} → ${e.column} (${formatMinutes(e.start)}–${formatMinutes(e.end)})`);
+  };
+
+  return (
+    <div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.75rem" }}>
+        <button type="button" onClick={() => ref.current?.scrollToTime("18:00", { block: "start" })}>
+          <Bi en="scrollToTime('18:00')" ko="18:00으로 스크롤" />
+        </button>
+        <button type="button" onClick={() => ref.current?.scrollToNow({ block: "center" })}>
+          <Bi en="scrollToNow (12:00)" ko="현재 시각으로 스크롤 (12:00)" />
+        </button>
+        <button type="button" onClick={() => ref.current?.scrollToColumn("day-6/room-5", { inline: "start" })}>
+          <Bi en="scrollToColumn('day-6/room-5')" ko="Day 6 / Room 5 열로 스크롤" />
+        </button>
+      </div>
+      <Example
+        note={{
+          en: "12,096-cell 2D virtualized table with drag move, bottom resize handle, and imperative scroll buttons (`scrollToTime`, `scrollToNow`, `scrollToColumn`). Sticky row/column headers stay pinned as you scroll.",
+          ko: "12,096셀 2차원 가상화 표에서 드래그 이동·길이 조절과 명령형 스크롤 버튼(`scrollToTime`, `scrollToNow`, `scrollToColumn`)을 시험합니다. 스크롤해도 가로/세로 고정 헤더가 유지됩니다.",
+        }}
+        ref={ref}
+        columns={wide}
+        items={items}
+        {...DAY}
+        now="12:00"
+        frameHeight={520}
+        onItemMove={onEdit}
+        onItemResize={onEdit}
+        footer={log}
+      />
+    </div>
+  );
+}
+
+export const VirtualizedEditing: Story = {
+  name: "2D virtualized editing & imperative scroll",
+  render: () => <VirtualizedEditingDemo />,
 };

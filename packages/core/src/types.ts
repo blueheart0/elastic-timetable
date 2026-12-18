@@ -60,6 +60,12 @@ export interface LayoutOptions {
   /** Minimum number of lines per row, so empty rows keep a height. Defaults to `1`. */
   readonly minLines?: number;
   /**
+   * Maximum number of duration bar lanes per column in `"start"` mode. Additional multi-row items still keep
+   * their card at the start row without drawing a bar, and are counted in `layout.hiddenBars[columnId]`.
+   * Omit or pass `Infinity` for no limit; `0` omits all bars.
+   */
+  readonly maxBarLanes?: number;
+  /**
    * Where the after-midnight part of an overnight item continues. Return the id of the next day's
    * column for a column id, or `undefined` for none. Pass `false` to never carry items over.
    *
@@ -149,6 +155,8 @@ export interface TimetableLayout {
   readonly placements: readonly Placement[];
   /** Number of bar lanes needed per column id (0 when the column has no bars). */
   readonly barLanes: Readonly<Record<string, number>>;
+  /** Number of duration bars omitted per column id when `maxBarLanes` caps the lane count. */
+  readonly hiddenBars: Readonly<Record<string, number>>;
   /** Items that were not placed, with the reason. */
   readonly skipped: readonly SkippedItem[];
 }

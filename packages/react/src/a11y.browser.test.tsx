@@ -132,6 +132,27 @@ describe("accessibility (axe-core)", () => {
     expect(labelContrast.violations).toEqual([]);
     window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, isPrimary: true, bubbles: true, button: 0 }));
   });
+
+  it("table with disabled cells in light and dark mode", async () => {
+    const isBreak = (cell: { row: number }) => cell.row === 2;
+    expect(
+      await violations(
+        <ElasticTimetable {...base} isCellDisabled={isBreak} onCellClick={() => {}} onItemClick={() => {}} />,
+      ),
+    ).toEqual([]);
+    await cleanup();
+    expect(
+      await violations(
+        <ElasticTimetable
+          {...base}
+          className="et--dark"
+          isCellDisabled={isBreak}
+          onCellClick={() => {}}
+          onItemClick={() => {}}
+        />,
+      ),
+    ).toEqual([]);
+  });
 });
 
 /**

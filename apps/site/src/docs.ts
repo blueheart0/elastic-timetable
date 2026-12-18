@@ -17,9 +17,47 @@ const ORDER: readonly DocEntry[] = [
   { slug: "theming", group: "guide" },
   { slug: "customizing", group: "guide" },
   { slug: "performance", group: "guide" },
+  { slug: "comparison", group: "guide" },
   { slug: "storybook", group: "contributing" },
   { slug: "releasing", group: "contributing" },
 ];
+
+export interface DocSearchHit {
+  readonly slug: string;
+  readonly title: string;
+  readonly snippet: string;
+}
+
+const stripMarkdown = (markdown: string) =>
+  markdown
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[`#>*_|~-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export function searchDocs(query: string, lang: Lang): DocSearchHit[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+  const hits: { hit: DocSearchHit; titleRank: number }[] = [];
+  for (const doc of DOCS) {
+    const title = docTitle(doc.slug, lang);
+    const body = stripMarkdown(raw(doc.slug, lang) ?? "");
+    const titleIdx = title.toLowerCase().indexOf(needle);
+    const bodyIdx = body.toLowerCase().indexOf(needle);
+    if (titleIdx < 0 && bodyIdx < 0) continue;
+    const pos = Math.max(bodyIdx, 0);
+    const start = Math.max(0, pos - 36);
+    const end = Math.min(body.length, pos + needle.length + 64);
+    const prefix = start > 0 ? "…" : "";
+    const suffix = end < body.length ? "…" : "";
+    hits.push({
+      hit: { slug: doc.slug, title, snippet: `${prefix}${body.slice(start, end)}${suffix}` },
+      titleRank: titleIdx >= 0 ? 0 : 1,
+    });
+  }
+  return hits.sort((a, b) => a.titleRank - b.titleRank).map((x) => x.hit);
+}
 
 function raw(slug: string, lang: Lang): string | undefined {
   const ko = files[`../../../docs/${slug}.ko.md`];

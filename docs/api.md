@@ -58,36 +58,41 @@ const columns = [
 
 ## Props
 
-| Prop                  | Type                                         | Default                     |                                                               |
-| --------------------- | -------------------------------------------- | --------------------------- | ------------------------------------------------------------- |
-| `items`               | `TimetableItem[]`                            | —                           | `{ id, column, start, end, order? }` plus any fields you need |
-| `columns`             | `ColumnDef[]`                                | —                           | `{ id, label?, children? }`                                   |
-| `start` / `end`       | `TimeInput`                                  | —                           | Visible range (end is exclusive)                              |
-| `step`                | `number`                                     | —                           | Row size in minutes                                           |
-| `mode`                | `"start" \| "repeat"`                        | `"start"`                   | How items covering several rows are shown                     |
-| `minLines`            | `number`                                     | `1`                         | Minimum lines per row                                         |
-| `nextDayColumn`       | `(columnId) => string \| undefined \| false` | same position in next group | Where the after-midnight part of an overnight item continues  |
-| `now`                 | `TimeInput \| null`                          | —                           | Highlights the row containing this time                       |
-| `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` or `item.id`   | Card content                                                  |
-| `itemClassName`       | `(item) => string \| undefined`              | —                           | Extra classes on an item's cards and duration bar             |
-| `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | Time label                                                    |
-| `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | Header content                                                |
-| `onItemClick`         | `(item, placement, info) => void`            | —                           | Makes cards buttons; `info` has `anchor`, `point`, `via`      |
-| `onItemContextMenu`   | `(item, placement, info) => void`            | —                           | Right click, ContextMenu key, Shift+F10 on an item            |
-| `onItemMove`          | `(event) => void`                            | —                           | Drag / keyboard move; you write the values back               |
-| `onItemResize`        | `(event) => void`                            | —                           | Resize handle / Shift+Space; same event                       |
-| `canDropItem`         | `(event) => boolean`                         | —                           | Return `false` to refuse a target while dragging              |
-| `canDragItem`         | `(item, kind) => boolean`                    | —                           | Return `false` to lock an item                                |
-| `ref`                 | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem(id)` moves focus to an item's card                 |
-| `getDragMessage`      | `(message) => string`                        | English                     | Screen-reader text of the keyboard move                       |
-| `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | Makes empty cell space a button                               |
-| `getCellLabel`        | `(cell, column) => string`                   | groups, label, `HH:mm`      | Accessible name of a cell button                              |
-| `timeColumnLabel`     | `string`                                     | `"Time"`                    | Screen-reader text of the top-left header                     |
-| `aria-label`          | `string`                                     | `"Timetable"`               | Accessible name of the table                                  |
-| `virtualize`          | `"auto" \| boolean`                          | `"auto"`                    | Render only rows/columns near the viewport (see below)        |
-| `virtualizeThreshold` | `number`                                     | `1500`                      | Body cells from which `"auto"` turns virtualization on        |
-| `findInPage`          | `boolean`                                    | `true`                      | Keep Ctrl+F working for rows/columns not rendered             |
-| `getItemText`         | `(item) => string`                           | `item.title` or `item.id`   | Item text that find in page searches while not rendered       |
+| Prop                  | Type                                         | Default                     |                                                                 |
+| --------------------- | -------------------------------------------- | --------------------------- | --------------------------------------------------------------- |
+| `items`               | `TimetableItem[]`                            | —                           | `{ id, column, start, end, order? }` plus any fields you need   |
+| `columns`             | `ColumnDef[]`                                | —                           | `{ id, label?, children? }`                                     |
+| `start` / `end`       | `TimeInput`                                  | —                           | Visible range (end is exclusive)                                |
+| `step`                | `number`                                     | —                           | Row size in minutes                                             |
+| `mode`                | `"start" \| "repeat"`                        | `"start"`                   | How items covering several rows are shown                       |
+| `minLines`            | `number`                                     | `1`                         | Minimum lines per row                                           |
+| `maxBarLanes`         | `number`                                     | `Infinity`                  | Max duration-bar lanes per column in `"start"` mode (`0`: hide) |
+| `nextDayColumn`       | `(columnId) => string \| undefined \| false` | same position in next group | Where the after-midnight part of an overnight item continues    |
+| `now`                 | `TimeInput \| null`                          | —                           | Highlights the row containing this time                         |
+| `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` or `item.id`   | Card content                                                    |
+| `itemClassName`       | `(item) => string \| undefined`              | —                           | Extra classes on an item's cards and duration bar               |
+| `cellClassName`       | `(cell, column) => string \| undefined`      | —                           | Extra classes on a body cell (see `isCellDisabled`)             |
+| `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | Time label                                                      |
+| `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | Header content                                                  |
+| `onItemClick`         | `(item, placement, info) => void`            | —                           | Makes cards buttons; `info` has `anchor`, `point`, `via`        |
+| `onItemContextMenu`   | `(item, placement, info) => void`            | —                           | Right click, ContextMenu key, Shift+F10 on an item              |
+| `onItemMove`          | `(event) => void`                            | —                           | Drag / keyboard move; you write the values back                 |
+| `onItemResize`        | `(event) => void`                            | —                           | Resize handle / Shift+Space; same event                         |
+| `canDropItem`         | `(event) => boolean`                         | —                           | Return `false` to refuse a target while dragging                |
+| `canDragItem`         | `(item, kind) => boolean`                    | —                           | Return `false` to lock an item                                  |
+| `isCellDisabled`      | `(cell, column) => boolean`                  | —                           | Disables empty-cell clicks and refuses drops over the cell      |
+| `ref`                 | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`    |
+| `getDragMessage`      | `(message) => string`                        | English                     | Screen-reader text of the keyboard move                         |
+| `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | Makes empty cell space a button                                 |
+| `getCellLabel`        | `(cell, column) => string`                   | groups, label, `HH:mm`      | Accessible name of a cell button                                |
+| `timeColumnLabel`     | `string`                                     | `"Time"`                    | Screen-reader text of the top-left header                       |
+| `aria-label`          | `string`                                     | `"Timetable"`               | Accessible name of the table                                    |
+| `virtualize`          | `"auto" \| boolean`                          | `"auto"`                    | Render only rows/columns near the viewport (see below)          |
+| `virtualizeThreshold` | `number`                                     | `1500`                      | Body cells from which `"auto"` turns virtualization on          |
+| `findInPage`          | `boolean`                                    | `true`                      | Keep Ctrl+F working for rows/columns not rendered               |
+| `getItemText`         | `(item) => string`                           | `item.title` or `item.id`   | Item text that find in page searches while not rendered         |
+
+> **Note on `renderItem`:** In interactive tables (`onItemClick`, `onItemMove`, etc.), the card itself is rendered as a `<button>`. Do not nest interactive elements such as `<button>` or `<a href>` inside `renderItem`; open popovers or secondary actions from `onItemClick` or `onItemContextMenu` instead.
 
 ## Keyboard and screen readers
 
@@ -157,14 +162,31 @@ How the special cases behave:
   the class `et-card--armed`) and the next movement drags it; a finger that moves before that scrolls the table. The
   resize handle drags at once. Releasing a held card without moving calls `onItemContextMenu` (when set).
 - Update `items` in the same event handler (a plain `setState`). If you update later, for example after a request,
-  the card jumps back for a moment; apply the change first and undo it when the request fails.
+  the card jumps back for a moment; apply the change first and undo it with `e.previous` when the request fails:
 
-To return focus to an item, for example when a modal closes, pass a `ref` and call `focusItem(id)`; it returns
-`false` when the item has no focusable card:
+```tsx
+const applyWithRollback = async (e: ItemChangeEvent<MyItem>) => {
+  const patch = (next: Pick<ItemChangeEvent<MyItem>, "column" | "start" | "end">) =>
+    setItems((list) => list.map((x) => (x.id === e.item.id ? { ...x, ...next } : x)));
+  patch({ column: e.column, start: e.start, end: e.end });
+  try {
+    await saveBooking(e.item.id, { column: e.column, start: e.start, end: e.end });
+  } catch {
+    patch(e.previous);
+  }
+};
+```
+
+Pass a `ref` to call imperative helpers on `ElasticTimetableHandle` (`focusItem`, `scrollToTime`, `scrollToNow`, and `scrollToColumn`, each returning `true` when the target exists):
 
 ```tsx
 const table = useRef<ElasticTimetableHandle>(null);
+
 <ElasticTimetable ref={table} onItemClick={(item) => openModal(item, () => table.current?.focusItem(item.id))} />;
+
+table.current?.scrollToNow({ block: "center" });
+table.current?.scrollToTime("14:00", { block: "start", behavior: "smooth" });
+table.current?.scrollToColumn("room-b", { inline: "nearest" });
 ```
 
 To open a menu or modal for an item, use `onItemClick` and `onItemContextMenu`. Their third argument has `anchor`
@@ -242,10 +264,32 @@ without Astryx. Styling single parts, render functions, cascade layers, Tailwind
 ```ts
 import { computeLayout } from "@blueheart0/elastic-timetable";
 
-const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10, mode: "start" });
+const layout = computeLayout(items, columns, {
+  start: "09:00",
+  end: "18:00",
+  step: 10,
+  mode: "start",
+  maxBarLanes: 3,
+});
 layout.rows; // [{ index, start, end, lines }]  — `lines` is the row height in items
 layout.placements; // cards { row, line, columnIndex, ... } and bars { rowStart, rowEnd, lane, ... }
+layout.hiddenBars; // count of duration bars omitted per column by `maxBarLanes`
 layout.skipped; // items outside the range or in unknown columns
 ```
 
-You can draw it with the DOM, a canvas or another framework.
+Need React 18, Vue, Svelte, or plain DOM? Pass those placements directly into CSS Grid without depending on `@blueheart0/elastic-timetable-react`:
+
+```ts
+const grid = document.querySelector<HTMLElement>("#schedule")!;
+grid.style.display = "grid";
+grid.style.gridTemplateColumns = `4.5rem repeat(${layout.columns.length}, minmax(9rem, 1fr))`;
+
+for (const p of layout.placements) {
+  if (p.kind !== "card") continue;
+  const card = document.createElement("div");
+  card.style.gridRow = String(layout.headerRowCount + p.row + 1);
+  card.style.gridColumn = String(p.columnIndex + 2);
+  card.textContent = p.itemId;
+  grid.append(card);
+}
+```

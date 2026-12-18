@@ -71,6 +71,11 @@ Some rules were settled by a decision on an earlier open question; see [Decision
 - **M3 – `"repeat"` mode.** A multi-row item gets a card in every row it covers and counts toward
   the height of each of those rows. `isFirst` / `isLast` mark the first and last card. No bars are
   drawn.
+- **M4 – Bar lane cap.** `maxBarLanes` sets an upper limit on the number of duration-bar lanes in any
+  column (`"start"` mode). Bars that would require lane `>= maxBarLanes` are omitted, `barLanes[columnId]`
+  is capped at `maxBarLanes`, and `hiddenBars[columnId]` counts the omitted bar placements per column.
+  `0` hides all bars; `Infinity` (default) leaves them uncapped; negative or non-integer finite values
+  throw a `RangeError`.
 
 ## Columns
 
@@ -133,6 +138,12 @@ Some rules were settled by a decision on an earlier open question; see [Decision
   grid, and after a drop focus follows the item to where `items` placed it.
 - **V6 – Click and menu information.** `onItemClick` and `onItemContextMenu` get `{ anchor, point, via }`:
   the card to attach a popover to, the pointer position (`null` from the keyboard) and how it was started.
+- **V7 – Cell styling, disabled cells and imperative scrolling.** `cellClassName` adds classes to individual
+  body cells. `isCellDisabled` marks cells with `.et-cell--disabled`, `[data-disabled]`, and
+  `aria-disabled="true"` (kept focusable in `role="grid"` roving tabindex so arrow navigation passes through
+  without getting stuck), suppresses `onCellClick`, and refuses drops or resizes whose placement lands on or
+  crosses any disabled cell. The imperative `ref` handle exposes `focusItem`, `scrollToTime`, `scrollToNow`,
+  and `scrollToColumn`, working across both plain and virtualized tables.
 
 ## Decisions
 

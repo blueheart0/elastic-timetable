@@ -37,6 +37,7 @@ import "./my-timetable.css"; // 내 변수와 덮어쓰기
 | `className`          | 루트 `.et` 요소에 클래스 추가: 테마 클래스, `et--dark`, 내 클래스 |
 | `style`              | 루트의 인라인 스타일, 예: `{ "--et-line-height": "1.5rem" }`      |
 | `itemClassName`      | 항목의 카드와 기간 막대에 붙일 클래스(예: 종류)                   |
+| `cellClassName`      | 본문 셀에 붙일 추가 클래스(예: 점심시간, 휴무 시간대)             |
 | `renderItem`         | 카드 내용. 기본값: 항목의 `title`                                 |
 | `renderTime`         | 시간 라벨 내용. 기본값: `HH:MM`                                   |
 | `renderColumnHeader` | 열 제목 내용. 기본값: 열의 `label`                                |
@@ -52,7 +53,7 @@ import "./my-timetable.css"; // 내 변수와 덮어쓰기
 | `.et-corner`                                                             | 시간 열 위 왼쪽 위 모서리                                                                       |
 | `.et-header`                                                             | 열 제목. `.et-header--leaf` 또는 `.et-header--group`(중첩 열)                                   |
 | `.et-time`                                                               | 왼쪽 열의 시간 라벨. 현재 시각은 `.et-time--now`                                                |
-| `.et-cell`                                                               | 본문 셀. `now`가 든 행은 `.et-cell--now`                                                        |
+| `.et-cell`                                                               | 본문 셀. `now`가 든 행은 `.et-cell--now`, `isCellDisabled`가 `true`면 `.et-cell--disabled`      |
 | `.et-card`                                                               | 항목 카드(`onItemClick`이 있으면 `<button>`)                                                    |
 | `.et-card--continues`, `.et-card--continued`                             | `mode="repeat"`에서 카드가 다음 행으로 이어짐 / 위 행에서 이어짐                                |
 | `.et-bar`                                                                | 기간 막대(`mode="start"`, 여러 행에 걸친 항목)                                                  |
@@ -63,6 +64,7 @@ import "./my-timetable.css"; // 내 변수와 덮어쓰기
 | `[data-column="<id>"]`                                                   | 열 제목과 본문 셀: 열 id                                                                        |
 | `[data-row="<index>"]`                                                   | 시간 라벨과 본문 셀: 행 번호                                                                    |
 | `[data-item="<id>"]`                                                     | 카드와 막대: 항목 id                                                                            |
+| `[data-disabled]`                                                        | `isCellDisabled`로 비활성화된 본문 셀(버튼 또는 셀에 `aria-disabled="true"`가 함께 붙음)        |
 | `[aria-current="time"]`                                                  | 현재 행의 시간 라벨과 셀                                                                        |
 
 내부 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 어느 버전에서든 바뀔 수 있습니다.

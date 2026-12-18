@@ -27,6 +27,8 @@ export interface VirtualWindow {
    * columns outside the window, so scrolling sideways never changes row heights.
    */
   readonly contentVaries: boolean;
+  /** Offset and height of a row below the header (px), or `null` when out of bounds. */
+  readonly rowBox: (rowIndex: number) => { readonly top: number; readonly height: number } | null;
 }
 
 // useLayoutEffect warns during server rendering; there is nothing to do there anyway.
@@ -323,9 +325,16 @@ export function useVirtualWindow(
       return sized.ratio === 1 ? estimatedTrack(rows[r]?.lines ?? 1) : `${sized.sizes[r]}px`;
     });
   }, [rows, sized, first, last]);
+  const rowBox = useCallback((rowIndex: number) => {
+    const s = state.current.sized;
+    if (rowIndex < 0 || rowIndex >= s.sizes.length) return null;
+    return { top: s.offsets[rowIndex] ?? 0, height: s.sizes[rowIndex] ?? 0 };
+  }, []);
+
   return {
     range: [first, last, Math.min(range[2], columnCount), Math.min(range[3], columnCount)],
     tracks,
     contentVaries,
+    rowBox,
   };
 }

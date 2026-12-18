@@ -44,6 +44,7 @@
   --_et-now-fg: var(--et-now-fg, #a35200);
   --_et-focus: var(--et-focus, #0969da);
   --_et-hover: var(--et-hover, color-mix(in srgb, var(--_et-focus) 6%, transparent));
+  --_et-disabled-bg: var(--et-disabled-bg, color-mix(in srgb, var(--_et-fg) 5%, transparent));
   /* Moving and resizing: the drop preview, a refused drop, the card being dragged, the resize handle. */
   --_et-drop: var(--et-drop, var(--_et-focus));
   --_et-drop-bg: var(--et-drop-bg, color-mix(in srgb, var(--_et-drop) 14%, transparent));
@@ -56,6 +57,8 @@
 
   display: grid;
   position: relative;
+  box-sizing: border-box;
+  min-width: calc(var(--_et-time-width) + var(--_et-columns, 0) * var(--_et-column-min-width) + 1px);
   background: var(--_et-bg);
   color: var(--_et-fg);
   font-family: var(--et-font, inherit);
@@ -171,6 +174,10 @@
   background: var(--_et-now);
 }
 
+.et-cell--disabled {
+  background: var(--_et-disabled-bg);
+}
+
 /* Clickable empty space behind the cards (rendered when onCellClick is set). */
 .et-cell-hit {
   position: absolute;
@@ -186,13 +193,21 @@
   background: var(--_et-hover);
 }
 
-/* A cell takes focus itself when it has no button or card to focus (keyboard navigation in a grid). */
-.et-cell:focus-visible {
+.et-cell-hit:focus-visible {
   outline: 2px solid var(--_et-focus);
   outline-offset: -2px;
 }
 
-.et-cell-hit:focus-visible {
+.et-cell--disabled > .et-cell-hit {
+  cursor: not-allowed;
+}
+
+.et-cell--disabled > .et-cell-hit:hover {
+  background: transparent;
+}
+
+/* A cell takes focus itself when it has no button or card to focus (keyboard navigation in a grid). */
+.et-cell:focus-visible {
   outline: 2px solid var(--_et-focus);
   outline-offset: -2px;
 }
@@ -449,6 +464,10 @@ button.et-card {
   .et-time--now,
   .et-cell--now {
     outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .et-cell--disabled {
+    outline: 1px dashed GrayText;
     outline-offset: -2px;
   }
   .et-cell-hit:focus-visible,

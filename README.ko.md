@@ -110,6 +110,7 @@ core는 줄 높이와 배치만 계산합니다. DOM이든 canvas든 원하는 �
 | [테마와 다크 모드](./docs/theming.ko.md)        | `--et-*` 변수, 다크 모드, Astryx 테마                          |
 | [스타일 커스터마이징](./docs/customizing.ko.md) | 부분별 스타일, 렌더 함수, cascade layer, Tailwind, CSS Modules |
 | [렌더링 성능](./docs/performance.ko.md)         | 배치를 CSS Grid로 하는 이유(측정 결과), 가상화 한계            |
+| [비교 및 선택 가이드](./docs/comparison.ko.md)  | 캘린더 라이브러리 비교와 React 18 / Vue / Vanilla 코어 가이드  |
 | [Storybook](./docs/storybook.ko.md)             | 규칙별 스토리와 CI의 실제 브라우저 검사                        |
 | [배포하기](./docs/releasing.ko.md)              | npm에 버전을 배포하는 방법                                     |
 
@@ -143,7 +144,7 @@ CI는 Storybook을 실제 브라우저에서도 실행합니다(모든 스토리
 - [x] 문서 사이트
 - [x] npm 배포 (0.1.0, 0.2.0, 0.2.1)
 - [x] 드래그로 항목을 행과 열 사이로 옮기기, 행 단위로 길이 바꾸기 (포인터와 키보드)
-- [ ] 아주 바쁜 열에서 진행 막대 레인 수 제한
+- [x] 아주 바쁜 열에서 진행 막대 레인 수 제한
 
 ## 라이선스
 

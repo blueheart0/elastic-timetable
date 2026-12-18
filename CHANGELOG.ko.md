@@ -11,14 +11,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- `computeLayout`과 `<ElasticTimetable>`에 `maxBarLanes` 옵션을 추가해 `"start"` 모드에서 열당 나란히 그려지는 기간 막대 레인 수를 제한하고, 생략된 막대 수를 `TimetableLayout.hiddenBars`로 반환합니다.
+- `<ElasticTimetable>`에 `cellClassName`과 `isCellDisabled` prop을 추가했습니다(`.et-cell--disabled`, `[data-disabled]`, `aria-disabled="true"`, `--et-disabled-bg` 토큰 적용, 빈 셀 클릭 차단 및 비활성화 셀 위·경유 드롭/리사이즈 거부, `role="grid"` 방향키 이동 유지).
+- `ElasticTimetableHandle`에 명령형 스크롤 메서드(`scrollToTime`, `scrollToNow`, `scrollToColumn`)와 `ScrollToOptions` 타입을 추가해 일반 표와 가상화 표 모두에서 동작합니다.
+- 경쟁 라이브러리 비교 및 헤드리스 코어 가이드(`docs/comparison*.md`), `apps/site/public/llms.txt`, 문서 사이트 클라이언트 검색·이전/다음 이동, Storybook `M4BarLaneCap`·`E7DisabledCells`·`VirtualizedEditing`·`Showcases`(`ClinicReception`, `MobileTouch`) 스토리를 추가했습니다.
+
 ### Changed
 
 - Storybook 가이드(`Introduction`, `GettingStarted`, `SpecialCases`), props(`ref`), `Playground` 스토리를 배포 상태에 맞추고 드래그 이동·리사이즈·클릭 체험을 연결했습니다.
-- 공개 CSS 선택자 표(`docs/customizing*.md`, Storybook `Customizing.mdx`)를 실제 스타일과 동기화하고, 랜딩 페이지 기능 소개 및 초기 데모 안내 문구를 보완했습니다.
+- 공개 CSS 선택자 표, 테마 변수(`--et-disabled-bg`), 동작 명세(`M4`, `V7`), API 실전 레시피(`docs/*.md`, `docs/*.ko.md`, Storybook MDX)를 동기화하고 랜딩 페이지 기능 소개 및 초기 데모 안내 문구를 보완했습니다.
 
 ### Fixed
 
 - 2단 이상 중첩 열을 세로로 스크롤할 때 위쪽 헤더 행 높이를 측정해 아래쪽 헤더 행의 sticky `top` 오프셋을 누적 적용하도록 수정해 헤더가 겹치지 않게 했습니다.
+- 넓은 표를 가로로 스크롤할 때 `.et` 박스에 전체 열 너비를 감싸는 최소 너비(`min-width`)를 부여해 `.et-corner`와 `.et-time`이 왼쪽에 고정 유지되도록 수정했습니다.
 - 랜딩 페이지 새 예약 강조 선택자 오타(`.hero-new.et-item` → `.hero-new.et-card`)를 바로잡았습니다.
 
 ## [0.2.1] - 2026-12-17

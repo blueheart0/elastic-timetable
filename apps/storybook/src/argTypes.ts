@@ -79,6 +79,15 @@ export const timetableArgTypes = {
     table: { category: "Layout", type: { summary: "number" }, defaultValue: { summary: "1" } },
     control: { type: "number", min: 0, max: 4 },
   },
+  maxBarLanes: {
+    description: bi(
+      'Max duration-bar lanes drawn side by side per column in `"start"` mode (`0` hides all bars; omitted bars are counted in `hiddenBars`).',
+      '`"start"` 모드에서 열마다 나란히 그릴 수 있는 최대 기간 막대 레인 수입니다(`0`은 모든 막대를 숨기며 생략된 수는 `hiddenBars`에 집계됩니다).',
+    ),
+    type: { name: "number" },
+    table: { category: "Layout", type: { summary: "number" }, defaultValue: { summary: "Infinity" } },
+    control: { type: "number", min: 0, max: 6 },
+  },
   nextDayColumn: {
     description: bi(
       "Where the after-midnight part of an overnight item continues. Default: the column with the same position in the next top-level group (e.g. the same room on the next day). `false`: nowhere; a function picks the column id.",
@@ -156,6 +165,18 @@ export const timetableArgTypes = {
     table: {
       category: "Rendering",
       type: { summary: "(item) => string | undefined" },
+    },
+    control: false,
+  },
+  cellClassName: {
+    description: bi(
+      "Extra class names on a body cell, e.g. to highlight unavailable or break hours.",
+      "본문 셀에 붙일 추가 클래스 이름입니다. 예를 들어 휴게 시간이나 비활성화 시간대를 표시할 때 씁니다.",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Rendering",
+      type: { summary: "(cell: CellInfo, column: LeafColumn) => string | undefined" },
     },
     control: false,
   },
@@ -239,6 +260,15 @@ export const timetableArgTypes = {
     table: { category: "Editing", type: { summary: '(item: T, kind: "move" | "resize") => boolean' } },
     control: false,
   },
+  isCellDisabled: {
+    description: bi(
+      "Marks cells disabled (`.et-cell--disabled`, `aria-disabled`), blocks `onCellClick`, and refuses drops or resizes overlapping disabled cells.",
+      "셀을 비활성화(`.et-cell--disabled`, `aria-disabled`)해 `onCellClick`을 막고, 해당 셀을 밟거나 가로지르는 드롭·리사이즈를 거부합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(cell: CellInfo, column: LeafColumn) => boolean" } },
+    control: false,
+  },
   getDragMessage: {
     description: bi(
       "Text read to screen readers while an item is moved with the keyboard (and the instructions). Defaults to English; use it to translate.",
@@ -302,8 +332,8 @@ export const timetableArgTypes = {
   },
   ref: {
     description: bi(
-      "Ref to `{ focusItem(id) }`: moves keyboard focus back to an item's card (for example when closing a modal).",
-      "`{ focusItem(id) }`에 닿는 ref입니다. 모달을 닫을 때처럼 일정 카드로 키보드 포커스를 되돌릴 때 씁니다.",
+      "Ref to `ElasticTimetableHandle`: `focusItem(id)`, `scrollToTime(time, opts?)`, `scrollToNow(opts?)`, and `scrollToColumn(columnId, opts?)`.",
+      "`ElasticTimetableHandle`에 닿는 ref입니다. `focusItem(id)`, `scrollToTime(time, opts?)`, `scrollToNow(opts?)`, `scrollToColumn(columnId, opts?)`를 호출할 수 있습니다.",
     ),
     table: { category: "Element", type: { summary: "Ref<ElasticTimetableHandle>" } },
     control: false,

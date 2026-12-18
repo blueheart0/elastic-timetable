@@ -237,3 +237,48 @@ export const E6Dates: Story = {
   name: "E6 · Dates, dayjs and date-fns",
   render: () => <Dates />,
 };
+
+function DisabledCellsExample() {
+  const [items, setItems] = useState<TitledItem[]>([
+    item("a", "A", "09:30", "10:30", "Consult"),
+    item("b", "B", "10:00", "10:30", "Follow-up"),
+  ]);
+  const [log, setLog] = useState("—");
+  const isBlocked = (cell: { readonly column: string; readonly start: number }) =>
+    cell.start >= 11 * 60 && cell.start < 12 * 60 && (cell.column === "A" || cell.column === "B");
+  const moveOrResize = (e: ItemChangeEvent<TitledItem>) => {
+    setItems((list) => apply(list, e));
+    setLog(describe(e));
+  };
+  return (
+    <>
+      <style>
+        {`.et-demo-blocked { background-image: repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, currentColor 6%, transparent) 6px 12px); }`}
+      </style>
+      <Example<TitledItem>
+        note={{
+          en: "11:00–12:00 in rooms A and B is disabled with isCellDisabled and styled with cellClassName. Clicking those cells is blocked, and moving or resizing a card onto or across them is refused (column C remains open).",
+          ko: "A실과 B실의 11:00–12:00을 isCellDisabled로 비활성화하고 cellClassName으로 스타일을 주었습니다. 이 칸들은 클릭할 수 없고, 일정이 위에 놓이거나 가로지르는 이동·길이 바꾸기도 거부됩니다(C실은 열려 있습니다).",
+        }}
+        columns={plainColumns("A", "B", "C")}
+        items={items}
+        start="09:00"
+        end="13:00"
+        step={30}
+        isCellDisabled={isBlocked}
+        cellClassName={(cell, col) =>
+          isBlocked({ column: col.id, start: cell.start }) ? "et-demo-blocked" : undefined
+        }
+        onCellClick={(cell) => setLog(`cell: ${cell.column} ${formatMinutes(cell.start)}`)}
+        onItemMove={moveOrResize}
+        onItemResize={moveOrResize}
+        footer={log}
+      />
+    </>
+  );
+}
+
+export const E7DisabledCells: Story = {
+  name: "E7 · Disabled & styled cells",
+  render: () => <DisabledCellsExample />,
+};

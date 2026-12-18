@@ -106,6 +106,7 @@ from a hidden probe element and follow changes after a resize.
 | `--et-now-fg`            | `#a35200`          | `#f08c00` | Text of the current time label                                                          |
 | `--et-focus`             | `#0969da`          | `#4493f8` | Focus outline                                                                           |
 | `--et-hover`             | `--et-focus` at 6% | same      | Hover on a clickable empty cell                                                         |
+| `--et-disabled-bg`       | `--et-fg` at 5%    | same      | Background of a cell disabled by `isCellDisabled`                                       |
 | `--et-drop`              | `--et-focus`       | same      | Border of the drop preview                                                              |
 | `--et-drop-bg`           | `--et-drop` at 14% | same      | Fill of the drop preview                                                                |
 | `--et-drop-refused`      | `#cf222e`          | `#ff7b72` | Preview of a target `canDropItem` refuses                                               |

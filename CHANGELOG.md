@@ -11,14 +11,22 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- `maxBarLanes` option on `computeLayout` and `<ElasticTimetable>` (`"start"` mode) to cap parallel duration-bar lanes per column and report omitted bars in `TimetableLayout.hiddenBars`.
+- `cellClassName` and `isCellDisabled` props on `<ElasticTimetable>` (`.et-cell--disabled`, `[data-disabled]`, `aria-disabled="true"`, `--et-disabled-bg`, click suppression, and drop/resize target refusal while preserving `role="grid"` arrow navigation).
+- Imperative scroll helpers on `ElasticTimetableHandle` (`scrollToTime`, `scrollToNow`, `scrollToColumn`) with `ScrollToOptions` supporting both plain and virtualized tables.
+- Framework comparison & headless core guide (`docs/comparison*.md`), `apps/site/public/llms.txt`, client-side documentation search and prev/next navigation, plus Storybook `M4BarLaneCap`, `E7DisabledCells`, `VirtualizedEditing`, and `Showcases` (`ClinicReception`, `MobileTouch`) stories.
+
 ### Changed
 
 - Storybook guides (`Introduction`, `GettingStarted`, `SpecialCases`), props (`ref`), and the `Playground` story now match published `0.2.x` packages and enable interactive drag-to-move, resize, and click actions.
-- Synchronized public CSS selector tables (`docs/customizing*.md`, Storybook `Customizing.mdx`) and updated landing page feature cards and demo hints.
+- Synchronized public CSS selector, theming token (`--et-disabled-bg`), behavior (`M4`, `V7`), and API recipe docs (`docs/*.md`, `docs/*.ko.md`, Storybook MDX), and updated landing page feature cards and demo hints.
 
 ### Fixed
 
 - Multi-level nested column sticky headers now offset each header row by the cumulative height of upper header rows so they no longer overlap when scrolling vertically.
+- `.et` now keeps a CSS `min-width` covering all columns so horizontally sticky `.et-corner` and `.et-time` stay pinned across horizontal scrolling in wide tables.
 - Fixed landing page `.hero-new` highlight selector from `.et-item` to `.et-card`.
 
 ## [0.2.1] - 2026-12-17

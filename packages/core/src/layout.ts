@@ -71,6 +71,14 @@ export function computeLayout(
   if (axisEnd < axisStart && typeof options.end !== "number") axisEnd += MINUTES_PER_DAY;
   if (!(axisEnd > axisStart)) throw new RangeError("end must be after start");
   const minLines = Math.max(0, Math.floor(options.minLines ?? 1));
+  const maxBarLanes = options.maxBarLanes;
+  if (
+    maxBarLanes !== undefined &&
+    maxBarLanes !== Number.POSITIVE_INFINITY &&
+    (!Number.isInteger(maxBarLanes) || maxBarLanes < 0)
+  ) {
+    throw new RangeError(`maxBarLanes must be a non-negative integer (got ${maxBarLanes})`);
+  }
 
   const { leaves, header, headerRowCount } = flattenColumns(columnDefs);
   const columnIndexById = new Map(leaves.map((c) => [c.id, c.index]));
@@ -188,6 +196,7 @@ export function computeLayout(
   }
 
   const barLanes: Record<string, number> = Object.fromEntries(leaves.map((c) => [c.id, 0]));
+  const hiddenBars: Record<string, number> = Object.fromEntries(leaves.map((c) => [c.id, 0]));
   if (mode === "start") {
     // Greedy interval colouring per column: each bar takes the lowest lane free at its start row.
     const byColumn = new Map<number, Span[]>();
@@ -203,6 +212,10 @@ export function computeLayout(
       for (const span of list) {
         let lane = laneFreeFrom.findIndex((freeFrom) => freeFrom <= span.rowStart);
         if (lane === -1) lane = laneFreeFrom.length;
+        if (maxBarLanes !== undefined && lane >= maxBarLanes) {
+          hiddenBars[span.columnId] = (hiddenBars[span.columnId] ?? 0) + 1;
+          continue;
+        }
         laneFreeFrom[lane] = span.rowEnd + 1;
         const bar: BarPlacement = {
           kind: "bar",
@@ -230,6 +243,7 @@ export function computeLayout(
     headerRowCount,
     placements,
     barLanes,
+    hiddenBars,
     skipped,
   };
 }

@@ -1,8 +1,9 @@
+import { computeLayout } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Example, item, plainColumns } from "../helpers";
-import { bi } from "../i18n";
+import { Bi, bi } from "../i18n";
 
-/** Items that cover several rows — docs/behavior.md M1–M3. */
+/** Items that cover several rows — docs/behavior.md M1–M4. */
 const meta: Meta = {
   title: "Behavior/M - Items that cover several rows",
   tags: ["autodocs"],
@@ -10,8 +11,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          '`mode="start"` shows one card and a duration bar; bars share lanes. `mode="repeat"` shows the card in every row. Rules M1–M3 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#items-that-cover-several-rows).',
-          '`mode="start"`는 카드 하나와 길이를 나타내는 막대를 그리고, 막대는 레인을 나눠 씁니다. `mode="repeat"`는 걸친 모든 행에 카드를 그립니다. 규칙 M1–M3은 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#여러-행에-걸친-일정)에 있습니다.',
+          '`mode="start"` shows one card and a duration bar; bars share lanes (`maxBarLanes` caps them). `mode="repeat"` shows the card in every row. Rules M1–M4 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#items-that-cover-several-rows).',
+          '`mode="start"`는 카드 하나와 길이를 나타내는 막대를 그리고, 막대는 레인을 나눠 씁니다(`maxBarLanes`로 상한 지정 가능). `mode="repeat"`는 걸친 모든 행에 카드를 그립니다. 규칙 M1–M4는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#여러-행에-걸친-일정)에 있습니다.',
         ),
       },
     },
@@ -75,6 +76,43 @@ export const M3RepeatMode: Story = {
       end="10:00"
       step={10}
       mode="repeat"
+    />
+  ),
+};
+
+const denseBarItems = [
+  ...items,
+  item("fourth", "A", "09:00", "09:40", "Fourth"),
+  item("fifth", "A", "09:10", "10:00", "Fifth"),
+];
+
+const cappedLayout = computeLayout(denseBarItems, plainColumns("A", "B"), {
+  start: "09:00",
+  end: "10:00",
+  step: 10,
+  maxBarLanes: 2,
+});
+
+export const M4BarLaneCap: Story = {
+  name: "M4 · Bar lane cap (maxBarLanes)",
+  render: () => (
+    <Example
+      note={{
+        en: "maxBarLanes={2} limits column A to two duration-bar lanes even though five long items overlap. Omitted bars are counted in computeLayout().hiddenBars.",
+        ko: "긴 일정 다섯 개가 겹치더라도 maxBarLanes={2}로 A열의 기간 막대 레인을 2개로 제한합니다. 생략된 막대 수는 computeLayout().hiddenBars에 집계됩니다.",
+      }}
+      columns={plainColumns("A", "B")}
+      items={denseBarItems}
+      start="09:00"
+      end="10:00"
+      step={10}
+      maxBarLanes={2}
+      footer={
+        <Bi
+          en={`Omitted duration bars in column A (hiddenBars.A): ${cappedLayout.hiddenBars.A ?? 0}`}
+          ko={`A열에서 생략된 기간 막대 수(hiddenBars.A): ${cappedLayout.hiddenBars.A ?? 0}`}
+        />
+      }
     />
   ),
 };

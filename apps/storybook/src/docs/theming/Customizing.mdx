@@ -57,6 +57,7 @@ import "./my-timetable.css"; // your variables and overrides`}
 | `className`          | Extra classes on the root `.et`: a theme class, `et--dark`, your own         |
 | `style`              | Inline styles on the root, e.g. `{ "--et-line-height": "1.5rem" }`           |
 | `itemClassName` | Extra classes on an item's cards and duration bar, e.g. its category |
+| `cellClassName`      | Extra classes on a body cell, e.g. break or unavailable hours                |
 | `renderItem`         | A card's content (default: the item's `title`)                               |
 | `renderTime`         | A time label's content (default: `HH:MM`)                                    |
 | `renderColumnHeader` | A column header's content (default: the column's `label`)                    |
@@ -72,7 +73,7 @@ Public, stable until a major version:
 | `.et-corner`                                 | Top-left corner above the time column                                      |
 | `.et-header`                                 | A column header; `.et-header--leaf` or `.et-header--group`                 |
 | `.et-time`                                   | A time label; `.et-time--now` for the current time                         |
-| `.et-cell`                                   | A body cell; `.et-cell--now` in the current row                            |
+| `.et-cell`                                   | A body cell; `.et-cell--now` in the current row, `.et-cell--disabled` when disabled |
 | `.et-card`                                   | An item's card (a `<button>` when `onItemClick` is set)                    |
 | `.et-card--continues`, `.et-card--continued` | `mode="repeat"`: continues in the next row / from the row above            |
 | `.et-bar`                                    | A duration bar                                                             |
@@ -80,7 +81,7 @@ Public, stable until a major version:
 | `.et-card--dragging`, `.et-card--armed`, `.et-resize-handle` | The card being dragged, touch long-press armed card, resize handle at the bottom of a card |
 | `.et--editable`, `.et--dragging`, `.et--resize`, `.et--drop-refused` | On the table: when moving/resizing is enabled, while dragging, while resizing, when the target is refused |
 | `.et-cell-hit`                               | The clickable area behind the cards when `onCellClick` is set              |
-| `[data-column]`, `[data-row]`, `[data-item]` | Column id (headers, cells), row index (time labels, cells), item id (cards, bars) |
+| `[data-column]`, `[data-row]`, `[data-item]`, `[data-disabled]` | Column id (headers, cells), row index (time labels, cells), item id (cards, bars), disabled body cells |
 | `[aria-current="time"]`                      | The current row's time label and cells                                     |
 
 Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version.
@@ -100,6 +101,7 @@ are read once on `.et`: to style one card or one column, set the property itself
 | `className`          | 루트 `.et`에 붙일 클래스: 테마 클래스, `et--dark`, 직접 만든 클래스            |
 | `style`              | 루트의 인라인 스타일. 예: `{ "--et-line-height": "1.5rem" }`                   |
 | `itemClassName`      | 일정의 카드와 길이 막대에 붙일 클래스. 예: 분류                                |
+| `cellClassName`      | 본문 셀에 붙일 추가 클래스. 예: 휴게·휴무 시간대                               |
 | `renderItem`         | 카드의 내용(기본값: 일정의 `title`)                                            |
 | `renderTime`         | 시간 라벨의 내용(기본값: `HH:MM`)                                              |
 | `renderColumnHeader` | 열 머리글의 내용(기본값: 열의 `label`)                                         |
@@ -115,7 +117,7 @@ are read once on `.et`: to style one card or one column, set the property itself
 | `.et-corner`                                 | 시간 열 위쪽의 왼쪽 위 모서리                                                |
 | `.et-header`                                 | 열 머리글. `.et-header--leaf` 또는 `.et-header--group`                       |
 | `.et-time`                                   | 시간 라벨. 현재 시각은 `.et-time--now`                                       |
-| `.et-cell`                                   | 본문 셀. 현재 행에서는 `.et-cell--now`                                       |
+| `.et-cell`                                   | 본문 셀. 현재 행에서는 `.et-cell--now`, 비활성화 셀은 `.et-cell--disabled`   |
 | `.et-card`                                   | 일정의 카드(`onItemClick`을 주면 `<button>`)                                 |
 | `.et-card--continues`, `.et-card--continued` | `mode="repeat"`에서 다음 행으로 이어짐 / 윗 행에서 이어짐                    |
 | `.et-bar`                                    | 길이 막대                                                                    |
@@ -123,7 +125,7 @@ are read once on `.et`: to style one card or one column, set the property itself
 | `.et-card--dragging`, `.et-card--armed`, `.et-resize-handle` | 끌고 있는 카드, 터치 길게 누르기로 집힌 카드, 카드 아래의 길이 핸들 |
 | `.et--editable`, `.et--dragging`, `.et--resize`, `.et--drop-refused` | 표에 붙음: 편집 가능할 때, 끄는 동안, 길이 바꾸는 동안, 자리가 거절되었을 때 |
 | `.et-cell-hit`                               | `onCellClick`을 줬을 때 카드 뒤에 있는 클릭 영역                             |
-| `[data-column]`, `[data-row]`, `[data-item]` | 열 id(머리글, 셀), 행 번호(시간 라벨, 셀), 일정 id(카드, 막대)               |
+| `[data-column]`, `[data-row]`, `[data-item]`, `[data-disabled]` | 열 id(머리글, 셀), 행 번호(시간 라벨, 셀), 일정 id(카드, 막대), 비활성화 셀 |
 | `[aria-current="time"]`                      | 현재 행의 시간 라벨과 셀                                                     |
 
 내부 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 어느 버전에서든 바뀔 수 있습니다.

@@ -50,6 +50,7 @@ A row is `lines × --et-line-height` plus gaps and padding, all computed by CSS.
 | `--et-now-fg`      | `#a35200`          | `#f08c00` | Text of the current time label         |
 | `--et-focus`       | `#0969da`          | `#4493f8` | Focus outline                                                                           |
 | `--et-hover`       | `--et-focus` at 6% | same      | Hover on a clickable empty cell                                                         |
+| `--et-disabled-bg` | `--et-fg` at 5%    | same      | Background of a cell disabled by `isCellDisabled`                                       |
 | `--et-drop`        | `--et-focus`       | same      | Border of the drop preview                                                              |
 | `--et-drop-bg`     | `--et-drop` at 14% | same      | Fill of the drop preview                                                                |
 | `--et-drop-refused` | `#cf222e`         | `#ff7b72` | Preview of a target `canDropItem` refuses                                               |
@@ -124,6 +125,7 @@ The renderer sets these. Don't set them yourself.
 | `--et-now-fg` | `#a35200` | `#f08c00` | 현재 시각 라벨의 글자색 |
 | `--et-focus` | `#0969da` | `#4493f8` | 포커스 윤곽선 |
 | `--et-hover` | `--et-focus` at 6% | same | 클릭할 수 있는 빈 셀에 마우스를 올렸을 때 |
+| `--et-disabled-bg` | `--et-fg` at 5% | same | `isCellDisabled`로 비활성화된 셀 배경 |
 | `--et-drop` | `--et-focus` | 같음 | 놓을 자리 미리보기의 테두리 |
 | `--et-drop-bg` | `--et-drop`의 14% | 같음 | 놓을 자리 미리보기의 배경 |
 | `--et-drop-refused` | `#cf222e` | `#ff7b72` | `canDropItem`이 거절한 자리의 미리보기 |

@@ -67,6 +67,10 @@
   (잘린) 부분에만 그려집니다.
 - **M3 – `"repeat"` 모드.** 여러 행에 걸친 일정은 걸친 모든 행에 카드가 놓이고 그 행들의 높이에 모두
   반영됩니다. `isFirst` / `isLast`가 첫 카드와 마지막 카드를 표시합니다. 막대는 그리지 않습니다.
+- **M4 – 막대 레인 수 제한.** `maxBarLanes`는 한 열에서 동시에 나란히 그려질 수 있는 기간 막대 레인 수에
+  상한을 둡니다(`"start"` 모드). `maxBarLanes` 이상 번째 레인이 필요한 막대는 생략되고, `barLanes[columnId]`는
+  `maxBarLanes`를 넘지 않으며, `hiddenBars[columnId]`에 열별로 생략된 막대 수가 집계됩니다. `0`은 모든
+  막대를 숨기고, `Infinity`(기본값)는 제한하지 않으며, 음수나 정수가 아닌 유한한 값은 `RangeError`를 냅니다.
 
 ## 열
 
@@ -123,6 +127,11 @@
   포커스는 `items`가 일정을 옮겨 둔 자리로 따라갑니다.
 - **V6 – 클릭과 메뉴 정보.** `onItemClick`과 `onItemContextMenu`는 `{ anchor, point, via }`를 받습니다.
   팝오버를 붙일 카드, 포인터 위치(키보드면 `null`), 시작한 방법입니다.
+- **V7 – 셀 스타일링, 비활성화 셀, 명령형 스크롤.** `cellClassName`은 각 본문 셀에 클래스를 붙입니다.
+  `isCellDisabled`는 대상 셀에 `.et-cell--disabled`, `[data-disabled]`, `aria-disabled="true"`를 붙이고
+  (`role="grid"`의 roving tabindex 방향키 이동이 끊기지 않도록 포커스 가능 상태는 유지), `onCellClick`을
+  막으며, 이동·길이 바꾸기가 비활성화 셀 위에 놓이거나 비활성화 셀을 가로지르면 거부합니다. `ref` 핸들은
+  `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`을 제공하며 일반 표와 가상화 표 모두에서 동작합니다.
 
 ## 결정 사항
 

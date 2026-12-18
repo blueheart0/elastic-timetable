@@ -904,3 +904,106 @@ describe("focusItem", () => {
     expect((handle as unknown as ElasticTimetableHandle).focusItem("x")).toBe(false);
   });
 });
+
+describe("disabled cells", () => {
+  it("blocks onCellClick on disabled cells and refuses drops that land on or cross a disabled cell", async () => {
+    const clicked: string[] = [];
+    const changes: string[] = [];
+    const twoHours: (TimetableItem & { title: string })[] = [
+      { id: "x", column: "a", start: "09:00", end: "10:00", title: "Session" },
+    ];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={twoHours}
+        isCellDisabled={(cell) => (cell.column === "b" && cell.row === 1) || (cell.column === "a" && cell.row === 2)}
+        onCellClick={(c) => clicked.push(`${c.column}@${c.row}`)}
+        onItemMove={(e) => changes.push(`move:${e.column}:${e.start}`)}
+        onItemResize={(e) => changes.push(`resize:${e.end}`)}
+      />,
+    );
+
+    // Clicking a disabled cell does nothing; an enabled cell still clicks.
+    await userEvent.click(document.querySelector('[data-column="b"][data-row="1"] .et-cell-hit') as HTMLElement, {
+      force: true,
+    });
+    await userEvent.click(document.querySelector('[data-column="b"][data-row="0"] .et-cell-hit') as HTMLElement);
+    expect(clicked).toEqual(["b@0"]);
+
+    // Dragging a 2-row item to b@0 crosses disabled b@1 -> refused.
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const b0 = document.querySelector('.et-cell[data-column="b"][data-row="0"]') as HTMLElement;
+    const startBox = card.getBoundingClientRect();
+    const b0Box = b0.getBoundingClientRect();
+    card.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: startBox.left + startBox.width / 2,
+        clientY: startBox.top + startBox.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: b0Box.left + b0Box.width / 2,
+        clientY: b0Box.top + b0Box.height / 2,
+      }),
+    );
+    await vi.waitFor(() => expect(document.querySelector(".et-drop--refused")).not.toBeNull());
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: b0Box.left + b0Box.width / 2,
+        clientY: b0Box.top + b0Box.height / 2,
+      }),
+    );
+
+    // Resizing a onto disabled a@2 -> refused too.
+    const handle = document.querySelector(".et-resize-handle") as HTMLElement;
+    const hBox = handle.getBoundingClientRect();
+    const a2 = document.querySelector('.et-cell[data-column="a"][data-row="2"]') as HTMLElement;
+    const a2Box = a2.getBoundingClientRect();
+    handle.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        pointerId: 2,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: hBox.left + hBox.width / 2,
+        clientY: hBox.top + hBox.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerId: 2,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: a2Box.left + a2Box.width / 2,
+        clientY: a2Box.top + a2Box.height / 2,
+      }),
+    );
+    await vi.waitFor(() => expect(document.querySelector(".et-drop--refused")).not.toBeNull());
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        pointerId: 2,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: a2Box.left + a2Box.width / 2,
+        clientY: a2Box.top + a2Box.height / 2,
+      }),
+    );
+
+    expect(changes).toEqual([]);
+  });
+});

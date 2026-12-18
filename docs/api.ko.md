@@ -58,36 +58,41 @@ const columns = [
 
 ## Props
 
-| Prop                  | 타입                                         | 기본값                      |                                                         |
-| --------------------- | -------------------------------------------- | --------------------------- | ------------------------------------------------------- |
-| `items`               | `TimetableItem[]`                            | —                           | `{ id, column, start, end, order? }`와 필요한 다른 필드 |
-| `columns`             | `ColumnDef[]`                                | —                           | `{ id, label?, children? }`                             |
-| `start` / `end`       | `TimeInput`                                  | —                           | 보이는 범위 (end는 포함하지 않음)                       |
-| `step`                | `number`                                     | —                           | 한 줄의 크기(분)                                        |
-| `mode`                | `"start" \| "repeat"`                        | `"start"`                   | 여러 줄에 걸친 항목을 보여 주는 방식                    |
-| `minLines`            | `number`                                     | `1`                         | 줄마다 최소 칸 수                                       |
-| `nextDayColumn`       | `(columnId) => string \| undefined \| false` | 다음 묶음의 같은 위치       | 자정을 넘는 항목의 뒷부분이 이어질 열                   |
-| `now`                 | `TimeInput \| null`                          | —                           | 이 시각이 든 줄을 강조                                  |
-| `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` 또는 `item.id` | 카드 내용                                               |
-| `itemClassName`       | `(item) => string \| undefined`              | —                           | 항목의 카드와 기간 막대에 붙일 클래스                   |
-| `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | 시간 표시                                               |
-| `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | 헤더 내용                                               |
-| `onItemClick`         | `(item, placement, info) => void`            | —                           | 카드를 버튼으로 만듦. `info`에 `anchor`, `point`, `via` |
-| `onItemContextMenu`   | `(item, placement, info) => void`            | —                           | 항목 위 오른쪽 클릭, 메뉴 키, Shift+F10                 |
-| `onItemMove`          | `(event) => void`                            | —                           | 끌기/키보드로 옮기기. 값은 사용자가 반영                |
-| `onItemResize`        | `(event) => void`                            | —                           | 길이 핸들/Shift+Space. 같은 이벤트                      |
-| `canDropItem`         | `(event) => boolean`                         | —                           | 끄는 중 `false`를 돌려주면 그 자리를 거절               |
-| `canDragItem`         | `(item, kind) => boolean`                    | —                           | `false`를 돌려주면 항목을 잠금                          |
-| `ref`                 | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem(id)`로 항목의 카드로 포커스 이동             |
-| `getDragMessage`      | `(message) => string`                        | 영어                        | 키보드로 옮길 때 스크린리더가 읽는 문장                 |
-| `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | 칸의 빈 공간을 버튼으로 만듦                            |
-| `getCellLabel`        | `(cell, column) => string`                   | 묶음, 열 이름, `HH:mm`      | 칸 버튼의 접근 가능한 이름                              |
-| `timeColumnLabel`     | `string`                                     | `"Time"`                    | 왼쪽 위 헤더의 스크린리더 텍스트                        |
-| `aria-label`          | `string`                                     | `"Timetable"`               | 표의 접근 가능한 이름                                   |
-| `virtualize`          | `"auto" \| boolean`                          | `"auto"`                    | 화면 근처의 행/열만 그림 (아래 참고)                    |
-| `virtualizeThreshold` | `number`                                     | `1500`                      | `"auto"`일 때 가상화를 켜는 본문 셀 수                  |
-| `findInPage`          | `boolean`                                    | `true`                      | 그려지지 않은 행/열에서도 Ctrl+F가 동작하게 함          |
-| `getItemText`         | `(item) => string`                           | `item.title` 또는 `item.id` | 그려지지 않은 동안 페이지 내 찾기가 검색할 항목 텍스트  |
+| Prop                  | 타입                                         | 기본값                      |                                                              |
+| --------------------- | -------------------------------------------- | --------------------------- | ------------------------------------------------------------ |
+| `items`               | `TimetableItem[]`                            | —                           | `{ id, column, start, end, order? }`와 필요한 다른 필드      |
+| `columns`             | `ColumnDef[]`                                | —                           | `{ id, label?, children? }`                                  |
+| `start` / `end`       | `TimeInput`                                  | —                           | 보이는 범위 (end는 포함하지 않음)                            |
+| `step`                | `number`                                     | —                           | 한 줄의 크기(분)                                             |
+| `mode`                | `"start" \| "repeat"`                        | `"start"`                   | 여러 줄에 걸친 항목을 보여 주는 방식                         |
+| `minLines`            | `number`                                     | `1`                         | 줄마다 최소 칸 수                                            |
+| `maxBarLanes`         | `number`                                     | `Infinity`                  | `"start"` 모드에서 열당 최대 기간 막대 레인 수(`0`은 숨김)   |
+| `nextDayColumn`       | `(columnId) => string \| undefined \| false` | 다음 묶음의 같은 위치       | 자정을 넘는 항목의 뒷부분이 이어질 열                        |
+| `now`                 | `TimeInput \| null`                          | —                           | 이 시각이 든 줄을 강조                                       |
+| `renderItem`          | `({ item, placement }) => ReactNode`         | `item.title` 또는 `item.id` | 카드 내용                                                    |
+| `itemClassName`       | `(item) => string \| undefined`              | —                           | 항목의 카드와 기간 막대에 붙일 클래스                        |
+| `cellClassName`       | `(cell, column) => string \| undefined`      | —                           | 본문 셀에 붙일 추가 클래스(`isCellDisabled` 참고)            |
+| `renderTime`          | `(row) => ReactNode`                         | `"HH:mm"`                   | 시간 표시                                                    |
+| `renderColumnHeader`  | `(cell) => ReactNode`                        | `cell.label`                | 헤더 내용                                                    |
+| `onItemClick`         | `(item, placement, info) => void`            | —                           | 카드를 버튼으로 만듦. `info`에 `anchor`, `point`, `via`      |
+| `onItemContextMenu`   | `(item, placement, info) => void`            | —                           | 항목 위 오른쪽 클릭, 메뉴 키, Shift+F10                      |
+| `onItemMove`          | `(event) => void`                            | —                           | 끌기/키보드로 옮기기. 값은 사용자가 반영                     |
+| `onItemResize`        | `(event) => void`                            | —                           | 길이 핸들/Shift+Space. 같은 이벤트                           |
+| `canDropItem`         | `(event) => boolean`                         | —                           | 끄는 중 `false`를 돌려주면 그 자리를 거절                    |
+| `canDragItem`         | `(item, kind) => boolean`                    | —                           | `false`를 돌려주면 항목을 잠금                               |
+| `isCellDisabled`      | `(cell, column) => boolean`                  | —                           | 빈 셀 클릭을 막고 해당 셀 위·경유 드롭을 거절                |
+| `ref`                 | `Ref<ElasticTimetableHandle>`                | —                           | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn` |
+| `getDragMessage`      | `(message) => string`                        | 영어                        | 키보드로 옮길 때 스크린리더가 읽는 문장                      |
+| `onCellClick`         | `({ column, row, start, end }) => void`      | —                           | 칸의 빈 공간을 버튼으로 만듦                                 |
+| `getCellLabel`        | `(cell, column) => string`                   | 묶음, 열 이름, `HH:mm`      | 칸 버튼의 접근 가능한 이름                                   |
+| `timeColumnLabel`     | `string`                                     | `"Time"`                    | 왼쪽 위 헤더의 스크린리더 텍스트                             |
+| `aria-label`          | `string`                                     | `"Timetable"`               | 표의 접근 가능한 이름                                        |
+| `virtualize`          | `"auto" \| boolean`                          | `"auto"`                    | 화면 근처의 행/열만 그림 (아래 참고)                         |
+| `virtualizeThreshold` | `number`                                     | `1500`                      | `"auto"`일 때 가상화를 켜는 본문 셀 수                       |
+| `findInPage`          | `boolean`                                    | `true`                      | 그려지지 않은 행/열에서도 Ctrl+F가 동작하게 함               |
+| `getItemText`         | `(item) => string`                           | `item.title` 또는 `item.id` | 그려지지 않은 동안 페이지 내 찾기가 검색할 항목 텍스트       |
+
+> **`renderItem` 주의사항:** 상호작용 모드(`onItemClick`, `onItemMove` 등)에서는 카드 자체가 `<button>` 요소로 렌더링됩니다. `renderItem` 내부에 `<button>`이나 `<a href>` 같은 대화형 요소를 중첩하지 말고, 보조 액션이나 메뉴는 `onItemClick`과 `onItemContextMenu`를 사용하세요.
 
 ## 키보드와 스크린리더
 
@@ -155,14 +160,31 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
   (`et-card--armed` 클래스가 붙습니다) 이어서 움직이면 끌립니다. 그 전에 손가락이 움직이면 표가 스크롤됩니다.
   길이 핸들은 바로 끌립니다. 집은 카드를 움직이지 않고 놓으면 `onItemContextMenu`가 있을 때 호출됩니다.
 - `items`는 같은 이벤트 핸들러에서 갱신하세요(일반 `setState`). 요청이 끝난 뒤에 갱신하면 카드가 잠깐 제자리로
-  돌아가 보입니다. 먼저 반영하고 요청이 실패하면 되돌리세요.
+  돌아가 보입니다. 먼저 반영하고 요청이 실패하면 `e.previous`로 되돌리세요:
 
-모달을 닫을 때처럼 항목으로 포커스를 되돌리려면 `ref`를 넘기고 `focusItem(id)`를 호출하세요. 포커스할 카드가 없으면
-`false`를 돌려줍니다.
+```tsx
+const applyWithRollback = async (e: ItemChangeEvent<MyItem>) => {
+  const patch = (next: Pick<ItemChangeEvent<MyItem>, "column" | "start" | "end">) =>
+    setItems((list) => list.map((x) => (x.id === e.item.id ? { ...x, ...next } : x)));
+  patch({ column: e.column, start: e.start, end: e.end });
+  try {
+    await saveBooking(e.item.id, { column: e.column, start: e.start, end: e.end });
+  } catch {
+    patch(e.previous);
+  }
+};
+```
+
+`ref`를 넘기면 `ElasticTimetableHandle`의 명령형 메서드를 호출할 수 있습니다(`focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`, 대상이 있으면 `true` 반환):
 
 ```tsx
 const table = useRef<ElasticTimetableHandle>(null);
+
 <ElasticTimetable ref={table} onItemClick={(item) => openModal(item, () => table.current?.focusItem(item.id))} />;
+
+table.current?.scrollToNow({ block: "center" });
+table.current?.scrollToTime("14:00", { block: "start", behavior: "smooth" });
+table.current?.scrollToColumn("room-b", { inline: "nearest" });
 ```
 
 항목의 메뉴나 모달은 `onItemClick`과 `onItemContextMenu`로 엽니다. 세 번째 인자에 `anchor`(팝오버를 붙이고
@@ -238,10 +260,32 @@ date-fns는 패키지의 의존성이 아닙니다.
 ```ts
 import { computeLayout } from "@blueheart0/elastic-timetable";
 
-const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10, mode: "start" });
+const layout = computeLayout(items, columns, {
+  start: "09:00",
+  end: "18:00",
+  step: 10,
+  mode: "start",
+  maxBarLanes: 3,
+});
 layout.rows; // [{ index, start, end, lines }]  — `lines`는 항목 수로 센 줄 높이
 layout.placements; // 카드 { row, line, columnIndex, ... }와 막대 { rowStart, rowEnd, lane, ... }
+layout.hiddenBars; // `maxBarLanes` 제한으로 열별 생략된 기간 막대 수
 layout.skipped; // 범위 밖이거나 없는 열에 든 항목
 ```
 
-DOM, canvas, 다른 프레임워크 등 무엇으로든 그릴 수 있습니다.
+React 18, Vue, Svelte 또는 순수 DOM 환경이라면 `@blueheart0/elastic-timetable-react` 없이 위 배치 결과만 CSS Grid에 꽂아 바로 그릴 수 있습니다:
+
+```ts
+const grid = document.querySelector<HTMLElement>("#schedule")!;
+grid.style.display = "grid";
+grid.style.gridTemplateColumns = `4.5rem repeat(${layout.columns.length}, minmax(9rem, 1fr))`;
+
+for (const p of layout.placements) {
+  if (p.kind !== "card") continue;
+  const card = document.createElement("div");
+  card.style.gridRow = String(layout.headerRowCount + p.row + 1);
+  card.style.gridColumn = String(p.columnIndex + 2);
+  card.textContent = p.itemId;
+  grid.append(card);
+}
+```

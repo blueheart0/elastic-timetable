@@ -44,7 +44,7 @@ import {
   targetCount,
 } from "./keyboard.js";
 import { useItemEdit } from "./useItemEdit.js";
-import { useVirtualWindow } from "./useVirtualWindow.js";
+import { clippingAncestors, useVirtualWindow } from "./useVirtualWindow.js";
 import { DEFAULT_VIRTUALIZE_THRESHOLD, shouldVirtualize, type VirtualizeOption } from "./virtual.js";
 
 export interface CellInfo {
@@ -55,6 +55,13 @@ export interface CellInfo {
   readonly end: number;
 }
 
+/** Options for imperative {@link ElasticTimetableHandle} scroll methods. */
+export interface ScrollToOptions {
+  readonly block?: "start" | "center" | "nearest";
+  readonly inline?: "start" | "center" | "nearest";
+  readonly behavior?: ScrollBehavior;
+}
+
 /** What `ref` gives access to. */
 export interface ElasticTimetableHandle {
   /**
@@ -62,6 +69,18 @@ export interface ElasticTimetableHandle {
    * when the item has no card or cards are not focusable (no item handler is set).
    */
   readonly focusItem: (id: string) => boolean;
+  /**
+   * Scrolls the table's vertical scroll container (or page) to the row containing `time`, keeping it clear of
+   * sticky headers. Returns `false` when `time` falls outside the visible axis. Works in virtualized tables too.
+   */
+  readonly scrollToTime: (time: TimeInput, options?: Pick<ScrollToOptions, "block" | "behavior">) => boolean;
+  /** Scrolls to the row containing `now`, returning `false` when `now` is unset or outside the axis. */
+  readonly scrollToNow: (options?: Pick<ScrollToOptions, "block" | "behavior">) => boolean;
+  /**
+   * Scrolls the horizontal scroll container (or page) to column `columnId` (leaf or group header), clear of the
+   * sticky time column. Returns `false` when no column has that id.
+   */
+  readonly scrollToColumn: (columnId: string, options?: Pick<ScrollToOptions, "inline" | "behavior">) => boolean;
 }
 
 export interface RenderItemContext<T> {
@@ -73,7 +92,7 @@ export interface RenderItemContext<T> {
 export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
-  /** Gives access to {@link ElasticTimetableHandle}, e.g. `focusItem`. */
+  /** Gives access to {@link ElasticTimetableHandle}, e.g. `focusItem` and `scrollToTime`. */
   readonly ref?: Ref<ElasticTimetableHandle>;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
@@ -107,6 +126,13 @@ export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOp
    * `renderItem`, so rows are not re-rendered on every render.
    */
   readonly itemClassName?: (item: T) => string | undefined;
+  /** Extra class names for a body cell, e.g. blocked/break slots. Keep the function stable, like `renderItem`. */
+  readonly cellClassName?: (cell: CellInfo, column: LeafColumn) => string | undefined;
+  /**
+   * Return `true` to mark a cell disabled (blocks `onCellClick` and refuses drops that start on or cross it while
+   * keeping keyboard grid navigation intact). Keep the function stable.
+   */
+  readonly isCellDisabled?: (cell: CellInfo, column: LeafColumn) => boolean;
   readonly renderTime?: (row: Row) => ReactNode;
   readonly renderColumnHeader?: (cell: HeaderCell) => ReactNode;
   /**
@@ -172,6 +198,14 @@ const PAGE_ROWS = 10;
 const timeRange = (item: TimetableItem) =>
   `${formatMinutes(toMinutes(item.start))}–${formatMinutes(toMinutes(item.end))}`;
 
+function findRowForTime(rows: readonly Row[], time: TimeInput): number {
+  const minutes = toMinutes(time);
+  const find = (m: number) => rows.findIndex((r) => m >= r.start && m < r.end);
+  // On an axis past midnight, rows after 24:00 start at 1440 or more (R4).
+  const row = find(minutes);
+  return row >= 0 ? row : find(minutes + 24 * 60);
+}
+
 // useLayoutEffect warns during server rendering; sticky header measurements only run in the browser.
 const useIsomorphicLayoutEffect = typeof document === "undefined" ? () => {} : useLayoutEffect;
 
@@ -189,12 +223,15 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     step,
     mode = "start",
     minLines = 1,
+    maxBarLanes,
     nextDayColumn,
     now,
     virtualize = "auto",
     virtualizeThreshold = DEFAULT_VIRTUALIZE_THRESHOLD,
     renderItem = defaultRenderItem,
     itemClassName,
+    cellClassName,
+    isCellDisabled,
     renderTime = defaultRenderTime,
     renderColumnHeader = defaultRenderColumnHeader,
     findInPage = true,
@@ -222,20 +259,17 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         step,
         mode,
         minLines,
+        ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
         ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
       }),
-    [items, columns, start, end, step, mode, minLines, nextDayColumn],
+    [items, columns, start, end, step, mode, minLines, maxBarLanes, nextDayColumn],
   );
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
 
-  const nowRow = useMemo(() => {
-    if (now === null || now === undefined) return -1;
-    const minutes = toMinutes(now);
-    const find = (m: number) => layout.rows.findIndex((r) => m >= r.start && m < r.end);
-    // On an axis past midnight, rows after 24:00 start at 1440 or more (R4).
-    const row = find(minutes);
-    return row >= 0 ? row : find(minutes + 24 * 60);
-  }, [now, layout.rows]);
+  const nowRow = useMemo(
+    () => (now === null || now === undefined ? -1 : findRowForTime(layout.rows, now)),
+    [now, layout.rows],
+  );
 
   // cardsByCell["row:column"] = cards in stacking order
   const cardsByCell = useMemo(() => {
@@ -295,9 +329,10 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         step,
         mode,
         minLines,
+        ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
         ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
       }),
-    [columns, start, end, step, mode, minLines, nextDayColumn],
+    [columns, start, end, step, mode, minLines, maxBarLanes, nextDayColumn],
   );
   /**
    * A move that would cut the end off (it runs past the axis end and no next-day column shows the rest) is
@@ -305,7 +340,9 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
    */
   const guardedCanDrop = useCallback(
     (event: ItemChangeEvent<T>) => {
-      if (event.kind === "move") {
+      const candidate =
+        event.kind === "move" || isCellDisabled !== undefined ? layoutOfChange(event.item, event) : null;
+      if (event.kind === "move" && candidate) {
         // Cut off: the end passes the axis end and no card in a next-day column carries it on, or the carried
         // part passes that column's axis end too.
         const cut = (placements: readonly Placement[]) => {
@@ -314,11 +351,25 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
           return carried.length > 0 ? carried.some((p) => p.clippedEnd) : cards.some((p) => p.clippedEnd);
         };
         const wasCut = cut(layout.placements.filter((p) => p.itemId === event.item.id));
-        if (!wasCut && cut(layoutOfChange(event.item, event).placements)) return false;
+        if (!wasCut && cut(candidate.placements)) return false;
+      }
+      if (isCellDisabled && candidate) {
+        for (const p of candidate.placements) {
+          if (p.kind !== "card") continue;
+          const col = layout.columns[p.columnIndex];
+          if (!col) continue;
+          const lastRow = p.row + (mode === "repeat" ? 0 : p.rowSpan - 1);
+          for (let r = p.row; r <= lastRow; r++) {
+            const row = layout.rows[r];
+            if (row && isCellDisabled({ column: col.id, row: r, start: row.start, end: row.end }, col)) {
+              return false;
+            }
+          }
+        }
       }
       return canDropItem?.(event) ?? true;
     },
-    [layout, layoutOfChange, canDropItem],
+    [layout, layoutOfChange, canDropItem, isCellDisabled, mode],
   );
   const edit = useItemEdit<T>({
     layout,
@@ -443,6 +494,47 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     setFocusPos({ row: prev.row, column: prev.columnIndex, index: (onCellClick ? 1 : 0) + line });
   }, [layout, edit.pendingFocus, itemById, cardsByCell, onCellClick]);
 
+  const scrollToRow = useCallback(
+    (rowIndex: number, options?: Pick<ScrollToOptions, "block" | "behavior">) => {
+      const root = rootRef.current;
+      if (!root || rowIndex < 0 || rowIndex >= layout.rows.length) return false;
+      const { scroller: yScroller } = clippingAncestors(root);
+      const headerHeight = cornerRef.current?.offsetHeight ?? 0;
+      const yBox = yScroller ? yScroller.getBoundingClientRect() : null;
+      const visibleTop = (yBox && yScroller ? yBox.top + yScroller.clientTop : 0) + headerHeight;
+      const visibleHeight = (yScroller ? yScroller.clientHeight : window.innerHeight) - headerHeight;
+      const label = root.querySelector<HTMLElement>(`:scope > .et-row > .et-time[data-row="${rowIndex}"]`);
+      let top: number;
+      let height: number;
+      if (label) {
+        const rect = label.getBoundingClientRect();
+        top = rect.top;
+        height = rect.height;
+      } else {
+        const box = visible.rowBox(rowIndex);
+        if (!box) return false;
+        top = root.getBoundingClientRect().top + root.clientTop + headerHeight + box.top;
+        height = box.height;
+      }
+      const block = options?.block ?? "start";
+      const relTop = top - visibleTop;
+      const delta =
+        block === "start"
+          ? relTop
+          : block === "center"
+            ? relTop - (visibleHeight - height) / 2
+            : relTop < 0
+              ? relTop
+              : relTop + height > visibleHeight
+                ? relTop + height - visibleHeight
+                : 0;
+      const currentTop = yScroller ? yScroller.scrollTop : window.scrollY;
+      (yScroller ?? window).scrollTo({ top: Math.max(0, currentTop + delta), behavior: options?.behavior ?? "auto" });
+      return true;
+    },
+    [layout.rows.length, visible],
+  );
+
   useImperativeHandle(
     ref,
     () => ({
@@ -460,8 +552,41 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         setFocusRequest((n) => n + 1);
         return true;
       },
+      scrollToTime: (time, options) => scrollToRow(findRowForTime(layout.rows, time), options),
+      scrollToNow: (options) => (nowRow >= 0 ? scrollToRow(nowRow, options) : false),
+      scrollToColumn: (columnId, options) => {
+        const root = rootRef.current;
+        if (!root) return false;
+        const escaped = typeof CSS !== "undefined" ? CSS.escape(columnId) : columnId;
+        const header = root.querySelector<HTMLElement>(`:scope > .et-row > .et-header[data-column="${escaped}"]`);
+        if (!header) return false;
+        const { xScroller } = clippingAncestors(root);
+        const timeWidth = cornerRef.current?.offsetWidth ?? 0;
+        const xBox = xScroller ? xScroller.getBoundingClientRect() : null;
+        const visibleLeft = (xBox && xScroller ? xBox.left + xScroller.clientLeft : 0) + timeWidth;
+        const visibleWidth = (xScroller ? xScroller.clientWidth : window.innerWidth) - timeWidth;
+        const rect = header.getBoundingClientRect();
+        const inline = options?.inline ?? "start";
+        const relLeft = rect.left - visibleLeft;
+        const delta =
+          inline === "start"
+            ? relLeft
+            : inline === "center"
+              ? relLeft - (visibleWidth - rect.width) / 2
+              : relLeft < 0
+                ? relLeft
+                : relLeft + rect.width > visibleWidth
+                  ? relLeft + rect.width - visibleWidth
+                  : 0;
+        const currentLeft = xScroller ? xScroller.scrollLeft : window.scrollX;
+        (xScroller ?? window).scrollTo({
+          left: Math.max(0, currentLeft + delta),
+          behavior: options?.behavior ?? "auto",
+        });
+        return true;
+      },
     }),
-    [itemTargets, layout, cardsByCell, onCellClick],
+    [itemTargets, layout, cardsByCell, onCellClick, scrollToRow, nowRow],
   );
 
   const dropAnchorRef = useRef<HTMLSpanElement>(null);
@@ -523,11 +648,12 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     };
   }, [headerRows, layout.header]);
 
-  const gridStyle: CSSProperties = {
+  const gridStyle = {
     ...style,
+    "--_et-columns": columnCount,
     gridTemplateColumns: `var(--_et-time-width) repeat(${columnCount}, minmax(var(--_et-column-min-width), 1fr))`,
     gridTemplateRows: `repeat(${headerRows}, auto) ${virtual ? visible.tracks : `repeat(${rowCount}, auto)`}`,
-  };
+  } as CSSProperties;
   const bodyRow = (rowIndex: number) => headerRows + rowIndex + 1;
   const bodyColumn = (columnIndex: number) => columnIndex + 2;
 
@@ -565,6 +691,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         itemById={itemById}
         renderItem={renderItem}
         itemClassName={itemClassName}
+        cellClassName={cellClassName}
+        isCellDisabled={isCellDisabled}
         renderTime={renderTime}
         onItemClick={onItemClick}
         onCellClick={onCellClick}
@@ -766,6 +894,8 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly itemById: ReadonlyMap<string, T>;
   readonly renderItem: (ctx: RenderItemContext<T>) => ReactNode;
   readonly itemClassName: ((item: T) => string | undefined) | undefined;
+  readonly cellClassName: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
+  readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
   readonly renderTime: (row: Row) => ReactNode;
   readonly onItemClick: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
   /** Cards are focusable buttons: they react to a click, a context menu, or can be moved. */
@@ -804,6 +934,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     itemById,
     renderItem,
     itemClassName,
+    cellClassName,
+    isCellDisabled,
     renderTime,
     onItemClick,
     cardsFocusable,
@@ -850,6 +982,11 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     const cellCards = found ?? [];
     const lanes = barLanes[column.id] ?? 0;
     const info: CellInfo = { column: column.id, row: row.index, start: row.start, end: row.end };
+    const disabled = isCellDisabled?.(info, column) ?? false;
+    const extraCellClass = cellClassName?.(info, column);
+    const cellClasses = ["et-cell", isNow && "et-cell--now", disabled && "et-cell--disabled", extraCellClass]
+      .filter(Boolean)
+      .join(" ");
     gapBefore(column.index);
     nextColumn = column.index + 1;
     const isActiveCell = c === activeColumn;
@@ -862,12 +999,14 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
       <div
         key={column.id}
         role={interactive ? "gridcell" : "cell"}
-        className={isNow ? "et-cell et-cell--now" : "et-cell"}
+        className={cellClasses}
         aria-current={isNow ? "time" : undefined}
+        aria-disabled={disabled ? "true" : undefined}
         tabIndex={focusSelf ? tabIndexOf(0) : undefined}
         data-et-pos={focusSelf ? positionKey(row.index, c, 0) : undefined}
         data-column={column.id}
         data-row={row.index}
+        data-disabled={disabled ? "" : undefined}
         aria-colindex={withColumnIndex ? column.index + 2 : undefined}
         style={
           {
@@ -884,9 +1023,12 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
             type="button"
             className="et-cell-hit"
             aria-label={getCellLabel(info, column)}
+            aria-disabled={disabled ? "true" : undefined}
             tabIndex={tabIndexOf(0)}
             data-et-pos={positionKey(row.index, c, 0)}
-            onClick={() => onCellClick(info)}
+            onClick={() => {
+              if (!disabled) onCellClick(info);
+            }}
           />
         )}
         {cellCards.map((placement, line) => {

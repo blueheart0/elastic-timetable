@@ -197,4 +197,27 @@ describe("ElasticTimetable", () => {
     expect(html).toContain('data-et-header-row="0"');
     expect(html).toContain("top:var(--_et-header-top-1, 0px)");
   });
+
+  it("caps bar lanes when maxBarLanes is set", () => {
+    const busy = [
+      { id: "1", column: "a", start: "09:00", end: "09:40" },
+      { id: "2", column: "a", start: "09:00", end: "09:40" },
+      { id: "3", column: "a", start: "09:10", end: "09:40" },
+    ];
+    const html = render({ items: busy, maxBarLanes: 1 });
+    expect(html).toContain("--et-bar-lanes:1");
+    expect(html.match(/class="et-bar"/g)).toHaveLength(1);
+  });
+
+  it("applies cellClassName and marks disabled cells with aria-disabled without using the HTML disabled attribute", () => {
+    const html = render({
+      onCellClick: () => {},
+      cellClassName: (cell) => (cell.row === 1 ? "slot-break" : undefined),
+      isCellDisabled: (cell, column) => column.id === "b" && cell.row === 2,
+    });
+    expect(html).toContain('class="et-cell slot-break"');
+    expect(html).toMatch(/class="et-cell et-cell--disabled"[^>]*aria-disabled="true"[^>]*data-disabled=""/);
+    expect(html).toMatch(/class="et-cell-hit" aria-label="Room B, 09:20" aria-disabled="true"/);
+    expect(html).not.toMatch(/<button[^>]*\sdisabled(?:=|[\s>])/);
+  });
 });
