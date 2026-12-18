@@ -41,7 +41,15 @@ export function flattenColumns(defs: readonly ColumnDef[]): {
           isLeaf: false,
         });
       } else {
-        leaves.push({ id: node.id, label, index: columnStart, path, pathLabels });
+        leaves.push({
+          id: node.id,
+          label,
+          index: columnStart,
+          path,
+          pathLabels,
+          ...(node.width === undefined ? {} : { width: node.width }),
+          ...(node.minWidth === undefined ? {} : { minWidth: node.minWidth }),
+        });
         header.push({
           id: node.id,
           label,

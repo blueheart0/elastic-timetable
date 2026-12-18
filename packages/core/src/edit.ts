@@ -56,20 +56,35 @@ export function moveSpan(layout: TimetableLayout, span: ItemSpan, rowDelta: numb
   return { column: column ?? span.column, start, end: span.end + shift };
 }
 
+/** Which edge of a span {@link resizeSpan} adjusts. */
+export type ResizeEdge = "start" | "end";
+
 /**
- * Moves the end of a span by whole rows and snaps it to a row boundary. The shortest result covers the start
- * row; the longest stops before 24 hours or at the last row. With `carriedOver`, the span is the part after
- * midnight in the next day's column, so rows are counted from that day (1440 minutes later).
- * Returns the same span when the end stays in its row.
+ * Moves the start or end edge of a span by whole rows and snaps it to a row boundary. The shortest result
+ * covers one row; the longest stops before 24 hours or at the axis bounds. With `carriedOver`, the span is
+ * the part after midnight in the next day's column (only the end edge can be resized there).
+ * Returns the same span when the adjusted edge stays in its row.
  */
 export function resizeSpan(
   layout: TimetableLayout,
   span: ItemSpan,
   rowDelta: number,
-  options: { readonly carriedOver?: boolean } = {},
+  options: { readonly carriedOver?: boolean; readonly edge?: ResizeEdge } = {},
 ): ItemSpan {
   const { axisStart, rowCount } = axisOf(layout);
   const step = layout.step;
+  const edge = options.edge ?? "end";
+  if (edge === "start") {
+    if (options.carriedOver) return span;
+    const startRow = Math.floor((span.start - axisStart) / step);
+    const endRow = span.end > span.start ? Math.ceil((span.end - axisStart) / step) - 1 : startRow;
+    const maxRow = Math.min(rowCount - 1, endRow);
+    let minRow = 0;
+    while (minRow < maxRow && span.end - (layout.rows[minRow]?.start ?? 0) >= MINUTES_PER_DAY) minRow++;
+    const newRow = clamp(startRow + rowDelta, minRow, Math.max(minRow, maxRow));
+    if (newRow === startRow) return span;
+    return { ...span, start: layout.rows[newRow]?.start ?? span.start };
+  }
   const offset = options.carriedOver ? MINUTES_PER_DAY : 0;
   const startRow = Math.floor((span.start - axisStart) / step);
   const endRow = span.end > span.start ? Math.ceil((span.end - offset - axisStart) / step) - 1 : startRow;

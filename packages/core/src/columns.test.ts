@@ -40,4 +40,16 @@ describe("flattenColumns", () => {
   it("rejects duplicate ids", () => {
     expect(() => flattenColumns([{ id: "a" }, { id: "a" }])).toThrow(/Duplicate column id/);
   });
+
+  it("preserves optional width and minWidth on leaf columns", () => {
+    const { leaves } = flattenColumns([
+      { id: "a", width: 240, minWidth: 120 },
+      { id: "b", width: "2fr", minWidth: "8rem" },
+      { id: "c" },
+    ]);
+    expect(leaves[0]).toMatchObject({ width: 240, minWidth: 120 });
+    expect(leaves[1]).toMatchObject({ width: "2fr", minWidth: "8rem" });
+    expect("width" in (leaves[2] ?? {})).toBe(false);
+    expect("minWidth" in (leaves[2] ?? {})).toBe(false);
+  });
 });

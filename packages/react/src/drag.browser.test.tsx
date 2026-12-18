@@ -904,3 +904,327 @@ describe("focusItem", () => {
     expect((handle as unknown as ElasticTimetableHandle).focusItem("x")).toBe(false);
   });
 });
+
+describe("disabled cells", () => {
+  it("blocks onCellClick on disabled cells and refuses drops that land on or cross a disabled cell", async () => {
+    const clicked: string[] = [];
+    const changes: string[] = [];
+    const twoHours: (TimetableItem & { title: string })[] = [
+      { id: "x", column: "a", start: "09:00", end: "10:00", title: "Session" },
+    ];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={twoHours}
+        isCellDisabled={(cell) => (cell.column === "b" && cell.row === 1) || (cell.column === "a" && cell.row === 2)}
+        onCellClick={(c) => clicked.push(`${c.column}@${c.row}`)}
+        onItemMove={(e) => changes.push(`move:${e.column}:${e.start}`)}
+        onItemResize={(e) => changes.push(`resize:${e.end}`)}
+      />,
+    );
+
+    // Clicking a disabled cell does nothing; an enabled cell still clicks.
+    await userEvent.click(document.querySelector('[data-column="b"][data-row="1"] .et-cell-hit') as HTMLElement, {
+      force: true,
+    });
+    await userEvent.click(document.querySelector('[data-column="b"][data-row="0"] .et-cell-hit') as HTMLElement);
+    expect(clicked).toEqual(["b@0"]);
+
+    // Dragging a 2-row item to b@0 crosses disabled b@1 -> refused.
+    const card = document.querySelector(".et-card") as HTMLElement;
+    const b0 = document.querySelector('.et-cell[data-column="b"][data-row="0"]') as HTMLElement;
+    const startBox = card.getBoundingClientRect();
+    const b0Box = b0.getBoundingClientRect();
+    card.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: startBox.left + startBox.width / 2,
+        clientY: startBox.top + startBox.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: b0Box.left + b0Box.width / 2,
+        clientY: b0Box.top + b0Box.height / 2,
+      }),
+    );
+    await vi.waitFor(() => expect(document.querySelector(".et-drop--refused")).not.toBeNull());
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: b0Box.left + b0Box.width / 2,
+        clientY: b0Box.top + b0Box.height / 2,
+      }),
+    );
+
+    // Resizing a onto disabled a@2 -> refused too.
+    const handle = document.querySelector(".et-resize-handle") as HTMLElement;
+    const hBox = handle.getBoundingClientRect();
+    const a2 = document.querySelector('.et-cell[data-column="a"][data-row="2"]') as HTMLElement;
+    const a2Box = a2.getBoundingClientRect();
+    handle.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        pointerId: 2,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: hBox.left + hBox.width / 2,
+        clientY: hBox.top + hBox.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerId: 2,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: a2Box.left + a2Box.width / 2,
+        clientY: a2Box.top + a2Box.height / 2,
+      }),
+    );
+    await vi.waitFor(() => expect(document.querySelector(".et-drop--refused")).not.toBeNull());
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        pointerId: 2,
+        isPrimary: true,
+        bubbles: true,
+        button: 0,
+        clientX: a2Box.left + a2Box.width / 2,
+        clientY: a2Box.top + a2Box.height / 2,
+      }),
+    );
+
+    expect(changes).toEqual([]);
+  });
+});
+
+describe("start-edge resize, refusal reasons, range selection, and external drops", () => {
+  it("resizes start edge by pointer handle drag and Alt+Shift+Space, and shows string refusal reasons", async () => {
+    const events: ItemChangeEvent<TimetableItem>[] = [];
+    const list: TimetableItem[] = [{ id: "x", column: "a", start: "10:00", end: "11:00" }];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={list}
+        resizeEdges="both"
+        canDropItem={(e) => (e.column === "b" ? "Double booked" : true)}
+        onItemMove={(e) => events.push(e)}
+        onItemResize={(e) => events.push(e)}
+      />,
+    );
+
+    const startHandle = document.querySelector('.et-resize-handle--start[data-et-resize="start"]') as HTMLElement;
+    expect(startHandle).not.toBeNull();
+    expect(document.querySelector('.et-resize-handle--end[data-et-resize="end"]')).not.toBeNull();
+    await drag(startHandle, cell("a", 0));
+    expect(events[0]).toMatchObject({ kind: "resize", edge: "start", start: 540, end: 660, via: "pointer" });
+
+    // Refusal reason in pointer drag preview.
+    await drag(document.querySelector(".et-card") as HTMLElement, cell("b", 2), true);
+    expect(document.querySelector(".et-drop--refused .et-drop-reason")?.textContent).toContain("Double booked");
+    fire("pointerup", 0, 0);
+
+    // Keyboard start resize with Alt+Shift+Space, and live-region refusal reason when moving onto column b.
+    const card = document.querySelector(".et-card") as HTMLElement;
+    card.focus();
+    await userEvent.keyboard("{Alt>}{Shift>} {/Shift}{/Alt}");
+    await userEvent.keyboard("{ArrowUp}{Enter}");
+    expect(events[1]).toMatchObject({ kind: "resize", edge: "start", start: 570, end: 660, via: "keyboard" });
+
+    await userEvent.keyboard(" {ArrowRight}");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("Double booked");
+    await userEvent.keyboard("{Escape}");
+  });
+
+  it("supports drag-to-select ranges (including keyboard and disabled/refused guards) without triggering clicks", async () => {
+    const selected: { column: string; start: number; end: number; via: string }[] = [];
+    const clicks: number[] = [];
+    await render(
+      <ElasticTimetable
+        {...base}
+        items={[]}
+        isCellDisabled={(c) => c.column === "b" && c.row === 3}
+        canSelectRange={(r) => (r.column === "a" && r.endRow >= 4 ? "Past cutoff" : true)}
+        onCellClick={(c) => clicks.push(c.row)}
+        onRangeSelect={(r) => selected.push({ column: r.column, start: r.start, end: r.end, via: r.via })}
+      />,
+    );
+
+    // Downward range drag on column a: rows 1..2 (09:30..10:30).
+    await drag(cell("a", 1), cell("a", 2));
+    expect(selected[0]).toEqual({ column: "a", start: 570, end: 630, via: "pointer" });
+    expect(clicks).toEqual([]);
+
+    // Refused by canSelectRange (row 4): shows .et-select--refused + reason and does not emit.
+    await drag(cell("a", 2), cell("a", 4), true);
+    expect(document.querySelector(".et-select--refused .et-drop-reason")?.textContent).toContain("Past cutoff");
+    const endBox = centre(cell("a", 4));
+    fire("pointerup", endBox.x, endBox.y);
+    expect(selected).toHaveLength(1);
+
+    // Disabled cell in path (b@3): refused.
+    await drag(cell("b", 1), cell("b", 3));
+    expect(selected).toHaveLength(1);
+
+    // Small click on cell a@0 stays a click, not a range select.
+    await userEvent.click(document.querySelector('[data-column="a"][data-row="0"] .et-cell-hit') as HTMLElement);
+    expect(clicks).toEqual([0]);
+
+    // Keyboard Shift+ArrowDown + ArrowDown + Escape cancels, then Shift+ArrowUp + Space commits.
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}{ArrowDown}{Escape}");
+    expect(selected).toHaveLength(1);
+    (document.querySelector('[data-et-pos="2:0:0"]') as HTMLElement).focus();
+    await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift} ");
+    expect(selected[1]).toEqual({ column: "a", start: 570, end: 630, via: "keyboard" });
+
+    // Moving outside hides preview and releasing outside commits nothing; Escape/pointercancel/blur cancel.
+    const c1 = centre(cell("a", 1));
+    const c2 = centre(cell("a", 2));
+    fire("pointerdown", c1.x, c1.y, cell("a", 1));
+    fire("pointermove", c2.x, c2.y);
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).not.toBeNull());
+    fire("pointermove", 0, 0);
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).toBeNull());
+    fire("pointerup", 0, 0);
+    expect(selected).toHaveLength(2);
+
+    // Synchronous click right after pointerup is suppressed so onCellClick does not fire.
+    fire("pointerdown", c1.x, c1.y, cell("a", 1));
+    fire("pointermove", c2.x, c2.y);
+    fire("pointerup", c2.x, c2.y);
+    (document.querySelector('[data-column="a"][data-row="2"] .et-cell-hit') as HTMLElement).click();
+    expect(clicks).toEqual([0]);
+    expect(selected).toHaveLength(3);
+
+    // Escape, pointercancel, and window blur abort an active pointer range selection.
+    fire("pointerdown", c1.x, c1.y, cell("a", 1));
+    fire("pointermove", c2.x, c2.y);
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).not.toBeNull());
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).toBeNull());
+
+    fire("pointerdown", c1.x, c1.y, cell("a", 1));
+    fire("pointermove", c2.x, c2.y);
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).not.toBeNull());
+    window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1, bubbles: true }));
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).toBeNull());
+
+    fire("pointerdown", c1.x, c1.y, cell("a", 1));
+    fire("pointermove", c2.x, c2.y);
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).not.toBeNull());
+    window.dispatchEvent(new Event("blur"));
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).toBeNull());
+    expect(selected).toHaveLength(3);
+
+    // Non-selection keys and blur cancel keyboard selection; Shift+Arrow on a disabled cell does not start.
+    (document.querySelector('[data-et-pos="3:1:0"]') as HTMLElement).focus();
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(document.querySelector(".et-select")).toBeNull();
+    (document.querySelector('[data-et-pos="0:0:0"]') as HTMLElement).focus();
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}x");
+    expect(document.querySelector(".et-select")).toBeNull();
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(document.querySelector(".et-select")).not.toBeNull();
+    (document.querySelector('[data-et-pos="0:0:0"]') as HTMLElement).blur();
+    await vi.waitFor(() => expect(document.querySelector(".et-select")).toBeNull());
+  });
+
+  it("auto-scrolls vertically during pointer range selection inside a scroll container", async () => {
+    const selected: { start: number; end: number }[] = [];
+    await render(
+      <div data-testid="rs-frame" style={{ height: 140, overflow: "auto" }}>
+        <ElasticTimetable
+          columns={columns}
+          items={[]}
+          start="09:00"
+          end="18:00"
+          step={30}
+          onRangeSelect={(r) => selected.push({ start: r.start, end: r.end })}
+        />
+      </div>,
+    );
+    const frame = document.querySelector("[data-testid=rs-frame]") as HTMLElement;
+    const fBox = frame.getBoundingClientRect();
+    const startCell = cell("a", 0);
+    const startBox = centre(startCell);
+    fire("pointerdown", startBox.x, startBox.y, startCell);
+    fire("pointermove", startBox.x, fBox.bottom - 2);
+    await vi.waitFor(() => expect(frame.scrollTop).toBeGreaterThan(0));
+    fire("pointerup", startBox.x, fBox.bottom - 2);
+    expect(selected).toHaveLength(1);
+    expect(selected[0]?.end).toBeGreaterThan(selected[0]?.start ?? 0);
+  });
+
+  it("previews and accepts HTML5 external drag drops while honoring disabled cells and canDropExternal", async () => {
+    const dropped: { column: string; start: number; end: number; text: string }[] = [];
+    await render(
+      <div>
+        <button type="button" data-testid="outside">
+          Outside
+        </button>
+        <ElasticTimetable
+          {...base}
+          items={[]}
+          externalDropDuration={(data) => Number(data.getData("application/x-duration")) || 60}
+          isCellDisabled={(c) => c.column === "a" && c.row === 1}
+          canDropExternal={(e) => (e.column === "a" && e.row === 3 ? "Reserved slot" : true)}
+          onExternalDrop={(e) =>
+            dropped.push({ column: e.column, start: e.start, end: e.end, text: e.dataTransfer.getData("text/plain") })
+          }
+        />
+      </div>,
+    );
+
+    const dt = new DataTransfer();
+    dt.setData("text/plain", "Queue #7");
+    dt.setData("application/x-duration", "60");
+
+    // Drag over disabled span a@0 (spans a@0..a@1 where a@1 is disabled) -> refused.
+    cell("a", 0).dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await vi.waitFor(() => expect(document.querySelector(".et-drop--refused")).not.toBeNull());
+
+    // Drag over canDropExternal refusal a@3 -> shows refusal reason and dropping there calls nothing.
+    cell("a", 3).dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await vi.waitFor(() =>
+      expect(document.querySelector(".et-drop--refused .et-drop-reason")?.textContent).toContain("Reserved slot"),
+    );
+    cell("a", 3).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    expect(dropped).toEqual([]);
+    await vi.waitFor(() => expect(document.querySelector(".et-drop")).toBeNull());
+
+    // Hovering a cell then moving onto a header or leaving the table clears the external preview.
+    cell("b", 1).dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await vi.waitFor(() => expect(document.querySelector(".et-drop:not(.et-drop--refused)")).not.toBeNull());
+    (document.querySelector(".et-header") as HTMLElement).dispatchEvent(
+      new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }),
+    );
+    await vi.waitFor(() => expect(document.querySelector(".et-drop")).toBeNull());
+
+    cell("b", 1).dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await vi.waitFor(() => expect(document.querySelector(".et-drop:not(.et-drop--refused)")).not.toBeNull());
+    cell("b", 1).dispatchEvent(
+      new DragEvent("dragleave", {
+        bubbles: true,
+        relatedTarget: document.querySelector("[data-testid=outside]"),
+      }),
+    );
+    await vi.waitFor(() => expect(document.querySelector(".et-drop")).toBeNull());
+
+    // Drag over allowed b@1 and drop -> commits 60-min slot (09:30–10:30).
+    cell("b", 1).dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await vi.waitFor(() => expect(document.querySelector(".et-drop:not(.et-drop--refused)")).not.toBeNull());
+    cell("b", 1).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    expect(dropped).toEqual([{ column: "b", start: 570, end: 630, text: "Queue #7" }]);
+    await vi.waitFor(() => expect(document.querySelector(".et-drop")).toBeNull());
+  });
+});

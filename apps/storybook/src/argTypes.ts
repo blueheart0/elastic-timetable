@@ -19,8 +19,8 @@ export const timetableArgTypes = {
   },
   columns: {
     description: bi(
-      "Column definitions `{ id, label?, children? }`. Columns with `children` are groups (e.g. a date); items go into leaf columns.",
-      "열 정의 `{ id, label?, children? }`입니다. `children`이 있는 열은 그룹(예: 날짜)이고, 일정은 리프 열에 들어갑니다.",
+      "Column definitions `{ id, label?, width?, minWidth?, children? }`. Columns with `children` are groups (e.g. a date); items go into leaf columns.",
+      "열 정의 `{ id, label?, width?, minWidth?, children? }`입니다. `children`이 있는 열은 그룹(예: 날짜)이고, 일정은 리프 열에 들어갑니다.",
     ),
     table: { category: "Data", type: { summary: "readonly ColumnDef[]" } },
     type: { name: "other", value: "ColumnDef[]", required: true },
@@ -78,6 +78,15 @@ export const timetableArgTypes = {
     type: { name: "number" },
     table: { category: "Layout", type: { summary: "number" }, defaultValue: { summary: "1" } },
     control: { type: "number", min: 0, max: 4 },
+  },
+  maxBarLanes: {
+    description: bi(
+      'Max duration-bar lanes drawn side by side per column in `"start"` mode (`0` hides all bars; omitted bars are counted in `hiddenBars`).',
+      '`"start"` 모드에서 열마다 나란히 그릴 수 있는 최대 기간 막대 레인 수입니다(`0`은 모든 막대를 숨기며 생략된 수는 `hiddenBars`에 집계됩니다).',
+    ),
+    type: { name: "number" },
+    table: { category: "Layout", type: { summary: "number" }, defaultValue: { summary: "Infinity" } },
+    control: { type: "number", min: 0, max: 6 },
   },
   nextDayColumn: {
     description: bi(
@@ -159,6 +168,18 @@ export const timetableArgTypes = {
     },
     control: false,
   },
+  cellClassName: {
+    description: bi(
+      "Extra class names on a body cell, e.g. to highlight unavailable or break hours.",
+      "본문 셀에 붙일 추가 클래스 이름입니다. 예를 들어 휴게 시간이나 비활성화 시간대를 표시할 때 씁니다.",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Rendering",
+      type: { summary: "(cell: CellInfo, column: LeafColumn) => string | undefined" },
+    },
+    control: false,
+  },
   renderTime: {
     description: bi("Time label of a row.", "행의 시간 라벨입니다."),
     type: { name: "function" },
@@ -214,20 +235,29 @@ export const timetableArgTypes = {
   },
   onItemResize: {
     description: bi(
-      "Adds a resize handle at the bottom of an item's last card (and Shift+Space). The end snaps to a row boundary. Same event as `onItemMove`.",
-      "일정의 마지막 카드 아래에 길이 핸들을 붙입니다(Shift+Space도 됩니다). 끝은 행 경계에 맞춰집니다. 이벤트는 `onItemMove`와 같습니다.",
+      "Adds resize handles (Shift+Space for end, Alt+Shift+Space for start). Same event shape as `onItemMove`, plus `edge`.",
+      "길이를 바꾸는 핸들을 붙입니다(Shift+Space는 끝, Alt+Shift+Space는 시작). 이벤트 형식은 `onItemMove`와 같고 `edge`가 포함됩니다.",
     ),
     type: { name: "function" },
     table: { category: "Editing", type: { summary: "(event: ItemChangeEvent<T>) => void" } },
     control: false,
   },
+  resizeEdges: {
+    description: bi(
+      'Which edge(s) expose resize handles when `onItemResize` is set: `"end"`, `"start"`, or `"both"`.',
+      '`onItemResize` 사용 시 핸들을 붙일 가장자리(`"end"`, `"start"`, `"both"`)입니다.',
+    ),
+    table: { category: "Editing", type: { summary: '"end" | "start" | "both"' }, defaultValue: { summary: '"end"' } },
+    control: "inline-radio",
+    options: ["end", "start", "both"],
+  },
   canDropItem: {
     description: bi(
-      "Checked for each target while an item is held. Return `false` to refuse it: the preview turns red and dropping calls nothing.",
-      "일정을 쥔 동안 놓을 자리마다 호출됩니다. `false`를 돌려주면 그 자리를 거절합니다. 미리보기가 빨갛게 바뀌고 놓아도 아무것도 호출되지 않습니다.",
+      "Checked for each target while an item is held. Return `false` or a refusal reason string to refuse it.",
+      "일정을 쥔 동안 놓을 자리마다 호출됩니다. `false`나 거부 사유 문자열을 돌려주면 그 자리를 거절합니다.",
     ),
     type: { name: "function" },
-    table: { category: "Editing", type: { summary: "(event: ItemChangeEvent<T>) => boolean" } },
+    table: { category: "Editing", type: { summary: "(event: ItemChangeEvent<T>) => DropResult" } },
     control: false,
   },
   canDragItem: {
@@ -238,6 +268,63 @@ export const timetableArgTypes = {
     type: { name: "function" },
     table: { category: "Editing", type: { summary: '(item: T, kind: "move" | "resize") => boolean' } },
     control: false,
+  },
+  isCellDisabled: {
+    description: bi(
+      "Marks cells disabled (`.et-cell--disabled`, `aria-disabled`), blocks `onCellClick`, and refuses drops, resizes, or range selections overlapping disabled cells.",
+      "셀을 비활성화(`.et-cell--disabled`, `aria-disabled`)해 `onCellClick`을 막고, 해당 셀을 밟거나 가로지르는 드롭·리사이즈·범위 선택을 거부합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(cell: CellInfo, column: LeafColumn) => boolean" } },
+    control: false,
+  },
+  onRangeSelect: {
+    description: bi(
+      "Selects a single-column time range by dragging across empty space or pressing Shift+ArrowUp/Down + Enter/Space without firing `onCellClick`.",
+      "빈 영역을 끌거나 Shift+ArrowUp/Down + Enter/Space로 `onCellClick` 없이 단일 열 시간 범위를 선택합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: RangeSelectEvent) => void" } },
+    control: false,
+  },
+  canSelectRange: {
+    description: bi(
+      "Return `false` or a refusal reason string while selecting a time range.",
+      "시간 범위 선택 중 `false`나 거부 사유 문자열을 돌려주면 선택을 거절합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: RangeSelectEvent) => DropResult" } },
+    control: false,
+  },
+  onExternalDrop: {
+    description: bi(
+      "Accepts HTML5 `DragEvent` drops from external elements over timetable cells.",
+      "표 바깥 요소에서 끌어온 HTML5 `DragEvent` 드롭을 처리합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: ExternalDropEvent) => void" } },
+    control: false,
+  },
+  canDropExternal: {
+    description: bi(
+      "Return `false` or a refusal reason string while hovering an external HTML5 drag over cells.",
+      "외부 HTML5 드래그가 셀 위를 지나갈 때 `false`나 거부 사유 문자열을 돌려주면 거절합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: ExternalDropEvent) => DropResult" } },
+    control: false,
+  },
+  externalDropDuration: {
+    description: bi(
+      "Duration in minutes (or `(dataTransfer) => number`) for external drag previews and drops. Defaults to `step`.",
+      "외부 드래그 미리보기·드롭의 길이(분 또는 `(dataTransfer) => number`)입니다. 기본값은 `step`입니다.",
+    ),
+    table: {
+      category: "Editing",
+      type: { summary: "number | ((dt: DataTransfer) => number)" },
+      defaultValue: { summary: "step" },
+    },
+    control: "number",
   },
   getDragMessage: {
     description: bi(
@@ -299,5 +386,13 @@ export const timetableArgTypes = {
     type: { name: "object", value: {} },
     table: { category: "Element", type: { summary: "CSSProperties" } },
     control: "object",
+  },
+  ref: {
+    description: bi(
+      "Ref to `ElasticTimetableHandle`: `focusItem(id)`, `scrollToTime(time, opts?)`, `scrollToNow(opts?)`, and `scrollToColumn(columnId, opts?)`.",
+      "`ElasticTimetableHandle`에 닿는 ref입니다. `focusItem(id)`, `scrollToTime(time, opts?)`, `scrollToNow(opts?)`, `scrollToColumn(columnId, opts?)`를 호출할 수 있습니다.",
+    ),
+    table: { category: "Element", type: { summary: "Ref<ElasticTimetableHandle>" } },
+    control: false,
   },
 } satisfies ArgTypes;

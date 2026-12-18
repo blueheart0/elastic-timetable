@@ -1,6 +1,8 @@
+import { formatMinutes, type ItemChangeEvent } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useMemo, useState } from "react";
 import { dayRoomColumns, leafIds, makeBookings, roomColumns } from "./data";
-import { Example } from "./helpers";
+import { Example, type TitledItem } from "./helpers";
 
 interface Args {
   readonly columnLayout: "rooms" | "days × rooms";
@@ -11,6 +13,8 @@ interface Args {
   readonly virtualize: "auto" | "on" | "off";
   readonly findInPage: boolean;
   readonly wrap: boolean;
+  readonly editable: boolean;
+  readonly clickable: boolean;
 }
 
 /** Try the options together. */
@@ -25,6 +29,8 @@ const meta: Meta<Args> = {
     virtualize: "auto",
     findInPage: true,
     wrap: false,
+    editable: true,
+    clickable: true,
   },
   argTypes: {
     columnLayout: { control: "inline-radio", options: ["rooms", "days × rooms"] },
@@ -33,35 +39,84 @@ const meta: Meta<Args> = {
     mode: { control: "inline-radio", options: ["start", "repeat"] },
     minLines: { control: { type: "number", min: 0, max: 4 } },
     virtualize: { control: "inline-radio", options: ["auto", "on", "off"] },
+    editable: { control: "boolean" },
+    clickable: { control: "boolean" },
   },
 };
 export default meta;
 
+function PlaygroundView(args: Args) {
+  const columns = useMemo(
+    () => (args.columnLayout === "rooms" ? roomColumns(5) : dayRoomColumns(3, 3)),
+    [args.columnLayout],
+  );
+  const initial = useMemo(
+    () =>
+      makeBookings(leafIds(columns), {
+        from: 9 * 60,
+        to: 18 * 60,
+        perColumn: args.perColumn,
+        longTitles: args.wrap,
+      }),
+    [columns, args.perColumn, args.wrap],
+  );
+  const [edits, setEdits] = useState<Record<string, { column: string; start: number; end: number }>>({});
+  const [added, setAdded] = useState<TitledItem[]>([]);
+  const [log, setLog] = useState("—");
+
+  const items = useMemo(
+    () => [...initial, ...added].map((x) => (edits[x.id] ? { ...x, ...edits[x.id] } : x)),
+    [initial, added, edits],
+  );
+
+  const applyChange = (e: ItemChangeEvent<TitledItem>) => {
+    setEdits((prev) => ({ ...prev, [e.item.id]: { column: e.column, start: e.start, end: e.end } }));
+    setLog(`${e.kind}: ${e.item.title} → ${e.column} ${formatMinutes(e.start)}–${formatMinutes(e.end)} (${e.via})`);
+  };
+
+  return (
+    <div className={args.wrap ? "sb-wrap" : undefined}>
+      <Example<TitledItem>
+        note={{
+          en: "Try layout options together, drag or resize cards, click a card, or click an empty cell to add a booking.",
+          ko: "레이아웃 옵션을 함께 시험하고, 카드를 끌어 옮기거나 길이를 바꾸고, 카드나 빈 셀을 클릭해 보세요.",
+        }}
+        columns={columns}
+        items={items}
+        start="09:00"
+        end="18:00"
+        step={args.step}
+        mode={args.mode}
+        minLines={args.minLines}
+        virtualize={args.virtualize === "auto" ? "auto" : args.virtualize === "on"}
+        findInPage={args.findInPage}
+        now="11:23"
+        frameHeight={560}
+        {...(args.editable ? { onItemMove: applyChange, onItemResize: applyChange } : {})}
+        {...(args.clickable
+          ? {
+              onItemClick: (it: TitledItem, _p: unknown, info: { via: string }) =>
+                setLog(`click: ${it.title} (${info.via})`),
+              onCellClick: (cell: { column: string; start: number; end: number }) => {
+                const n = added.length + 1;
+                const entry: TitledItem = {
+                  id: `added-${n}`,
+                  column: cell.column,
+                  start: cell.start,
+                  end: cell.end,
+                  title: `New #${n}`,
+                };
+                setAdded((prev) => [...prev, entry]);
+                setLog(`add: ${cell.column} ${formatMinutes(cell.start)}–${formatMinutes(cell.end)}`);
+              },
+            }
+          : {})}
+        footer={log}
+      />
+    </div>
+  );
+}
+
 export const Playground: StoryObj<Args> = {
-  render: (args) => {
-    const columns = args.columnLayout === "rooms" ? roomColumns(5) : dayRoomColumns(3, 3);
-    const items = makeBookings(leafIds(columns), {
-      from: 9 * 60,
-      to: 18 * 60,
-      perColumn: args.perColumn,
-      longTitles: args.wrap,
-    });
-    return (
-      <div className={args.wrap ? "sb-wrap" : undefined}>
-        <Example
-          columns={columns}
-          items={items}
-          start="09:00"
-          end="18:00"
-          step={args.step}
-          mode={args.mode}
-          minLines={args.minLines}
-          virtualize={args.virtualize === "auto" ? "auto" : args.virtualize === "on"}
-          findInPage={args.findInPage}
-          now="11:23"
-          frameHeight={560}
-        />
-      </div>
-    );
-  },
+  render: (args) => <PlaygroundView key={`${args.columnLayout}:${args.perColumn}:${args.wrap}`} {...args} />,
 };

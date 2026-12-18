@@ -14,8 +14,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "`onItemMove` lets people drag a card, `onItemResize` adds a handle at the bottom of its last card. The table never changes `items`: it reports the new `column`, `start` and `end` and your state applies them. Space, arrow keys and Enter do the same from the keyboard. See [docs/api.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.md#moving-and-resizing-items).",
-          "`onItemMove`를 주면 카드를 끌 수 있고, `onItemResize`를 주면 마지막 카드 아래에 핸들이 생깁니다. 표는 `items`를 바꾸지 않고 새 `column`, `start`, `end`만 알려 주며, 상태에 반영하는 일은 사용자가 합니다. 키보드에서는 Space, 방향키, Enter로 같은 일을 할 수 있습니다. [docs/api.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md#항목-옮기기와-길이-바꾸기)를 보세요.",
+          "`onItemMove` lets people drag a card, and `onItemResize` adds handles (`resizeEdges` controls start/end/both). Supports string refusal reasons (`canDropItem`), empty-area range selection (`onRangeSelect`), and HTML5 external drops (`onExternalDrop`). See [docs/api.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.md#moving-and-resizing-items).",
+          "`onItemMove`를 주면 카드를 끌 수 있고, `onItemResize`로 핸들(`resizeEdges`로 시작/끝/양쪽 선택)을 붙일 수 있습니다. 거부 사유 문자열(`canDropItem`), 빈 영역 시간 범위 선택(`onRangeSelect`), 외부 HTML5 드롭(`onExternalDrop`)도 지원합니다. [docs/api.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md#항목-옮기기와-길이-바꾸기)를 보세요.",
         ),
       },
     },
@@ -236,4 +236,133 @@ function Dates() {
 export const E6Dates: Story = {
   name: "E6 · Dates, dayjs and date-fns",
   render: () => <Dates />,
+};
+
+function DisabledCellsExample() {
+  const [items, setItems] = useState<TitledItem[]>([
+    item("a", "A", "09:30", "10:30", "Consult"),
+    item("b", "B", "10:00", "10:30", "Follow-up"),
+  ]);
+  const [log, setLog] = useState("—");
+  const isBlocked = (cell: { readonly column: string; readonly start: number }) =>
+    cell.start >= 11 * 60 && cell.start < 12 * 60 && (cell.column === "A" || cell.column === "B");
+  const moveOrResize = (e: ItemChangeEvent<TitledItem>) => {
+    setItems((list) => apply(list, e));
+    setLog(describe(e));
+  };
+  return (
+    <>
+      <style>
+        {`.et-demo-blocked { background-image: repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, currentColor 6%, transparent) 6px 12px); }`}
+      </style>
+      <Example<TitledItem>
+        note={{
+          en: "11:00–12:00 in rooms A and B is disabled with isCellDisabled and styled with cellClassName. Clicking those cells is blocked, and moving or resizing a card onto or across them is refused (column C remains open).",
+          ko: "A실과 B실의 11:00–12:00을 isCellDisabled로 비활성화하고 cellClassName으로 스타일을 주었습니다. 이 칸들은 클릭할 수 없고, 일정이 위에 놓이거나 가로지르는 이동·길이 바꾸기도 거부됩니다(C실은 열려 있습니다).",
+        }}
+        columns={plainColumns("A", "B", "C")}
+        items={items}
+        start="09:00"
+        end="13:00"
+        step={30}
+        isCellDisabled={isBlocked}
+        cellClassName={(cell, col) =>
+          isBlocked({ column: col.id, start: cell.start }) ? "et-demo-blocked" : undefined
+        }
+        onCellClick={(cell) => setLog(`cell: ${cell.column} ${formatMinutes(cell.start)}`)}
+        onItemMove={moveOrResize}
+        onItemResize={moveOrResize}
+        footer={log}
+      />
+    </>
+  );
+}
+
+export const E7DisabledCells: Story = {
+  name: "E7 · Disabled & styled cells",
+  render: () => <DisabledCellsExample />,
+};
+
+function AdvancedEditingExample() {
+  const [items, setItems] = useState<TitledItem[]>([
+    item("a", "A", "09:30", "10:30", "Laser Consult"),
+    item("b", "B", "10:00", "10:30", "Skin Check"),
+  ]);
+  const [log, setLog] = useState("—");
+  const [seq, setSeq] = useState(1);
+
+  const moveOrResize = (e: ItemChangeEvent<TitledItem>) => {
+    setItems((list) => apply(list, e));
+    setLog(describe(e));
+  };
+
+  return (
+    <div style={{ display: "grid", gap: "0.75rem" }}>
+      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+        {[
+          { title: "Procedure", duration: 60 },
+          { title: "Follow-up", duration: 30 },
+        ].map((tpl) => (
+          <button
+            key={tpl.title}
+            type="button"
+            draggable
+            onDragStart={(ev) => {
+              ev.dataTransfer.setData("text/plain", tpl.title);
+              ev.dataTransfer.setData("application/x-duration", String(tpl.duration));
+            }}
+            style={{
+              padding: "0.375rem 0.625rem",
+              border: "1px dashed currentColor",
+              borderRadius: "4px",
+              background: "transparent",
+              color: "inherit",
+              font: "inherit",
+              fontSize: "0.8125rem",
+              cursor: "grab",
+            }}
+          >
+            {`${tpl.title} (${tpl.duration}m)`}
+          </button>
+        ))}
+      </div>
+      <Example<TitledItem>
+        note={{
+          en: "Drag cards, resize either top or bottom edge (resizeEdges='both', Shift+Space / Alt+Shift+Space), drag across empty space to select a range, or drop a template chip above onto columns A–C (dropping onto C before 10:00 returns a refusal reason).",
+          ko: "카드를 옮기거나 위·아래 가장자리(resizeEdges='both', Shift+Space / Alt+Shift+Space)로 길이를 조절하고, 빈 공간을 끌어 시간 범위를 선택하거나, 위 템플릿 칩을 표로 끌어와 놓아 보세요(C열 10:00 이전은 거부 사유 문자열을 표시합니다).",
+        }}
+        columns={plainColumns("A", "B", "C")}
+        items={items}
+        start="09:00"
+        end="13:00"
+        step={30}
+        onItemMove={moveOrResize}
+        onItemResize={moveOrResize}
+        resizeEdges="both"
+        canDropItem={(e) => (e.column === "C" && e.start < 10 * 60 ? "Prep only before 10:00" : true)}
+        onRangeSelect={(e) => {
+          const id = `sel-${seq}`;
+          setSeq((n) => n + 1);
+          setItems((list) => [...list, item(id, e.column, e.start, e.end, `Slot #${seq}`)]);
+          setLog(`range: ${e.column} ${formatMinutes(e.start)}–${formatMinutes(e.end)} (${e.via})`);
+        }}
+        canSelectRange={(e) => (e.column === "C" && e.start < 10 * 60 ? "Morning prep" : true)}
+        externalDropDuration={(dt) => Number(dt.getData("application/x-duration")) || 30}
+        canDropExternal={(e) => (e.column === "C" && e.start < 10 * 60 ? "Unavailable before 10:00" : true)}
+        onExternalDrop={(e) => {
+          const title = e.dataTransfer.getData("text/plain") || "External";
+          const id = `ext-${seq}`;
+          setSeq((n) => n + 1);
+          setItems((list) => [...list, item(id, e.column, e.start, e.end, title)]);
+          setLog(`external drop: ${title} → ${e.column} ${formatMinutes(e.start)}–${formatMinutes(e.end)}`);
+        }}
+        footer={log}
+      />
+    </div>
+  );
+}
+
+export const E8AdvancedEditing: Story = {
+  name: "E8 · Start resize, reasons, range select & external drop",
+  render: () => <AdvancedEditingExample />,
 };

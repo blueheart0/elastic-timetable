@@ -112,4 +112,39 @@ describe("keyboard navigation", () => {
     expect(box.left).toBeGreaterThanOrEqual(header.right - 1);
     expect(box.bottom).toBeLessThanOrEqual(view.bottom);
   });
+
+  it("walks through disabled cells with arrow keys without invoking onCellClick", async () => {
+    const clicked: string[] = [];
+    await render(
+      <ElasticTimetable
+        {...small}
+        isCellDisabled={(cell) => cell.column === "b" && cell.row === 0}
+        onCellClick={(c) => clicked.push(`${c.column}@${c.row}`)}
+      />,
+    );
+    (document.querySelector('[data-et-pos="0:0:0"]') as HTMLElement).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focused()).toBe("0:1:0");
+    expect((document.activeElement as HTMLElement).getAttribute("aria-disabled")).toBe("true");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    expect(clicked).toEqual([]);
+    await userEvent.keyboard("{ArrowDown}");
+    expect(focused()).toBe("1:1:0");
+    await userEvent.keyboard("{Enter}");
+    expect(clicked).toEqual(["b@1"]);
+  });
+
+  it("reverses ArrowLeft and ArrowRight inside a dir='rtl' container", async () => {
+    await render(
+      <div dir="rtl">
+        <ElasticTimetable {...small} onCellClick={() => {}} />
+      </div>,
+    );
+    (document.querySelector('[data-et-pos="0:0:0"]') as HTMLElement).focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focused()).toBe("0:1:0");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focused()).toBe("0:0:0");
+  });
 });

@@ -183,4 +183,75 @@ describe("ElasticTimetable", () => {
       expect(render({ virtualizeThreshold: 13 })).not.toContain("et--virtual");
     });
   });
+
+  it("gives nested column header rows sticky top offsets without SSR warnings", () => {
+    const html = renderToStaticMarkup(
+      <ElasticTimetable
+        items={[]}
+        columns={[{ id: "d1", label: "Mon", children: [{ id: "a", label: "Room A" }] }]}
+        start="09:00"
+        end="10:00"
+        step={30}
+      />,
+    );
+    expect(html).toContain('data-et-header-row="0"');
+    expect(html).toContain("top:var(--_et-header-top-1, 0px)");
+  });
+
+  it("caps bar lanes when maxBarLanes is set", () => {
+    const busy = [
+      { id: "1", column: "a", start: "09:00", end: "09:40" },
+      { id: "2", column: "a", start: "09:00", end: "09:40" },
+      { id: "3", column: "a", start: "09:10", end: "09:40" },
+    ];
+    const html = render({ items: busy, maxBarLanes: 1 });
+    expect(html).toContain("--et-bar-lanes:1");
+    expect(html.match(/class="et-bar"/g)).toHaveLength(1);
+  });
+
+  it("applies cellClassName and marks disabled cells with aria-disabled without using the HTML disabled attribute", () => {
+    const html = render({
+      onCellClick: () => {},
+      cellClassName: (cell) => (cell.row === 1 ? "slot-break" : undefined),
+      isCellDisabled: (cell, column) => column.id === "b" && cell.row === 2,
+    });
+    expect(html).toContain('class="et-cell slot-break"');
+    expect(html).toMatch(/class="et-cell et-cell--disabled"[^>]*aria-disabled="true"[^>]*data-disabled=""/);
+    expect(html).toMatch(/class="et-cell-hit" aria-label="Room B, 09:20" aria-disabled="true"/);
+    expect(html).not.toMatch(/<button[^>]*\sdisabled(?:=|[\s>])/);
+  });
+
+  it("renders start/both/end resize handles and grid semantics for range selection and external drop without SSR issues", () => {
+    const twoRows = [{ id: "1", column: "a", start: "09:00", end: "09:20" }];
+    const startHtml = render({ items: twoRows, onItemResize: () => {}, resizeEdges: "start" });
+    expect(startHtml).toContain('data-et-resize="start"');
+    expect(startHtml).not.toContain('data-et-resize="end"');
+
+    const bothHtml = render({ items: twoRows, onItemResize: () => {}, resizeEdges: "both" });
+    expect(bothHtml).toContain("et-card--resize-both");
+    expect(bothHtml).toContain('data-et-resize="start"');
+    expect(bothHtml).toContain('data-et-resize="end"');
+
+    const rangeHtml = render({ onRangeSelect: () => {}, onExternalDrop: () => {} });
+    expect(rangeHtml).toContain('role="grid"');
+  });
+
+  it("writes per-column CSS Grid tracks and --_et-table-min-width when ColumnDef width or minWidth is set", () => {
+    const html = render({
+      columns: [
+        { id: "fixed", width: 220 },
+        { id: "flex", width: "2fr", minWidth: "10rem" },
+        { id: "bounded", width: 300, minWidth: 160 },
+        { id: "mm", width: "minmax(120px, 1fr)" },
+        { id: "rem", width: "15rem" },
+        { id: "plain", minWidth: 140 },
+      ],
+    });
+    expect(html).toContain(
+      "grid-template-columns:var(--_et-time-width) 220px minmax(10rem, 2fr) minmax(160px, 300px) minmax(120px, 1fr) 15rem minmax(140px, 1fr)",
+    );
+    expect(html).toContain(
+      "--_et-table-min-width:calc(var(--_et-time-width) + 220px + 10rem + 160px + var(--_et-column-min-width) + 15rem + 140px + 1px)",
+    );
+  });
 });

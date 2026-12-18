@@ -107,15 +107,16 @@ framework ([Using the core directly](./docs/api.md#using-the-core-directly)).
 
 ## Documentation
 
-| Page                                                | What it covers                                                        |
-| --------------------------------------------------- | --------------------------------------------------------------------- |
-| [React component API](./docs/api.md)                | All props, keyboard and screen readers, large tables, the core API    |
-| [Layout behavior specification](./docs/behavior.md) | The exact layout rules, each with an id that its tests carry          |
-| [Theming and dark mode](./docs/theming.md)          | `--et-*` variables, dark mode, Astryx themes                          |
-| [Customizing styles](./docs/customizing.md)         | Single parts, render functions, cascade layers, Tailwind, CSS Modules |
-| [Rendering performance](./docs/performance.md)      | Why placement is CSS Grid (measured), virtualization limits           |
-| [Storybook](./docs/storybook.md)                    | Stories for every rule and the real-browser checks in CI              |
-| [Releasing](./docs/releasing.md)                    | How a version is published to npm                                     |
+| Page                                                 | What it covers                                                        |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| [React component API](./docs/api.md)                 | All props, keyboard and screen readers, large tables, the core API    |
+| [Layout behavior specification](./docs/behavior.md)  | The exact layout rules, each with an id that its tests carry          |
+| [Theming and dark mode](./docs/theming.md)           | `--et-*` variables, dark mode, Astryx themes                          |
+| [Customizing styles](./docs/customizing.md)          | Single parts, render functions, cascade layers, Tailwind, CSS Modules |
+| [Rendering performance](./docs/performance.md)       | Why placement is CSS Grid (measured), virtualization limits           |
+| [Comparing calendar libraries](./docs/comparison.md) | Head-to-head comparison and React 18 / Vue / Vanilla core guidance    |
+| [Storybook](./docs/storybook.md)                     | Stories for every rule and the real-browser checks in CI              |
+| [Releasing](./docs/releasing.md)                     | How a version is published to npm                                     |
 
 The same pages, in English and Korean, are on the [website](https://blueheart0.github.io/elastic-timetable/).
 
@@ -145,9 +146,9 @@ CI also runs the Storybook in a real browser (every story renders, virtualizatio
 - [x] React renderer with nested columns, now-row highlight, accessible clicks
 - [x] Keyboard navigation (arrow keys, `role="grid"`)
 - [x] Documentation site
-- [x] npm release (0.1.0, 0.2.0, 0.2.1)
+- [x] npm release (0.1.0, 0.2.0, 0.2.1, 0.3.0)
 - [x] Drag to move items between rows and columns, resize by rows (pointer and keyboard)
-- [ ] Limiting duration-bar lanes in very busy columns
+- [x] Limiting duration-bar lanes in very busy columns
 
 ## License
 

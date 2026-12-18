@@ -8,6 +8,7 @@ import {
   dragKeyAction,
   endRowOf,
   exceedsThreshold,
+  normalizeDropResult,
   previewSegments,
 } from "./drag.js";
 
@@ -165,6 +166,7 @@ describe("defaultDragMessage", () => {
     expect(message("pickup", { kind: "resize" })).toContain("Resizing Talk");
     expect(message("over")).toBe("B, 10:30–11:30");
     expect(message("over", { allowed: false })).toContain("not allowed");
+    expect(message("over", { allowed: false, reason: "Lunch break" })).toBe("B, 10:30–11:30, not allowed: Lunch break");
     expect(message("over", { candidate: null })).toBe("No change");
     expect(message("drop")).toContain("moved to B");
     expect(message("drop", { kind: "resize" })).toContain("now B");
@@ -172,5 +174,25 @@ describe("defaultDragMessage", () => {
     expect(message("cancel")).toBe("Talk: cancelled");
     expect(message("unavailable")).toContain("cannot be moved");
     expect(message("unavailable", { kind: "resize" })).toContain("cannot be resized");
+  });
+
+  it("handles normalizeDropResult booleans and strings, and start-edge buildChange/clampDragRow", () => {
+    expect(normalizeDropResult(undefined)).toEqual({ allowed: true });
+    expect(normalizeDropResult(true)).toEqual({ allowed: true });
+    expect(normalizeDropResult(false)).toEqual({ allowed: false });
+    expect(normalizeDropResult("  ")).toEqual({ allowed: false });
+    expect(normalizeDropResult(" Double booked ")).toEqual({ allowed: false, reason: "Double booked" });
+
+    const start = layoutOf("start");
+    const c = cardOf(start);
+    expect(buildChange(start, item, c, "resize", { row: 0, column: 0 }, "pointer", "start")).toMatchObject({
+      kind: "resize",
+      edge: "start",
+      start: 540,
+      end: 630,
+    });
+    expect(clampDragRow(start, item, c, "resize", -2, "start")).toBe(0);
+    expect(clampDragRow(start, item, c, "resize", 5, "start")).toBe(2);
+    expect(clampDragRow(start, item, c, "resize", 1, "start")).toBe(1);
   });
 });

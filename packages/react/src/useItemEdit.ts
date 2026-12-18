@@ -6,7 +6,13 @@
  * the pointer and the edges of the scroll container is input handling (auto-scroll), not placement.
  * The table never changes the data: it calls `onItemMove` / `onItemResize` and the caller updates `items`.
  */
-import { type CardPlacement, type TimetableItem, type TimetableLayout, toMinutes } from "@blueheart0/elastic-timetable";
+import {
+  type CardPlacement,
+  type ResizeEdge,
+  type TimetableItem,
+  type TimetableLayout,
+  toMinutes,
+} from "@blueheart0/elastic-timetable";
 import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildChange,
@@ -14,6 +20,7 @@ import {
   type DragMessage,
   type DragMessageType,
   type DragTarget,
+  type DropResult,
   defaultDragMessage,
   dragKeyAction,
   type EditKind,
@@ -22,6 +29,8 @@ import {
   type InputVia,
   type ItemActionInfo,
   type ItemChangeEvent,
+  normalizeDropResult,
+  type ResizeEdges,
 } from "./drag.js";
 import { clippingAncestors } from "./useVirtualWindow.js";
 
@@ -33,18 +42,21 @@ export interface EditOptions<T extends TimetableItem> {
   readonly cornerRef: { readonly current: HTMLElement | null };
   readonly onItemMove: ((event: ItemChangeEvent<T>) => void) | undefined;
   readonly onItemResize: ((event: ItemChangeEvent<T>) => void) | undefined;
+  readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
-  readonly canDropItem: ((event: ItemChangeEvent<T>) => boolean) | undefined;
+  readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
   readonly getDragMessage: ((message: DragMessage<T>) => string) | undefined;
   readonly getItemText: (item: T) => string;
   /** The item has a click handler: then Enter clicks and only Space picks it up. */
   readonly hasItemClick: boolean;
   readonly onItemContextMenu: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
+  readonly isRtl?: () => boolean;
 }
 
 /** A drag or keyboard move in progress. */
 export interface EditSession<T extends TimetableItem> {
   readonly kind: EditKind;
+  readonly edge?: ResizeEdge;
   readonly via: InputVia;
   readonly item: T;
   readonly placement: CardPlacement;
@@ -52,7 +64,8 @@ export interface EditSession<T extends TimetableItem> {
   /** `null` while the target would not change anything. */
   readonly change: ItemChangeEvent<T> | null;
   readonly allowed: boolean;
-  /** The pointer is outside the table's body: letting go there cancels, so there is no target to show. */
+  readonly reason?: string;
+  /** The pointer is outside the table's body: letting go here cancels, so there is no target to show. */
   readonly outside: boolean;
 }
 
@@ -64,6 +77,7 @@ interface PendingPress<T extends TimetableItem> {
   readonly item: T;
   readonly placement: CardPlacement;
   readonly kind: EditKind;
+  readonly edge?: ResizeEdge;
 }
 
 const EDGE = 40;
@@ -98,7 +112,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
   const message = useCallback(
     (
       type: DragMessageType,
-      s: Pick<EditSession<T>, "kind" | "item" | "change" | "allowed"> & { target?: DragTarget },
+      s: Pick<EditSession<T>, "kind" | "item" | "change" | "allowed" | "reason"> & { target?: DragTarget },
     ) => {
       const o = opts.current;
       const column = s.target ? o.layout.columns[s.target.column] : undefined;
@@ -108,6 +122,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
         item: s.item,
         candidate: s.change,
         allowed: s.allowed,
+        ...(s.reason === undefined ? {} : { reason: s.reason }),
         column,
         label: o.getItemText(s.item),
       };
@@ -122,11 +137,23 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
   }, []);
 
   const evaluate = useCallback(
-    (base: Pick<EditSession<T>, "kind" | "via" | "item" | "placement">, target: DragTarget): EditSession<T> => {
+    (
+      base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement">,
+      target: DragTarget,
+    ): EditSession<T> => {
       const o = opts.current;
-      const change = buildChange(o.layout, base.item, base.placement, base.kind, target, base.via);
-      const allowed = change === null ? true : (o.canDropItem?.(change) ?? true);
-      return { ...base, target, change, allowed, outside: false };
+      const edge = base.kind === "resize" ? (base.edge ?? "end") : undefined;
+      const change = buildChange(o.layout, base.item, base.placement, base.kind, target, base.via, edge);
+      const res = change === null ? { allowed: true } : normalizeDropResult(o.canDropItem?.(change));
+      return {
+        ...base,
+        ...(edge === undefined ? {} : { edge }),
+        target,
+        change,
+        allowed: res.allowed,
+        ...(res.reason === undefined ? {} : { reason: res.reason }),
+        outside: false,
+      };
     },
     [],
   );
@@ -253,9 +280,18 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const o = opts.current;
       const start: DragTarget =
         press.kind === "resize"
-          ? { row: endRowOf(o.layout, press.placement), column: press.placement.columnIndex }
+          ? {
+              row: press.edge === "start" ? press.placement.row : endRowOf(o.layout, press.placement),
+              column: press.placement.columnIndex,
+            }
           : { row: press.placement.row, column: press.placement.columnIndex };
-      const base = { kind: press.kind, via: "pointer" as const, item: press.item, placement: press.placement };
+      const base = {
+        kind: press.kind,
+        ...(press.kind === "resize" && press.edge ? { edge: press.edge } : {}),
+        via: "pointer" as const,
+        item: press.item,
+        placement: press.placement,
+      };
       const first = evaluate(base, start);
       sessionRef.current = first;
       setSession(first);
@@ -280,7 +316,13 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const target = event.target as HTMLElement;
       const card = target.closest<HTMLElement>(".et-card");
       if (!card) return;
-      const handle = target.closest("[data-et-resize]") !== null;
+      const handleEl = target.closest<HTMLElement>("[data-et-resize]");
+      const handle = handleEl !== null;
+      const edge: ResizeEdge | undefined = handle
+        ? handleEl.dataset.etResize === "start"
+          ? "start"
+          : "end"
+        : undefined;
       const touch = event.pointerType === "touch";
       const movable = card.hasAttribute("data-et-draggable");
       // A touch on a card body scrolls the table; holding it still for a moment picks the card up (to move it
@@ -296,6 +338,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
         card,
         ...found,
         kind: handle ? "resize" : "move",
+        ...(edge ? { edge } : {}),
       };
       const doc = card.ownerDocument;
       const win = doc.defaultView ?? window;
@@ -443,14 +486,18 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     [beginPointer, cardPlacement, editable, end, retarget],
   );
 
-  /** The card that carries an item's end: the one the keyboard resizes. */
-  const resizeCard = useCallback((id: string, focused: CardPlacement): CardPlacement | undefined => {
-    const fits = (p: CardPlacement) => p.isLast && !p.clippedEnd;
-    if (fits(focused)) return focused;
-    return opts.current.layout.placements.find(
-      (p): p is CardPlacement => p.kind === "card" && p.itemId === id && fits(p),
-    );
-  }, []);
+  /** The card that carries an item's resized edge: the one the keyboard resizes. */
+  const resizeCard = useCallback(
+    (id: string, focused: CardPlacement, edge: ResizeEdge = "end"): CardPlacement | undefined => {
+      const fits = (p: CardPlacement) =>
+        edge === "start" ? p.isFirst && !p.clippedStart && !p.carriedOver : p.isLast && !p.clippedEnd;
+      if (fits(focused)) return focused;
+      return opts.current.layout.placements.find(
+        (p): p is CardPlacement => p.kind === "card" && p.itemId === id && fits(p),
+      );
+    },
+    [],
+  );
 
   /** Handles a key press for a keyboard move in progress or starting. Returns `true` when the key was used. */
   const onKeyDown = useCallback(
@@ -472,8 +519,10 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
             current.placement,
             current.kind,
             current.target.row + action.rows,
+            current.edge,
           );
-          const column = Math.min(o.layout.columns.length - 1, Math.max(0, current.target.column + action.columns));
+          const colDelta = action.columns !== 0 && o.isRtl?.() ? -action.columns : action.columns;
+          const column = Math.min(o.layout.columns.length - 1, Math.max(0, current.target.column + colDelta));
           const next = setTarget({ row, column });
           if (next) announce(message("over", next));
         } else if (action.type === "commit") end(true, true);
@@ -485,7 +534,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
         return false;
       }
       const card = (event.target as HTMLElement).closest<HTMLElement>(".et-card");
-      if (!card || event.ctrlKey || event.metaKey || event.altKey) {
+      if (!card || event.ctrlKey || event.metaKey || (event.altKey && !(event.shiftKey && event.key === " "))) {
         suppressClick.current = false;
         return false;
       }
@@ -499,13 +548,22 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       const found = cardPlacement(card);
       if (!found) return true;
       const movable = card.hasAttribute("data-et-draggable");
-      const resizeTarget = resizeCard(found.item.id, found.placement);
+      const allowStart = o.resizeEdges === "start" || o.resizeEdges === "both";
+      const allowEnd = o.resizeEdges === "end" || o.resizeEdges === "both";
+      const preferredEdge: ResizeEdge = event.altKey && allowStart ? "start" : allowEnd ? "end" : "start";
+      const fallbackEdge: ResizeEdge = preferredEdge === "end" && allowStart ? "start" : preferredEdge;
+      let edge: ResizeEdge = preferredEdge;
+      let resizeTarget = resizeCard(found.item.id, found.placement, edge);
+      if (!resizeTarget && fallbackEdge !== edge) {
+        edge = fallbackEdge;
+        resizeTarget = resizeCard(found.item.id, found.placement, edge);
+      }
       const canResize =
         o.onItemResize !== undefined && o.canDragItem?.(found.item, "resize") !== false && resizeTarget !== undefined;
       const wantsResize = event.shiftKey || (!movable && (o.onItemMove === undefined || canResize));
       const kind: EditKind = wantsResize ? "resize" : "move";
       const placement = kind === "resize" ? resizeTarget : found.placement;
-      const base = { kind, via: "keyboard" as const, item: found.item };
+      const base = { kind, ...(kind === "resize" ? { edge } : {}), via: "keyboard" as const, item: found.item };
       const allowed = kind === "resize" ? canResize : movable;
       if (!placement || !allowed) {
         announce(message("unavailable", { ...base, change: null, allowed: false }));
@@ -513,7 +571,10 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
       }
       const start: DragTarget =
         kind === "resize"
-          ? { row: endRowOf(o.layout, placement), column: placement.columnIndex }
+          ? {
+              row: edge === "start" ? placement.row : endRowOf(o.layout, placement),
+              column: placement.columnIndex,
+            }
           : { row: placement.row, column: placement.columnIndex };
       const first = evaluate({ ...base, placement }, start);
       sessionRef.current = first;

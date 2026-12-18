@@ -104,6 +104,7 @@ probe 요소에서 이 크기를 다시 읽고 창 크기가 바뀌면 변경을
 | `--et-now-fg`            | `#a35200`         | `#f08c00` | 현재 시각 라벨 글자                                                 |
 | `--et-focus`             | `#0969da`         | `#4493f8` | 포커스 외곽선                                                       |
 | `--et-hover`             | `--et-focus`의 6% | 같음      | 클릭 가능한 빈 셀 위 hover                                          |
+| `--et-disabled-bg`       | `--et-fg`의 5%    | 같음      | `isCellDisabled`로 비활성화된 셀 배경                               |
 | `--et-drop`              | `--et-focus`      | 같음      | 놓을 자리 미리보기의 테두리                                         |
 | `--et-drop-bg`           | `--et-drop`의 14% | 같음      | 놓을 자리 미리보기의 배경                                           |
 | `--et-drop-refused`      | `#cf222e`         | `#ff7b72` | `canDropItem`이 거절한 자리의 미리보기                              |

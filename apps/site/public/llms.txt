@@ -1,0 +1,34 @@
+# elastic-timetable
+
+> Dense, multi-resource React 19 timetable and zero-dependency layout engine whose time rows grow to stack concurrent bookings cleanly instead of squeezing them into narrow columns.
+
+- Package (React): `@blueheart0/elastic-timetable-react` (MIT, ESM only, React 19)
+- Package (Core): `@blueheart0/elastic-timetable` (MIT, ESM only, 0 dependencies)
+- Live site & docs: https://blueheart0.github.io/elastic-timetable/
+- Korean docs: https://blueheart0.github.io/elastic-timetable/ko/
+- Storybook: https://blueheart0.github.io/elastic-timetable/storybook/
+- Repository: https://github.com/blueheart0/elastic-timetable
+
+## Key Concepts
+
+- Fixed time-step rows; busy rows expand equally across every column so times align horizontally.
+- Cards stack full width inside cells sorted by `order`, then input order.
+- Long items render in `"start"` mode (one card + vertical lane bar, optional `maxBarLanes` cap) or `"repeat"` mode (card in every row).
+- Multi-level nested columns (e.g. date groups -> rooms) with auto-measured stacked sticky headers and optional per-column `width`/`minWidth`.
+- Overnight items and past-midnight axes (`start="22:00"` to `end="02:00"`), optionally carrying over to `nextDayColumn`.
+- Controlled pointer, touch long-press, and keyboard drag-to-move (`onItemMove`) and start/end/both edge resize (`onItemResize`, `resizeEdges`) with string refusal reasons (`canDropItem`), range selection (`onRangeSelect`), HTML5 external drop (`onExternalDrop`), `canDragItem`, and `isCellDisabled`.
+- RTL (`dir="rtl"`) logical CSS layout, arrow-key reversal, and `@media print` styling.
+- Imperative `ref` handle: `focusItem(id)`, `scrollToTime(time, opts)`, `scrollToNow(opts)`, and `scrollToColumn(columnId, opts)`.
+- Automatic 2D CSS Grid virtualization (`virtualize="auto"`, threshold `1500` cells) with `hidden="until-found"` browser Ctrl+F support (`findInPage`).
+
+## Documentation (Raw Markdown)
+
+- [React Component API (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.md)
+- [React Component API (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md)
+- [Layout Behavior Specification R1–V8 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
+- [Layout Behavior Specification R1–V8 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
+- [Comparison & Browser Support (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/comparison.md)
+- [Comparison & Browser Support (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/comparison.ko.md)
+- [Theming & Dark Mode (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md)
+- [Customizing Styles (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/customizing.md)
+- [Rendering Performance & Virtualization (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/performance.md)

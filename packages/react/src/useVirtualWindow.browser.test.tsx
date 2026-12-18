@@ -5,7 +5,7 @@ import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
 import type { CSSProperties, ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
-import { ElasticTimetable } from "./ElasticTimetable.js";
+import { ElasticTimetable, type ElasticTimetableHandle } from "./ElasticTimetable.js";
 
 interface Booking extends TimetableItem {
   readonly title: string;
@@ -252,5 +252,107 @@ describe("useVirtualWindow in a browser", () => {
     await frames();
     expect(table().classList.contains("et--virtual")).toBe(false);
     expect(timeLabels()).toHaveLength(ROWS);
+  });
+
+  it("scrolls to time, now, and columns in both plain and 2D virtualized tables", async () => {
+    let handle: ElasticTimetableHandle | null = null;
+    const nestedCols: ColumnDef[] = Array.from({ length: 7 }, (_, d) => ({
+      id: `d${d}`,
+      label: `Day ${d + 1}`,
+      children: Array.from({ length: 6 }, (_, r) => ({ id: `d${d}/r${r}`, label: `Room ${r + 1}` })),
+    }));
+    await render(
+      <div data-testid="vframe" style={{ height: 320, width: 520, overflow: "auto" }}>
+        <ElasticTimetable
+          items={[]}
+          columns={nestedCols}
+          start="00:00"
+          end="24:00"
+          step={5}
+          now="14:12"
+          ref={(h) => {
+            handle = h;
+          }}
+        />
+      </div>,
+    );
+    await frames();
+    const frameEl = document.querySelector('[data-testid="vframe"]') as HTMLElement;
+    const h = handle as unknown as ElasticTimetableHandle;
+
+    expect(h.scrollToTime("23:59")).toBe(true);
+    await expect.poll(() => timeLabels().includes("23:55")).toBe(true);
+    expect(h.scrollToNow({ block: "center" })).toBe(true);
+    await expect.poll(() => timeLabels().includes("14:10")).toBe(true);
+    const nowRect = (document.querySelector(".et-time--now") as HTMLElement).getBoundingClientRect();
+    const frameRect = frameEl.getBoundingClientRect();
+    const headerBottom = (document.querySelector(".et-corner") as HTMLElement).getBoundingClientRect().bottom;
+    expect(nowRect.top).toBeGreaterThanOrEqual(headerBottom - 1);
+    expect(nowRect.bottom).toBeLessThanOrEqual(frameRect.bottom + 1);
+
+    expect(h.scrollToColumn("d5/r4", { inline: "start" })).toBe(true);
+    await expect.poll(() => frameEl.scrollLeft).toBeGreaterThan(500);
+    const colRect = (document.querySelector('.et-header[data-column="d5/r4"]') as HTMLElement).getBoundingClientRect();
+    const cornerRight = (document.querySelector(".et-corner") as HTMLElement).getBoundingClientRect().right;
+    expect(Math.abs(colRect.left - cornerRight)).toBeLessThanOrEqual(2);
+    expect(h.scrollToColumn("d0", { inline: "nearest" })).toBe(true);
+    expect(h.scrollToColumn("missing")).toBe(false);
+    expect(h.scrollToTime("09:00", { block: "nearest" })).toBe(true);
+    // Still covers non-virtualized overnight axis and null now.
+    let smallHandle: ElasticTimetableHandle | null = null;
+    await render(
+      <div style={{ height: 150, width: 300, overflow: "auto" }}>
+        <ElasticTimetable
+          items={[]}
+          columns={rooms(6)}
+          start="22:00"
+          end="02:00"
+          step={30}
+          ref={(x) => {
+            smallHandle = x;
+          }}
+        />
+      </div>,
+    );
+    const sh = smallHandle as unknown as ElasticTimetableHandle;
+    expect(sh.scrollToNow()).toBe(false);
+    expect(sh.scrollToTime("03:00")).toBe(false);
+    expect(sh.scrollToTime("01:00", { block: "start" })).toBe(true);
+    expect(sh.scrollToColumn("room-5", { inline: "center" })).toBe(true);
+  });
+
+  it("supports dir='rtl' scrollToColumn and custom column widths in 2D virtualization", async () => {
+    const rtlCols = Array.from({ length: 30 }, (_, i) => ({
+      id: `col-${i}`,
+      label: `Col ${i}`,
+      width: i < 3 ? 280 : 120,
+    }));
+    let handle: ElasticTimetableHandle | null = null;
+    await render(
+      <div dir="rtl" data-testid="rtl-frame" style={{ height: 220, width: 520, overflow: "auto" }}>
+        <ElasticTimetable
+          items={[]}
+          columns={rtlCols}
+          start="00:00"
+          end="24:00"
+          step={15}
+          ref={(x) => {
+            handle = x;
+          }}
+        />
+      </div>,
+    );
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(document.querySelector(".et")?.classList.contains("et--virtual")).toBe(true);
+    expect(document.querySelector('.et-cell[data-column="col-0"]')).not.toBeNull();
+    expect(document.querySelector('.et-cell[data-column="col-29"]')).toBeNull();
+
+    const h = handle as unknown as ElasticTimetableHandle;
+    expect(h.scrollToColumn("col-25", { inline: "start" })).toBe(true);
+    await expect.poll(() => document.querySelector('.et-cell[data-column="col-25"]')).not.toBeNull();
+    const colRect = (document.querySelector('.et-header[data-column="col-25"]') as HTMLElement).getBoundingClientRect();
+    const cornerLeft = (document.querySelector(".et-corner") as HTMLElement).getBoundingClientRect().left;
+    expect(Math.abs(colRect.right - cornerLeft)).toBeLessThanOrEqual(2);
+    expect(h.scrollToColumn("col-0", { inline: "nearest" })).toBe(true);
   });
 });

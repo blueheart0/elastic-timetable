@@ -9,8 +9,11 @@ const shape: GridShape = {
   targets: (row, column) => (row === 0 && column === 0 ? 3 : row === 1 && column === 0 ? 0 : 1),
 };
 const at = (row: number, column: number, index = 0) => ({ row, column, index });
-const press = (from: ReturnType<typeof at>, key: string, mods: { ctrlKey?: boolean; metaKey?: boolean } = {}) =>
-  nextPosition(from, { key, ...mods }, shape);
+const press = (
+  from: ReturnType<typeof at>,
+  key: string,
+  mods: { ctrlKey?: boolean; metaKey?: boolean; rtl?: boolean } = {},
+) => nextPosition(from, { key, ...mods }, shape);
 
 describe("targetCount", () => {
   it("counts the cell button first, then the cards", () => {
@@ -40,6 +43,16 @@ describe("nextPosition", () => {
     expect(press(at(0, 1), "ArrowLeft")).toEqual(at(0, 0));
     expect(press(at(0, 1), "ArrowRight")).toBeNull();
     expect(press(at(0, 0), "ArrowLeft")).toBeNull();
+  });
+
+  it("reverses ArrowLeft / ArrowRight when rtl is true", () => {
+    expect(press(at(0, 0, 2), "ArrowLeft", { rtl: true })).toEqual(at(0, 1));
+    expect(press(at(0, 1), "ArrowRight", { rtl: true })).toEqual(at(0, 0));
+    expect(press(at(0, 1), "ArrowLeft", { rtl: true })).toBeNull();
+    expect(press(at(0, 0), "ArrowRight", { rtl: true })).toBeNull();
+    // Home / End stay logical start / end columns.
+    expect(press(at(1, 1), "Home", { rtl: true })).toEqual(at(1, 0));
+    expect(press(at(1, 0), "End", { rtl: true })).toEqual(at(1, 1));
   });
 
   it("jumps with Home / End, and to the table's corners with Ctrl or Cmd", () => {

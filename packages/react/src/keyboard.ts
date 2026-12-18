@@ -27,6 +27,7 @@ export interface NavigationKey {
   readonly key: string;
   readonly ctrlKey?: boolean;
   readonly metaKey?: boolean;
+  readonly rtl?: boolean;
 }
 
 /** Number of focus targets in a cell, from what it shows and which handlers are set. */
@@ -61,9 +62,9 @@ export function nextPosition(pos: GridPosition, key: NavigationKey, shape: GridS
       if (pos.index > 0) return at(pos.row, pos.column, pos.index - 1);
       return pos.row > 0 ? at(pos.row - 1, pos.column, Math.max(0, targets(pos.row - 1, pos.column) - 1)) : null;
     case "ArrowRight":
-      return pos.column < lastColumn ? at(pos.row, pos.column + 1) : null;
+      return (key.rtl ? pos.column > 0 : pos.column < lastColumn) ? at(pos.row, pos.column + (key.rtl ? -1 : 1)) : null;
     case "ArrowLeft":
-      return pos.column > 0 ? at(pos.row, pos.column - 1) : null;
+      return (key.rtl ? pos.column < lastColumn : pos.column > 0) ? at(pos.row, pos.column - (key.rtl ? -1 : 1)) : null;
     case "Home":
       return at(ctrl ? 0 : pos.row, 0);
     case "End":

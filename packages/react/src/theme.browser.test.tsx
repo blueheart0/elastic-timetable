@@ -374,3 +374,140 @@ describe("non-text contrast (default theme and Astryx themes)", () => {
     });
   }
 });
+
+describe("sticky headers", () => {
+  const twoLevelColumns: ColumnDef[] = [
+    {
+      id: "d1",
+      label: "Day 1",
+      children: [
+        { id: "a", label: "Room A" },
+        { id: "b", label: "Room B" },
+      ],
+    },
+    { id: "d2", label: "Day 2", children: [{ id: "c", label: "Room C" }] },
+  ];
+
+  const threeLevelColumns: ColumnDef[] = [
+    { id: "top-leaf", label: "Lobby" },
+    {
+      id: "bldg",
+      label: "Building A",
+      children: [
+        {
+          id: "fl1",
+          label: "Floor 1",
+          children: [
+            { id: "r1", label: "Room 1" },
+            { id: "r2", label: "Room 2" },
+          ],
+        },
+        { id: "fl2-leaf", label: "Floor 2 Studio" },
+      ],
+    },
+  ];
+
+  it("stacks multi-row sticky headers without overlap and updates when header height changes", async () => {
+    const view = await render(
+      <div data-testid="frame" style={{ height: "180px", overflow: "auto" }}>
+        <ElasticTimetable items={[]} columns={twoLevelColumns} start="09:00" end="21:00" step={60} />
+      </div>,
+    );
+    const frame = document.querySelector('[data-testid="frame"]') as HTMLElement;
+    frame.scrollTop = 200;
+    const h0 = document.querySelector('.et-header[data-column="d1"]') as HTMLElement;
+    const h1 = document.querySelector('.et-header[data-column="a"]') as HTMLElement;
+    const frameRect = frame.getBoundingClientRect();
+    let r0 = h0.getBoundingClientRect();
+    let r1 = h1.getBoundingClientRect();
+    expect(Math.abs(r0.top - frameRect.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r1.top - r0.bottom)).toBeLessThanOrEqual(1);
+
+    // ResizeObserver recalculates offsets when header font size grows.
+    await view.rerender(
+      <div data-testid="frame" style={{ height: "180px", overflow: "auto", fontSize: "24px" }}>
+        <ElasticTimetable items={[]} columns={twoLevelColumns} start="09:00" end="21:00" step={60} />
+      </div>,
+    );
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    r0 = h0.getBoundingClientRect();
+    r1 = h1.getBoundingClientRect();
+    expect(Math.abs(r0.top - frameRect.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r1.top - r0.bottom)).toBeLessThanOrEqual(1);
+
+    // Switching back to single-row headers cleans up custom properties cleanly.
+    await view.rerender(
+      <div data-testid="frame" style={{ height: "180px", overflow: "auto" }}>
+        <ElasticTimetable items={[]} columns={columns} start="09:00" end="21:00" step={60} />
+      </div>,
+    );
+    expect(table().style.getPropertyValue("--_et-header-top-1")).toBe("");
+  });
+
+  it("stacks 3-level nested headers with uneven depths cleanly", async () => {
+    await render(
+      <div data-testid="frame" style={{ height: "180px", overflow: "auto" }}>
+        <ElasticTimetable items={[]} columns={threeLevelColumns} start="09:00" end="21:00" step={60} />
+      </div>,
+    );
+    const frame = document.querySelector('[data-testid="frame"]') as HTMLElement;
+    frame.scrollTop = 200;
+    const frameRect = frame.getBoundingClientRect();
+    const r0 = (document.querySelector('.et-header[data-column="bldg"]') as HTMLElement).getBoundingClientRect();
+    const r1 = (document.querySelector('.et-header[data-column="fl1"]') as HTMLElement).getBoundingClientRect();
+    const r2 = (document.querySelector('.et-header[data-column="r1"]') as HTMLElement).getBoundingClientRect();
+    const topLeaf = (
+      document.querySelector('.et-header[data-column="top-leaf"]') as HTMLElement
+    ).getBoundingClientRect();
+
+    expect(Math.abs(r0.top - frameRect.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r1.top - r0.bottom)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r2.top - r1.bottom)).toBeLessThanOrEqual(1);
+    expect(Math.abs(topLeaf.top - r0.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(topLeaf.bottom - r2.bottom)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("RTL layout and custom column widths", () => {
+  it("places the time column on the right and insets duration bars at inline-start in dir='rtl'", async () => {
+    await render(
+      <div dir="rtl">
+        <ElasticTimetable {...base} />
+      </div>,
+    );
+    const time = (document.querySelector('.et-time[data-row="0"]') as HTMLElement).getBoundingClientRect();
+    const cellA = (
+      document.querySelector('.et-cell[data-column="a"][data-row="0"]') as HTMLElement
+    ).getBoundingClientRect();
+    const cellB = (
+      document.querySelector('.et-cell[data-column="b"][data-row="0"]') as HTMLElement
+    ).getBoundingClientRect();
+    expect(time.left).toBeGreaterThanOrEqual(cellA.right - 1);
+    expect(cellA.left).toBeGreaterThanOrEqual(cellB.right - 1);
+
+    const cellEl = document.querySelector('.et-cell[data-column="a"][data-row="0"]') as HTMLElement;
+    const cs = getComputedStyle(cellEl);
+    expect(Number.parseFloat(cs.paddingRight)).toBeGreaterThan(Number.parseFloat(cs.paddingLeft));
+
+    const nowTime = document.querySelector(".et-time--now") as HTMLElement;
+    expect(getComputedStyle(nowTime).boxShadow).toContain("-3px");
+  });
+
+  it("renders custom fixed, fractional, and minimum column widths", async () => {
+    const customCols: ColumnDef[] = [
+      { id: "fixed", label: "Fixed", width: 240 },
+      { id: "flex", label: "Wide", width: "2fr", minWidth: 120 },
+      { id: "auto", label: "Narrow", minWidth: 100 },
+    ];
+    await render(
+      <div style={{ width: "840px" }}>
+        <ElasticTimetable items={[]} columns={customCols} start="09:00" end="10:00" step={30} />
+      </div>,
+    );
+    const fixedBox = (document.querySelector('.et-header[data-column="fixed"]') as HTMLElement).getBoundingClientRect();
+    const flexBox = (document.querySelector('.et-header[data-column="flex"]') as HTMLElement).getBoundingClientRect();
+    const autoBox = (document.querySelector('.et-header[data-column="auto"]') as HTMLElement).getBoundingClientRect();
+    expect(Math.abs(fixedBox.width - 240)).toBeLessThanOrEqual(2);
+    expect(flexBox.width).toBeGreaterThan(autoBox.width * 1.5);
+  });
+});

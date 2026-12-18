@@ -10,6 +10,7 @@ import {
   type LeafColumn,
   moveSpan,
   type Placement,
+  type ResizeEdge,
   resizeSpan,
   type TimetableItem,
   type TimetableLayout,
@@ -17,11 +18,26 @@ import {
 } from "@blueheart0/elastic-timetable";
 
 export type EditKind = "move" | "resize";
+export type ResizeEdges = "end" | "start" | "both";
+export type DropResult = boolean | string;
 export type InputVia = "pointer" | "keyboard";
+
+/** Normalizes a `canDropItem` / `canSelectRange` / `canDropExternal` return value into allowed + optional reason. */
+export function normalizeDropResult(result: DropResult | undefined): {
+  readonly allowed: boolean;
+  readonly reason?: string;
+} {
+  if (result === undefined || result === true) return { allowed: true };
+  if (result === false) return { allowed: false };
+  const trimmed = result.trim();
+  return trimmed ? { allowed: false, reason: trimmed } : { allowed: false };
+}
 
 /** What a drop would change. Its `column`, `start` and `end` can be written back to the item as they are. */
 export interface ItemChangeEvent<T extends TimetableItem> extends ItemTimes {
   readonly kind: EditKind;
+  /** Which edge is adjusted when `kind === "resize"`. */
+  readonly edge?: ResizeEdge;
   readonly item: T;
   /** The card that was grabbed. */
   readonly placement: CardPlacement;
@@ -51,6 +67,8 @@ export interface DragMessage<T extends TimetableItem> {
   readonly candidate: ItemChangeEvent<T> | null;
   /** `false` when `canDropItem` refuses the candidate. */
   readonly allowed: boolean;
+  /** Optional refusal reason returned as a string from `canDropItem`. */
+  readonly reason?: string;
   readonly column: LeafColumn | undefined;
   /** The item's text, for example its title. */
   readonly label: string;
@@ -74,6 +92,7 @@ export function buildChange<T extends TimetableItem>(
   kind: EditKind,
   target: DragTarget,
   via: InputVia,
+  edge: ResizeEdge = "end",
 ): ItemChangeEvent<T> | null {
   const span = itemSpan(layout, item);
   const previous = toItemTimes(span);
@@ -85,10 +104,11 @@ export function buildChange<T extends TimetableItem>(
     next = moveSpan(layout, span, target.row - placement.row, column);
     if (next.start === span.start && next.column === span.column) return null;
   } else {
-    next = resizeSpan(layout, span, target.row - endRowOf(layout, placement), { carriedOver: placement.carriedOver });
+    const baseRow = edge === "start" ? placement.row : endRowOf(layout, placement);
+    next = resizeSpan(layout, span, target.row - baseRow, { carriedOver: placement.carriedOver, edge });
     if (next === span) return null;
   }
-  return { ...toItemTimes(next), kind, item, placement, previous, via };
+  return { ...toItemTimes(next), kind, ...(kind === "resize" ? { edge } : {}), item, placement, previous, via };
 }
 
 /** Clamps a target row index to the valid bounds of a move or resize so keyboard movement never drifts past limits. */
@@ -98,6 +118,7 @@ export function clampDragRow(
   placement: CardPlacement,
   kind: EditKind,
   row: number,
+  edge: ResizeEdge = "end",
 ): number {
   const span = itemSpan(layout, item);
   const axisStart = layout.rows[0]?.start ?? 0;
@@ -107,11 +128,13 @@ export function clampDragRow(
     const movedRow = Math.floor((moved.start - axisStart) / layout.step);
     return Math.min(layout.rows.length - 1, Math.max(0, placement.row + (movedRow - origRow)));
   }
-  const curEnd = endRowOf(layout, placement);
-  const resized = resizeSpan(layout, span, row - curEnd, { carriedOver: placement.carriedOver });
-  if (resized === span) return curEnd;
+  const curRow = edge === "start" ? placement.row : endRowOf(layout, placement);
+  const resized = resizeSpan(layout, span, row - curRow, { carriedOver: placement.carriedOver, edge });
+  if (resized === span) return curRow;
   const offset = placement.carriedOver ? 24 * 60 : 0;
-  return Math.ceil((resized.end - offset - axisStart) / layout.step) - 1;
+  return edge === "start"
+    ? Math.floor((resized.start - axisStart) / layout.step)
+    : Math.ceil((resized.end - offset - axisStart) / layout.step) - 1;
 }
 
 /** A rectangle of the preview, in body rows and leaf columns. */
@@ -196,7 +219,8 @@ export function defaultDragMessage<T extends TimetableItem>(m: DragMessage<T>): 
         ? `${m.label} picked up. Arrow keys move it, Enter drops it.`
         : `Resizing ${m.label}. Up and Down change the end, Enter confirms.`;
     case "over":
-      return m.candidate ? `${where}${m.allowed ? "" : ", not allowed"}` : "No change";
+      if (!m.candidate) return "No change";
+      return m.allowed ? where : m.reason ? `${where}, not allowed: ${m.reason}` : `${where}, not allowed`;
     case "drop":
       return m.candidate
         ? `${m.label} ${m.kind === "move" ? "moved to" : "now"} ${where}`

@@ -1,5 +1,5 @@
 export { flattenColumns, nextDayColumns } from "./columns.js";
-export { type ItemSpan, type ItemTimes, itemSpan, moveSpan, resizeSpan, toItemTimes } from "./edit.js";
+export { type ItemSpan, type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
 export { computeLayout, rowRange } from "./layout.js";
 export { formatMinutes, minutesToDate, splitMinutes, toMinutes } from "./time.js";
 export type {
