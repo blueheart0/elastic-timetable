@@ -146,7 +146,7 @@ CI also runs the Storybook in a real browser (every story renders, virtualizatio
 - [x] React renderer with nested columns, now-row highlight, accessible clicks
 - [x] Keyboard navigation (arrow keys, `role="grid"`)
 - [x] Documentation site
-- [x] npm release (0.1.0, 0.2.0, 0.2.1)
+- [x] npm release (0.1.0, 0.2.0, 0.2.1, 0.3.0)
 - [x] Drag to move items between rows and columns, resize by rows (pointer and keyboard)
 - [x] Limiting duration-bar lanes in very busy columns
 

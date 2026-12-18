@@ -11,6 +11,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Added
 
 - `computeLayout`과 `<ElasticTimetable>`에 `maxBarLanes` 옵션을 추가해 `"start"` 모드에서 열당 나란히 그려지는 기간 막대 레인 수를 제한하고, 생략된 막대 수를 `TimetableLayout.hiddenBars`로 반환합니다.
@@ -120,6 +122,7 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.3.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.3.0
 [0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1
 [0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0
 [0.1.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.1.0

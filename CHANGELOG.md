@@ -11,11 +11,14 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
 ### Added
 
 - `maxBarLanes` option on `computeLayout` and `<ElasticTimetable>` (`"start"` mode) to cap parallel duration-bar lanes per column and report omitted bars in `TimetableLayout.hiddenBars`.
 - `cellClassName` and `isCellDisabled` props on `<ElasticTimetable>` (`.et-cell--disabled`, `[data-disabled]`, `aria-disabled="true"`, `--et-disabled-bg`, click suppression, and drop/resize target refusal while preserving `role="grid"` arrow navigation).
 - Imperative scroll helpers on `ElasticTimetableHandle` (`scrollToTime`, `scrollToNow`, `scrollToColumn`) with `ScrollToOptions` supporting both plain and virtualized tables.
+- Framework comparison & headless core guide (`docs/comparison*.md`), `apps/site/public/llms.txt`, client-side documentation search and prev/next navigation, plus Storybook `M4BarLaneCap`, `E7DisabledCells`, `VirtualizedEditing`, and `Showcases` (`ClinicReception`, `MobileTouch`) stories.
 - `resizeEdges` prop (`"end" | "start" | "both"`) and core `resizeSpan(..., { edge })` with `.et-resize-handle--start`/`--end`, `Alt+Shift+Space` keyboard start-edge resize, and `.et-card--resize-both` touch target balancing.
 - String refusal reasons (`DropResult = boolean | string`) on `canDropItem`, `canSelectRange`, and `canDropExternal`, displayed inside `.et-drop-reason` and read in live screen-reader announcements (`DragMessage.reason`).
 - Empty-area range selection (`onRangeSelect`, `canSelectRange`, `RangeSelectEvent`) supporting pointer drag and keyboard `Shift+ArrowUp`/`ArrowDown` + `Enter`/`Space` without triggering `onCellClick`.
@@ -120,6 +123,7 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.3.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.3.0
 [0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1
 [0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0
 [0.1.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.1.0
