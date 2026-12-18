@@ -11,6 +11,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Storybook 가이드(`Introduction`, `GettingStarted`, `SpecialCases`), props(`ref`), `Playground` 스토리를 배포 상태에 맞추고 드래그 이동·리사이즈·클릭 체험을 연결했습니다.
+- 공개 CSS 선택자 표(`docs/customizing*.md`, Storybook `Customizing.mdx`)를 실제 스타일과 동기화하고, 랜딩 페이지 기능 소개 및 초기 데모 안내 문구를 보완했습니다.
+
+### Fixed
+
+- 2단 이상 중첩 열을 세로로 스크롤할 때 위쪽 헤더 행 높이를 측정해 아래쪽 헤더 행의 sticky `top` 오프셋을 누적 적용하도록 수정해 헤더가 겹치지 않게 했습니다.
+- 랜딩 페이지 새 예약 강조 선택자 오타(`.hero-new.et-item` → `.hero-new.et-card`)를 바로잡았습니다.
+
 ## [0.2.1] - 2026-12-17
 
 ### Changed

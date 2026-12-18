@@ -15,8 +15,8 @@ const en = {
     reset: "Reset",
     note: (row: string, n: number) =>
       n === 1
-        ? `The ${row} row holds one booking per room at most, so it keeps the default height.`
-        : `The ${row} row is ${n} lines tall in every room, because its busiest room has ${n} bookings there.`,
+        ? `The ${row} row holds one booking per room at most, so it keeps the default height. Drag cards to move them, or their bottom edge to resize.`
+        : `The ${row} row is ${n} lines tall in every room, because its busiest room has ${n} bookings there. Drag cards to move them, or their bottom edge to resize.`,
     mode: "Long bookings",
     modeStart: "Card + bar",
     modeRepeat: "Card in every row",
@@ -60,6 +60,14 @@ const en = {
       [
         "Large tables",
         "A week of 5-minute rows (12,000+ cells) renders only the part near the viewport. Placement is still CSS Grid, and Ctrl+F finds bookings that are off screen.",
+      ],
+      [
+        "Moving and resizing",
+        "Drag cards or use Space and arrow keys to move across rows and columns, or pull the bottom handle to resize, with `canDropItem` and `canDragItem` guards.",
+      ],
+      [
+        "Accessible by default",
+        'Uses table and `role="grid"` semantics, roving tabindex navigation, `aria-current="time"`, and live-region drag announcements verified with axe-core.',
       ],
     ] as [string, string][],
     rules: "All layout rules",
@@ -109,8 +117,8 @@ const ko: Strings = {
     reset: "처음으로",
     note: (row: string, n: number) =>
       n === 1
-        ? `${row} 줄은 방마다 예약이 1개 이하라서 기본 높이입니다.`
-        : `${row} 줄은 가장 바쁜 방에 예약이 ${n}개라서 모든 방에서 ${n}칸 높이입니다.`,
+        ? `${row} 줄은 방마다 예약이 1개 이하라서 기본 높이입니다. 카드를 끌어 옮기거나 아래쪽 가장자리를 끌어 길이를 바꿀 수 있습니다.`
+        : `${row} 줄은 가장 바쁜 방에 예약이 ${n}개라서 모든 방에서 ${n}칸 높이입니다. 카드를 끌어 옮기거나 아래쪽 가장자리를 끌어 길이를 바꿀 수 있습니다.`,
     mode: "긴 예약",
     modeStart: "카드 + 막대",
     modeRepeat: "줄마다 카드",
@@ -154,6 +162,14 @@ const ko: Strings = {
       [
         "큰 표",
         "5분 단위 일주일(12,000칸 이상)은 화면 근처만 그립니다. 배치는 CSS Grid 그대로이고 그리지 않은 예약도 Ctrl+F로 찾습니다.",
+      ],
+      [
+        "이동과 길이 바꾸기",
+        "마우스·터치 드래그나 Space + 방향키로 행과 열 사이를 이동하고 아래쪽 핸들로 길이를 바꿉니다(`canDropItem`·`canDragItem` 지원).",
+      ],
+      [
+        "기본 내장 접근성",
+        '표 구조와 `role="grid"`, roving tabindex 방향키 이동, `aria-current="time"`, live region 안내를 갖추고 axe-core로 검증합니다.',
       ],
     ],
     rules: "레이아웃 규칙 전체",

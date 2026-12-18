@@ -60,7 +60,7 @@
 }
 
 /* A booking just added: lit once, so the eye finds the row that grew. */
-.hero-new.et-item {
+.hero-new.et-card {
   animation: hero-new 1.2s ease-out;
 }
 @keyframes hero-new {
@@ -69,7 +69,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-new.et-item {
+  .hero-new.et-card {
     animation: none;
   }
 }

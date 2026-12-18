@@ -45,25 +45,25 @@ styled on first paint, and the color scheme is chosen by CSS, so there is no fla
 
 These class names and data attributes are part of the public interface; they don't change without a major version.
 
-| Selector                                     | Element                                                                     |
-| -------------------------------------------- | --------------------------------------------------------------------------- |
-| `.et`                                        | The table (grid). Also `.et--start` / `.et--repeat` (mode), `.et--virtual`  |
-| `.et--light`, `.et--dark`                    | Fixed color scheme                                                          |
-| `.et-corner`                                 | Top-left corner above the time column                                       |
-| `.et-header`                                 | A column header; `.et-header--leaf` or `.et-header--group` (nested columns) |
-| `.et-time`                                   | A time label in the left column; `.et-time--now` for the current time       |
-| `.et-cell`                                   | A body cell; `.et-cell--now` in the row containing `now`                    |
-| `.et-card`                                   | An item's card (a `<button>` when `onItemClick` is set)                     |
-| `.et-card--continues`, `.et-card--continued` | In `mode="repeat"`: the card continues in the next row / from the row above |
-| `.et-bar`                                    | A duration bar (`mode="start"`, items covering several rows)                |
-| `.et-drop`, `.et-drop--refused`              | The drop preview while moving / resizing; refused by `canDropItem`          |
-| `.et-card--dragging`, `.et-resize-handle`    | The card being dragged; the resize handle at the bottom of a card           |
-| `.et--dragging`, `.et--editable`             | On the table: while dragging; when `onItemMove` / `onItemResize` is set     |
-| `.et-cell-hit`                               | The clickable area behind the cards when `onCellClick` is set               |
-| `[data-column="<id>"]`                       | On headers and body cells: the column id                                    |
-| `[data-row="<index>"]`                       | On time labels and body cells: the row index                                |
-| `[data-item="<id>"]`                         | On cards and bars: the item id                                              |
-| `[aria-current="time"]`                      | On the time label and cells of the current row                              |
+| Selector                                                                 | Element                                                                                                   |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `.et`                                                                    | The table (grid). Also `.et--start` / `.et--repeat` (mode), `.et--virtual`                                |
+| `.et--light`, `.et--dark`                                                | Fixed color scheme                                                                                        |
+| `.et-corner`                                                             | Top-left corner above the time column                                                                     |
+| `.et-header`                                                             | A column header; `.et-header--leaf` or `.et-header--group` (nested columns)                               |
+| `.et-time`                                                               | A time label in the left column; `.et-time--now` for the current time                                     |
+| `.et-cell`                                                               | A body cell; `.et-cell--now` in the row containing `now`                                                  |
+| `.et-card`                                                               | An item's card (a `<button>` when `onItemClick` is set)                                                   |
+| `.et-card--continues`, `.et-card--continued`                             | In `mode="repeat"`: the card continues in the next row / from the row above                               |
+| `.et-bar`                                                                | A duration bar (`mode="start"`, items covering several rows)                                              |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`, `.et-drop-label` | The drop preview while moving / resizing, refused drop, after-midnight continuation, preview time label   |
+| `.et-card--dragging`, `.et-card--armed`, `.et-resize-handle`             | The card being dragged, touch long-press armed card, resize handle at the bottom of a card                |
+| `.et--editable`, `.et--dragging`, `.et--resize`, `.et--drop-refused`     | On the table: when moving/resizing is enabled, while dragging, while resizing, when the target is refused |
+| `.et-cell-hit`                                                           | The clickable area behind the cards when `onCellClick` is set                                             |
+| `[data-column="<id>"]`                                                   | On headers and body cells: the column id                                                                  |
+| `[data-row="<index>"]`                                                   | On time labels and body cells: the row index                                                              |
+| `[data-item="<id>"]`                                                     | On cards and bars: the item id                                                                            |
+| `[aria-current="time"]`                                                  | On the time label and cells of the current row                                                            |
 
 Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version.
 

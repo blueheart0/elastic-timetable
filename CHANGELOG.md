@@ -11,6 +11,16 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Changed
+
+- Storybook guides (`Introduction`, `GettingStarted`, `SpecialCases`), props (`ref`), and the `Playground` story now match published `0.2.x` packages and enable interactive drag-to-move, resize, and click actions.
+- Synchronized public CSS selector tables (`docs/customizing*.md`, Storybook `Customizing.mdx`) and updated landing page feature cards and demo hints.
+
+### Fixed
+
+- Multi-level nested column sticky headers now offset each header row by the cumulative height of upper header rows so they no longer overlap when scrolling vertically.
+- Fixed landing page `.hero-new` highlight selector from `.et-item` to `.et-card`.
+
 ## [0.2.1] - 2026-12-17
 
 ### Changed

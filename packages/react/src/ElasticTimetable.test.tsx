@@ -183,4 +183,18 @@ describe("ElasticTimetable", () => {
       expect(render({ virtualizeThreshold: 13 })).not.toContain("et--virtual");
     });
   });
+
+  it("gives nested column header rows sticky top offsets without SSR warnings", () => {
+    const html = renderToStaticMarkup(
+      <ElasticTimetable
+        items={[]}
+        columns={[{ id: "d1", label: "Mon", children: [{ id: "a", label: "Room A" }] }]}
+        start="09:00"
+        end="10:00"
+        step={30}
+      />,
+    );
+    expect(html).toContain('data-et-header-row="0"');
+    expect(html).toContain("top:var(--_et-header-top-1, 0px)");
+  });
 });

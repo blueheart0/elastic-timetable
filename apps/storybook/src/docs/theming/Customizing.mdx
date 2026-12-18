@@ -76,8 +76,9 @@ Public, stable until a major version:
 | `.et-card`                                   | An item's card (a `<button>` when `onItemClick` is set)                    |
 | `.et-card--continues`, `.et-card--continued` | `mode="repeat"`: continues in the next row / from the row above            |
 | `.et-bar`                                    | A duration bar                                                             |
-| `.et-drop`, `.et-drop--refused`              | The drop preview while moving / resizing; refused by `canDropItem`         |
-| `.et-card--dragging`, `.et-resize-handle`    | The card being dragged; the resize handle at the bottom of a card          |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`, `.et-drop-label` | Drop preview while moving / resizing, refused drop, after-midnight continuation, preview time label |
+| `.et-card--dragging`, `.et-card--armed`, `.et-resize-handle` | The card being dragged, touch long-press armed card, resize handle at the bottom of a card |
+| `.et--editable`, `.et--dragging`, `.et--resize`, `.et--drop-refused` | On the table: when moving/resizing is enabled, while dragging, while resizing, when the target is refused |
 | `.et-cell-hit`                               | The clickable area behind the cards when `onCellClick` is set              |
 | `[data-column]`, `[data-row]`, `[data-item]` | Column id (headers, cells), row index (time labels, cells), item id (cards, bars) |
 | `[aria-current="time"]`                      | The current row's time label and cells                                     |
@@ -118,8 +119,9 @@ are read once on `.et`: to style one card or one column, set the property itself
 | `.et-card`                                   | 일정의 카드(`onItemClick`을 주면 `<button>`)                                 |
 | `.et-card--continues`, `.et-card--continued` | `mode="repeat"`에서 다음 행으로 이어짐 / 윗 행에서 이어짐                    |
 | `.et-bar`                                    | 길이 막대                                                                    |
-| `.et-drop`, `.et-drop--refused`              | 옮기거나 길이를 바꾸는 동안의 놓을 자리 미리보기. `canDropItem`이 거절하면 `--refused` |
-| `.et-card--dragging`, `.et-resize-handle`    | 끌고 있는 카드, 카드 아래의 길이 핸들                                        |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`, `.et-drop-label` | 옮기거나 길이를 바꾸는 동안의 놓을 자리 미리보기, 거절 상태, 자정 뒤 이어짐, 미리보기 시간 라벨 |
+| `.et-card--dragging`, `.et-card--armed`, `.et-resize-handle` | 끌고 있는 카드, 터치 길게 누르기로 집힌 카드, 카드 아래의 길이 핸들 |
+| `.et--editable`, `.et--dragging`, `.et--resize`, `.et--drop-refused` | 표에 붙음: 편집 가능할 때, 끄는 동안, 길이 바꾸는 동안, 자리가 거절되었을 때 |
 | `.et-cell-hit`                               | `onCellClick`을 줬을 때 카드 뒤에 있는 클릭 영역                             |
 | `[data-column]`, `[data-row]`, `[data-item]` | 열 id(머리글, 셀), 행 번호(시간 라벨, 셀), 일정 id(카드, 막대)               |
 | `[aria-current="time"]`                      | 현재 행의 시간 라벨과 셀                                                     |

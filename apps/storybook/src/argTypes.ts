@@ -300,4 +300,12 @@ export const timetableArgTypes = {
     table: { category: "Element", type: { summary: "CSSProperties" } },
     control: "object",
   },
+  ref: {
+    description: bi(
+      "Ref to `{ focusItem(id) }`: moves keyboard focus back to an item's card (for example when closing a modal).",
+      "`{ focusItem(id) }`에 닿는 ref입니다. 모달을 닫을 때처럼 일정 카드로 키보드 포커스를 되돌릴 때 씁니다.",
+    ),
+    table: { category: "Element", type: { summary: "Ref<ElasticTimetableHandle>" } },
+    control: false,
+  },
 } satisfies ArgTypes;

@@ -172,6 +172,9 @@ const PAGE_ROWS = 10;
 const timeRange = (item: TimetableItem) =>
   `${formatMinutes(toMinutes(item.start))}–${formatMinutes(toMinutes(item.end))}`;
 
+// useLayoutEffect warns during server rendering; sticky header measurements only run in the browser.
+const useIsomorphicLayoutEffect = typeof document === "undefined" ? () => {} : useLayoutEffect;
+
 /**
  * A timetable whose rows grow to fit concurrent items: items in the same row are stacked
  * top to bottom instead of being squeezed side by side, and every column in that row
@@ -493,6 +496,33 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   }, [scrollKey]);
 
   const headerRows = layout.headerRowCount;
+  useIsomorphicLayoutEffect(() => {
+    const root = rootRef.current;
+    if (headerRows <= 1 || !root) return;
+    const rows = Array.from({ length: headerRows - 1 }, (_, level) =>
+      root.querySelector<HTMLElement>(`:scope > .et-row > .et-header[data-et-header-row="${level}"]`),
+    );
+    const measure = () => {
+      let y = 0;
+      for (let level = 0; level < rows.length; level++) {
+        y += rows[level]?.getBoundingClientRect().height ?? 0;
+        root.style.setProperty(`--_et-header-top-${level + 1}`, `${y}px`);
+      }
+    };
+    measure();
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(measure);
+      for (const cell of rows) if (cell) ro.observe(cell);
+    }
+    return () => {
+      ro?.disconnect();
+      for (let level = 1; level < headerRows; level++) {
+        root.style.removeProperty(`--_et-header-top-${level}`);
+      }
+    };
+  }, [headerRows, layout.header]);
+
   const gridStyle: CSSProperties = {
     ...style,
     gridTemplateColumns: `var(--_et-time-width) repeat(${columnCount}, minmax(var(--_et-column-min-width), 1fr))`,
@@ -636,12 +666,14 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
               role="columnheader"
               className={cell.isLeaf ? "et-header et-header--leaf" : "et-header et-header--group"}
               data-column={cell.id}
+              data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
               aria-colindex={virtual ? bodyColumn(cell.columnStart) : undefined}
               aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
               aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
               style={{
                 gridRow: `${cell.headerRow + 1} / span ${cell.rowSpan}`,
                 gridColumn: `${bodyColumn(cell.columnStart)} / span ${cell.columnSpan}`,
+                ...(cell.headerRow > 0 ? { top: `var(--_et-header-top-${cell.headerRow}, 0px)` } : {}),
               }}
             >
               {renderColumnHeader(cell)}
