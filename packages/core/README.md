@@ -2,9 +2,9 @@
 
 [Website and docs](https://blueheart0.github.io/elastic-timetable/) · [Core API](https://blueheart0.github.io/elastic-timetable/docs/api#using-the-core-directly) · [한국어](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.ko.md)
 
-The layout engine behind elastic-timetable, with no framework and no dependencies. Rows have a fixed time step. When several items fall into one row, that row gets taller in every column and the items stack in order.
+The framework-free, zero-dependency layout engine behind `elastic-timetable`. Rows share a fixed time step; when several items land in the same row, that row expands across every column and cards stack in order.
 
-This package only computes the layout. For a ready-made React component, use [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), which re-exports everything here.
+This package only computes layout indices. For a ready-made React 19 component, use [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), which re-exports everything here.
 
 > **Status:** early development (v0.x). The API may change.
 
@@ -14,7 +14,7 @@ This package only computes the layout. For a ready-made React component, use [`@
 npm install @blueheart0/elastic-timetable
 ```
 
-ESM only. Ships TypeScript types.
+ESM only, with bundled TypeScript types.
 
 ## Usage
 
@@ -32,21 +32,28 @@ const items = [
   { id: "3", column: "b", start: "09:10", end: "09:20", title: "Lee · Review" },
 ];
 
-const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10, mode: "start" });
+const layout = computeLayout(items, columns, {
+  start: "09:00",
+  end: "18:00",
+  step: 10,
+  mode: "start",
+  maxBarLanes: 3,
+});
 
-layout.rows; // [{ index, start, end, lines }]  (lines = row height in items)
+layout.rows; // [{ index, start, end, lines }] (lines = row height in cards)
 layout.placements; // cards { row, line, columnIndex, ... } and bars { rowStart, rowEnd, lane, ... }
-layout.skipped; // items outside the range or in unknown columns
+layout.hiddenBars; // bars omitted per column by maxBarLanes
+layout.skipped; // items outside range or in unknown columns
 ```
 
-You can draw the result with the DOM, a canvas or another framework.
+Feed the output into DOM, Canvas, React 18, Vue, Svelte, or any other renderer.
 
-- **Time input**: minutes, `"HH:mm"`, ISO strings, `Date`, or `Temporal` objects.
-- **Stacking order**: items in a cell are ordered by `order`, then input order.
-- **`mode`**: `"start"` places one card where an item starts plus a duration bar over the rows it covers; `"repeat"` repeats the card in every row it covers.
-- **Nested columns**: give a column `children` (e.g. days × rooms); items use leaf column ids.
+- **Time input:** numeric minutes, `"HH:mm"`, ISO strings, `Date`, `Temporal`, and dayjs/Moment objects.
+- **Stacking order:** sorted by `order` ascending, preserving input order on ties.
+- **`mode`:** `"start"` places one card plus a vertical duration bar; `"repeat"` repeats the card in every covered row.
+- **Nested columns and widths:** use `children` for multi-level headers (e.g. days × rooms) and optional leaf `width`/`minWidth`.
 
-The exact layout rules are in the [layout behavior specification](https://blueheart0.github.io/elastic-timetable/docs/behavior).
+See the [layout behavior specification](https://blueheart0.github.io/elastic-timetable/docs/behavior) for every numbered rule (`R1`–`V8`).
 
 ## Links
 

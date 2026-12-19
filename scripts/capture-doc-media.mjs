@@ -278,6 +278,9 @@ try {
 
     await page.setViewportSize({ width: 780, height: 420 });
     await capturePng(page, `${baseUrl}/?scene=customizing-recipes&lang=${lang}`, `customizing-recipes-${lang}.png`);
+
+    await page.setViewportSize({ width: 880, height: 440 });
+    await capturePng(page, `${baseUrl}/?scene=storybook-showcases&lang=${lang}`, `storybook-showcases-${lang}.png`);
   }
 } finally {
   await browser?.close();

@@ -11,8 +11,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "Every time form is reduced to minutes since 00:00 (the date comes from the column). Malformed times, duplicate item ids and non-finite `order` throw; these stories show the error message. Rules T1–T3 and I1–I2 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#time-input).",
-          "어떤 형식의 시각이든 00:00부터 지난 분으로 바뀝니다(날짜는 열이 정합니다). 형식이 잘못된 시각, 중복된 일정 id, 유한하지 않은 `order`는 에러를 던지고, 이 스토리들은 그 에러 메시지를 보여 줍니다. 규칙 T1–T3과 I1–I2는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#시간-입력)에 있습니다.",
+          "Every time form is reduced to minutes since 00:00 (the date comes from the column). Malformed times, duplicate item ids and non-finite `order` throw; these stories show the error message. Rules T1–T3 and I1–I2 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#time-input-and-validation-t1-t3-i1-i2).",
+          "어떤 형식의 시각이든 00:00 기준 분으로 변환됩니다(날짜는 열이 결정합니다). 형식이 잘못된 시각, 중복된 일정 ID, 유한하지 않은 `order`는 오류를 던지며 이 스토리는 해당 오류 메시지를 보여 줍니다. 규칙 T1–T3과 I1–I2는 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#시간-입력과-검증-t1-t3-i1-i2)에 있습니다.",
         ),
       },
     },

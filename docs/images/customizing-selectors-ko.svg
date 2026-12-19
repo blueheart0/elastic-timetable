@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 410" width="880" height="410" role="img" aria-label="공개 CSS 선택자와 data-* 속성 DOM 위치 지도">
+  <style>
+    text { font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f2328; }
+    .head { font-size: 13.5px; font-weight: 700; }
+    .sub { font-size: 11px; fill: #57606a; }
+    .mono { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #0550ae; }
+    .mono-p { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #6639ba; }
+    .mono-r { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #9a6700; }
+    .chip { fill: #ddf4ff; stroke: #80ccff; stroke-width: 1; }
+    .chip-p { fill: #fbefff; stroke: #d8b9ff; stroke-width: 1; }
+    .chip-r { fill: #fff8c5; stroke: #d4a72c; stroke-width: 1; }
+    .line { stroke: #0969da; stroke-width: 1.3; fill: none; stroke-dasharray: 3 2; }
+    .line-p { stroke: #8250df; stroke-width: 1.3; fill: none; stroke-dasharray: 3 2; }
+    .line-r { stroke: #bf8700; stroke-width: 1.3; fill: none; stroke-dasharray: 3 2; }
+    .col-h { font-size: 11.5px; font-weight: 600; fill: #24292f; }
+    .time { font-size: 11px; fill: #6a737d; font-variant-numeric: tabular-nums; }
+    .card-t { font-size: 11.5px; fill: #1a3a6b; font-weight: 500; }
+  </style>
+  <rect width="880" height="410" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+  <text x="24" y="28" class="head">공개 CSS 선택자 · data-* 속성 DOM 위치 지도</text>
+
+  <!-- Timetable mockup -->
+  <g transform="translate(215, 78)">
+    <rect x="0" y="0" width="450" height="256" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+    <!-- Group header -->
+    <rect x="0" y="0" width="450" height="28" rx="6" fill="#eef2f6"/>
+    <rect x="0" y="16" width="450" height="12" fill="#eef2f6"/>
+    <!-- Leaf header -->
+    <rect x="0" y="28" width="450" height="28" fill="#f6f8fa"/>
+    <!-- Corner -->
+    <rect x="0" y="0" width="68" height="56" rx="6" fill="#e6ebf1"/>
+    <rect x="52" y="0" width="16" height="56" fill="#e6ebf1"/>
+    <rect x="0" y="42" width="68" height="14" fill="#e6ebf1"/>
+    <!-- Time column -->
+    <rect x="0" y="56" width="68" height="200" fill="#f6f8fa"/>
+    <!-- Now row -->
+    <rect x="0" y="152" width="450" height="52" fill="#fff4e5"/>
+    <rect x="0" y="152" width="4" height="52" fill="#cf7300"/>
+    <!-- Lines -->
+    <line x1="68" y1="0" x2="68" y2="256" stroke="#d0d7de"/>
+    <line x1="68" y1="28" x2="450" y2="28" stroke="#d0d7de"/>
+    <line x1="0" y1="56" x2="450" y2="56" stroke="#d0d7de"/>
+    <line x1="259" y1="28" x2="259" y2="256" stroke="#e1e4e8"/>
+    <line x1="0" y1="152" x2="450" y2="152" stroke="#e1e4e8"/>
+    <line x1="0" y1="204" x2="450" y2="204" stroke="#e1e4e8"/>
+
+    <!-- Header texts -->
+    <text x="259" y="18" text-anchor="middle" class="col-h">Day 1</text>
+    <text x="163" y="46" text-anchor="middle" class="col-h">A실</text>
+    <text x="354" y="46" text-anchor="middle" class="col-h">B실</text>
+    <!-- Time texts -->
+    <text x="58" y="80" text-anchor="end" class="time">09:00</text>
+    <text x="58" y="176" text-anchor="end" class="time" style="fill:#a35200;font-weight:700;">09:10</text>
+    <text x="58" y="228" text-anchor="end" class="time">09:20</text>
+
+    <!-- Duration bar -->
+    <rect x="74" y="62" width="5" height="136" rx="2.5" fill="#4f86ec"/>
+    <!-- Card 1 (with start/end resize handles) -->
+    <rect x="85" y="62" width="168" height="38" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <rect x="91" y="62" width="156" height="4" rx="2" fill="#0969da" opacity="0.45"/>
+    <rect x="91" y="96" width="156" height="4" rx="2" fill="#0969da" opacity="0.45"/>
+    <text x="94" y="85" class="card-t">김 · 상담</text>
+    <!-- Card 2 -->
+    <rect x="85" y="106" width="168" height="38" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <text x="94" y="129" class="card-t">박 · 접수</text>
+    <!-- Empty clickable cell hint -->
+    <rect x="266" y="62" width="177" height="82" rx="4" fill="#f3f8ff" stroke="#b6cdf7" stroke-dasharray="4 3"/>
+    <text x="354" y="107" text-anchor="middle" style="font-size:10.5px;fill:#57606a;">클릭 가능 빈 영역</text>
+    <!-- Drop preview -->
+    <rect x="266" y="158" width="177" height="40" rx="4" fill="#fff0ee" stroke="#cf222e" stroke-width="1.4" stroke-dasharray="4 2"/>
+    <text x="354" y="182" text-anchor="middle" style="font-size:10.5px;fill:#cf222e;font-weight:600;">점심시간 · 거부됨</text>
+    <!-- Row 2 card -->
+    <rect x="85" y="210" width="168" height="38" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <text x="94" y="233" class="card-t">이 · 검토</text>
+  </g>
+
+  <!-- Top callouts -->
+  <rect x="150" y="42" width="90" height="22" rx="4" class="chip"/>
+  <text x="195" y="57" text-anchor="middle" class="mono">.et-corner</text>
+  <path d="M225 64 L245 92" class="line"/><circle cx="245" cy="92" r="2.7" fill="#0969da"/>
+
+  <rect x="280" y="42" width="144" height="22" rx="4" class="chip"/>
+  <text x="352" y="57" text-anchor="middle" class="mono">.et-header--group</text>
+  <path d="M352 64 L352 84" class="line"/><circle cx="352" cy="84" r="2.7" fill="#0969da"/>
+
+  <rect x="444" y="42" width="214" height="22" rx="4" class="chip-p"/>
+  <text x="551" y="57" text-anchor="middle" class="mono-p">.et-header--leaf[data-column]</text>
+  <path d="M558 64 L568 112" class="line-p"/><circle cx="568" cy="112" r="2.7" fill="#8250df"/>
+
+  <!-- Left callouts -->
+  <rect x="18" y="88" width="166" height="22" rx="4" class="chip"/>
+  <text x="101" y="103" text-anchor="middle" class="mono">.et (.et--start/--repeat)</text>
+  <path d="M184 99 L215 99" class="line"/><circle cx="215" cy="99" r="2.7" fill="#0969da"/>
+
+  <rect x="18" y="160" width="166" height="22" rx="4" class="chip"/>
+  <text x="101" y="175" text-anchor="middle" class="mono">.et-bar[data-item]</text>
+  <path d="M184 171 L291 171" class="line"/><circle cx="291" cy="171" r="2.7" fill="#0969da"/>
+
+  <rect x="18" y="236" width="166" height="22" rx="4" class="chip"/>
+  <text x="101" y="251" text-anchor="middle" class="mono">.et-time / .et-time--now</text>
+  <path d="M184 247 L225 247" class="line"/><circle cx="225" cy="247" r="2.7" fill="#0969da"/>
+
+  <rect x="18" y="310" width="166" height="22" rx="4" class="chip-p"/>
+  <text x="101" y="325" text-anchor="middle" class="mono-p">.et-cell[data-row]</text>
+  <path d="M184 321 L296 321" class="line-p"/><circle cx="296" cy="321" r="2.7" fill="#8250df"/>
+
+  <!-- Right callouts -->
+  <rect x="692" y="104" width="168" height="22" rx="4" class="chip"/>
+  <text x="776" y="119" text-anchor="middle" class="mono">.et-resize-handle--end</text>
+  <path d="M692 115 L455 176" class="line"/><circle cx="455" cy="176" r="2.7" fill="#0969da"/>
+
+  <rect x="692" y="156" width="168" height="22" rx="4" class="chip-p"/>
+  <text x="776" y="171" text-anchor="middle" class="mono-p">.et-cell-hit (onCellClick)</text>
+  <path d="M692 167 L644 176" class="line-p"/><circle cx="644" cy="176" r="2.7" fill="#8250df"/>
+
+  <rect x="692" y="212" width="168" height="22" rx="4" class="chip"/>
+  <text x="776" y="227" text-anchor="middle" class="mono">.et-card[data-item]</text>
+  <path d="M692 223 L468 202" class="line"/><circle cx="468" cy="202" r="2.7" fill="#0969da"/>
+
+  <rect x="692" y="264" width="168" height="22" rx="4" class="chip-r"/>
+  <text x="776" y="279" text-anchor="middle" class="mono-r">.et-drop / .et-drop-reason</text>
+  <path d="M692 275 L650 256" class="line-r"/><circle cx="650" cy="256" r="2.7" fill="#bf8700"/>
+
+  <!-- Footer legend -->
+  <rect x="24" y="352" width="832" height="40" rx="6" fill="#f6f8fa" stroke="#e1e4e8"/>
+  <text x="38" y="376" class="sub" style="font-weight:600;fill:#24292f;">주요 상태 클래스 · 속성:</text>
+  <text x="192" y="376" class="mono">.et--editable  .et--dragging  .et--selecting  .et--resize  .et--drop-refused</text>
+  <text x="642" y="376" class="mono-p">[data-disabled]  [aria-current="time"]</text>
+</svg>

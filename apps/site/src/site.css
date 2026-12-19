@@ -326,11 +326,14 @@
   overflow-x: auto;
 }
 
+.doc-article > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .doc-article table {
-  display: block;
   width: 100%;
   max-width: 100%;
-  overflow-x: auto;
   border-collapse: collapse;
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -358,6 +361,11 @@
   padding: 0.06em 0.24em;
   margin-inline: 0;
   overflow-wrap: anywhere;
+}
+
+.doc-article td:first-child code,
+.doc-article th:first-child code {
+  white-space: nowrap;
 }
 
 .doc-article[data-doc="behavior"] th:first-child,

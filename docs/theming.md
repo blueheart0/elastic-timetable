@@ -2,14 +2,11 @@
 
 [한국어](./theming.ko.md)
 
-The default stylesheet (`@blueheart0/elastic-timetable-react/styles.css`) is plain CSS. Its public interface is a set of
-`--et-*` custom properties and one color-scheme switch. No JavaScript is involved: changing a value restyles the
-table, including its row heights.
+The default stylesheet (`@blueheart0/elastic-timetable-react/styles.css`) is plain CSS with no runtime. Its public interface consists of `--et-*` custom properties and one color-scheme switch (`--et-color-scheme`), so changing values immediately restyles the table—including row heights.
 
 ```css
 @import "@blueheart0/elastic-timetable-react/styles.css";
 
-/* Anywhere above the table: :root, your app's theme wrapper, or .et itself. */
 .my-schedule {
   --et-line-height: 1.5rem;
   --et-card-bg: #fff3bf;
@@ -17,29 +14,28 @@ table, including its row heights.
 }
 ```
 
-Beyond the variables (styling single parts, render functions, cascade layers, Tailwind, CSS Modules), see
-[customizing.md](./customizing.md).
+For element selectors, render functions, `@layer`, Tailwind, and CSS Modules, see [Customizing styles](./customizing.md).
 
-## Where to set a variable
+## Where to set variables
 
-Set a variable on `.et`, on any parent element (`:root`, a theme wrapper, a page section), or in the
-component's `style` prop. The nearest value wins, like any inherited CSS property; a value on the table (for example
-in `style`) beats one on a parent.
+| Scope                       | Example                                     | Best for                   |
+| --------------------------- | ------------------------------------------- | -------------------------- |
+| Ancestor (`:root`, wrapper) | `.my-schedule { --et-card-bg: #fff3bf }`    | App- or page-wide styling  |
+| Table `className`           | `<ElasticTimetable className="dense" />`    | Styling a single timetable |
+| `style` prop                | `style={{ "--et-line-height": "1.25rem" }}` | Runtime-computed values    |
 
-The stylesheet never declares the public names itself. It reads each one with a default, for example
-`var(--et-card-bg, #e8f0fe)`, and keeps the result in a private `--_et-*` variable. So a value you set on a parent is
-never hidden by a default on `.et`. Treat the `--_et-*` names as internal: they may change between versions.
+Standard CSS inheritance applies: the closest value wins. The stylesheet never declares public variable names directly; it reads them with fallbacks (such as `var(--et-card-bg, #e8f0fe)`) into internal `--_et-*` variables so ancestor overrides are never shadowed. Treat `--_et-*` names as internal and unstable.
 
 ## Dark mode
 
-| What you want                      | How                                                                     |
-| ---------------------------------- | ----------------------------------------------------------------------- |
-| Follow the OS setting (default)    | nothing (`--et-color-scheme` defaults to `light dark`)                  |
-| Always light / always dark         | class `et--light` / `et--dark` on the table (`className` prop)          |
-| Follow your app's own theme switch | `--et-color-scheme: light` or `dark` on the element your switch changes |
+| Desired behavior            | Configuration                                                   |
+| --------------------------- | --------------------------------------------------------------- |
+| Follow OS setting (default) | No config needed (`--et-color-scheme` defaults to `light dark`) |
+| Always light / always dark  | Add `et--light` or `et--dark` to table `className`              |
+| Follow app theme toggle     | Set `--et-color-scheme: light` or `dark` on the toggled element |
 
 ```css
-/* An app with its own toggle, e.g. <html data-theme="dark">. */
+/* Example app toggle (<html data-theme="dark">) */
 :root {
   --et-color-scheme: light;
 }
@@ -48,11 +44,9 @@ never hidden by a default on `.et`. Treat the `--_et-*` names as internal: they 
 }
 ```
 
-`--et-color-scheme` becomes the table's CSS `color-scheme`, and every default color is a
-[`light-dark()`](https://developer.mozilla.org/docs/Web/CSS/color_value/light-dark) pair. Browsers without
-`light-dark()` (before Chrome 123, Firefox 120, Safari 17.5) show the light colors.
+`--et-color-scheme` maps to CSS `color-scheme`, and every default color uses a [`light-dark()`](https://developer.mozilla.org/docs/Web/CSS/color_value/light-dark) pair. Browsers without `light-dark()` (before Chrome 123, Firefox 120, Safari 17.5) fall back to the light palette.
 
-A color you set applies to both schemes. For a different value per scheme, write `light-dark()` yourself:
+A single custom color applies to both schemes. Use `light-dark()` or scope rules under `.my-schedule .et--dark { … }` to vary values per scheme.
 
 ```css
 .my-schedule {
@@ -61,166 +55,132 @@ A color you set applies to both schemes. For a different value per scheme, write
 }
 ```
 
-Or scope your values to one scheme with your own selector, e.g. `.my-schedule .et--dark { … }`.
-
 ![Default light (.et--light) and dark (.et--dark) palettes side by side](./images/theming-light-dark-en.png)
 
-## Variables
+## CSS variable reference
 
 ![Map of key --et-* CSS variables on the timetable](./images/theming-anatomy-en.svg)
 
-### Sizes, shape and type
+### Sizes, shape, and typography
 
-| Variable                  | Default     | What                                                                         |
-| ------------------------- | ----------- | ---------------------------------------------------------------------------- |
-| `--et-line-height`        | `1.75rem`   | Height of one line (one stacked card)                                        |
-| `--et-line-gap`           | `2px`       | Space between stacked cards                                                  |
-| `--et-cell-padding`       | `2px`       | Padding inside a body cell                                                   |
-| `--et-column-min-width`   | `9rem`      | Minimum width of a leaf column                                               |
-| `--et-time-width`         | `4.5rem`    | Width of the time column                                                     |
-| `--et-bar-width`          | `4px`       | Width of a duration bar                                                      |
-| `--et-bar-gap`            | `3px`       | Space between duration bars                                                  |
-| `--et-card-radius`        | `4px`       | Corner radius of a card                                                      |
-| `--et-font`               | inherited   | `font-family` of the table                                                   |
-| `--et-font-size`          | `0.8125rem` | Font size inside the table                                                   |
-| `--et-header-font-weight` | `600`       | Font weight of column headers                                                |
-| `--et-header-align`       | `center`    | `text-align` of column headers                                               |
-| `--et-card-font-weight`   | inherited   | Font weight of card text                                                     |
-| `--et-card-shadow`        | `none`      | `box-shadow` of a card: elevation or an inset accent stripe (takes no space) |
+| Variable                  | Default     | Description                                          |
+| ------------------------- | ----------- | ---------------------------------------------------- |
+| `--et-line-height`        | `1.75rem`   | Height of one line (one stacked card)                |
+| `--et-line-gap`           | `2px`       | Gap between stacked cards                            |
+| `--et-cell-padding`       | `2px`       | Inner padding of a body cell                         |
+| `--et-column-min-width`   | `9rem`      | Minimum width of a leaf column                       |
+| `--et-time-width`         | `4.5rem`    | Width of the time column                             |
+| `--et-bar-width`          | `4px`       | Width of a duration bar                              |
+| `--et-bar-gap`            | `3px`       | Gap between duration bars                            |
+| `--et-card-radius`        | `4px`       | Corner radius of a card                              |
+| `--et-font`               | inherited   | `font-family` of the table                           |
+| `--et-font-size`          | `0.8125rem` | Font size inside the table                           |
+| `--et-header-font-weight` | `600`       | Font weight of column headers                        |
+| `--et-header-align`       | `center`    | `text-align` of column headers                       |
+| `--et-card-font-weight`   | inherited   | Font weight of card text                             |
+| `--et-card-shadow`        | `none`      | Card `box-shadow` (elevation or inset accent stripe) |
 
-A row is `lines × --et-line-height` plus gaps and padding, all in CSS. Virtualized tables read these sizes back
-from a hidden probe element and follow changes after a resize.
+Row heights equal `lines × --et-line-height` plus gaps and padding, computed directly in CSS. Virtualized tables read these sizes from a hidden probe element and re-measure on resize.
 
 ### Colors
 
-| Variable                 | Light              | Dark      | What                                                                                    |
-| ------------------------ | ------------------ | --------- | --------------------------------------------------------------------------------------- |
-| `--et-bg`                | `#ffffff`          | `#0d1117` | Table background                                                                        |
-| `--et-fg`                | `#1f2328`          | `#e6edf3` | Text                                                                                    |
-| `--et-muted`             | `#6a737d`          | `#8b949e` | Time labels                                                                             |
-| `--et-border`            | `#e1e4e8`          | `#30363d` | Grid lines                                                                              |
-| `--et-header-bg`         | `#f6f8fa`          | `#161b22` | Header and time column background                                                       |
-| `--et-header-fg`         | `--et-fg`          | `--et-fg` | Column header text                                                                      |
-| `--et-card-bg`           | `#e8f0fe`          | `#1c2d4a` | Card background                                                                         |
-| `--et-card-fg`           | `#1a3a6b`          | `#cfe0ff` | Card text                                                                               |
-| `--et-card-border`       | `#b6cdf7`          | `#2f4f86` | Card border                                                                             |
-| `--et-bar`               | `#4f86ec`          | `#6ea2ff` | Duration bar                                                                            |
-| `--et-now`               | `#fff4e5`          | `#2b2111` | Background of the row containing `now`                                                  |
-| `--et-now-accent`        | `#cf7300`          | `#f08c00` | Accent line of the `now` row                                                            |
-| `--et-now-fg`            | `#a35200`          | `#f08c00` | Text of the current time label                                                          |
-| `--et-focus`             | `#0969da`          | `#4493f8` | Focus outline                                                                           |
-| `--et-hover`             | `--et-focus` at 6% | same      | Hover on a clickable empty cell                                                         |
-| `--et-disabled-bg`       | `--et-fg` at 5%    | same      | Background of a cell disabled by `isCellDisabled`                                       |
-| `--et-drop`              | `--et-focus`       | same      | Border of the drop preview                                                              |
-| `--et-drop-bg`           | `--et-drop` at 14% | same      | Fill of the drop preview                                                                |
-| `--et-drop-refused`      | `#cf222e`          | `#ff7b72` | Preview of a target `canDropItem` refuses                                               |
-| `--et-drag-opacity`      | `0.45`             | same      | Opacity of the card being dragged                                                       |
-| `--et-handle-size`       | `6px`              | same      | Height of the resize handle                                                             |
-| `--et-handle-touch-size` | `16px`             | same      | Height of the handle on touch screens (`pointer: coarse`), up to 40% of the card height |
+| Variable                 | Light              | Dark      | Description                                                        |
+| ------------------------ | ------------------ | --------- | ------------------------------------------------------------------ |
+| `--et-bg`                | `#ffffff`          | `#0d1117` | Table background                                                   |
+| `--et-fg`                | `#1f2328`          | `#e6edf3` | Primary text                                                       |
+| `--et-muted`             | `#6a737d`          | `#8b949e` | Time labels                                                        |
+| `--et-border`            | `#e1e4e8`          | `#30363d` | Grid lines                                                         |
+| `--et-header-bg`         | `#f6f8fa`          | `#161b22` | Header and time column background                                  |
+| `--et-header-fg`         | `--et-fg`          | `--et-fg` | Column header text                                                 |
+| `--et-card-bg`           | `#e8f0fe`          | `#1c2d4a` | Card background                                                    |
+| `--et-card-fg`           | `#1a3a6b`          | `#cfe0ff` | Card text                                                          |
+| `--et-card-border`       | `#b6cdf7`          | `#2f4f86` | Card border                                                        |
+| `--et-bar`               | `#4f86ec`          | `#6ea2ff` | Duration bar                                                       |
+| `--et-now`               | `#fff4e5`          | `#2b2111` | Background of the `now` row                                        |
+| `--et-now-accent`        | `#cf7300`          | `#f08c00` | Accent line of the `now` row                                       |
+| `--et-now-fg`            | `#a35200`          | `#f08c00` | Current time label text                                            |
+| `--et-focus`             | `#0969da`          | `#4493f8` | Focus outline                                                      |
+| `--et-hover`             | `--et-focus` at 6% | same      | Hover tint on clickable empty cells                                |
+| `--et-disabled-bg`       | `--et-fg` at 5%    | same      | Background of cells disabled by `isCellDisabled`                   |
+| `--et-drop`              | `--et-focus`       | same      | Drop preview border                                                |
+| `--et-drop-bg`           | `--et-drop` at 14% | same      | Drop preview fill                                                  |
+| `--et-drop-refused`      | `#cf222e`          | `#ff7b72` | Preview when `canDropItem` refuses a target                        |
+| `--et-drag-opacity`      | `0.45`             | same      | Opacity of the dragged card                                        |
+| `--et-handle-size`       | `6px`              | same      | Resize handle height                                               |
+| `--et-handle-touch-size` | `16px`             | same      | Touch (`pointer: coarse`) handle height (up to 40% of card height) |
 
-Both default palettes pass the axe colour-contrast check (tested in `theme.browser.test.tsx` and
-`a11y.browser.test.tsx`). If you change text or background colors, keep text at 4.5:1 or more.
+Both default palettes pass axe color-contrast checks (`theme.browser.test.tsx`, `a11y.browser.test.tsx`). When overriding colors, keep text contrast at 4.5:1 or higher.
 
 ### Color scheme
 
-| Variable            | Default      | What                                                                                                  |
-| ------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| `--et-color-scheme` | `light dark` | `light`, `dark`, or `light dark` (follow the OS). Classes `et--light`, `et--dark` set it on the table |
+| Variable            | Default      | Description                                                                                  |
+| ------------------- | ------------ | -------------------------------------------------------------------------------------------- |
+| `--et-color-scheme` | `light dark` | `light`, `dark`, or `light dark` (follow OS). `.et--light` / `.et--dark` also set this value |
 
-## Astryx themes
+## Built-in Astryx themes
 
-The package ships themes taken from [Astryx](https://github.com/facebook/astryx), Meta's open-source design system
-(MIT). They change colors, fonts, corners, card treatment and line height; column widths and placement stay the same.
+The package ships themes derived from Meta's open-source [Astryx](https://github.com/facebook/astryx) design system (MIT). They change colors, fonts, corners, card styling, and line heights without altering column widths or placement rules.
 
 ![The same timetable rendered in Astryx Neutral, Matcha, and Y2K presets](./images/themes.png)
 
-### In an Astryx app: the bridge
+### Standalone presets (without Astryx)
+
+```css
+@import "@blueheart0/elastic-timetable-react/styles.css";
+@import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; /* or astryx-matcha.css, astryx-y2k.css */
+```
+
+Apply the class below on the table or an ancestor to get light/dark colors and card styling without installing Astryx.
+
+| Class                     | Theme   | Card style                                            | Headers                 | Line height |
+| ------------------------- | ------- | ----------------------------------------------------- | ----------------------- | ----------- |
+| `et-theme-astryx-neutral` | Neutral | Borderless filled wash, 6px radius                    | Figtree, muted, no fill | `28px`      |
+| `et-theme-astryx-matcha`  | Matcha  | Raised white card (`--shadow-low`), 12px radius       | Olive ink, no fill      | `36px`      |
+| `et-theme-astryx-y2k`     | Y2K     | Square white card, 1px dark border, 3px accent stripe | Dark ink on filled band | `32px`      |
+
+- Palettes: Neutral (white/grey; dark: charcoal), Matcha (olive; dark: green-black & sage), Y2K (dark-brown ink on paper; dark: navy).
+- Presets are generated from `@astryxdesign/theme-*` via `node scripts/build-astryx-themes.mjs`; CI verifies them with `--check`.
+- Font families are referenced by name only (not bundled); load them yourself or fall back to system fonts.
+
+### Astryx app bridge (`et-theme-astryx`)
 
 ```css
 @import "@blueheart0/elastic-timetable-react/styles.css";
 @import "@blueheart0/elastic-timetable-react/themes/astryx.css";
 ```
 
-Put `et-theme-astryx` on the table or on any parent inside `data-astryx-theme`. Each `--et-*` variable then reads
-the Astryx token that Astryx's own Table, Calendar and Card use for the same job, so the table follows the app's
-theme and its light/dark switch:
+Inside a `data-astryx-theme` container, adding `et-theme-astryx` reads live Astryx tokens so the table follows the active theme and light/dark toggle. Explicit `.et--light` / `.et--dark` classes still take precedence; outside Astryx, default values apply.
 
-| Timetable variable               | Astryx token                                        | Where Astryx itself uses it                        |
-| -------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
-| `--et-bg`, `--et-header-bg`      | `--color-background-card`                           | Card surface (Table headers have no fill)          |
-| `--et-fg`, `--et-card-fg`        | `--color-text-primary`                              | Body text                                          |
-| `--et-muted`, `--et-header-fg`   | `--color-text-secondary`                            | Table header text                                  |
-| `--et-header-font-weight`        | `--font-weight-semibold`                            | Table header text                                  |
-| `--et-header-align`              | `start`                                             | Table header text                                  |
-| `--et-card-font-weight`          | `--text-label-weight`                               | Labels                                             |
-| `--et-line-height`               | `--size-element-sm`                                 | Small control height (Matcha 36px, Y2K 32px)       |
-| `--et-border`                    | `--color-border`                                    | Table cell dividers                                |
-| `--et-card-bg`                   | `--color-accent-muted`                              | Calendar range, selected Table row                 |
-| `--et-card-border`               | `--color-border-emphasized`                         | Calendar "today" ring                              |
-| `--et-card-radius`               | `--radius-inner`                                    | Corners inside cards                               |
-| `--et-bar`                       | `--color-accent`                                    | Calendar selected day                              |
-| `--et-focus`                     | `--color-accent`                                    | Focus ring (`--focus-outline-color` in components) |
-| `--et-hover`                     | `--color-overlay-hover`                             | Table row hover                                    |
-| `--et-now`                       | `--color-warning` 14 % on `--color-background-card` | (current-time row)                                 |
-| `--et-now-fg`, `--et-now-accent` | `--color-text-warning`                              | Warning text                                       |
-| `--et-font`                      | `--font-family-body`                                | Body font                                          |
+| Timetable variable               | Astryx token                                       | Where Astryx uses it                         |
+| -------------------------------- | -------------------------------------------------- | -------------------------------------------- |
+| `--et-bg`, `--et-header-bg`      | `--color-background-card`                          | Card surface (Table headers have no fill)    |
+| `--et-fg`, `--et-card-fg`        | `--color-text-primary`                             | Body text                                    |
+| `--et-muted`, `--et-header-fg`   | `--color-text-secondary`                           | Table header text                            |
+| `--et-header-font-weight`        | `--font-weight-semibold`                           | Table header text                            |
+| `--et-header-align`              | `start`                                            | Table header alignment                       |
+| `--et-card-font-weight`          | `--text-label-weight`                              | Label weight                                 |
+| `--et-line-height`               | `--size-element-sm`                                | Small control height (Matcha 36px, Y2K 32px) |
+| `--et-border`                    | `--color-border`                                   | Table cell dividers                          |
+| `--et-card-bg`                   | `--color-accent-muted`                             | Calendar range, selected Table row           |
+| `--et-card-border`               | `--color-border-emphasized`                        | Calendar today ring                          |
+| `--et-card-radius`               | `--radius-inner`                                   | Inner card corners                           |
+| `--et-bar`                       | `--color-accent`                                   | Calendar selected day                        |
+| `--et-focus`                     | `--color-accent`                                   | Focus ring (`--focus-outline-color`)         |
+| `--et-hover`                     | `--color-overlay-hover`                            | Table row hover                              |
+| `--et-now`                       | `--color-warning` 14% on `--color-background-card` | Current-time row background                  |
+| `--et-now-fg`, `--et-now-accent` | `--color-text-warning`                             | Warning text                                 |
+| `--et-font`                      | `--font-family-body`                               | Body font                                    |
 
-The table takes its color scheme from the page, like the rest of the Astryx app; `et--light` / `et--dark` on the
-table still win. Outside an Astryx theme the tokens are missing and the defaults apply.
+All bridge and preset themes pass light/dark axe contrast checks (4.5:1+ text contrast) and maintain 3:1+ contrast for the current-time accent, focus ring, and duration bars even on the `now` row (`theme.browser.test.tsx`).
 
-### Without Astryx: presets
+## Layout-only variables (do not override)
 
-```css
-@import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; /* or astryx-matcha.css, astryx-y2k.css */
-```
+The renderer sets these values per cell and bar to drive CSS Grid placement. Do not override them manually.
 
-Each preset takes the bridge's values from one Astryx theme and adds that theme's own card and header treatment,
-also written in its tokens, so they differ in shape and type as well as color:
+| Variable         | Set on       | Role                                          |
+| ---------------- | ------------ | --------------------------------------------- |
+| `--et-lines`     | Body cell    | Lines in the row (row height in cards)        |
+| `--et-bar-lanes` | Body cell    | Duration bar lane count (reserves lane space) |
+| `--et-bar-lane`  | Duration bar | Lane index assigned to the bar                |
 
-| Class                     | Astryx theme | Cards                                                                    | Headers                   | Line |
-| ------------------------- | ------------ | ------------------------------------------------------------------------ | ------------------------- | ---- |
-| `et-theme-astryx-neutral` | Neutral      | Filled grey wash, no outline, 6px corners (Astryx's default Card)        | Figtree, grey, no fill    | 28px |
-| `et-theme-astryx-matcha`  | Matcha       | White, raised on `--shadow-low`, 12px corners (Matcha rounds everything) | Olive, no fill            | 36px |
-| `et-theme-astryx-y2k`     | Y2K          | White, square, dark 1px outline, 3px accent stripe (Y2K has no rounding) | Dark ink on a filled band | 32px |
-
-Colors: Neutral is white and grey with a near-black accent (dark: charcoal); Matcha is olive on white (dark:
-green-black and sage); Y2K is dark-brown ink and hard grid lines on paper (dark: navy).
-
-The values are what the bridge plus that treatment compute inside the Astryx theme, written down as plain light/dark values. They are
-generated from the `@astryxdesign/theme-*` packages by `node scripts/build-astryx-themes.mjs`; CI runs it with
-`--check` and fails if a preset is out of date. Fonts are named, not bundled: load them yourself or the system
-font is used.
-
-All bridge and preset combinations pass the axe colour-contrast check in light and dark, and keep the current-time
-accent, focus ring and duration bars at 3:1 or more (also on the `now` row), with cards distinct from the `now` row
-(`theme.browser.test.tsx`). Override any of their variables the usual way.
-
-## Not theme: placement variables
-
-Placement is CSS Grid (see [performance.md](./performance.md)). The renderer sets these on each cell and bar; they
-are part of the layout, not the theme, and must not be set by hand:
-
-| Variable         | Set on       | What                                       |
-| ---------------- | ------------ | ------------------------------------------ |
-| `--et-lines`     | body cell    | Lines in the row (row height in cards)     |
-| `--et-bar-lanes` | body cell    | Duration bar lanes, to leave room for bars |
-| `--et-bar-lane`  | duration bar | Which lane the bar is in                   |
-
-Windows High Contrast (`forced-colors: active`) ignores the theme colors and uses system colors with real
-borders for cards, bars and the current row.
-
-## Storybook
-
-`pnpm storybook` → **Theming** collects everything on this page with live examples:
-
-- **Overview**: where to set variables, what to change and what not to
-- **Variables**: every variable with its light and dark default
-- **Dark mode**: the three ways to choose the color scheme, and `light-dark()` palettes
-- **Themes**: the Astryx bridge and presets, with the token mapping, and a template for your own
-- **Customizing styles**: the parts you can target, overriding with selectors, layers, Tailwind, CSS Modules
-- **Variable controls**: every variable as a live control
-- **Style recipes**: category colors, a highlighted column, continued items
-- **Astryx themes**: the bridge inside real Astryx themes and each preset, light and dark side by side
-
-The toolbar's **Color scheme** (System / Light / Dark) and **Theme** (Default / Astryx Neutral / Matcha / Y2K) buttons
-apply to every story, like an app setting them on the page root.
+In Windows High Contrast (`forced-colors: active`), theme colors are replaced by system colors with explicit borders on cards, bars, and the `now` row. Explore all live variable controls and preset comparisons under **Theming** in the [Storybook guide](./storybook.md).

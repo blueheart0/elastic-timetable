@@ -234,3 +234,110 @@ body {
   background: rgba(9, 105, 218, 0.45);
   border-color: #0550ae;
 }
+
+/* Storybook clinic reception showcase capture */
+.showcase-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  background: #f6f8fa;
+}
+
+.showcase-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.showcase-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  color: #24292f;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.showcase-btn--primary {
+  border-color: #0969da;
+  background: #0969da;
+  color: #ffffff;
+}
+
+.scene-frame--showcase .et {
+  --et-column-min-width: 9.5rem;
+  --et-line-height: 2.15rem;
+}
+
+.scene-frame--showcase .et-cell.lunch-disabled {
+  background: repeating-linear-gradient(-45deg, #f6f8fa, #f6f8fa 5px, #eaeef2 5px, #eaeef2 10px);
+}
+
+.clinic-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.clinic-card-main {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.clinic-pill {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.clinic-done.et-card {
+  background: #f6f8fa;
+  border-color: #d0d7de;
+  color: #57606a;
+}
+
+.clinic-done .clinic-pill {
+  background: #eaeef2;
+  color: #57606a;
+}
+
+.clinic-active.et-card {
+  background: #ddf4ff;
+  border-color: #54aeff;
+  color: #0550ae;
+}
+
+.clinic-active .clinic-pill {
+  background: #0969da;
+  color: #ffffff;
+}
+
+.clinic-wait.et-card {
+  background: #fff8c5;
+  border-color: #d4a72c;
+  color: #7d4e00;
+}
+
+.clinic-wait .clinic-pill {
+  background: #d4a72c;
+  color: #ffffff;
+}

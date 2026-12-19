@@ -12,8 +12,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "Columns can be nested (e.g. dates × rooms) and can optionally set per-column `width` / `minWidth`; the header gets one row per level. Ids must be unique. Rules C1–C5 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#columns).",
-          "열은 중첩할 수 있고(예: 날짜 × 방) 리프 열마다 `width` / `minWidth`를 지정할 수도 있으며 머리글은 단계마다 한 줄씩 생깁니다. id는 겹치면 안 됩니다. 규칙 C1–C5는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#열)에 있습니다.",
+          "Columns can be nested (e.g. dates × rooms) and can optionally set per-column `width` / `minWidth`; the header gets one row per level. Ids must be unique. Rules C1–C5 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#columns-c1-c5).",
+          "열은 중첩할 수 있고(예: 날짜 × 방) 리프 열마다 `width` / `minWidth`를 지정할 수 있으며 헤더는 단계마다 한 줄씩 생깁니다. ID는 중복될 수 없습니다. 규칙 C1–C5는 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#열-구조-c1-c5)에 있습니다.",
         ),
       },
     },

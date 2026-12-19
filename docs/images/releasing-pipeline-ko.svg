@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="880" height="300" role="img" aria-label="CI 검증, Pages 자동 배포, npm 수동 릴리스 흐름도">
+  <defs>
+    <marker id="rarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#57606a"/>
+    </marker>
+    <marker id="rarr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0969da"/>
+    </marker>
+    <marker id="rarr-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#bc4c00"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f2328; }
+    .track { font-size: 12px; font-weight: 700; }
+    .bt { font-size: 12px; font-weight: 700; }
+    .sub { font-size: 10.5px; fill: #57606a; }
+    .mono { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 600; fill: #0550ae; }
+    .mono-o { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 600; fill: #953800; }
+  </style>
+  <rect width="880" height="300" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+
+  <!-- Track 1: Automated CI + Pages -->
+  <rect x="20" y="20" width="840" height="122" rx="8" fill="#f6fbff" stroke="#b6e3ff"/>
+  <text x="36" y="42" class="track" style="fill:#0550ae;">자동 트랙 — PR · main push (ci.yml, mutation.yml, pages.yml)</text>
+
+  <rect x="36" y="58" width="150" height="68" rx="6" fill="#ffffff" stroke="#80ccff"/>
+  <text x="111" y="84" text-anchor="middle" class="bt">1. PR 생성</text>
+  <text x="111" y="106" text-anchor="middle" class="sub">버전·CHANGELOG 확인</text>
+
+  <path d="M186 92 L214 92" stroke="#0969da" stroke-width="1.5" marker-end="url(#rarr-b)"/>
+
+  <rect x="218" y="58" width="212" height="68" rx="6" fill="#ffffff" stroke="#80ccff"/>
+  <text x="324" y="81" text-anchor="middle" class="bt">2. CI 전체 검증</text>
+  <text x="324" y="100" text-anchor="middle" class="sub">Node 22·24·26 · Storybook</text>
+  <text x="324" y="116" text-anchor="middle" class="mono">Stryker mutation</text>
+
+  <path d="M430 92 L458 92" stroke="#0969da" stroke-width="1.5" marker-end="url(#rarr-b)"/>
+
+  <rect x="462" y="58" width="156" height="68" rx="6" fill="#ffffff" stroke="#80ccff"/>
+  <text x="540" y="84" text-anchor="middle" class="bt">3. main 병합</text>
+  <text x="540" y="106" text-anchor="middle" class="sub">Squash &amp; 브랜치 삭제</text>
+
+  <path d="M618 92 L646 92" stroke="#0969da" stroke-width="1.5" marker-end="url(#rarr-b)"/>
+
+  <rect x="650" y="58" width="194" height="68" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.3"/>
+  <text x="747" y="81" text-anchor="middle" class="bt" style="fill:#0550ae;">4. GitHub Pages 배포</text>
+  <text x="747" y="100" text-anchor="middle" class="sub">문서 사이트 (한·영)</text>
+  <text x="747" y="116" text-anchor="middle" class="mono">+ /storybook/ 통합 빌드</text>
+
+  <!-- Track 2: Manual npm release -->
+  <rect x="20" y="158" width="840" height="122" rx="8" fill="#fffaf0" stroke="#f0d49a"/>
+  <text x="36" y="180" class="track" style="fill:#953800;">수동 트랙 — Actions 수동 실행 전용 (release.yml, workflow_dispatch)</text>
+
+  <rect x="36" y="196" width="234" height="68" rx="6" fill="#ffffff" stroke="#d4a72c"/>
+  <text x="153" y="219" text-anchor="middle" class="bt">1. Dry run 사전 검증</text>
+  <text x="153" y="238" text-anchor="middle" class="mono-o">publish = false</text>
+  <text x="153" y="254" text-anchor="middle" class="sub">check:packages · npm whoami</text>
+
+  <path d="M270 230 L306 230" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#rarr-o)"/>
+
+  <rect x="310" y="196" width="206" height="68" rx="6" fill="#ffffff" stroke="#d4a72c"/>
+  <text x="413" y="219" text-anchor="middle" class="bt">2. 실제 배포 실행</text>
+  <text x="413" y="238" text-anchor="middle" class="mono-o">publish = true</text>
+  <text x="413" y="254" text-anchor="middle" class="sub">NPM_TOKEN 또는 OIDC</text>
+
+  <path d="M516 230 L552 230" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#rarr-o)"/>
+
+  <rect x="556" y="196" width="288" height="68" rx="6" fill="#fff8c5" stroke="#bc4c00" stroke-width="1.3"/>
+  <text x="700" y="219" text-anchor="middle" class="bt" style="fill:#7d4e00;">3. npm 동시 배포 + 릴리스</text>
+  <text x="700" y="238" text-anchor="middle" class="sub">core + react 동일 버전 (provenance)</text>
+  <text x="700" y="254" text-anchor="middle" class="mono-o">git tag vx.y.z + GitHub Release</text>
+</svg>

@@ -14,8 +14,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "`onItemMove` lets people drag a card, and `onItemResize` adds handles (`resizeEdges` controls start/end/both). Supports string refusal reasons (`canDropItem`), empty-area range selection (`onRangeSelect`), and HTML5 external drops (`onExternalDrop`). See [docs/api.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.md#moving-and-resizing-items).",
-          "`onItemMove`를 주면 카드를 끌 수 있고, `onItemResize`로 핸들(`resizeEdges`로 시작/끝/양쪽 선택)을 붙일 수 있습니다. 거부 사유 문자열(`canDropItem`), 빈 영역 시간 범위 선택(`onRangeSelect`), 외부 HTML5 드롭(`onExternalDrop`)도 지원합니다. [docs/api.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md#항목-옮기기와-길이-바꾸기)를 보세요.",
+          "`onItemMove` lets people drag a card, and `onItemResize` adds handles (`resizeEdges` controls start/end/both). Supports string refusal reasons (`canDropItem`), empty-area range selection (`onRangeSelect`), and HTML5 external drops (`onExternalDrop`). See [docs/api.md](https://blueheart0.github.io/elastic-timetable/docs/api#moving-and-resizing-items).",
+          "`onItemMove`로 카드를 끌 수 있고 `onItemResize`로 핸들(`resizeEdges`로 시작/끝/양쪽 선택)을 붙일 수 있습니다. 거부 사유 문자열(`canDropItem`), 빈 영역 시간 범위 선택(`onRangeSelect`), 외부 HTML5 드롭(`onExternalDrop`)도 지원합니다. 자세한 내용은 [docs/api.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/api#항목-옮기기와-길이-바꾸기)를 참고하세요.",
         ),
       },
     },

@@ -91,19 +91,14 @@ Each story has a short note above the table that says what to look at.
 
 ## 설계 원칙
 
-- 행이 늘어나고 카드는 가로 전체를 씁니다. 행의 높이는 가장 붐비는 셀이 정하고, 그 행의 모든 열이 함께 늘어나서
-  시간이 맞춰집니다.
-- 배치는 CSS가 합니다. 헤드리스 코어(`@blueheart0/elastic-timetable`)는 행, 열, 줄 번호만 계산합니다. React
-  렌더러는 이 값을 CSS Grid(`grid-row`, `grid-column`, `--et-lines`)에 넘기고, 카드를 놓으려고 DOM을 재지 않습니다.
-  어떤 크기에서도 JavaScript로 위치를 잡는 것보다 빠르다고 측정했습니다.
-- 모든 동작은 정확한 규칙입니다. 동작마다 id(R1, P4 등)가 있고
-  [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)에 정리되어
-  있습니다. 이를 지키는 테스트와 스토리에도 같은 id가 붙어 있습니다.
+- 행이 늘어나고 카드는 전폭을 씁니다. 행 높이는 가장 바쁜 셀이 정하고, 같은 행의 모든 열이 함께 늘어나 시각선이 맞습니다.
+- 배치는 CSS Grid가 담당합니다. 헤드리스 코어(`@blueheart0/elastic-timetable`)는 행·열·줄 번호만 계산하고, React 렌더러는 DOM을 측정하지 않고 그 값을 CSS Grid(`grid-row`, `grid-column`, `--et-lines`)에 넘깁니다. 모든 규모에서 JS 절대 좌표 방식보다 빠름을 측정으로 확인했습니다.
+- 모든 동작은 ID(`R1`, `P4` 등)가 붙은 규칙으로 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior)에 정의되어 있으며, 대응하는 테스트와 스토리에도 같은 ID가 붙습니다.
 
 ## 링크
 
 - 소스와 README: [github.com/blueheart0/elastic-timetable](https://github.com/blueheart0/elastic-timetable)
-- 레이아웃 규칙: [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
-- 성능 측정: [docs/performance.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/performance.ko.md)
+- 레이아웃 규칙: [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior)
+- 성능 측정: [docs/performance.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/performance)
 
 </Ko>

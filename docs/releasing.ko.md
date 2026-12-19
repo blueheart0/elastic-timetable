@@ -2,58 +2,38 @@
 
 [English](./releasing.md)
 
-`@blueheart0/elastic-timetable`와 `@blueheart0/elastic-timetable-react`는 항상 함께, 같은 버전으로 배포합니다. npm 배포는
-**Release** 워크플로([`.github/workflows/release.yml`](../.github/workflows/release.yml))만 하고 이 워크플로는
-관리자가 직접 실행할 때만 돕니다. push, 머지, 태그로는 아무것도 배포되지 않습니다.
+`@blueheart0/elastic-timetable`과 `@blueheart0/elastic-timetable-react`는 항상 동일한 버전으로 함께 배포합니다. npm 배포는 수동 실행 전용 **Release** 워크플로([`.github/workflows/release.yml`](../.github/workflows/release.yml))로만 진행되며, push·병합·태그 생성만으로는 npm에 배포되지 않습니다. 반면 문서 사이트와 Storybook은 `main` 병합 시 **Pages** 워크플로로 자동 배포됩니다.
 
-## 처음 한 번 준비
+![CI 검증부터 npm 동시 배포 및 GitHub Pages 자동 배포까지의 흐름](./images/releasing-pipeline-ko.svg)
 
-1. **npm 계정.** 패키지는 npm 사용자 `blueheart0`의 개인 scope인 `@blueheart0`로 배포합니다. 조직은 필요 없고,
-   npmjs.com에 그 사용자 이름으로 가입한 뒤 2FA를 켜면 됩니다. scope가 붙은 패키지는 기본이 비공개라서 두
-   `package.json`에 `publishConfig.access: "public"`을 두었고 워크플로도 `--access public`으로 배포하므로 첫 배포부터
-   공개 패키지로 만들어집니다.
-2. **토큰.** npmjs.com에서 패키지 _Read and write_ 권한이 있는 granular access token을 만듭니다. 첫 배포 전에는
-   패키지가 없으므로 _All packages_를 고릅니다(배포 후 두 패키지로 좁힐 수 있습니다). CI는 일회용 비밀번호를 입력할
-   수 없으므로 2FA 우회(bypass 2FA)를 켭니다.
-3. **GitHub environment.** 저장소의 Settings → Environments → `npm`(첫 실행 때 자동으로 생기며 직접 만들어도 됩니다)에
-   그 토큰을 `NPM_TOKEN` secret으로 넣습니다. 원하면 자신을 required reviewer로 추가해서 실행할 때마다 한 번 더
-   승인해야 시작되게 할 수 있습니다.
+## 새 버전 배포 절차
 
-첫 배포 후에는 npm에 패키지가 생기므로 [trusted publishing](https://docs.npmjs.com/trusted-publishers)(OIDC, 오래
-쓰는 토큰 없음)으로 바꿀 수 있습니다. 각 패키지의 trusted publisher로 이 저장소와 `release.yml`을 등록하고 토큰은
-지웁니다.
+1. **버전 동기화:** `packages/core/package.json`과 `packages/react/package.json`의 `version`을 같은 값으로 올립니다. `0.x`에서는 호환성이 깨지는 변경을 마이너 버전(`0.1.0` → `0.2.0`), 그 외 변경을 패치 버전으로 올립니다. `0.2.0-beta.1` 같은 사전 배포 버전은 npm `next` dist-tag로 발행됩니다.
+2. **CHANGELOG 갱신:** [`CHANGELOG.md`](../CHANGELOG.md)와 [`CHANGELOG.ko.md`](../CHANGELOG.ko.md) 모두에서 `[Unreleased]` 항목을 오늘 날짜의 `## [x.y.z] - YYYY-MM-DD` 섹션으로 옮기고 하단 비교 링크를 추가합니다.
+3. **사전 검사 및 PR 병합:** `pnpm check:release`를 통과한 뒤 PR을 열고, CI 통과 후 `main`에 스쿼시 병합합니다.
+4. **Dry run 검증:** GitHub Actions → **Release** → **Run workflow**를 `main`에서 `publish`를 끈 상태로 실행합니다. 전체 검사(lint·타입·테스트·빌드·패키지 검사), `npm whoami` 토큰 확인, `pnpm publish --dry-run`이 실행됩니다.
+5. **실제 배포:** `publish`를 켜고 다시 실행합니다. 같은 검사를 거친 뒤 두 패키지를 [provenance](https://docs.npmjs.com/generating-provenance-statements)와 함께 동시 배포하고, `vx.y.z` 태그 푸시와 GitHub Release 생성(`CHANGELOG.md` 본문 사용)을 수행합니다.
 
-## 버전 배포 순서
+배포 도중 한 패키지만 발행된 채 실패하면 원인을 해결하고 워크플로를 다시 실행하세요. `pnpm publish`는 이미 npm에 존재하는 버전을 자동으로 건너뛰며, 태그와 GitHub Release는 두 패키지 배포가 모두 완료된 뒤에만 생성됩니다.
 
-1. **버전.** `packages/core/package.json`과 `packages/react/package.json`의 `version`을 같은 값으로 바꿉니다. 0.x
-   동안에는 호환되지 않는 변경은 마이너 버전(0.1.0 → 0.2.0), 나머지는 패치 버전으로 올립니다. `0.2.0-beta.1` 같은
-   사전 배포 버전은 npm dist-tag `next`로 배포됩니다.
-2. **변경 기록.** [`CHANGELOG.md`](../CHANGELOG.md)와 [`CHANGELOG.ko.md`](../CHANGELOG.ko.md) 모두에서
-   `[Unreleased]` 아래 항목을 오늘 날짜의 `## [x.y.z] - YYYY-MM-DD` 절로 옮기고 맨 아래에 링크를 추가합니다.
-3. `pnpm check:release`(버전과 변경 기록 확인)를 실행하고 PR을 엽니다. CI가 통과하면 `main`에 머지합니다.
-4. **dry run.** Actions → Release → Run workflow를 `main`에서 *publish*를 끈 채로 실행합니다. 모든 검사(lint, 타입,
-   테스트, 빌드, 묶은 패키지 검사)를 하고 `npm whoami`로 `NPM_TOKEN`을 확인한 뒤(로그에 npm 사용자가 나옵니다)
-   `pnpm publish --dry-run`을 실행합니다. 실제 배포를 막을 문제가 남아 있으면 경고로 알려 줍니다.
-5. **배포.** *publish*를 켜고 다시 실행합니다. 같은 검사를 거친 뒤 두 패키지를
-   [provenance](https://docs.npmjs.com/generating-provenance-statements)와 함께 배포하고 `vx.y.z` 태그를 push하고,
-   `CHANGELOG.md`의 해당 버전 절을 내용으로 GitHub release를 만듭니다.
+## 릴리스 보호 검사
 
-배포가 중간에 실패하면(예: core는 배포됐는데 react는 실패) 원인을 고치고 워크플로를 다시 실행하면 됩니다.
-`pnpm publish`는 이미 npm에 있는 버전은 건너뜁니다. 태그와 GitHub release는 두 패키지가 모두 배포된 뒤에만 만듭니다.
+| 검사                                       | 차단하는 문제                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------------------- |
+| `pnpm check:release`                       | 두 패키지 버전 불일치, CHANGELOG 섹션 누락                                        |
+| `node scripts/check-release.mjs --release` | 섹션 날짜 누락, `vx.y.z` 태그 중복                                                |
+| `pnpm check:packages`                      | tarball 검증: `publint`, `are-the-types-wrong`, 잔여 `workspace:` 범위, 포함 파일 |
+| 순수 Node ESM `import`                     | 번들러 없이 Node에서 직접 로드할 수 없는 `dist` 파일                              |
 
-## 배포를 지키는 검사
+## npm 인증 및 환경 설정
 
-| 검사                                       | 잡아내는 것                                                         |
-| ------------------------------------------ | ------------------------------------------------------------------- |
-| `pnpm check:release`                       | 두 패키지 버전이 다름, 변경 기록에 그 버전 절이 없음                |
-| `node scripts/check-release.mjs --release` | 추가로: 그 절에 날짜가 아직 없음, `vx.y.z` 태그가 이미 있음         |
-| `pnpm check:packages`                      | 묶은 tarball: publint, are-the-types-wrong, `workspace:` 범위, 파일 |
-| `dist`를 Node ESM으로 import               | 번들러로는 읽히지만 Node에서 그대로는 안 읽히는 배포 파일           |
+1. **npm 계정 및 공개 설정:** 개인 scope `@blueheart0` 아래에 배포하며 2FA를 활성화합니다. 두 패키지의 `publishConfig.access`가 `"public"`이고 워크플로가 `--access public`을 전달하므로 공개 패키지로 발행됩니다.
+2. **GitHub environment (`npm`):** 저장소 **Settings → Environments →** `npm`에 `NPM_TOKEN`(granular access token, _Read and write_ 권한, CI용 2FA bypass 활성)을 등록합니다. 필요하면 required reviewer를 지정해 수동 승인 단계를 추가할 수 있습니다.
+3. **OIDC Trusted Publishing 전환 (권장):** 패키지 생성 후에는 각 패키지에 이 저장소와 `release.yml`을 [trusted publisher](https://docs.npmjs.com/trusted-publishers)로 등록하고 장기 토큰(`NPM_TOKEN`)을 제거할 수 있습니다.
 
-## 웹사이트 (GitHub Pages)
+## 웹사이트 및 Storybook 배포 (GitHub Pages)
 
-<https://blueheart0.github.io/elastic-timetable/>의 웹사이트(`apps/site`, [Astryx](https://github.com/facebook/astryx) 기반)는 랜딩 페이지와 `docs/*.md` 문서를 영어·한국어로 제공하며, Storybook은 `/storybook/` 경로에 함께 배포됩니다.
-
-**Pages** 워크플로([`.github/workflows/pages.yml`](../.github/workflows/pages.yml))는 사이트·문서·패키지·Storybook을 수정하는 `main` push나 수동 실행 시 둘을 빌드해 배포합니다. 최초 1회 **Settings → Pages → Build and deployment → Source: GitHub Actions** 설정이 필요하며, 무료 플랜에서 GitHub Pages를 쓰려면 저장소가 공개여야 합니다.
-
-`docs/images/`의 README 이미지는 사이트 라이브 예시 스크린샷이며, npm에서도 보이도록 `raw.githubusercontent.com` 주소로 연결합니다.
+- [blueheart0.github.io/elastic-timetable](https://blueheart0.github.io/elastic-timetable/) 웹사이트(`apps/site`, Astryx 기반)는 랜딩 페이지와 `docs/*.md`를 한·영으로 제공하며, `/storybook/` 경로에 정적 Storybook을 함께 포함합니다.
+- **Pages** 워크플로([`.github/workflows/pages.yml`](../.github/workflows/pages.yml))는 `apps/site/**`, `apps/storybook/**`, `docs/**`, `packages/**`, `pnpm-lock.yaml`을 수정하는 `main` push 또는 수동 실행 시 자동으로 빌드·배포합니다.
+- 최초 1회 **Settings → Pages → Build and deployment → Source: GitHub Actions** 설정이 필요하며, 무료 플랜에서는 공개 저장소여야 합니다.
+- 패키지 README(`packages/react/README*.md`)의 이미지는 npm 페이지에서도 표시되도록 `raw.githubusercontent.com` 절대 URL을 사용합니다.

@@ -10,8 +10,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "Cards in the same cell are stacked full width, one per line, ordered by `order` and then input order. They never sit side by side. Rules S1–S4 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#stacking-inside-a-cell) (S3, line numbering without gaps, is covered by unit tests).",
-          "같은 셀의 카드는 한 줄에 하나씩 가로 전체로 쌓이고, `order`와 입력 순서대로 정렬됩니다. 나란히 놓이는 일은 없습니다. 규칙 S1–S4는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#셀-안에서-쌓기)에 있습니다(줄 번호에 빈 칸이 없어야 한다는 S3는 단위 테스트가 확인합니다).",
+          "Cards in the same cell are stacked full width, one per line, ordered by `order` and then input order. They never sit side by side. Rules S1–S4 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#stacking-inside-a-cell-s1-s4) (S3, line numbering without gaps, is covered by unit tests).",
+          "같은 셀의 카드는 한 줄에 하나씩 전폭으로 쌓이고 `order`와 입력 순서대로 정렬됩니다. 나란히 배치되지 않습니다. 규칙 S1–S4는 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#셀-안-쌓기-s1-s4)에 있습니다(줄 번호에 빈칸이 없어야 하는 S3는 단위 테스트가 확인합니다).",
         ),
       },
     },

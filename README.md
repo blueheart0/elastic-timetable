@@ -4,9 +4,7 @@
 [![CI](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml/badge.svg)](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-A React timetable for booking screens where many short appointments land on the same rooms at the same minutes.
-Rows have a fixed time step. When several bookings fall into one row, that row gets taller in every column and the
-bookings stack in order, so cards are never squeezed side by side or hidden behind each other.
+A React timetable for booking screens where many short appointments land on the same rooms at the same time. Rows use a fixed time step; when several bookings fall into one row, that row grows in every column and cards stack in order instead of squeezing side by side or overlapping.
 
 **[Website and live demo](https://blueheart0.github.io/elastic-timetable/)** ·
 [Docs](https://blueheart0.github.io/elastic-timetable/docs/api) ·
@@ -18,8 +16,7 @@ bookings stack in order, so cards are never squeezed side by side or hidden behi
   <img alt="A timetable with three rooms. Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in all three rooms; long bookings show a bar beside the rows they cover." src="./docs/images/timetable-light.png">
 </picture>
 
-Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in every room and the times still line
-up. A calendar would split those three bookings into narrow columns.
+Studio A has three bookings at 09:00, so the 09:00 row expands to three lines across every room and keeps timestamps aligned. A traditional calendar would split those three bookings into narrow columns.
 
 > **Status:** early development (v0.x). The API may change. Changes are recorded in [CHANGELOG.md](./CHANGELOG.md).
 
@@ -49,36 +46,25 @@ export function Schedule() {
 }
 ```
 
-Requires React 19. ESM only, with TypeScript types. The [React component API](./docs/api.md) page lists every prop
-and covers keyboard use and large tables.
+Requires React 19. ESM only, with bundled TypeScript types. See the [React component API](./docs/api.md) for full props, keyboard and screen-reader behavior, and large-table virtualization.
 
-## What it handles
+## Key features
 
-The library comes from front-desk screens at clinics, studios and salons. These are the cases it handles that a
-calendar does not. Each one is a numbered rule in the [layout behavior specification](./docs/behavior.md), with tests
-and a story.
+Built for front-desk scheduling screens at clinics, studios, and salons. Every rule carries an ID (`R1`–`V8`) in the [layout behavior specification](./docs/behavior.md) paired with tests and Storybook stories.
 
-- A busy row grows in every column, so an empty room still lines up with a busy one.
-- Cards in a cell follow `order` (registration order, say), then input order.
-- Bookings snap to rows: 09:07 goes in the 09:00 row, and a booking that ends at 09:10 stays out of the 09:10 row.
-- A booking that covers several rows shows one card and a bar beside those rows (`mode="start"`), or a card in each
-  row (`mode="repeat"`).
-- The axis can run past midnight, from 22:00 to 02:00 for example. A booking that crosses midnight continues in the
-  next day's column.
-- Columns can nest, such as days and then rooms, with a header row for each level.
-- Malformed times, duplicate ids and a `NaN` order throw instead of drawing a wrong schedule.
-- A week of 5-minute rows (over 12,000 cells) renders only the part near the viewport. Placement is still CSS Grid,
-  and Ctrl+F still finds bookings that are not rendered.
+- **Elastic row height:** Busy rows grow across every column so empty rooms stay aligned horizontally.
+- **Full-width stacking:** Cards in the same cell stack by `order` (then input order) without narrowing or overlapping.
+- **Row snapping and multi-row modes:** `09:07` snaps to `09:00`, endings at `09:10` do not occupy `09:10`, and long items render as `"start"` (card + `maxBarLanes`-capped bar) or `"repeat"` (card in every covered row).
+- **Nested columns, widths, and past-midnight axes:** Nest days × rooms, set leaf `width`/`minWidth`, run axes like `22:00–02:00`, and carry overnight items into the next day's column.
+- **Editing (v0.3.0):** Pointer, touch long-press, and keyboard move (`onItemMove`) and start/end edge resize (`onItemResize`, `resizeEdges`), string refusal reasons (`.et-drop-reason`), `isCellDisabled`, empty-cell range selection (`onRangeSelect`), HTML5 external drops (`onExternalDrop`), and imperative `ref` scrolling.
+- **Accessibility, RTL, print, and large tables:** `role="grid"` roving tabindex, `aria-current="time"`, `dir="rtl"` mirroring, and `@media print` styling verified with `axe-core`, plus automatic 2D CSS Grid virtualization and `hidden="until-found"` `Ctrl+F` search from 1,500 cells upward.
+- **Strict validation:** Malformed times, duplicate IDs, and `NaN` `order` throw instead of silently drawing bad schedules.
 
-The table uses table semantics and real buttons, moves focus with the arrow keys and gives screen readers each
-card's time range. It is checked with axe-core in a real browser. Times can be minutes, `"HH:mm"`, ISO strings,
-`Date` or `Temporal`.
+Times accept minutes, `"HH:mm"`, ISO strings, `Date`, `Temporal`, and dayjs/Moment objects.
 
 ## Themes
 
-Styles are plain CSS that you change with `--et-*` custom properties, in light and dark. The package ships three
-themes from [Astryx](https://github.com/facebook/astryx). In an Astryx app, `themes/astryx.css` reads the app's own
-tokens instead.
+Styles are plain CSS configured through `--et-*` custom properties with light/dark mode support. Ships an [Astryx](https://github.com/facebook/astryx) bridge (`themes/astryx.css`) and three standalone presets (`neutral`, `matcha`, `y2k`).
 
 <img alt="The same timetable in the Astryx Neutral, Matcha and Y2K themes." src="./docs/images/themes.png">
 
@@ -90,65 +76,63 @@ tokens instead.
 }
 ```
 
-[Theming and dark mode](./docs/theming.md) lists every variable. [Customizing styles](./docs/customizing.md) covers
-styling single parts, cascade layers, Tailwind and CSS Modules.
+See [Theming and dark mode](./docs/theming.md) for all variables and [Customizing styles](./docs/customizing.md) for selectors, `@layer`, Tailwind, and CSS Modules.
 
 ## Packages
 
-| Package                                                   | What it is                                               |
-| --------------------------------------------------------- | -------------------------------------------------------- |
-| [`@blueheart0/elastic-timetable-react`](./packages/react) | React component and default styles (re-exports the core) |
-| [`@blueheart0/elastic-timetable`](./packages/core)        | Layout engine with no framework and no dependencies      |
+| Package                                                   | What it is                                                  |
+| --------------------------------------------------------- | ----------------------------------------------------------- |
+| [`@blueheart0/elastic-timetable-react`](./packages/react) | React 19 component and default styles (re-exports the core) |
+| [`@blueheart0/elastic-timetable`](./packages/core)        | Framework-free, zero-dependency layout engine               |
 
-Both packages are on npm: [react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react) and [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable). They always share one version.
-
-The core only computes row heights and placements, so you can draw them with the DOM, a canvas or another
-framework ([Using the core directly](./docs/api.md#using-the-core-directly)).
+Both packages publish together on npm ([react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable)) at the same version. React 18, Vue, Svelte, or plain DOM/Canvas apps can use the core directly ([Using the core directly](./docs/api.md#using-the-core-directly)).
 
 ## Documentation
 
-| Page                                                 | What it covers                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------- |
-| [React component API](./docs/api.md)                 | All props, keyboard and screen readers, large tables, the core API    |
-| [Layout behavior specification](./docs/behavior.md)  | The exact layout rules, each with an id that its tests carry          |
-| [Theming and dark mode](./docs/theming.md)           | `--et-*` variables, dark mode, Astryx themes                          |
-| [Customizing styles](./docs/customizing.md)          | Single parts, render functions, cascade layers, Tailwind, CSS Modules |
-| [Rendering performance](./docs/performance.md)       | Why placement is CSS Grid (measured), virtualization limits           |
-| [Comparing calendar libraries](./docs/comparison.md) | Head-to-head comparison and React 18 / Vue / Vanilla core guidance    |
-| [Storybook](./docs/storybook.md)                     | Stories for every rule and the real-browser checks in CI              |
-| [Releasing](./docs/releasing.md)                     | How a version is published to npm                                     |
+| Page                                                 | Covers                                                           |
+| ---------------------------------------------------- | ---------------------------------------------------------------- |
+| [React component API](./docs/api.md)                 | Props, keyboard & a11y, move & resize, core API                  |
+| [Layout behavior specification](./docs/behavior.md)  | Numbered layout rules (`R1`–`V8`) backed by tests and stories    |
+| [Theming and dark mode](./docs/theming.md)           | `--et-*` CSS variables, light/dark mode, Astryx themes           |
+| [Customizing styles](./docs/customizing.md)          | Public selectors, style recipes, `@layer`, Tailwind, CSS Modules |
+| [Rendering performance](./docs/performance.md)       | CSS Grid benchmarks, 2D virtualization, and `Ctrl+F`             |
+| [Comparing calendar libraries](./docs/comparison.md) | Calendar library comparison and framework guide                  |
+| [Storybook](./docs/storybook.md)                     | Rule & showcase stories plus CI browser verification             |
+| [Releasing](./docs/releasing.md)                     | Dual-package npm release flow and GitHub Pages deploy            |
 
-The same pages, in English and Korean, are on the [website](https://blueheart0.github.io/elastic-timetable/).
+Website: [blueheart0.github.io/elastic-timetable](https://blueheart0.github.io/elastic-timetable/)
 
 ## Development
 
-Requires Node 22+ and pnpm.
+Requires Node 22+ and `pnpm`.
 
 ```bash
 pnpm install
-pnpm dev                # demo app with hot reload of the library sources
-pnpm storybook          # every layout rule and large-table case as a story
-pnpm --filter site dev  # the website (landing page and docs)
-pnpm test               # unit tests (Vitest) and browser tests (Chromium via Playwright)
-pnpm test:coverage      # the same with coverage (minimums in vitest.config.ts)
+pnpm dev                # demo app with hot reload of library sources
+pnpm storybook          # rule, showcase, and large-table stories
+pnpm --filter site dev  # website (landing page and docs)
+pnpm test               # unit tests (Vitest) + browser tests (Playwright Chromium)
+pnpm test:bdd           # vitest-cucumber BDD suite
+pnpm test:coverage      # tests with coverage thresholds (vitest.config.ts)
+pnpm test:mutation      # Stryker mutation tests
 pnpm typecheck
-pnpm lint               # Biome
-pnpm build              # build the packages
-pnpm check:packages     # after build: pack and check with publint and are-the-types-wrong
-pnpm check:release      # both packages have the same version and a changelog section for it
+pnpm lint               # Biome check
+pnpm docs:media         # regenerate PNG/GIF/SVG documentation assets
+pnpm build              # build packages
+pnpm check:packages     # publint and are-the-types-wrong on packed tarballs
+pnpm check:release      # verify synced package versions and CHANGELOG entries
 ```
 
-CI also runs the Storybook in a real browser (every story renders, virtualization, find in page).
+CI also runs real-browser Storybook checks (every story renders, virtualization, find in page) and Stryker mutation testing.
 
 ## Roadmap
 
-- [x] Layout engine with elastic rows, stacking order and two span modes
-- [x] React renderer with nested columns, now-row highlight, accessible clicks
-- [x] Keyboard navigation (arrow keys, `role="grid"`)
-- [x] Documentation site
-- [x] npm release (0.1.0, 0.2.0, 0.2.1, 0.3.0)
-- [x] Drag to move items between rows and columns, resize by rows (pointer and keyboard)
-- [x] Limiting duration-bar lanes in very busy columns
+- [x] Layout engine with elastic rows, stacking order, and two span modes
+- [x] React renderer with nested columns, now-row highlight, accessible clicks, and `role="grid"` navigation
+- [x] Bilingual documentation site with visual diagrams and captures
+- [x] npm releases (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`)
+- [x] Pointer, touch, and keyboard move, 2-edge resize, refusal reasons, range selection, external drop
+- [x] Duration-bar lane cap (`maxBarLanes`), RTL, and print styles
 
 ## License
 

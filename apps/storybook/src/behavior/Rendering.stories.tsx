@@ -12,8 +12,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "Every column in a row gets the row's line count, so times stay aligned. Table roles are always used; buttons only appear with click handlers, and then the arrow keys move between them. Rules V1–V3 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#react-rendering).",
-          "한 행의 모든 열이 같은 줄 수를 가져서 시간이 맞춰집니다. 표 역할(role)은 항상 쓰고, 버튼은 클릭 핸들러가 있을 때만 생기며 이때 방향키로 버튼 사이를 옮겨 다닙니다. 규칙 V1–V3는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#react-렌더링)에 있습니다.",
+          "Every column in a row gets the row's line count, so times stay aligned. Table roles are always used; buttons only appear with click handlers, and then the arrow keys move between them. Rules V1–V8 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#react-rendering-contract-v1-v8).",
+          "한 행의 모든 열이 같은 줄 수를 공유해 시각선이 맞습니다. 표 역할(role)은 항상 유지하고, 버튼은 클릭 핸들러가 있을 때만 생성되며 방향키로 이동합니다. 규칙 V1–V8은 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#react-렌더링-계약-v1-v8)에 있습니다.",
         ),
       },
     },

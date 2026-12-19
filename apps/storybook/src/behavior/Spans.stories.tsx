@@ -11,8 +11,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          '`mode="start"` shows one card and a duration bar; bars share lanes (`maxBarLanes` caps them). `mode="repeat"` shows the card in every row. Rules M1–M4 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#items-that-cover-several-rows).',
-          '`mode="start"`는 카드 하나와 길이를 나타내는 막대를 그리고, 막대는 레인을 나눠 씁니다(`maxBarLanes`로 상한 지정 가능). `mode="repeat"`는 걸친 모든 행에 카드를 그립니다. 규칙 M1–M4는 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#여러-행에-걸친-일정)에 있습니다.',
+          '`mode="start"` shows one card and a duration bar; bars share lanes (`maxBarLanes` caps them). `mode="repeat"` shows the card in every row. Rules M1–M4 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#multi-row-items-m1-m4).',
+          '`mode="start"`는 카드 하나와 기간 막대를 그리고 막대는 레인을 나눠 씁니다(`maxBarLanes`로 상한 지정 가능). `mode="repeat"`는 걸친 모든 행에 카드를 그립니다. 규칙 M1–M4는 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#여러-행에-걸친-일정-m1-m4)에 있습니다.',
         ),
       },
     },

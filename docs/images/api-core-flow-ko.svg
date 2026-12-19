@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" width="880" height="270" role="img" aria-label="코어 computeLayout 배치 파이프라인">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#57606a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0969da"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f2328; }
+    .head { font-size: 13.5px; font-weight: 700; }
+    .bt { font-size: 12.5px; font-weight: 700; }
+    .sub { font-size: 11px; fill: #57606a; }
+    .mono { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #0550ae; font-weight: 600; }
+    .mono-d { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; fill: #24292f; }
+    .edge { stroke: #57606a; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+    .edge-b { stroke: #0969da; stroke-width: 1.6; fill: none; marker-end: url(#arr-b); }
+  </style>
+  <rect width="880" height="270" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+  <text x="24" y="30" class="head">코어 배치 엔진 파이프라인 (DOM 측정 없음)</text>
+
+  <!-- Input -->
+  <rect x="22" y="74" width="166" height="128" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="36" y="98" class="bt">1. 입력 데이터</text>
+  <text x="36" y="122" class="mono-d">items[]</text>
+  <text x="36" y="142" class="mono-d">columns[] (nested)</text>
+  <text x="36" y="162" class="mono-d">start, end, step</text>
+  <text x="36" y="182" class="mono-d">mode, maxBarLanes</text>
+
+  <path d="M188 138 L214 138" class="edge"/>
+
+  <!-- Core -->
+  <rect x="218" y="64" width="188" height="148" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.4"/>
+  <text x="312" y="90" text-anchor="middle" class="mono">@blueheart0/elastic-timetable</text>
+  <rect x="234" y="102" width="156" height="32" rx="5" fill="#ffffff" stroke="#80ccff"/>
+  <text x="312" y="122" text-anchor="middle" class="bt" style="fill:#0550ae;">computeLayout()</text>
+  <text x="312" y="156" text-anchor="middle" class="sub">의존성 0개 · ESM 전용</text>
+  <text x="312" y="174" text-anchor="middle" class="sub">gzip 5.9 KB (minify 전)</text>
+  <text x="312" y="196" text-anchor="middle" class="mono-d" style="fill:#0550ae;">toMinutes · flattenColumns</text>
+
+  <path d="M406 138 L430 138" class="edge-b"/>
+
+  <!-- Output -->
+  <rect x="434" y="74" width="160" height="128" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="448" y="98" class="bt">2. 배치 결과</text>
+  <text x="448" y="122" class="mono-d">rows[] (lines)</text>
+  <text x="448" y="142" class="mono-d">placements[]</text>
+  <text x="448" y="162" class="mono-d">barLanes, hiddenBars</text>
+  <text x="448" y="182" class="mono-d">skipped[]</text>
+
+  <!-- Branches -->
+  <path d="M594 118 L612 118 L612 86 L628 86" class="edge-b"/>
+  <path d="M594 158 L612 158 L612 192 L628 192" class="edge"/>
+
+  <!-- React renderer -->
+  <rect x="632" y="46" width="226" height="82" rx="8" fill="#f6fbff" stroke="#0969da" stroke-width="1.3"/>
+  <text x="646" y="70" class="mono" style="font-size:10.5px;">@blueheart0/elastic-timetable-react</text>
+  <text x="646" y="92" class="bt">React 19 컴포넌트</text>
+  <text x="646" y="112" class="sub">CSS Grid · 2D 가상화 · 편집 · RTL</text>
+
+  <!-- Custom renderer -->
+  <rect x="632" y="150" width="226" height="82" rx="8" fill="#fafafa" stroke="#d0d7de"/>
+  <text x="646" y="174" class="bt">직접 렌더링</text>
+  <text x="646" y="196" class="sub">React 18 · Vue · Svelte</text>
+  <text x="646" y="214" class="sub">순수 DOM · Canvas 등 자유 선택</text>
+
+  <text x="24" y="248" class="sub">코어는 행·열·줄 번호만 계산하므로, 어떤 UI 계층에서도 DOM을 재지 않고 바로 CSS Grid에 연결할 수 있습니다.</text>
+</svg>
