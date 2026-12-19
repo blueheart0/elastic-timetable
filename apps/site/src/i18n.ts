@@ -82,6 +82,16 @@ const en = {
     title: "Documentation",
     guide: "Guide",
     contributing: "Contributing",
+    navTitle: {
+      api: "Component API",
+      behavior: "Layout behavior",
+      theming: "Theming & dark mode",
+      customizing: "Customizing styles",
+      performance: "Performance",
+      comparison: "Comparison",
+      storybook: "Storybook",
+      releasing: "Releasing",
+    } as Record<string, string>,
     desc: {
       api: "Props, keyboard use, editing, large tables, core API.",
       behavior: "Every layout rule, with an id and tests.",
@@ -192,6 +202,16 @@ const ko: Strings = {
     title: "문서",
     guide: "가이드",
     contributing: "기여하기",
+    navTitle: {
+      api: "컴포넌트 API",
+      behavior: "레이아웃 동작 명세",
+      theming: "테마와 다크 모드",
+      customizing: "스타일 커스터마이징",
+      performance: "렌더링 성능",
+      comparison: "라이브러리 비교",
+      storybook: "Storybook",
+      releasing: "배포하기",
+    },
     desc: {
       api: "props, 키보드 사용, 편집, 큰 표, 코어 API",
       behavior: "ID와 테스트가 있는 전체 레이아웃 규칙",

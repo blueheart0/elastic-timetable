@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 390" width="880" height="390" role="img" aria-label="elastic-timetable CSS variable anatomy">
+  <style>
+    text { font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f2328; }
+    .mono { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 600; fill: #0550ae; }
+    .sub { font-size: 11px; fill: #57606a; }
+    .head { font-size: 13px; font-weight: 700; fill: #1f2328; }
+    .time { font-size: 12px; fill: #6a737d; font-variant-numeric: tabular-nums; }
+    .card-t { font-size: 12px; fill: #1a3a6b; font-weight: 500; }
+    .line { stroke: #0969da; stroke-width: 1.4; fill: none; stroke-dasharray: 3 2; }
+    .dot { fill: #0969da; }
+    .chip { fill: #ddf4ff; stroke: #80ccff; stroke-width: 1; }
+    .chip-warn { fill: #fff8c5; stroke: #d4a72c; stroke-width: 1; }
+    .mono-warn { font-family: "Noto Sans Mono CJK KR", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-weight: 600; fill: #7d4e00; }
+  </style>
+  <rect width="880" height="390" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+  <text x="24" y="30" class="head">Key --et-* CSS variable anatomy (default light palette)</text>
+
+  <!-- Timetable mockup -->
+  <g transform="translate(175, 78)">
+    <rect x="0" y="0" width="500" height="248" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+    <!-- Header -->
+    <rect x="0" y="0" width="500" height="36" rx="6" fill="#f6f8fa"/>
+    <rect x="0" y="20" width="500" height="16" fill="#f6f8fa"/>
+    <line x1="0" y1="36" x2="500" y2="36" stroke="#e1e4e8"/>
+    <!-- Time column -->
+    <rect x="0" y="36" width="76" height="212" fill="#f6f8fa"/>
+    <line x1="76" y1="0" x2="76" y2="248" stroke="#e1e4e8"/>
+    <line x1="288" y1="0" x2="288" y2="248" stroke="#e1e4e8"/>
+    <!-- Now row (09:10) -->
+    <rect x="0" y="132" width="500" height="58" fill="#fff4e5"/>
+    <rect x="0" y="132" width="4" height="58" fill="#cf7300"/>
+    <!-- Horizontal row lines -->
+    <line x1="0" y1="132" x2="500" y2="132" stroke="#e1e4e8"/>
+    <line x1="0" y1="190" x2="500" y2="190" stroke="#e1e4e8"/>
+    <!-- Header labels -->
+    <text x="182" y="23" text-anchor="middle" font-size="12.5" font-weight="600">Studio A</text>
+    <text x="394" y="23" text-anchor="middle" font-size="12.5" font-weight="600">Studio B</text>
+    <!-- Time labels -->
+    <text x="64" y="60" text-anchor="end" class="time">09:00</text>
+    <text x="64" y="156" text-anchor="end" class="time" style="fill:#a35200;font-weight:700;">09:10</text>
+    <text x="64" y="214" text-anchor="end" class="time">09:20</text>
+    <!-- Duration bar -->
+    <rect x="82" y="42" width="5" height="142" rx="2.5" fill="#4f86ec"/>
+    <!-- Cards row 0 (2 lines) -->
+    <rect x="93" y="42" width="189" height="40" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <text x="103" y="66" class="card-t">Kim · Profile</text>
+    <!-- Resize handle highlight on first card -->
+    <rect x="97" y="75" width="181" height="6" rx="2" fill="#0969da" opacity="0.45"/>
+    <rect x="93" y="86" width="189" height="40" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <text x="103" y="110" class="card-t">Park · Check-in</text>
+    <!-- Card row 1 (now row) -->
+    <rect x="294" y="140" width="198" height="40" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <text x="304" y="164" class="card-t">Lee · Family</text>
+    <!-- Card row 2 -->
+    <rect x="93" y="198" width="189" height="40" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <text x="103" y="222" class="card-t">Jung · Review</text>
+  </g>
+
+  <!-- Callouts: Top -->
+  <rect x="175" y="46" width="118" height="22" rx="4" class="chip"/>
+  <text x="234" y="61" text-anchor="middle" class="mono">--et-time-width</text>
+  <path d="M213 68 L213 78" class="line"/><circle cx="213" cy="78" r="2.8" class="dot"/>
+
+  <rect x="330" y="46" width="116" height="22" rx="4" class="chip"/>
+  <text x="388" y="61" text-anchor="middle" class="mono">--et-header-bg</text>
+  <path d="M388 68 L388 86" class="line"/><circle cx="388" cy="86" r="2.8" class="dot"/>
+
+  <rect x="468" y="46" width="166" height="22" rx="4" class="chip"/>
+  <text x="551" y="61" text-anchor="middle" class="mono">--et-column-min-width</text>
+  <path d="M551 68 L551 78" class="line"/><circle cx="551" cy="78" r="2.8" class="dot"/>
+
+  <!-- Callouts: Left -->
+  <rect x="18" y="138" width="134" height="22" rx="4" class="chip"/>
+  <text x="85" y="153" text-anchor="middle" class="mono">--et-line-height</text>
+  <path d="M152 149 L268 140" class="line"/><circle cx="268" cy="140" r="2.8" class="dot"/>
+
+  <rect x="18" y="172" width="112" height="22" rx="4" class="chip"/>
+  <text x="74" y="187" text-anchor="middle" class="mono">--et-bar-width</text>
+  <path d="M130 183 L257 183" class="line"/><circle cx="257" cy="183" r="2.8" class="dot"/>
+
+  <rect x="18" y="226" width="132" height="22" rx="4" class="chip-warn"/>
+  <text x="84" y="241" text-anchor="middle" class="mono-warn">--et-now-accent</text>
+  <path d="M150 237 L176 237" stroke="#cf7300" stroke-width="1.4" stroke-dasharray="3 2" fill="none"/><circle cx="176" cy="237" r="2.8" fill="#cf7300"/>
+
+  <!-- Callouts: Right -->
+  <rect x="706" y="116" width="144" height="22" rx="4" class="chip"/>
+  <text x="778" y="131" text-anchor="middle" class="mono">--et-card-bg / fg</text>
+  <path d="M706 127 L458 134" class="line"/><circle cx="458" cy="134" r="2.8" class="dot"/>
+
+  <rect x="706" y="152" width="144" height="22" rx="4" class="chip"/>
+  <text x="778" y="167" text-anchor="middle" class="mono">--et-handle-size</text>
+  <path d="M706 163 L442 156" class="line"/><circle cx="442" cy="156" r="2.8" class="dot"/>
+
+  <rect x="706" y="188" width="120" height="22" rx="4" class="chip"/>
+  <text x="766" y="203" text-anchor="middle" class="mono">--et-line-gap</text>
+  <path d="M706 199 L360 162" class="line"/><circle cx="360" cy="162" r="2.8" class="dot"/>
+
+  <rect x="706" y="228" width="108" height="22" rx="4" class="chip-warn"/>
+  <text x="760" y="243" text-anchor="middle" class="mono-warn">--et-now</text>
+  <path d="M706 239 L667 239" stroke="#cf7300" stroke-width="1.4" stroke-dasharray="3 2" fill="none"/><circle cx="667" cy="239" r="2.8" fill="#cf7300"/>
+
+  <rect x="706" y="278" width="124" height="22" rx="4" class="chip"/>
+  <text x="768" y="293" text-anchor="middle" class="mono">--et-card-radius</text>
+  <path d="M706 289 L456 296" class="line"/><circle cx="456" cy="296" r="2.8" class="dot"/>
+
+  <!-- Footer note -->
+  <text x="24" y="362" class="sub">Note: --et-lines, --et-bar-lanes, and --et-bar-lane are layout variables owned by the renderer. Do not override them.</text>
+</svg>

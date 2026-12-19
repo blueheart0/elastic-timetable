@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 310" width="880" height="310" role="img" aria-label="Fixed-axis calendar vs elastic-timetable">
+  <style>
+    text { font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f2328; }
+    .panel-t { font-size: 13.5px; font-weight: 700; }
+    .panel-s { font-size: 11.5px; fill: #57606a; }
+    .col-h { font-size: 12px; font-weight: 600; fill: #24292f; }
+    .time { font-size: 11px; fill: #6a737d; font-variant-numeric: tabular-nums; }
+    .tiny { font-size: 10.5px; fill: #57606a; }
+    .card-t { font-size: 11.5px; fill: #1a3a6b; font-weight: 500; }
+    .bad-t { font-size: 10.5px; fill: #82071e; font-weight: 600; }
+  </style>
+  <rect width="880" height="310" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+
+  <!-- Left: Fixed-axis calendar -->
+  <g transform="translate(22, 20)">
+    <rect width="406" height="270" rx="8" fill="#fafafa" stroke="#d0d7de"/>
+    <text x="16" y="26" class="panel-t" style="fill:#82071e;">Typical fixed-axis calendar</text>
+    <text x="16" y="44" class="panel-s">3 overlapping bookings → narrow split or +more popover</text>
+
+    <g transform="translate(16, 62)">
+      <rect width="374" height="156" rx="5" fill="#ffffff" stroke="#d0d7de"/>
+      <rect width="374" height="28" rx="5" fill="#f0f2f5"/>
+      <rect y="14" width="374" height="14" fill="#f0f2f5"/>
+      <line x1="0" y1="28" x2="374" y2="28" stroke="#d0d7de"/>
+      <line x1="56" y1="0" x2="56" y2="156" stroke="#e1e4e8"/>
+      <line x1="215" y1="0" x2="215" y2="156" stroke="#e1e4e8"/>
+      <line x1="0" y1="92" x2="374" y2="92" stroke="#e1e4e8"/>
+      <text x="135" y="18" text-anchor="middle" class="col-h">Studio A</text>
+      <text x="294" y="18" text-anchor="middle" class="col-h">Studio B</text>
+      <text x="48" y="48" text-anchor="end" class="time">09:00</text>
+      <text x="48" y="112" text-anchor="end" class="time">09:10</text>
+
+      <!-- Squeezed 3 cards -->
+      <rect x="61" y="34" width="48" height="52" rx="3" fill="#ffebe9" stroke="#ff8182"/>
+      <text x="65" y="54" class="bad-t">Kim…</text>
+      <rect x="111" y="34" width="48" height="52" rx="3" fill="#ffebe9" stroke="#ff8182"/>
+      <text x="115" y="54" class="bad-t">Park…</text>
+      <rect x="161" y="34" width="48" height="52" rx="3" fill="#ffebe9" stroke="#ff8182"/>
+      <text x="165" y="54" class="bad-t">+1</text>
+
+      <!-- Room B -->
+      <rect x="221" y="34" width="147" height="52" rx="3" fill="#eef1f4" stroke="#d0d7de"/>
+      <text x="230" y="56" class="tiny">Lee · Family shoot</text>
+      <rect x="61" y="98" width="148" height="32" rx="3" fill="#eef1f4" stroke="#d0d7de"/>
+      <text x="70" y="118" class="tiny">Jung · Review</text>
+    </g>
+    <text x="16" y="246" class="bad-t">✕ Titles truncate or hide; queue order is lost</text>
+  </g>
+
+  <!-- Right: elastic-timetable -->
+  <g transform="translate(452, 20)">
+    <rect width="406" height="270" rx="8" fill="#f6fbff" stroke="#80ccff"/>
+    <text x="16" y="26" class="panel-t" style="fill:#0550ae;">elastic-timetable</text>
+    <text x="16" y="44" class="panel-s">Row grows to 3 lines · full-width stack · aligned columns</text>
+
+    <g transform="translate(16, 62)">
+      <rect width="374" height="156" rx="5" fill="#ffffff" stroke="#b6cdf7"/>
+      <rect width="374" height="28" rx="5" fill="#f0f6ff"/>
+      <rect y="14" width="374" height="14" fill="#f0f6ff"/>
+      <line x1="0" y1="28" x2="374" y2="28" stroke="#cfe0ff"/>
+      <line x1="56" y1="0" x2="56" y2="156" stroke="#e1e9f5"/>
+      <line x1="215" y1="0" x2="215" y2="156" stroke="#e1e9f5"/>
+      <line x1="0" y1="118" x2="374" y2="118" stroke="#cfe0ff"/>
+      <text x="135" y="18" text-anchor="middle" class="col-h">Studio A</text>
+      <text x="294" y="18" text-anchor="middle" class="col-h">Studio B</text>
+      <text x="48" y="48" text-anchor="end" class="time">09:00</text>
+      <text x="48" y="138" text-anchor="end" class="time" style="fill:#0550ae;font-weight:700;">09:10</text>
+
+      <!-- Full-width stacked 3 cards -->
+      <rect x="61" y="34" width="148" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="69" y="50" class="card-t">1. Kim · Profile shoot</text>
+      <rect x="61" y="61" width="148" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="69" y="77" class="card-t">2. Park · Check-in</text>
+      <rect x="61" y="88" width="148" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="69" y="104" class="card-t">3. Cho · Consult</text>
+
+      <!-- Room B aligned -->
+      <rect x="221" y="34" width="147" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="229" y="50" class="card-t">Lee · Family shoot</text>
+
+      <!-- Next row aligned across both columns -->
+      <rect x="61" y="124" width="148" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="69" y="140" class="card-t">Jung · Review</text>
+    </g>
+    <text x="16" y="246" style="font-size:10.5px;fill:#116329;font-weight:600;">✓ Full titles visible · explicit order · 09:10 line aligned</text>
+  </g>
+</svg>

@@ -18,6 +18,8 @@ This page defines the layout contract of `@blueheart0/elastic-timetable`. Each r
 | **R3** | Minimum height | Rows never shrink below `minLines` (default 1). With `minLines: 0`, empty rows collapse.                                                                                                                                                                                |
 | **R4** | Past midnight  | When string `end` precedes `start` (for example 22:00–02:00), the axis continues past midnight. Numeric minutes may exceed 24:00 directly (`1320`–`1560`), while numeric `end <= start` is always rejected. Labels wrap at `00:00` (`formatMinutes(1500) === "01:00"`). |
 
+![Adding items at 09:00 expands every column together and stacks cards top-to-bottom by order](./images/behavior-elastic-en.gif)
+
 ## Item placement and overnight (P1–P7)
 
 | ID     | Rule                | Behavior                                                                                                                                                                                                                                                                               |
@@ -30,13 +32,7 @@ This page defines the layout contract of `@blueheart0/elastic-timetable`. Each r
 | **P6** | Overnight item      | When `end` precedes `start` (for example 23:30–00:30), the end wraps forward by 24 hours. Axes ending at midnight clip with `clippedEnd`; axes crossing midnight (R4) continue past `24:00`.                                                                                           |
 | **P7** | Next-day carry-over | The after-midnight portion also renders in the next day's column as far as that column's axis reaches, flagged with `carriedOver` and `clippedStart`. By default it maps to the same leaf index in the next top-level group; `nextDayColumn` overrides it or disables it with `false`. |
 
-```text
-Column groups: Day 1 (d1/r1, d1/r2) → Day 2 (d2/r1, d2/r2)
-Item:          d1/r2, 23:30–00:30  (axis 00:00–24:00)
-
-- d1/r2 : 23:30–24:00  (carriedOver: false, clippedEnd: true)
-- d2/r2 : 00:00–00:30  (carriedOver: true,  clippedStart: true)
-```
+![Nested columns (Day 1, Day 2), per-column widths (175px / 1fr), and overnight carry-over into the next day column](./images/behavior-overnight-en.png)
 
 ## Stacking and multi-row modes (S1–S4, M1–M4)
 
@@ -57,6 +53,8 @@ Item:          d1/r2, 23:30–00:30  (axis 00:00–24:00)
 | **M2** | Bar lanes              | Bars pack into the lowest lane free at their start row. `barLanes[columnId]` reports lanes used; bars draw only within the visible clipped range.                                                                  |
 | **M3** | `repeat` mode          | A card renders in every covered row and contributes to each row's height. `isFirst` / `isLast` mark boundaries; no bars are drawn.                                                                                 |
 | **M4** | Bar lane cap           | `maxBarLanes` caps bar lanes per column in `start` mode. Omitted bars are counted in `hiddenBars[columnId]` (`0` hides all, `Infinity` removes the cap, negative or non-integer finite values throw `RangeError`). |
+
+![Comparison of start mode (3 bar lanes), maxBarLanes={1} cap (hiddenBars: 2), and repeat mode](./images/behavior-modes-en.gif)
 
 ## Columns, time input, and validation (C1–C5, T1–T3, I1–I2)
 

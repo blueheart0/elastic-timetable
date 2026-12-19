@@ -39,6 +39,8 @@ export function Schedule() {
 }
 ```
 
+![Three bookings at 09:00 in Studio A expand the 09:00 row across all rooms (auto-switches in dark mode)](./images/timetable-light.png)
+
 Nested columns:
 
 ```ts
@@ -153,6 +155,8 @@ Without click or edit handlers the table renders as a plain `role="table"`. Pass
 ## Moving and resizing items
 
 Pass `onItemMove` to drag cards across rows and columns, and `onItemResize` to resize items by pointer or keyboard (`resizeEdges` defaults to `"end"`; pass `"start"` or `"both"` to expose top-edge handles). The table is strictly controlled: it reports proposed changes and never mutates `items`.
+
+![Dragging a card, refusal reason (.et-drop-reason), resizing an edge, and range selection](./images/api-editing-en.gif)
 
 ```tsx
 const [items, setItems] = useState(initialItems);

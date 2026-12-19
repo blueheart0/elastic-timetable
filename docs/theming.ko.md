@@ -61,7 +61,11 @@
 
 또는 `.my-schedule .et--dark { … }`처럼 선택자로 한쪽 구성에만 적용할 수도 있습니다.
 
+![기본 라이트(.et--light)와 다크(.et--dark) 팔레트 비교](./images/theming-light-dark-ko.png)
+
 ## 변수 목록
+
+![주요 --et-* CSS 변수가 적용되는 시간표 부위 위치 지도](./images/theming-anatomy-ko.svg)
 
 ### 크기, 모양, 글꼴
 
@@ -125,6 +129,8 @@ probe 요소에서 이 크기를 다시 읽고 창 크기가 바뀌면 변경을
 
 Meta의 오픈소스 디자인 시스템 [Astryx](https://github.com/facebook/astryx)(MIT)에서 가져온 테마가 패키지에 들어
 있습니다. 색, 글꼴, 모서리, 카드 모양, 줄 높이를 바꾸며 열 너비와 배치는 그대로입니다.
+
+![Astryx Neutral, Matcha, Y2K 프리셋을 같은 시간표에 적용한 모습](./images/themes.png)
 
 ### Astryx 앱에서: 연결 테마
 

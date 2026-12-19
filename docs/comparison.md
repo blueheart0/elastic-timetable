@@ -4,6 +4,8 @@
 
 Most calendar libraries assume a **fixed time scale** where concurrent events split into narrower side-by-side columns or hide behind a `+more` popover. `elastic-timetable` takes the opposite approach for booking boards where many short reservations pile up on the same resource at the same time.
 
+![Comparison between a fixed-axis calendar (narrow splits / hidden cards) and elastic-timetable (expanded rows / full-width stack)](./images/comparison-elastic-vs-fixed-en.svg)
+
 ## When to choose elastic-timetable
 
 | Use case                                    | Fit                     | Why                                                                                          |

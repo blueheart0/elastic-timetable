@@ -18,6 +18,8 @@
 | **R3** | 최소 높이     | 행은 `minLines`(기본 1)보다 낮아지지 않습니다. `minLines: 0`이면 빈 행이 접힙니다.                                                                                                                                                                     |
 | **R4** | 자정 넘기기   | 문자열 `end`가 `start`보다 앞이면(예: 22:00–02:00) 축이 자정을 넘어 이어집니다. 숫자 분은 `1320`–`1560`처럼 24:00을 넘길 수 있지만 `end <= start`이면 항상 거부됩니다. 라벨은 자정에서 `00:00`부터 다시 표시됩니다(`formatMinutes(1500) === "01:00"`). |
 
+![09:00에 예약을 추가할 때마다 모든 열이 함께 늘어나고 order 순으로 맨 위부터 쌓이는 동작](./images/behavior-elastic-ko.gif)
+
 ## 일정의 행 배치와 자정 넘김 (P1–P7)
 
 | ID     | 규칙            | 동작                                                                                                                                                                                                                        |
@@ -30,13 +32,7 @@
 | **P6** | 밤샘 일정       | 끝이 시작보다 이른 일정(예: 23:30–00:30)은 끝을 24시간 뒤로 해석합니다. 축이 자정에 끝나면 `clippedEnd`로 잘리고, 자정을 넘기면(R4) `24:00` 이후 행까지 이어집니다.                                                         |
 | **P7** | 다음 날 열 이월 | 밤샘 일정의 자정 이후 부분은 다음 날 열의 축이 덮는 범위만 `carriedOver`·`clippedStart` 플래그와 함께 그려집니다. 기본값은 다음 최상위 그룹의 같은 위치 리프 열이며, `nextDayColumn`으로 바꾸거나 `false`로 끌 수 있습니다. |
 
-```text
-열 그룹: Day 1 (d1/r1, d1/r2) → Day 2 (d2/r1, d2/r2)
-일정:    d1/r2, 23:30–00:30  (축 00:00–24:00)
-
-- d1/r2 : 23:30–24:00  (carriedOver: false, clippedEnd: true)
-- d2/r2 : 00:00–00:30  (carriedOver: true,  clippedStart: true)
-```
+![중첩 열(Day 1, Day 2), 열별 너비(175px / 1fr), 밤샘 일정의 다음 날 열 이월(carriedOver) 결과](./images/behavior-overnight-ko.png)
 
 ## 셀 안 쌓기와 여러 행 모드 (S1–S4, M1–M4)
 
@@ -57,6 +53,8 @@
 | **M2** | 막대 레인           | 한 열의 막대는 시작 행에서 비어 있는 가장 낮은 레인에 배치됩니다. 필요한 레인 수는 `barLanes[columnId]`에 담기며 막대는 가시 구간만 그려집니다.                                          |
 | **M3** | `repeat` 모드       | 걸친 모든 행에 카드를 놓고 각 행 높이에 반영합니다. `isFirst`·`isLast`로 첫·마지막 조각을 구분하며 막대는 그리지 않습니다.                                                               |
 | **M4** | 막대 레인 상한      | `maxBarLanes`로 `start` 모드의 열당 막대 레인 수를 제한합니다. 넘친 막대는 생략되고 `hiddenBars[columnId]`에 집계됩니다(`0`은 전체 숨김, `Infinity`는 무제한, 음수·소수는 `RangeError`). |
+
+![start 모드(막대 레인 3개), maxBarLanes={1} 상한 제한(hiddenBars: 2), repeat 모드 전환 비교](./images/behavior-modes-ko.gif)
 
 ## 열, 시간 입력, 검증 (C1–C5, T1–T3, I1–I2)
 
