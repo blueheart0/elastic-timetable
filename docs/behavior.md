@@ -2,125 +2,99 @@
 
 [한국어](./behavior.ko.md)
 
-This document pins down how `@blueheart0/elastic-timetable` lays out a timetable. Because these rules distinguish elastic-timetable from an ordinary calendar grid, they act as the library contract: breaking any rule is a breaking change.
+This page defines the layout contract of `@blueheart0/elastic-timetable`. Each rule has an ID (`R1`–`V8`) shared with tests and Storybook stories; breaking any rule is treated as a breaking change.
 
-Each rule has an id (`R1`, `S2`, …). Tests protecting a rule include its id in their name, so `pnpm test -t "S1"` runs tests for that rule. Spec tests live in [`packages/core/src/spec.test.ts`](../packages/core/src/spec.test.ts); older cases live in `layout.test.ts`, `columns.test.ts`, and `time.test.ts`.
+> **Core principles**
+> - **Elastic row height:** Every column in a row shares the line count of its busiest cell so timestamps stay aligned.
+> - **Full-width stacking:** Cards in the same cell stack vertically by `order` instead of overlapping or shrinking horizontally.
+> - **Two multi-row modes:** `start` (default) draws one card with side bars; `repeat` renders a card in every covered row.
 
-Some rules came from resolving earlier open questions; see [Decisions](#decisions).
+## Time axis and rows (R1–R4)
 
-## Rows and the time axis
+| ID     | Rule           | Behavior                                                                                                                                                                                                                                                                |
+| ------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **R1** | Fixed step     | The axis runs from `start` (inclusive) to `end` (exclusive) in `step`-minute rows. If the range is not a multiple of `step`, the final row is shorter.                                                                                                                  |
+| **R2** | Elastic height | A row's height in lines equals the card count of its busiest cell. All columns share that height.                                                                                                                                                                       |
+| **R3** | Minimum height | Rows never shrink below `minLines` (default 1). With `minLines: 0`, empty rows collapse.                                                                                                                                                                                |
+| **R4** | Past midnight  | When string `end` precedes `start` (for example 22:00–02:00), the axis continues past midnight. Numeric minutes may exceed 24:00 directly (`1320`–`1560`), while numeric `end <= start` is always rejected. Labels wrap at `00:00` (`formatMinutes(1500) === "01:00"`). |
 
-- **R1 – Fixed step.** The axis runs from `start` (inclusive) to `end` (exclusive) in rows of `step` minutes. If the range is not a multiple of `step`, the last row is shorter.
-- **R2 – Elastic height.** A row's height in lines equals the number of cards in its busiest cell. Every column shares this height so times stay aligned across columns.
-- **R3 – Minimum height.** A row is never shorter than `minLines` (default `1`). With `minLines: 0`, empty rows collapse.
-- **R4 – Past midnight.** When `end` is before `start` (for example `start: "22:00", end: "02:00"`), the axis continues past midnight into the next day.
-  - Items starting in the after-midnight segment (for example `"00:30"`) are placed there.
-  - Numeric minutes may exceed `24:00` directly (`start: 1320, end: 1560`), while numeric `end <= start` is rejected.
-  - Formatted labels wrap at midnight (`formatMinutes(1500) === "01:00"`).
-  - An `end` equal to `start` is always rejected.
+## Item placement and overnight (P1–P7)
 
-## Which rows an item occupies
+| ID     | Rule                | Behavior                                                                                                                                                                                                                                                                               |
+| ------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P1** | Start row           | An item belongs to the row containing its start time. Mid-row starts snap into that row.                                                                                                                                                                                               |
+| **P2** | End is exclusive    | An item ending exactly on a row boundary does not occupy the next row.                                                                                                                                                                                                                 |
+| **P3** | Zero length         | An item whose end equals its start still occupies one row.                                                                                                                                                                                                                             |
+| **P4** | Clipping            | Ends outside the axis are clipped and flagged with `clippedStart` / `clippedEnd`. Fully out-of-range items are reported in `skipped` as `out-of-range`.                                                                                                                                |
+| **P5** | Unknown column      | An item whose `column` is not a leaf column ID (including group IDs) is reported in `skipped` as `unknown-column`.                                                                                                                                                                     |
+| **P6** | Overnight item      | When `end` precedes `start` (for example 23:30–00:30), the end wraps forward by 24 hours. Axes ending at midnight clip with `clippedEnd`; axes crossing midnight (R4) continue past `24:00`.                                                                                           |
+| **P7** | Next-day carry-over | The after-midnight portion also renders in the next day's column as far as that column's axis reaches, flagged with `carriedOver` and `clippedStart`. By default it maps to the same leaf index in the next top-level group; `nextDayColumn` overrides it or disables it with `false`. |
 
-- **P1 – Start row.** An item belongs to the row containing its start. Items starting mid-row snap into that row.
-- **P2 – End is exclusive.** An item ending exactly on a row boundary does not occupy the next row.
-- **P3 – Zero length.** An item whose end equals its start still occupies one row.
-- **P4 – Clipping.** An item extending outside the visible axis is clipped to the axis bounds.
-  - Clipped ends set `clippedStart` / `clippedEnd`.
-  - Items completely outside the axis are excluded and reported in `skipped` with reason `"out-of-range"`.
-- **P5 – Unknown column.** An item whose `column` is not a leaf column id (including a group id) is reported in `skipped` with reason `"unknown-column"`.
-- **P6 – Past midnight.** An item whose end precedes its start (for example `"23:30"`–`"00:30"`) runs into the next day (`end + 24h`).
-  - On an axis ending at midnight, the item is clipped (`clippedEnd`).
-  - On an axis crossing midnight (R4), it continues into rows after `24:00`.
-- **P7 – Into the next day's column.** The after-midnight portion of an overnight item also renders in the next day's column as far as that column's axis reaches.
-  - The continuation is flagged `carriedOver` and `clippedStart`.
-  - By default, when outer columns are groups (such as dates), each leaf continues at the same index in the next group (day 1 room 2 → day 2 room 2).
-  - `nextDayColumn` overrides the mapping; returning `false` disables carry-over.
-  - Nothing is drawn twice: the continuation covers only the part starting at the next column's own `start`.
+```text
+Column groups: Day 1 (d1/r1, d1/r2) → Day 2 (d2/r1, d2/r2)
+Item:          d1/r2, 23:30–00:30  (axis 00:00–24:00)
 
-## Stacking inside a cell
+- d1/r2 : 23:30–24:00  (carriedOver: false, clippedEnd: true)
+- d2/r2 : 00:00–00:30  (carriedOver: true,  clippedStart: true)
+```
 
-- **S1 – Full width, never side by side.** Cards in a cell stack vertically, one per line. They never overlap or narrow.
-- **S2 – Stacking order.** Lines sort by `order` ascending; items without `order` follow items with one; ties keep input order. Every cell uses this rule.
-- **S3 – No gaps.** Lines within a cell are numbered consecutively from `0`.
-- **S4 – Lines are per cell.** In `"repeat"` mode, a long item may occupy different lines in different rows because each cell packs independently. This keeps rows compact instead of reserving blank lines after shorter items end.
+## Stacking and multi-row modes (S1–S4, M1–M4)
 
-## Items that cover several rows
+### Stacking inside a cell (S1–S4)
 
-- **M1 – `"start"` mode (default).** A multi-row item renders one card in its start row and counts toward that row's height only. A vertical bar spans every covered row alongside it.
-- **M2 – Bar lanes.** Duration bars in a column pack into lanes using the lowest lane free at each bar's start row. `barLanes[columnId]` reports lanes needed; bars draw only for the visible clipped span.
-- **M3 – `"repeat"` mode.** A multi-row item renders a card in every covered row and contributes to each row's height. `isFirst` / `isLast` mark boundary cards; no bars are drawn.
-- **M4 – Bar lane cap.** `maxBarLanes` caps simultaneous bar lanes per column in `"start"` mode.
-  - Bars requiring lane `>= maxBarLanes` are omitted, `barLanes[columnId]` is capped, and `hiddenBars[columnId]` counts omitted bars per column.
-  - `0` hides all bars; `Infinity` (default) imposes no cap.
-  - Negative or non-integer finite values throw a `RangeError`.
+| ID     | Rule             | Behavior                                                                                                         |
+| ------ | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **S1** | Full width       | Cards in a cell stack one per line top to bottom; they never overlap or narrow.                                  |
+| **S2** | Stacking order   | Sorted by `order` ascending, with unordered items last. Ties preserve input order.                               |
+| **S3** | No gaps          | Line indices inside each cell are numbered consecutively from 0.                                                 |
+| **S4** | Per-cell packing | In `repeat` mode, a long item may sit on different lines across rows so shorter ended items leave no blank rows. |
 
-## Columns
+### Multi-row items (M1–M4)
 
-- **C1 – Nested columns.** Definitions with `children` act as groups (for example dates); leaves are real columns numbered left-to-right in depth-first order.
-- **C2 – Header.** The header creates one row per nesting level. Leaves shallower than the deepest level span the remaining header rows.
-- **C3 – Unique ids.** Column ids must be unique across all levels; duplicates throw.
-- **C4 – Empty group.** A column with `children: []` is treated as a leaf.
-- **C5 – Column widths.** Leaf columns may specify `width` or `minWidth` (numbers are pixels; strings are CSS Grid track or length values such as `"14rem"` or `"2fr"`).
-  - When set, the React renderer generates per-column CSS Grid tracks, scales `--_et-table-min-width`, and measures column offsets for 2D virtualization.
-  - When omitted, all columns share `minmax(var(--et-column-min-width), 1fr)`.
+| ID     | Rule                   | Behavior                                                                                                                                                                                                           |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **M1** | `start` mode (default) | One card renders in the start row and counts toward that row only. A vertical bar spans every covered row alongside it.                                                                                            |
+| **M2** | Bar lanes              | Bars pack into the lowest lane free at their start row. `barLanes[columnId]` reports lanes used; bars draw only within the visible clipped range.                                                                  |
+| **M3** | `repeat` mode          | A card renders in every covered row and contributes to each row's height. `isFirst` / `isLast` mark boundaries; no bars are drawn.                                                                                 |
+| **M4** | Bar lane cap           | `maxBarLanes` caps bar lanes per column in `start` mode. Omitted bars are counted in `hiddenBars[columnId]` (`0` hides all, `Infinity` removes the cap, negative or non-integer finite values throw `RangeError`). |
 
-## Time input
+## Columns, time input, and validation (C1–C5, T1–T3, I1–I2)
 
-- **T1 – Time of day only.** Every supported format—minutes, `"HH:mm"`, `"HH:mm:ss"`, ISO date-time, `Date`, Temporal-like `{ hour, minute }`, and dayjs / Moment objects—converts to minutes since 00:00. The column decides the date.
-- **T2 – Seconds.** Seconds convert to fractional minutes.
-- **T3 – Strict parsing.** Time inputs are validated strictly; invalid values throw a `RangeError`.
-  - Strings must match `"H:mm"`, `"HH:mm"`, `"HH:mm:ss(.sss)"`, or an ISO date-time (offsets such as `Z` / `+09:00` and bracketed zones allowed).
-  - Hours must be `0–23`; minutes and seconds `0–59`. `24:00` is accepted as end-of-day.
-  - Inputs like `"25:99"` or `"9:30abc"` throw. `{ hour, minute }` objects follow the same bounds.
+### Columns (C1–C5)
 
-## Input validation
+| ID     | Rule           | Behavior                                                                                                                                                                                                                                   |
+| ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **C1** | Nested columns | Definitions with `children` act as groups (such as dates); leaves are real columns numbered left-to-right in depth-first order.                                                                                                            |
+| **C2** | Header rows    | Each nesting level creates one header row. Shallower leaves span the remaining header rows.                                                                                                                                                |
+| **C3** | Unique IDs     | Column IDs must be unique across all levels; duplicates throw.                                                                                                                                                                             |
+| **C4** | Empty group    | A column with `children: []` is treated as a leaf.                                                                                                                                                                                         |
+| **C5** | Column widths  | Leaf `width` / `minWidth` (pixel numbers or CSS Grid track strings) generate per-column tracks, update `--_et-table-min-width`, and feed 2D virtualization offsets. When omitted, columns share `minmax(var(--et-column-min-width), 1fr)`. |
 
-- **I1 – Unique item ids.** Duplicate item `id` values throw an error.
-- **I2 – Finite order.** `NaN` or infinite `order` values throw a `RangeError`.
+### Time input and validation (T1–T3, I1–I2)
 
-## React rendering
+| ID     | Rule             | Behavior                                                                                                                                                                                                                |
+| ------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **T1** | Time of day only | Numeric minutes, `HH:mm(:ss)`, ISO date-time, `Date`, Temporal-like `{ hour, minute }`, and dayjs/Moment objects all convert to minutes since 00:00. The column defines the date.                                       |
+| **T2** | Seconds          | Seconds convert to fractional minutes.                                                                                                                                                                                  |
+| **T3** | Strict parsing   | Hours must be 0–23, minutes and seconds 0–59, with `24:00` allowed as end-of-day. Offsets (`Z`, `+09:00`) and bracketed zones are accepted; invalid strings or objects such as `25:99` or `9:30abc` throw `RangeError`. |
+| **I1** | Unique item IDs  | Duplicate item `id` values throw an error.                                                                                                                                                                              |
+| **I2** | Finite `order`   | `NaN` or infinite `order` throws `RangeError`.                                                                                                                                                                          |
 
-- **V1 – Aligned rows.** Every column in a row uses the row's shared line count so busy cells grow the entire row together.
-- **V2 – Accessibility.** The timetable preserves table semantics while making interactive elements real buttons.
-  - Cards include their time range for screen readers; items and empty cells become buttons only when click handlers are provided; duration bars stay hidden from assistive technology.
-  - Empty-cell buttons are named from group labels, column label, and row start time (`"Mon, Room A, 09:00"`).
-  - Header cells expose `aria-colspan` / `aria-rowspan` so screen readers associate columns accurately; virtualized rows insert spanning placeholders for omitted columns.
-  - The row header and cells matching `now` carry `aria-current="time"`.
-- **V3 – Keyboard.** With click handlers, the table becomes a `role="grid"` with a single Tab stop (roving tabindex).
-  - Focus stops inside a cell visit its cell button (`onCellClick`), then its cards top-to-bottom (`onItemClick`); cells with neither receive focus directly.
-  - `ArrowUp` / `ArrowDown` walk targets across rows; `ArrowLeft` / `ArrowRight` jump to the neighboring column's first target.
-  - `Home` / `End` jump to row ends; `Ctrl` (or `Cmd`) + `Home` / `End` jump to table corners; `Page Up` / `Page Down` step 10 rows.
-  - Initial Tab focus lands on the `now` row when present. Virtualized tables always keep the focused row and column mounted and scroll them into view.
-- **V4 – Moving and resizing.** With `onItemMove` / `onItemResize`, the table reports proposed changes without mutating `items`.
-  - Moving shifts items by whole rows, keeping duration and in-row minute offset. The start stays on the axis.
-  - Moves that would clip the end without a next-day column are refused; crossing midnight into a next-day column is allowed. Dropping outside the body cancels.
-  - Resizing snaps edges to row boundaries between start row and axis end, strictly under 24 hours.
-  - Results use `TimetableItem` format (`column`, `start`, `end`, where `end < start` wraps midnight and `1440` is 24:00), round-tripping cleanly through `computeLayout`.
-  - Overnight carry-over fragments cannot be moved, only resized on that day's end edge.
-  - Previews and handles use CSS Grid placement. A press moving less than `4px` stays a click.
-- **V5 – Keyboard move.** With `onItemMove` / `onItemResize`, `Space` picks up a card (`Enter` still clicks when `onItemClick` is set).
-  - Arrow keys and `Page Up` / `Page Down` choose the target; `Space` or `Enter` drops; `Escape` cancels; `Shift+Space` resizes.
-  - Each step announces through an adjacent `role="status"` live region, and focus follows the dropped item after state updates.
-- **V6 – Click and menu information.** `onItemClick` and `onItemContextMenu` pass `{ anchor, point, via }`: popover anchor card, pointer coordinates (`null` for keyboard), and input source.
-- **V7 – Cell styling, disabled cells and imperative scrolling.**
-  - `cellClassName` adds classes to individual body cells.
-  - `isCellDisabled` applies `.et-cell--disabled`, `[data-disabled]`, and `aria-disabled="true"` (kept focusable for roving tabindex navigation), suppresses `onCellClick`, and refuses drops/resizes touching any disabled cell.
-  - The `ref` handle exposes `focusItem`, `scrollToTime`, `scrollToNow`, and `scrollToColumn` for both plain and virtualized tables.
-- **V8 – Advanced editing, RTL and print.**
-  - `resizeEdges` exposes handles on `"end"`, `"start"`, or `"both"` edges (`Shift+Space` / `Alt+Shift+Space`; events include `edge`).
-  - Returning a string from `canDropItem`, `canSelectRange`, or `canDropExternal` refuses the target and renders `.et-drop-reason` in both the preview and live announcements.
-  - `onRangeSelect` supports pointer drags across empty cells or `Shift+ArrowUp`/`ArrowDown` + `Enter`/`Space` without triggering `onCellClick`.
-  - `onExternalDrop` accepts HTML5 `DragEvent` drops sized by `externalDropDuration`.
-  - Under `dir="rtl"`, CSS Grid, sticky headers/labels, virtualization, `scrollToColumn`, and Left/Right arrow keys mirror logically.
-  - `@media print` switches to a light palette, disables sticky headers, and hides handles and previews.
+## React rendering contract (V1–V8)
 
-## Decisions
+See [React component API](./api.md) and [Customizing styles](./customizing.md) for props, shortcuts, ref methods, and CSS classes.
 
-Rules settled from earlier open questions:
+| ID     | Area                         | Contract                                                                                                                                                                                                                                                               |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **V1** | Aligned rows                 | Every column in a row uses the shared line count so busy cells expand the full row together.                                                                                                                                                                           |
+| **V2** | Accessibility                | Cards and empty cells become buttons only when click handlers are provided, and bars stay hidden from assistive technology. `aria-colspan` / `aria-rowspan` and `now` row `aria-current="time"` are maintained; omitted virtualized columns use spanning placeholders. |
+| **V3** | Keyboard navigation          | Interactive tables act as a single Tab-stop `role="grid"` (roving tabindex). Arrows, `Home` / `End`, `Ctrl/Cmd` + `Home` / `End`, and `Page Up/Down` navigate and always scroll focused virtualized cells into view.                                                   |
+| **V4** | Move and resize              | `onItemMove` / `onItemResize` emit proposed values ready for `computeLayout` without mutating `items`. Presses under `4px` stay clicks; carry-over fragments cannot be moved and only resize on the end edge.                                                          |
+| **V5** | Keyboard editing             | `Space` picks up (`Shift+Space` resizes), arrows / `Page Up/Down` move, `Space` / `Enter` commits, and `Escape` cancels. Progress announces through a `role="status"` live region.                                                                                     |
+| **V6** | Click and menu info          | `onItemClick` and `onItemContextMenu` receive `{ anchor, point, via }` (`point` is `null` for keyboard input).                                                                                                                                                         |
+| **V7** | Cell control and scroll      | `cellClassName` styles body cells; `isCellDisabled` keeps focus intact while blocking clicks and drops. `ref` exposes `focusItem`, `scrollToTime`, `scrollToNow`, and `scrollToColumn` on plain and virtualized tables.                                                |
+| **V8** | Advanced editing, RTL, print | Supports `resizeEdges`, string refusal reasons (`.et-drop-reason`), `onRangeSelect`, and `onExternalDrop`. `dir="rtl"` mirrors layout, arrow keys, virtualization, and scrolling; `@media print` uses a light palette, static headers, and hides editing UI.           |
 
-- **Q1 → P6.** An item whose end is before its start continues into the next day.
-- **Q2 → T3.** Malformed or out-of-range time strings throw.
-- **Q3 → I1.** Duplicate item ids throw.
-- **Q4 → I2.** Non-finite `order` throws.
-- **Q5 → S4.** In `"repeat"` mode lines re-pack per row; long items do not keep the same line.
-- **Q6 → R4.** A string axis whose end is before its start runs past midnight.
+## Verifying rules with tests
+
+Unit tests live in [`spec.test.ts`](../packages/core/src/spec.test.ts) and Gherkin BDD specs live in [`layout-rules.feature`](../packages/core/src/features/layout-rules.feature). Run one rule with `pnpm test -t "S1"` or the full BDD suite with `pnpm test:bdd`; visual examples are listed in the [Storybook guide](./storybook.md).
