@@ -16,8 +16,7 @@ function stripSvelteScript(source, filename) {
     throw new Error(`Expected <script lang="ts"> block in ${filename}`);
   }
   const stripped = stripTypeScriptTypes(match[1], {
-    mode: "transform",
-    sourceUrl: filename,
+    mode: "strip",
   });
   return source.replace(match[0], `<script>${stripped}</script>`);
 }
