@@ -1,0 +1,53 @@
+name: Mutation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "packages/core/src/**"
+      - "packages/react/src/drag*"
+      - "packages/react/src/keyboard*"
+      - "packages/react/src/virtual*"
+      - "packages/react/src/features/**"
+      - "stryker*.mjs"
+      - "vitest.stryker.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+  pull_request:
+    paths:
+      - "packages/core/src/**"
+      - "packages/react/src/drag*"
+      - "packages/react/src/keyboard*"
+      - "packages/react/src/virtual*"
+      - "packages/react/src/features/**"
+      - "stryker*.mjs"
+      - "vitest.stryker.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:mutation
+      - run: pnpm test:mutation:bdd
+      - name: Upload mutation reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-reports
+          path: |
+            reports/mutation/
+            reports/mutation-bdd/
+          retention-days: 14

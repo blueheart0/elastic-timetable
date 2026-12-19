@@ -30,6 +30,19 @@ describe("buildChange", () => {
     const layout = layoutOf("start");
     const change = buildChange(layout, item, cardOf(layout), "move", { row: 3, column: 1 }, "pointer");
     expect(change).toMatchObject({ column: "b", start: 630, end: 690, kind: "move" });
+    expect(change && "edge" in change).toBe(false);
+    expect(buildChange(layout, item, cardOf(layout), "move", { row: 1, column: 1 }, "pointer")).toMatchObject({
+      column: "b",
+      start: 570,
+      end: 630,
+      kind: "move",
+    });
+    expect(buildChange(layout, item, cardOf(layout), "move", { row: 2, column: 0 }, "pointer")).toMatchObject({
+      column: "a",
+      start: 600,
+      end: 660,
+      kind: "move",
+    });
   });
 
   it("is null when nothing changes", () => {
@@ -58,6 +71,7 @@ describe("clampDragRow", () => {
   it("clamps move rows to axis bounds, including repeat mode, clippedStart, and short last rows", () => {
     const start = layoutOf("start");
     expect(clampDragRow(start, item, cardOf(start), "move", -5)).toBe(0);
+    expect(clampDragRow(start, item, cardOf(start), "move", 3)).toBe(3);
     expect(clampDragRow(start, item, cardOf(start), "move", 99)).toBe(5);
 
     const repeat = layoutOf("repeat");
@@ -66,6 +80,7 @@ describe("clampDragRow", () => {
     )[0] as CardPlacement;
     // Last card is at row 2 while item starts at row 1, so moving to row 0 shifts placement.row to 1.
     expect(clampDragRow(repeat, item, lastCard, "move", 0)).toBe(1);
+    expect(clampDragRow(repeat, item, lastCard, "move", 99)).toBe(5);
 
     const clippedItem = { id: "c", column: "a", start: "08:30", end: "10:00" };
     const clippedLayout = computeLayout([clippedItem], [{ id: "a" }], { start: "09:00", end: "12:00", step: 30 });
@@ -109,6 +124,7 @@ describe("clampDragRow", () => {
     const carried = day.placements.find((p): p is CardPlacement => p.kind === "card" && p.carriedOver) as CardPlacement;
     expect(clampDragRow(day, overnight, carried, "resize", -2)).toBe(0);
     expect(clampDragRow(day, overnight, carried, "resize", 2)).toBe(2);
+    expect(clampDragRow(day, overnight, carried, "resize", 5, "start")).toBe(0);
   });
 });
 
@@ -117,6 +133,19 @@ describe("previewSegments", () => {
     const segments = previewSegments(layoutOf("start").placements);
     expect(segments).toEqual([{ columnIndex: 0, rowStart: 1, rowEnd: 2, carriedOver: false }]);
     expect(previewSegments(layoutOf("repeat").placements)).toEqual(segments);
+
+    const overnight = computeLayout(
+      [{ id: "n", column: "a", start: "23:00", end: "01:00" }],
+      [
+        { id: "d1", children: [{ id: "a" }] },
+        { id: "d2", children: [{ id: "b" }] },
+      ],
+      { start: "00:00", end: "24:00", step: 60 },
+    );
+    expect(previewSegments(overnight.placements)).toEqual([
+      { columnIndex: 1, rowStart: 0, rowEnd: 0, carriedOver: true },
+      { columnIndex: 0, rowStart: 23, rowEnd: 23, carriedOver: false },
+    ]);
   });
 });
 
@@ -134,6 +163,7 @@ describe("dragKeyAction", () => {
     expect(dragKeyAction(" ", "move")).toEqual({ type: "commit" });
     expect(dragKeyAction("Escape", "move")).toEqual({ type: "cancel" });
     expect(dragKeyAction("Home", "move")).toEqual({ type: "ignore" });
+    expect(dragKeyAction("End", "move")).toEqual({ type: "ignore" });
     expect(dragKeyAction("Tab", "move")).toBeNull();
   });
 });
@@ -141,6 +171,8 @@ describe("dragKeyAction", () => {
 describe("exceedsThreshold", () => {
   it("needs a few pixels", () => {
     expect(exceedsThreshold(1, 1)).toBe(false);
+    expect(exceedsThreshold(3.9, 0)).toBe(false);
+    expect(exceedsThreshold(4, 0)).toBe(true);
     expect(exceedsThreshold(0, 5)).toBe(true);
   });
 });
@@ -165,6 +197,12 @@ describe("defaultDragMessage", () => {
     expect(message("pickup")).toContain("Talk picked up");
     expect(message("pickup", { kind: "resize" })).toContain("Resizing Talk");
     expect(message("over")).toBe("B, 10:30–11:30");
+    expect(message("over", { column: undefined })).toBe("10:30–11:30");
+    const col = layout.columns[1];
+    expect(col).toBeDefined();
+    expect(message("over", { column: col ? { ...col, pathLabels: ["Day 1"] } : undefined })).toBe(
+      "Day 1, B, 10:30–11:30",
+    );
     expect(message("over", { allowed: false })).toContain("not allowed");
     expect(message("over", { allowed: false, reason: "Lunch break" })).toBe("B, 10:30–11:30, not allowed: Lunch break");
     expect(message("over", { candidate: null })).toBe("No change");
@@ -189,6 +227,12 @@ describe("defaultDragMessage", () => {
       kind: "resize",
       edge: "start",
       start: 540,
+      end: 630,
+    });
+    expect(buildChange(start, item, c, "resize", { row: 2, column: 0 }, "pointer", "start")).toMatchObject({
+      kind: "resize",
+      edge: "start",
+      start: 600,
       end: 630,
     });
     expect(clampDragRow(start, item, c, "resize", -2, "start")).toBe(0);

@@ -67,6 +67,7 @@ describe("nextPosition", () => {
     expect(press(at(0, 1), "PageDown")).toEqual(at(2, 1));
     expect(press(at(2, 1), "PageDown")).toBeNull();
     expect(press(at(2, 1), "PageUp")).toEqual(at(0, 1));
+    expect(nextPosition(at(2, 1), { key: "PageUp" }, { ...shape, pageSize: 1 })).toEqual(at(1, 1));
   });
 
   it("ignores other keys", () => {
@@ -83,17 +84,20 @@ describe("clampPosition", () => {
 
   it("pulls a position back inside after the layout shrank", () => {
     expect(clampPosition(at(9, 9, 9), shape)).toEqual(at(2, 1, 0));
+    expect(clampPosition(at(0, 9, 0), shape)).toEqual(at(0, 1, 0));
     expect(clampPosition(at(0, 0, 9), shape)).toEqual(at(0, 0, 2));
   });
 
   it("returns null for an empty grid", () => {
     expect(clampPosition(at(0, 0), { ...shape, rowCount: 0 })).toBeNull();
+    expect(clampPosition(at(0, 0), { ...shape, columnCount: 0 })).toBeNull();
   });
 });
 
 describe("positionKey / parsePosition", () => {
   it("round-trips and rejects anything else", () => {
     expect(parsePosition(positionKey(3, 1, 2))).toEqual(at(3, 1, 2));
+    expect(parsePosition("0:0:0")).toEqual(at(0, 0, 0));
     expect(parsePosition(undefined)).toBeNull();
     expect(parsePosition("1:2")).toBeNull();
     expect(parsePosition("1:x:2")).toBeNull();
