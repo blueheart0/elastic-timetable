@@ -2,7 +2,8 @@
 
 [한국어](./CHANGELOG.ko.md)
 
-All notable changes to `@blueheart0/elastic-timetable` and `@blueheart0/elastic-timetable-react` are recorded here. The two packages
+All notable changes to `@blueheart0/elastic-timetable`, `@blueheart0/elastic-timetable-react`,
+`@blueheart0/elastic-timetable-vue`, and `@blueheart0/elastic-timetable-svelte` are recorded here. All four packages
 are released together and always share the same version.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
@@ -10,6 +11,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 changes; they are listed under **Breaking**.
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-19
+
+### Added
+
+- `@blueheart0/elastic-timetable-vue` (Vue `^3.5.0`): full feature-parity adapter with scoped slots (`#item`, `#time`, `#column-header`), event callback props (`@item-move`, `@item-resize`, `@range-select`, `@external-drop`), `useTemplateRef` handle (`focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`), 2D virtualization, find in page, RTL, dark mode, Astryx themes, SSR tests, and Chromium `axe-core` tests.
+- `@blueheart0/elastic-timetable-svelte` (Svelte `^5.0.0`, Runes & Snippets): full feature-parity adapter with `{#snippet item}`, `{#snippet time}`, `{#snippet columnHeader}`, callback props, `bind:this` handle, pure-JS compiled `.svelte` distribution verified against both client and server compilers, SSR tests, and Chromium `axe-core` tests.
+- `@blueheart0/elastic-timetable/dom` subpath export exposing framework-agnostic interaction controllers (`createItemEditController`, `createRangeSelectController`, `createVirtualWindowController`), scroll/sticky-header utilities, external drag resolution, and pure view model helpers (`view.ts`).
+- Stylesheet and Astryx theme exports (`./styles.css`, `./themes/astryx*.css`) directly from `@blueheart0/elastic-timetable` as the single source of truth shared across React, Vue, and Svelte packages.
+- Interactive demo apps (`apps/demo-vue`, `apps/demo-svelte`) published under `/demos/vue/` and `/demos/svelte/` on GitHub Pages, plus `docs/frameworks.md` / `docs/frameworks.ko.md` and framework switcher tabs on the landing page.
+
+### Changed
+
+- Moved `drag.ts`, `keyboard.ts`, `virtual.ts`, `interaction-logic.feature`, `styles.css`, and `themes/astryx*.css` from `packages/react` into `packages/core` while preserving full backwards compatibility for `@blueheart0/elastic-timetable-react` exports and CSS paths.
+- Extended `scripts/check-release.mjs`, `scripts/check-packages.mjs`, `ci.yml`, `release.yml`, `pages.yml`, and `stryker.config.mjs` to validate, build, and publish all four packages together.
+
+### Fixed
+
+- Preserved pending keyboard-drop focus restoration when native `focusout` fires with `relatedTarget === null` during card unmount/remount in Vue and Svelte.
 
 ## [0.3.0] - 2026-12-18
 
@@ -123,6 +143,7 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.4.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.4.0
 [0.3.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.3.0
 [0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1
 [0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0

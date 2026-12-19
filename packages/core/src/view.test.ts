@@ -1,0 +1,209 @@
+import { describe, expect, it } from "vitest";
+import { computeLayout } from "./layout.js";
+import type { CardPlacement, LeafColumn } from "./types.js";
+import {
+  buildFindRowEntries,
+  buildGridColumnStyles,
+  columnMinExpr,
+  columnTrack,
+  computeCardCapabilities,
+  computeDragPreview,
+  computeGuardedCanDrop,
+  computeRowsToRender,
+  defaultGetCellLabel,
+  defaultGetItemText,
+  findRowForTime,
+  formatCssLength,
+  indexPlacements,
+  sameExternalDragState,
+  serializeStyleObject,
+  timeRange,
+} from "./view.js";
+
+const colA: LeafColumn = {
+  id: "a",
+  label: "Room A",
+  index: 0,
+  path: ["d1", "a"],
+  pathLabels: ["Day 1"],
+};
+
+const colB: LeafColumn = {
+  id: "b",
+  label: "Room B",
+  index: 1,
+  path: ["d1", "b"],
+  pathLabels: ["Day 1"],
+};
+
+describe("view helpers", () => {
+  it("formats default text, labels, time ranges, and css lengths", () => {
+    const withTitle = { id: "1", column: "a", start: "09:00", end: "09:10", title: "Kim" };
+    const badTitle = { id: "2", column: "a", start: "09:00", end: "09:10", title: 123 };
+    expect(defaultGetItemText(withTitle)).toBe("Kim");
+    expect(defaultGetItemText(badTitle)).toBe("2");
+    expect(defaultGetCellLabel({ column: "a", row: 0, start: 540, end: 550 }, colA)).toBe("Day 1, Room A, 09:00");
+    expect(timeRange({ id: "1", column: "a", start: "09:00", end: "09:30" })).toBe("09:00–09:30");
+    expect(formatCssLength(120)).toBe("120px");
+    expect(formatCssLength("12rem")).toBe("12rem");
+  });
+
+  it("finds rows including axes crossing midnight", () => {
+    const layout = computeLayout([], [colA], { start: "22:00", end: "02:00", step: 60 });
+    expect(findRowForTime(layout.rows, "22:30")).toBe(0);
+    expect(findRowForTime(layout.rows, "00:30")).toBe(2);
+    expect(findRowForTime(layout.rows, "12:00")).toBe(-1);
+  });
+
+  it("builds column tracks, min expressions, and grid column styles", () => {
+    expect(columnTrack(colA)).toBe("minmax(var(--_et-column-min-width), 1fr)");
+    expect(columnTrack({ ...colA, width: 180 })).toBe("180px");
+    expect(columnTrack({ ...colA, width: 180, minWidth: 120 })).toBe("minmax(120px, 180px)");
+    expect(columnTrack({ ...colA, width: "minmax(100px, 2fr)" })).toBe("minmax(100px, 2fr)");
+    expect(columnTrack({ ...colA, width: "2fr" })).toBe("minmax(var(--_et-column-min-width), 2fr)");
+    expect(columnTrack({ ...colA, width: "16rem", minWidth: "10rem" })).toBe("minmax(10rem, 16rem)");
+    expect(columnTrack({ ...colA, width: "auto" })).toBe("auto");
+
+    expect(columnMinExpr(colA)).toBe("var(--_et-column-min-width)");
+    expect(columnMinExpr({ ...colA, minWidth: 140 })).toBe("140px");
+    expect(columnMinExpr({ ...colA, width: 200 })).toBe("200px");
+    expect(columnMinExpr({ ...colA, width: "15rem" })).toBe("15rem");
+    expect(columnMinExpr({ ...colA, width: "2fr" })).toBe("var(--_et-column-min-width)");
+    expect(columnMinExpr({ ...colA, width: "50%" })).toBe("var(--_et-column-min-width)");
+    expect(columnMinExpr({ ...colA, width: "max-content" })).toBe("var(--_et-column-min-width)");
+
+    expect(buildGridColumnStyles([colA, colB], false)).toEqual({
+      "--_et-columns": "2",
+      "grid-template-columns": "var(--_et-time-width) repeat(2, minmax(var(--_et-column-min-width), 1fr))",
+    });
+    expect(buildGridColumnStyles([{ ...colA, width: 200 }, colB], true)).toEqual({
+      "--_et-columns": "2",
+      "--_et-table-min-width": "calc(var(--_et-time-width) + 200px + var(--_et-column-min-width) + 1px)",
+      "grid-template-columns": "var(--_et-time-width) 200px minmax(var(--_et-column-min-width), 1fr)",
+    });
+  });
+
+  it("indexes placements, computes rows to render, and computes card capabilities", () => {
+    const items = [
+      { id: "1", column: "a", start: "09:00", end: "09:30", order: 2, title: "Second" },
+      { id: "2", column: "a", start: "09:00", end: "09:10", order: 1, title: "First" },
+    ];
+    const layout = computeLayout(items, [colA, colB], { start: "09:00", end: "10:00", step: 10, mode: "start" });
+    const indexed = indexPlacements(layout);
+    expect(indexed.cardsByCell.get("0:0")?.map((p) => p.itemId)).toEqual(["2", "1"]);
+    expect(indexed.cardsByRow.get(0)).toHaveLength(2);
+    expect(indexed.bars).toHaveLength(1);
+
+    expect(computeRowsToRender(5, 10, 2, 12)).toEqual([2, 5, 6, 7, 8, 9, 12]);
+    expect(computeRowsToRender(5, 8, 6, 6)).toEqual([5, 6, 7]);
+
+    const card = indexed.cardsByCell.get("0:0")?.[1] as CardPlacement;
+    expect(computeCardCapabilities(card, items[0]!, true, true, "both")).toEqual({
+      canMove: true,
+      canResizeStart: true,
+      canResizeEnd: true,
+    });
+    expect(computeCardCapabilities(card, items[0]!, true, true, "end", () => false)).toEqual({
+      canMove: false,
+      canResizeStart: false,
+      canResizeEnd: false,
+    });
+    expect(computeCardCapabilities({ ...card, carriedOver: true }, items[0]!, true, true, "both")).toEqual({
+      canMove: false,
+      canResizeStart: false,
+      canResizeEnd: true,
+    });
+  });
+
+  it("guards drops against clipped ends and disabled cells, and builds drag previews", () => {
+    const item = { id: "1", column: "a", start: "09:00", end: "09:30", title: "Task" };
+    const options = {
+      columns: [colA, colB],
+      start: "09:00",
+      end: "10:00",
+      step: 10,
+      mode: "start" as const,
+      isCellDisabled: undefined,
+      canDropItem: undefined,
+    };
+    const layout = computeLayout([item], [colA, colB], options);
+    const placement = layout.placements.find((p): p is CardPlacement => p.kind === "card")!;
+
+    const clippedMove = {
+      kind: "move" as const,
+      column: "a",
+      start: 580,
+      end: 610,
+      startOnAxis: 580,
+      endOnAxis: 610,
+      item,
+      placement,
+      previous: { column: "a", start: 540, end: 570, startOnAxis: 540, endOnAxis: 570 },
+      via: "pointer" as const,
+    };
+    expect(computeGuardedCanDrop(clippedMove, layout, options)).toBe(false);
+
+    const allowedMove = { ...clippedMove, start: 550, end: 580, startOnAxis: 550, endOnAxis: 580 };
+    expect(computeGuardedCanDrop(allowedMove, layout, options)).toBe(true);
+    expect(
+      computeGuardedCanDrop(allowedMove, layout, {
+        ...options,
+        isCellDisabled: (cell) => cell.row === 2,
+      }),
+    ).toBe(false);
+    expect(
+      computeGuardedCanDrop(allowedMove, layout, {
+        ...options,
+        canDropItem: () => "Busy",
+      }),
+    ).toBe("Busy");
+
+    expect(computeDragPreview(null, options)).toBeNull();
+    expect(
+      computeDragPreview(
+        {
+          kind: "move",
+          via: "pointer",
+          item,
+          placement,
+          target: { row: 1, column: 0 },
+          change: allowedMove,
+          allowed: false,
+          reason: "Blocked",
+          outside: false,
+        },
+        options,
+      ),
+    ).toEqual({
+      segments: [{ columnIndex: 0, rowStart: 1, rowEnd: 3, carriedOver: false }],
+      labelIndex: 0,
+      allowed: false,
+      reason: "Blocked",
+      label: "09:10–09:40",
+    });
+  });
+
+  it("builds find-in-page entries, compares external drag states, and serializes styles", () => {
+    const items = [
+      { id: "1", column: "a", start: "09:00", end: "09:10", title: "Alpha" },
+      { id: "2", column: "b", start: "09:00", end: "09:10", title: "Beta" },
+    ];
+    const layout = computeLayout(items, [colA, colB], { start: "09:00", end: "09:20", step: 10 });
+    const indexed = indexPlacements(layout);
+    const itemById = new Map(items.map((item) => [item.id, item]));
+    const entries = buildFindRowEntries(layout, 0, 1, 0, 1, false, indexed.cardsByRow, itemById, defaultGetItemText);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]?.rendered).toBe(true);
+    expect(entries[0]?.byColumn).toEqual([[1, "Beta"]]);
+    expect(entries[1]?.rendered).toBe(false);
+
+    const s1 = { columnIndex: 0, rowStart: 0, rowEnd: 1, start: 540, end: 560, allowed: true };
+    expect(sameExternalDragState(null, null)).toBe(true);
+    expect(sameExternalDragState(s1, { ...s1 })).toBe(true);
+    expect(sameExternalDragState(s1, { ...s1, allowed: false })).toBe(false);
+
+    expect(serializeStyleObject({ "--_et-columns": 2, "grid-row": "1 / span 2", top: undefined })).toBe(
+      "--_et-columns: 2; grid-row: 1 / span 2",
+    );
+  });
+});

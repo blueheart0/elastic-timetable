@@ -1,4 +1,3 @@
-import { type CardPlacement, computeLayout } from "@blueheart0/elastic-timetable";
 import { describe, expect, it } from "vitest";
 import {
   buildChange,
@@ -11,6 +10,8 @@ import {
   normalizeDropResult,
   previewSegments,
 } from "./drag.js";
+import { computeLayout } from "./layout.js";
+import type { CardPlacement } from "./types.js";
 
 const item = { id: "x", column: "a", start: "09:30", end: "10:30" };
 const layoutOf = (mode: "start" | "repeat") =>

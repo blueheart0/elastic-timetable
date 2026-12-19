@@ -1,0 +1,270 @@
+# Vue & Svelte guides
+
+[한국어](./frameworks.ko.md)
+
+`@blueheart0/elastic-timetable-vue` (Vue `^3.5.0`) and `@blueheart0/elastic-timetable-svelte` (Svelte `^5.0.0`, Runes & Snippets) provide the **exact same feature set** as `@blueheart0/elastic-timetable-react` — all three packages share `@blueheart0/elastic-timetable/dom` controllers and `@blueheart0/elastic-timetable/styles.css`.
+
+- Live Vue 3 demo: [elastic-timetable Vue 3 Demo](https://blueheart0.github.io/elastic-timetable/demos/vue/)
+- Live Svelte 5 demo: [elastic-timetable Svelte 5 Demo](https://blueheart0.github.io/elastic-timetable/demos/svelte/)
+
+## Package matrix
+
+| Framework | Package                                | Minimum version | Custom rendering                                                       | Event handling                                                                     | Imperative handle |
+| --------- | -------------------------------------- | --------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------- |
+| React     | `@blueheart0/elastic-timetable-react`  | React `^19.0.0` | `renderItem`, `renderTime`, `renderColumnHeader`                       | `onItemMove`, `onItemResize`, `onRangeSelect`, `onExternalDrop`                    | `ref`             |
+| Vue       | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`    | `#item`, `#time`, `#column-header` scoped slots (plus `render*` props) | `@item-move`, `@item-resize`, `@range-select`, `@external-drop` (or `:on-*` props) | `useTemplateRef`  |
+| Svelte    | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0` | `{#snippet item}`, `{#snippet time}`, `{#snippet columnHeader}`        | `onItemMove`, `onItemResize`, `onRangeSelect`, `onExternalDrop`                    | `bind:this`       |
+| Any / DOM | `@blueheart0/elastic-timetable`        | ESM / Node 22+  | Your renderer + `/dom` controllers                                     | Direct callbacks                                                                   | Direct DOM        |
+
+Every package re-exports core layout utilities (`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`, `moveSpan`, `resizeSpan`, `defaultDragMessage`) and ships its own standalone `./styles.css` and `./themes/astryx*.css` files.
+
+## Vue 3.5+
+
+### Install
+
+```bash
+npm install @blueheart0/elastic-timetable-vue
+```
+
+### Styles and themes
+
+```ts
+import "@blueheart0/elastic-timetable-vue/styles.css";
+// Optional standalone Astryx presets (no Astryx dependency required):
+import "@blueheart0/elastic-timetable-vue/themes/astryx-neutral.css";
+import "@blueheart0/elastic-timetable-vue/themes/astryx-matcha.css";
+import "@blueheart0/elastic-timetable-vue/themes/astryx-y2k.css";
+```
+
+### Interactive example
+
+```vue
+<script setup lang="ts">
+import {
+  type CellInfo,
+  ElasticTimetable,
+  type ElasticTimetableHandle,
+  type ExternalDropEvent,
+  formatMinutes,
+  type ItemChangeEvent,
+  type RangeSelectEvent,
+  type TimetableItem,
+  toMinutes,
+} from "@blueheart0/elastic-timetable-vue";
+import { ref, useTemplateRef } from "vue";
+
+interface Booking extends TimetableItem {
+  readonly title: string;
+}
+
+const columns = [
+  { id: "a", label: "Studio A" },
+  { id: "b", label: "Studio B" },
+];
+const items = ref<Booking[]>([
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2 },
+]);
+const tableRef = useTemplateRef<ElasticTimetableHandle>("table");
+
+const isCellDisabled = (cell: CellInfo) => cell.start < 12 * 60 + 30 && cell.end > 12 * 60;
+const canDropItem = (e: ItemChangeEvent<TimetableItem>) =>
+  e.start < 12 * 60 + 30 && e.end > 12 * 60 ? "Lunch break" : true;
+
+function onMove(event: ItemChangeEvent<TimetableItem>) {
+  items.value = items.value.map((it) =>
+    it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
+  );
+}
+
+function onResize(event: ItemChangeEvent<TimetableItem>) {
+  items.value = items.value.map((it) =>
+    it.id === event.item.id ? { ...it, start: event.start, end: event.end } : it,
+  );
+}
+
+function onRangeSelect(event: RangeSelectEvent) {
+  items.value = [
+    ...items.value,
+    { id: crypto.randomUUID(), column: event.column, start: event.start, end: event.end, title: "New booking" },
+  ];
+}
+
+function onExternalDrop(event: ExternalDropEvent) {
+  const title = event.dataTransfer.getData("text/plain") || "Walk-in";
+  items.value = [
+    ...items.value,
+    { id: crypto.randomUUID(), column: event.column, start: event.start, end: event.end, title },
+  ];
+}
+</script>
+
+<template>
+  <button type="button" @click="tableRef?.scrollToNow({ block: 'center', behavior: 'smooth' })">
+    Scroll to now
+  </button>
+
+  <ElasticTimetable
+    ref="table"
+    :items="items"
+    :columns="columns"
+    start="09:00"
+    end="18:00"
+    :step="10"
+    now="11:23"
+    resize-edges="both"
+    :is-cell-disabled="isCellDisabled"
+    :can-drop-item="canDropItem"
+    @item-move="onMove"
+    @item-resize="onResize"
+    @range-select="onRangeSelect"
+    @external-drop="onExternalDrop"
+  >
+    <template #item="{ item }">
+      <span>{{ formatMinutes(toMinutes(item.start)) }} {{ (item as Booking).title }}</span>
+    </template>
+    <template #time="{ row }">
+      <strong>{{ formatMinutes(row.start) }}</strong>
+    </template>
+    <template #column-header="{ cell }">
+      <span>{{ cell.label }}</span>
+    </template>
+  </ElasticTimetable>
+</template>
+```
+
+> **Note:** Event listeners such as `@item-move` are automatically mapped to callback props (`onItemMove`) in Vue 3, so omitting `@item-move` keeps moving disabled and omitting all interactive listeners keeps `role="table"`.
+
+## Svelte 5 (Runes & Snippets)
+
+### Install
+
+```bash
+npm install @blueheart0/elastic-timetable-svelte
+```
+
+The distributed `dist/ElasticTimetable.svelte` file ships with pure JavaScript inside `<script>`, so consuming apps do **not** need a TypeScript preprocessor.
+
+### Styles and themes
+
+```ts
+import "@blueheart0/elastic-timetable-svelte/styles.css";
+// Optional standalone Astryx presets:
+import "@blueheart0/elastic-timetable-svelte/themes/astryx-neutral.css";
+import "@blueheart0/elastic-timetable-svelte/themes/astryx-matcha.css";
+import "@blueheart0/elastic-timetable-svelte/themes/astryx-y2k.css";
+```
+
+### Interactive example
+
+```svelte
+<script lang="ts">
+  import {
+    type CellInfo,
+    ElasticTimetable,
+    type ElasticTimetableHandle,
+    type ExternalDropEvent,
+    formatMinutes,
+    type ItemChangeEvent,
+    type RangeSelectEvent,
+    type TimetableItem,
+    toMinutes,
+  } from "@blueheart0/elastic-timetable-svelte";
+
+  interface Booking extends TimetableItem {
+    readonly title: string;
+  }
+
+  const columns = [
+    { id: "a", label: "Studio A" },
+    { id: "b", label: "Studio B" },
+  ];
+  let items = $state.raw<Booking[]>([
+    { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1 },
+    { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2 },
+  ]);
+  let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
+
+  const isCellDisabled = (cell: CellInfo) => cell.start < 12 * 60 + 30 && cell.end > 12 * 60;
+  const canDropItem = (e: ItemChangeEvent<TimetableItem>) =>
+    e.start < 12 * 60 + 30 && e.end > 12 * 60 ? "Lunch break" : true;
+
+  function onItemMove(event: ItemChangeEvent<TimetableItem>) {
+    items = items.map((it) =>
+      it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
+    );
+  }
+
+  function onItemResize(event: ItemChangeEvent<TimetableItem>) {
+    items = items.map((it) =>
+      it.id === event.item.id ? { ...it, start: event.start, end: event.end } : it,
+    );
+  }
+
+  function onRangeSelect(event: RangeSelectEvent) {
+    items = [
+      ...items,
+      { id: crypto.randomUUID(), column: event.column, start: event.start, end: event.end, title: "New booking" },
+    ];
+  }
+
+  function onExternalDrop(event: ExternalDropEvent) {
+    const title = event.dataTransfer.getData("text/plain") || "Walk-in";
+    items = [
+      ...items,
+      { id: crypto.randomUUID(), column: event.column, start: event.start, end: event.end, title },
+    ];
+  }
+</script>
+
+<button type="button" onclick={() => tableRef?.scrollToNow({ block: "center", behavior: "smooth" })}>
+  Scroll to now
+</button>
+
+<ElasticTimetable
+  bind:this={tableRef}
+  {items}
+  {columns}
+  start="09:00"
+  end="18:00"
+  step={10}
+  now="11:23"
+  resizeEdges="both"
+  {isCellDisabled}
+  {canDropItem}
+  {onItemMove}
+  {onItemResize}
+  {onRangeSelect}
+  {onExternalDrop}
+>
+  {#snippet item({ item: it })}
+    <span>{formatMinutes(toMinutes(it.start))} {(it as Booking).title}</span>
+  {/snippet}
+  {#snippet time(row)}
+    <strong>{formatMinutes(row.start)}</strong>
+  {/snippet}
+  {#snippet columnHeader(cell)}
+    <span>{cell.label}</span>
+  {/snippet}
+</ElasticTimetable>
+```
+
+> **Tip:** Prefer `$state.raw` for large `items` arrays in Svelte 5 to avoid deep proxy overhead during layout computation and virtualization.
+
+## Shared architecture (`@blueheart0/elastic-timetable/dom`)
+
+If you are building a custom adapter (e.g., Solid, Preact, Angular, or vanilla TypeScript), import the framework-agnostic DOM controllers directly:
+
+```ts
+import {
+  createItemEditController,
+  createRangeSelectController,
+  createVirtualWindowController,
+  observeStickyHeaders,
+  resolveExternalDrag,
+  scrollToColumn,
+  scrollToRow,
+} from "@blueheart0/elastic-timetable/dom";
+```
+
+See [Component API](./api.md) for detailed behavior of every option, callback, keyboard shortcut, and handle method.

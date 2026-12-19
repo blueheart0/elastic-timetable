@@ -12,7 +12,7 @@
 
 ## CSS 불러오기
 
-스타일시트는 런타임이 없는 일반 CSS입니다. 직접 작성한 CSS보다 먼저 한 번만 불러오세요.
+스타일시트는 런타임이 없는 일반 CSS입니다. 직접 작성한 CSS보다 먼저 한 번만 불러오세요. `-react` 대신 `-vue`, `-svelte`, 또는 코어 패키지(`@blueheart0/elastic-timetable`) 경로를 써도 동일한 CSS가 로드됩니다.
 
 ```ts
 // 번들러 (Vite, webpack, Next.js 등)

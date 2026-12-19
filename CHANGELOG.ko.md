@@ -2,14 +2,33 @@
 
 [English](./CHANGELOG.md)
 
-`@blueheart0/elastic-timetable`와 `@blueheart0/elastic-timetable-react`의 주요 변경 사항을 기록합니다. 두 패키지는 항상 함께,
-같은 버전으로 배포합니다.
+`@blueheart0/elastic-timetable`, `@blueheart0/elastic-timetable-react`, `@blueheart0/elastic-timetable-vue`,
+`@blueheart0/elastic-timetable-svelte`의 주요 변경 사항을 기록합니다. 네 패키지는 항상 함께, 같은 버전으로 배포합니다.
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을
 따릅니다. 0.x 동안에는 마이너 버전(0.**x**.0)에 호환되지 않는 변경이 들어갈 수 있고, 그런 변경은 **Breaking**
 항목에 적습니다.
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-19
+
+### Added
+
+- `@blueheart0/elastic-timetable-vue`(Vue `^3.5.0`): scoped slots(`#item`, `#time`, `#column-header`), 이벤트 콜백 props(`@item-move`, `@item-resize`, `@range-select`, `@external-drop`), `useTemplateRef` 핸들(`focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`), 2D 가상화·Ctrl+F, RTL, 다크 모드, Astryx 테마, SSR 및 Chromium `axe-core` 테스트를 갖춘 풀 스펙 어댑터를 추가했습니다.
+- `@blueheart0/elastic-timetable-svelte`(Svelte `^5.0.0`, Runes & Snippets): `{#snippet item}`, `{#snippet time}`, `{#snippet columnHeader}`, 콜백 props, `bind:this` 핸들, 클라이언트·서버 양쪽 컴파일 검증을 거친 순수 JS `.svelte` 배포본, SSR 및 Chromium `axe-core` 테스트를 갖춘 풀 스펙 어댑터를 추가했습니다.
+- `@blueheart0/elastic-timetable/dom` 서브패스 export를 추가해 프레임워크 무관 상호작용 컨트롤러(`createItemEditController`, `createRangeSelectController`, `createVirtualWindowController`), 스크롤·스티키 헤더 유틸, 외부 드래그 해석, 순수 뷰 모델 헬퍼(`view.ts`)를 공개합니다.
+- `styles.css`와 `themes/astryx*.css`를 `@blueheart0/elastic-timetable` 단일 원본으로 통합해 React·Vue·Svelte 패키지에서 공유 배포합니다.
+- 인터랙티브 데모 앱(`apps/demo-vue`, `apps/demo-svelte`)을 신설해 GitHub Pages(`/demos/vue/`, `/demos/svelte/`)에 함께 배포하고, `docs/frameworks.ko.md` / `docs/frameworks.md` 가이드와 랜딩 페이지 프레임워크 전환 탭을 추가했습니다.
+
+### Changed
+
+- `drag.ts`, `keyboard.ts`, `virtual.ts`, `interaction-logic.feature`, `styles.css`, `themes/astryx*.css`를 `packages/react`에서 `packages/core`로 승격했습니다(`@blueheart0/elastic-timetable-react`의 기존 export 및 CSS 경로 하위 호환 유지).
+- `scripts/check-release.mjs`, `scripts/check-packages.mjs`, `ci.yml`, `release.yml`, `pages.yml`, `stryker.config.mjs`를 4개 패키지 동시 검증·빌드·배포 기준으로 확장했습니다.
+
+### Fixed
+
+- Vue·Svelte의 네이티브 `focusout`이 카드 DOM 이동(unmount/remount) 직전 `relatedTarget === null`로 발사될 때 키보드 드롭 후 포커스 복구 대상(`pendingFocus`)이 조기 초기화되던 문제를 수정했습니다.
 
 ## [0.3.0] - 2026-12-18
 
@@ -122,6 +141,7 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.4.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.4.0
 [0.3.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.3.0
 [0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1
 [0.2.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.0

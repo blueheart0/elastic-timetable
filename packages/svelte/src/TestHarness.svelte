@@ -1,0 +1,206 @@
+<script lang="ts">
+  import type {
+    CardPlacement,
+    ColumnDef,
+    ElasticTimetableHandle,
+    ExternalDropEvent,
+    HeaderCell,
+    ItemChangeEvent,
+    RangeSelectEvent,
+    Row,
+    TimetableItem,
+  } from "@blueheart0/elastic-timetable";
+  import ElasticTimetable from "./ElasticTimetable.svelte";
+
+  interface Booking extends TimetableItem {
+    readonly title: string;
+  }
+
+  let {
+    mode = "slots",
+    onHandle,
+    onRangeSelect,
+    onExternalDrop,
+    onItemClick,
+    onCellClick,
+    onItemContextMenu,
+  }: {
+    mode?:
+      | "slots"
+      | "interactive"
+      | "virtual"
+      | "a11y"
+      | "guards"
+      | "overnight";
+    onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
+    onRangeSelect?: (event: RangeSelectEvent) => void;
+    onExternalDrop?: (event: ExternalDropEvent) => void;
+    onItemClick?: () => void;
+    onCellClick?: () => void;
+    onItemContextMenu?: () => void;
+  } = $props();
+
+  let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
+  $effect(() => {
+    onHandle?.(tableRef);
+  });
+
+  const nested: ColumnDef[] = [
+    {
+      id: "d1",
+      label: "Day 1",
+      children: [
+        { id: "a", label: "Room A", width: 220 },
+        { id: "b", label: "Room B", minWidth: 160 },
+      ],
+    },
+  ];
+  const columns: ColumnDef[] = [
+    { id: "a", label: "Room A" },
+    { id: "b", label: "Room B" },
+  ];
+  const overnightCols: ColumnDef[] = [
+    { id: "d1", label: "Day 1" },
+    { id: "d2", label: "Day 2" },
+  ];
+  const bigCols: ColumnDef[] = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, label: `Col ${i}` }));
+
+  let items = $state.raw<Booking[]>([
+    { id: "1", column: "a", start: "09:10", end: "09:20", title: "Alpha" },
+  ]);
+
+  const slotItems: Booking[] = [
+    { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim" },
+    { id: "2", column: "a", start: "09:00", end: "09:30", title: "Park" },
+  ];
+
+  const bigItems: Booking[] = [
+    { id: "far", column: "c10", start: "16:00", end: "16:10", title: "FarNeedle" },
+    { id: "near", column: "c0", start: "09:00", end: "09:10", title: "NearItem" },
+  ];
+
+  const a11yItems: Booking[] = [
+    { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Consult", order: 1 },
+    { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2 },
+    { id: "3", column: "b", start: "09:10", end: "09:20", title: "Lee · Review" },
+  ];
+
+  const overnightItems: Booking[] = [
+    { id: "ov", column: "d1", start: "20:00", end: "02:00", title: "Night shift" },
+  ];
+
+  function handleMove(e: ItemChangeEvent<TimetableItem>) {
+    items = items.map((it) => (it.id === e.item.id ? { ...it, column: e.column, start: e.start, end: e.end } : it));
+  }
+
+  function handleResize(e: ItemChangeEvent<TimetableItem>) {
+    items = items.map((it) => (it.id === e.item.id ? { ...it, start: e.start, end: e.end } : it));
+  }
+</script>
+
+{#if mode === "slots"}
+  <ElasticTimetable
+    items={slotItems}
+    columns={nested}
+    start="09:00"
+    end="10:00"
+    step={10}
+    mode="start"
+    maxBarLanes={1}
+    now="09:15"
+    itemClassName={(it) => `item-${it.id}`}
+    cellClassName={(cell) => (cell.row === 0 ? "first-row" : undefined)}
+    isCellDisabled={(cell) => cell.column === "b" && cell.row === 2}
+    aria-label="Studio schedule"
+    class="custom-table"
+    style={{ "--et-card-radius": "10px" }}
+  >
+    {#snippet item({ item: it, placement }: { item: TimetableItem; placement: CardPlacement })}
+      <span class="slot-item">{(it as Booking).title}#{placement.line}</span>
+    {/snippet}
+    {#snippet time(row: Row)}
+      <span class="slot-time">T{row.start}</span>
+    {/snippet}
+    {#snippet columnHeader(cell: HeaderCell)}
+      <span class="slot-hdr">[{cell.label}]</span>
+    {/snippet}
+  </ElasticTimetable>
+{:else if mode === "interactive"}
+  <ElasticTimetable
+    bind:this={tableRef}
+    {items}
+    {columns}
+    start="09:00"
+    end="10:00"
+    step={10}
+    resizeEdges="both"
+    onItemMove={handleMove}
+    onItemResize={handleResize}
+    onRangeSelect={(e) => onRangeSelect?.(e)}
+    onExternalDrop={(e) => onExternalDrop?.(e)}
+    externalDropDuration={20}
+    canDropItem={(e) => (e.column === "b" && e.start === 540 ? "Room busy" : true)}
+  />
+{:else if mode === "guards"}
+  <ElasticTimetable
+    bind:this={tableRef}
+    items={a11yItems}
+    {columns}
+    start="09:00"
+    end="10:00"
+    step={10}
+    mode="repeat"
+    isCellDisabled={(cell) => cell.column === "b" && cell.row === 4}
+    canDropExternal={(e) => (e.column === "b" && e.row === 2 ? "Blocked slot" : true)}
+    canSelectRange={(e) => (e.column === "b" && e.endRow >= 3 ? "Lunch" : true)}
+    onRangeSelect={(e) => onRangeSelect?.(e)}
+    onExternalDrop={(e) => onExternalDrop?.(e)}
+    onItemClick={() => onItemClick?.()}
+    onItemContextMenu={() => onItemContextMenu?.()}
+    onItemMove={() => {}}
+    onCellClick={() => onCellClick?.()}
+  />
+{:else if mode === "overnight"}
+  <ElasticTimetable
+    items={overnightItems}
+    columns={overnightCols}
+    start="00:00"
+    end="24:00"
+    step={120}
+    mode="start"
+    nextDayColumn={(id) => (id === "d1" ? "d2" : undefined)}
+    onItemMove={() => {}}
+    onItemResize={() => {}}
+  />
+{:else if mode === "virtual"}
+  <div style="width: 600px; height: 400px; overflow: auto">
+    <ElasticTimetable
+      bind:this={tableRef}
+      items={bigItems}
+      columns={bigCols}
+      start="09:00"
+      end="18:00"
+      step={10}
+      now="12:00"
+      virtualize={true}
+      findInPage={true}
+    />
+  </div>
+{:else}
+  <main dir="rtl" class="et-theme-astryx-neutral et--dark">
+    <ElasticTimetable
+      items={a11yItems}
+      {columns}
+      start="09:00"
+      end="10:00"
+      step={10}
+      now="09:10"
+      onItemClick={() => onItemClick?.()}
+      onItemMove={() => {}}
+      onItemResize={() => {}}
+      onCellClick={() => onCellClick?.()}
+      onItemContextMenu={() => onItemContextMenu?.()}
+      isCellDisabled={(cell) => cell.column === "b" && cell.row === 2}
+    />
+  </main>
+{/if}

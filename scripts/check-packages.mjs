@@ -13,7 +13,7 @@ import os from "node:os";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const packages = ["packages/core", "packages/react"];
+const packages = ["packages/core", "packages/react", "packages/vue", "packages/svelte"];
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "et-pack-"));
 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: "inherit", ...opts });
@@ -32,7 +32,6 @@ for (const dir of packages) {
 
   const steps = [
     ["publint", [bin("publint"), "run", "--strict", tarball]],
-    // The packages ship ESM only (no CommonJS build), and CSS files have no types.
     [
       "attw",
       [
@@ -97,4 +96,4 @@ if (failed) {
   console.error(`\n${failed} package check(s) failed`);
   process.exit(1);
 }
-console.log("\nAll package checks passed");
+console.log("\nAll 4 package checks passed");

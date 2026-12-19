@@ -308,7 +308,7 @@ function comparisonDiagram(lang) {
 
 function apiCoreFlow(lang) {
   const ko = lang === "ko";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" width="880" height="270" role="img" aria-label="${ko ? "코어 computeLayout 배치 파이프라인" : "Core computeLayout pipeline"}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" width="880" height="270" role="img" aria-label="${ko ? "코어 computeLayout 및 DOM 컨트롤러 파이프라인" : "Core computeLayout and DOM controller pipeline"}">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#57606a"/>
@@ -321,61 +321,71 @@ function apiCoreFlow(lang) {
     text { font-family: ${FONT}; fill: #1f2328; }
     .head { font-size: 13.5px; font-weight: 700; }
     .bt { font-size: 12.5px; font-weight: 700; }
-    .sub { font-size: 11px; fill: #57606a; }
-    .mono { font-family: ${MONO}; font-size: 11px; fill: #0550ae; font-weight: 600; }
+    .sub { font-size: 10.5px; fill: #57606a; }
+    .mono { font-family: ${MONO}; font-size: 10.5px; fill: #0550ae; font-weight: 600; }
     .mono-d { font-family: ${MONO}; font-size: 10.5px; fill: #24292f; }
     .edge { stroke: #57606a; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
     .edge-b { stroke: #0969da; stroke-width: 1.6; fill: none; marker-end: url(#arr-b); }
   </style>
   <rect width="880" height="270" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
-  <text x="24" y="30" class="head">${ko ? "코어 배치 엔진 파이프라인 (DOM 측정 없음)" : "Core layout engine pipeline (zero DOM measurement)"}</text>
+  <text x="24" y="30" class="head">${ko ? "공용 코어 엔진 · DOM 컨트롤러 · CSS 파이프라인 (v0.4.0)" : "Shared core engine, DOM controllers, and CSS pipeline (v0.4.0)"}</text>
 
   <!-- Input -->
-  <rect x="22" y="74" width="166" height="128" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
-  <text x="36" y="98" class="bt">${ko ? "1. 입력 데이터" : "1. Input"}</text>
-  <text x="36" y="122" class="mono-d">items[]</text>
-  <text x="36" y="142" class="mono-d">columns[] (nested)</text>
-  <text x="36" y="162" class="mono-d">start, end, step</text>
-  <text x="36" y="182" class="mono-d">mode, maxBarLanes</text>
+  <rect x="22" y="70" width="160" height="136" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="36" y="96" class="bt">${ko ? "1. 입력 데이터" : "1. Input"}</text>
+  <text x="36" y="120" class="mono-d">items[]</text>
+  <text x="36" y="140" class="mono-d">columns[] (nested)</text>
+  <text x="36" y="160" class="mono-d">start, end, step</text>
+  <text x="36" y="180" class="mono-d">mode, maxBarLanes</text>
 
-  <path d="M188 138 L214 138" class="edge"/>
+  <path d="M182 138 L208 138" class="edge"/>
 
   <!-- Core -->
-  <rect x="218" y="64" width="188" height="148" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.4"/>
-  <text x="312" y="90" text-anchor="middle" class="mono">@blueheart0/elastic-timetable</text>
-  <rect x="234" y="102" width="156" height="32" rx="5" fill="#ffffff" stroke="#80ccff"/>
-  <text x="312" y="122" text-anchor="middle" class="bt" style="fill:#0550ae;">computeLayout()</text>
-  <text x="312" y="156" text-anchor="middle" class="sub">${ko ? "의존성 0개 · ESM 전용" : "0 dependencies · ESM only"}</text>
-  <text x="312" y="174" text-anchor="middle" class="sub">${ko ? "gzip 5.9 KB (minify 전)" : "5.9 KB gzip (unminified)"}</text>
-  <text x="312" y="196" text-anchor="middle" class="mono-d" style="fill:#0550ae;">toMinutes · flattenColumns</text>
+  <rect x="212" y="56" width="204" height="164" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.4"/>
+  <text x="314" y="80" text-anchor="middle" class="mono">@blueheart0/elastic-timetable</text>
+  <rect x="228" y="92" width="172" height="34" rx="5" fill="#ffffff" stroke="#80ccff"/>
+  <text x="314" y="113" text-anchor="middle" class="bt" style="fill:#0550ae;">computeLayout()</text>
+  <rect x="228" y="134" width="172" height="34" rx="5" fill="#f6fbff" stroke="#80ccff"/>
+  <text x="314" y="155" text-anchor="middle" class="mono">/dom · styles.css</text>
+  <text x="314" y="188" text-anchor="middle" class="sub">${ko ? "의존성 0개 · ESM 전용" : "0 dependencies · ESM only"}</text>
+  <text x="314" y="205" text-anchor="middle" class="sub">${ko ? "드래그·가상화·테마 단일 원본" : "Shared drag · virtual · themes"}</text>
 
-  <path d="M406 138 L430 138" class="edge-b"/>
+  <path d="M416 138 L440 138" class="edge-b"/>
 
   <!-- Output -->
-  <rect x="434" y="74" width="160" height="128" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
-  <text x="448" y="98" class="bt">${ko ? "2. 배치 결과" : "2. Output"}</text>
-  <text x="448" y="122" class="mono-d">rows[] (lines)</text>
-  <text x="448" y="142" class="mono-d">placements[]</text>
-  <text x="448" y="162" class="mono-d">barLanes, hiddenBars</text>
-  <text x="448" y="182" class="mono-d">skipped[]</text>
+  <rect x="444" y="70" width="150" height="136" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="458" y="96" class="bt">${ko ? "2. 배치 · 제어" : "2. Output"}</text>
+  <text x="458" y="120" class="mono-d">rows[] (lines)</text>
+  <text x="458" y="140" class="mono-d">placements[]</text>
+  <text x="458" y="160" class="mono-d">barLanes, skipped</text>
+  <text x="458" y="180" class="mono-d">DOM controllers</text>
 
   <!-- Branches -->
-  <path d="M594 118 L612 118 L612 86 L628 86" class="edge-b"/>
-  <path d="M594 158 L612 158 L612 192 L628 192" class="edge"/>
+  <path d="M594 100 L610 100 L610 68 L624 68" class="edge-b"/>
+  <path d="M594 126 L624 126" class="edge-b"/>
+  <path d="M594 152 L610 152 L610 184 L624 184" class="edge-b"/>
+  <path d="M594 176 L610 176 L610 226 L624 226" class="edge"/>
 
-  <!-- React renderer -->
-  <rect x="632" y="46" width="226" height="82" rx="8" fill="#f6fbff" stroke="#0969da" stroke-width="1.3"/>
-  <text x="646" y="70" class="mono" style="font-size:10.5px;">@blueheart0/elastic-timetable-react</text>
-  <text x="646" y="92" class="bt">${ko ? "React 19 컴포넌트" : "React 19 component"}</text>
-  <text x="646" y="112" class="sub">${ko ? "CSS Grid · 2D 가상화 · 편집 · RTL" : "CSS Grid · 2D virtual · edit · RTL"}</text>
+  <!-- React -->
+  <rect x="628" y="44" width="230" height="44" rx="7" fill="#f6fbff" stroke="#0969da" stroke-width="1.2"/>
+  <text x="640" y="63" class="mono" style="font-size:10px;">elastic-timetable-react</text>
+  <text x="640" y="79" class="sub">${ko ? "React 19 · render* props · ref" : "React 19 · render* props · ref"}</text>
 
-  <!-- Custom renderer -->
-  <rect x="632" y="150" width="226" height="82" rx="8" fill="#fafafa" stroke="#d0d7de"/>
-  <text x="646" y="174" class="bt">${ko ? "직접 렌더링" : "Custom renderer"}</text>
-  <text x="646" y="196" class="sub">${ko ? "React 18 · Vue · Svelte" : "React 18 · Vue · Svelte"}</text>
-  <text x="646" y="214" class="sub">${ko ? "순수 DOM · Canvas 등 자유 선택" : "Plain DOM · Canvas · any UI"}</text>
+  <!-- Vue -->
+  <rect x="628" y="100" width="230" height="44" rx="7" fill="#edfaf2" stroke="#1a7f37" stroke-width="1.2"/>
+  <text x="640" y="119" class="mono" style="fill:#116329;font-size:10px;">elastic-timetable-vue</text>
+  <text x="640" y="135" class="sub">${ko ? "Vue 3.5+ · #slots · useTemplateRef" : "Vue 3.5+ · #slots · useTemplateRef"}</text>
 
-  <text x="24" y="248" class="sub">${ko ? "코어는 행·열·줄 번호만 계산하므로, 어떤 UI 계층에서도 DOM을 재지 않고 바로 CSS Grid에 연결할 수 있습니다." : "The core computes only row, column, and line indices—wire it straight into CSS Grid or any renderer."}</text>
+  <!-- Svelte -->
+  <rect x="628" y="156" width="230" height="44" rx="7" fill="#fff4ed" stroke="#bc4c00" stroke-width="1.2"/>
+  <text x="640" y="175" class="mono" style="fill:#953800;font-size:10px;">elastic-timetable-svelte</text>
+  <text x="640" y="191" class="sub">${ko ? "Svelte 5 · Snippets · bind:this" : "Svelte 5 · Snippets · bind:this"}</text>
+
+  <!-- Custom -->
+  <rect x="628" y="210" width="230" height="32" rx="7" fill="#fafafa" stroke="#d0d7de"/>
+  <text x="743" y="230" text-anchor="middle" class="sub">${ko ? "직접 렌더링 (DOM · Canvas · 기타)" : "Custom renderer (DOM · Canvas · any)"}</text>
+
+  <text x="24" y="254" class="sub">${ko ? "React·Vue·Svelte 세 어댑터가 동일한 코어·DOM 컨트롤러·CSS를 공유하므로 모든 동작과 접근성이 100% 일치합니다." : "React, Vue, and Svelte share the exact same core, DOM controllers, and CSS for 100% parity."}</text>
 </svg>
 `;
 }
@@ -564,7 +574,7 @@ function releasingPipeline(lang) {
   <rect x="650" y="58" width="194" height="68" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.3"/>
   <text x="747" y="81" text-anchor="middle" class="bt" style="fill:#0550ae;">${ko ? "4. GitHub Pages 배포" : "4. GitHub Pages deploy"}</text>
   <text x="747" y="100" text-anchor="middle" class="sub">${ko ? "문서 사이트 (한·영)" : "Docs site (EN / KO)"}</text>
-  <text x="747" y="116" text-anchor="middle" class="mono">${ko ? "+ /storybook/ 통합 빌드" : "+ /storybook/ bundle"}</text>
+  <text x="747" y="116" text-anchor="middle" class="mono">+ /storybook/ + /demos/</text>
 
   <!-- Track 2: Manual npm release -->
   <rect x="20" y="158" width="840" height="122" rx="8" fill="#fffaf0" stroke="#f0d49a"/>
@@ -585,8 +595,8 @@ function releasingPipeline(lang) {
   <path d="M516 230 L552 230" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#rarr-o)"/>
 
   <rect x="556" y="196" width="288" height="68" rx="6" fill="#fff8c5" stroke="#bc4c00" stroke-width="1.3"/>
-  <text x="700" y="219" text-anchor="middle" class="bt" style="fill:#7d4e00;">${ko ? "3. npm 동시 배포 + 릴리스" : "3. Dual npm publish + release"}</text>
-  <text x="700" y="238" text-anchor="middle" class="sub">${ko ? "core + react 동일 버전 (provenance)" : "core + react same version (provenance)"}</text>
+  <text x="700" y="219" text-anchor="middle" class="bt" style="fill:#7d4e00;">${ko ? "3. npm 4패키지 동시 배포" : "3. 4-package npm publish"}</text>
+  <text x="700" y="238" text-anchor="middle" class="sub">${ko ? "core · react · vue · svelte (provenance)" : "core · react · vue · svelte (provenance)"}</text>
   <text x="700" y="254" text-anchor="middle" class="mono-o">git tag vx.y.z + GitHub Release</text>
 </svg>
 `;

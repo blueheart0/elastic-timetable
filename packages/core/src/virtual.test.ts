@@ -1,5 +1,5 @@
-import type { Row } from "@blueheart0/elastic-timetable";
 import { describe, expect, it } from "vitest";
+import type { Row } from "./types.js";
 import {
   bodyRowTracks,
   DEFAULT_METRICS,

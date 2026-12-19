@@ -2,20 +2,9 @@
  * The logic of moving and resizing items that needs no DOM: which times a drop target means, which cells
  * the preview covers, and what the keys do. `useItemEdit` connects it to pointer and keyboard events.
  */
-import {
-  type CardPlacement,
-  formatMinutes,
-  type ItemTimes,
-  itemSpan,
-  type LeafColumn,
-  moveSpan,
-  type Placement,
-  type ResizeEdge,
-  resizeSpan,
-  type TimetableItem,
-  type TimetableLayout,
-  toItemTimes,
-} from "@blueheart0/elastic-timetable";
+import { type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
+import { formatMinutes } from "./time.js";
+import type { CardPlacement, LeafColumn, Placement, TimetableItem, TimetableLayout } from "./types.js";
 
 export type EditKind = "move" | "resize";
 export type ResizeEdges = "end" | "start" | "both";

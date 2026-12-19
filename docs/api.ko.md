@@ -285,7 +285,7 @@ layout.hiddenBars; // maxBarLanes 제한으로 열별 생략된 막대 수
 layout.skipped; // 범위 밖이거나 존재하지 않는 열의 일정
 ```
 
-React 18, Vue, Svelte 또는 순수 DOM에서는 `@blueheart0/elastic-timetable-react` 없이 배치 결과를 CSS Grid에 직접 연결해 사용할 수 있습니다.
+React 19, Vue 3.5+, Svelte 5는 공식 패키지와 [Vue · Svelte 가이드](./frameworks.ko.md)를 사용할 수 있습니다. React 18, 순수 DOM, 또는 다른 프레임워크에서는 `@blueheart0/elastic-timetable`과 `/dom` 컨트롤러로 CSS Grid에 직접 연결할 수 있습니다.
 
 ```ts
 const grid = document.querySelector<HTMLElement>("#schedule")!;

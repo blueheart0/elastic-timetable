@@ -1,11 +1,15 @@
 # elastic-timetable
 
-> Dense, multi-resource React 19 timetable and zero-dependency layout engine whose time rows grow to stack concurrent bookings cleanly instead of squeezing them into narrow columns.
+> Dense, multi-resource React 19, Vue 3.5+, and Svelte 5 timetable with a zero-dependency layout engine whose time rows grow to stack concurrent bookings cleanly instead of squeezing them into narrow columns.
 
 - Package (React): `@blueheart0/elastic-timetable-react` (MIT, ESM only, React 19)
-- Package (Core): `@blueheart0/elastic-timetable` (MIT, ESM only, 0 dependencies)
+- Package (Vue): `@blueheart0/elastic-timetable-vue` (MIT, ESM only, Vue 3.5+)
+- Package (Svelte): `@blueheart0/elastic-timetable-svelte` (MIT, ESM only, Svelte 5)
+- Package (Core): `@blueheart0/elastic-timetable` (MIT, ESM only, 0 dependencies, `./dom` controllers, shared CSS)
 - Live site & docs: https://blueheart0.github.io/elastic-timetable/
 - Korean docs: https://blueheart0.github.io/elastic-timetable/ko/
+- Vue 3 live demo: https://blueheart0.github.io/elastic-timetable/demos/vue/
+- Svelte 5 live demo: https://blueheart0.github.io/elastic-timetable/demos/svelte/
 - Storybook: https://blueheart0.github.io/elastic-timetable/storybook/
 - Repository: https://github.com/blueheart0/elastic-timetable
 
@@ -18,13 +22,15 @@
 - Overnight items and past-midnight axes (`start="22:00"` to `end="02:00"`), optionally carrying over to `nextDayColumn`.
 - Controlled pointer, touch long-press, and keyboard drag-to-move (`onItemMove`) and start/end/both edge resize (`onItemResize`, `resizeEdges`) with string refusal reasons (`canDropItem`), range selection (`onRangeSelect`), HTML5 external drop (`onExternalDrop`), `canDragItem`, and `isCellDisabled`.
 - RTL (`dir="rtl"`) logical CSS layout, arrow-key reversal, and `@media print` styling.
-- Imperative `ref` handle: `focusItem(id)`, `scrollToTime(time, opts)`, `scrollToNow(opts)`, and `scrollToColumn(columnId, opts)`.
+- Imperative handle (`ref` / `bind:this`): `focusItem(id)`, `scrollToTime(time, opts)`, `scrollToNow(opts)`, and `scrollToColumn(columnId, opts)`.
 - Automatic 2D CSS Grid virtualization (`virtualize="auto"`, threshold `1500` cells) with `hidden="until-found"` browser Ctrl+F support (`findInPage`).
 
 ## Documentation (Raw Markdown)
 
 - [React Component API (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.md)
 - [React Component API (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md)
+- [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.md)
+- [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.ko.md)
 - [Layout Behavior Specification R1–V8 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
 - [Layout Behavior Specification R1–V8 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
 - [Theming & Dark Mode (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md)

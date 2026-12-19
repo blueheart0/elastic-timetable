@@ -9,7 +9,11 @@ export default defineConfig({
   resolve,
   ssr: { resolve: { conditions: [SOURCE, ...defaultServerConditions] } },
   test: {
-    include: ["packages/*/src/**/*.test.{ts,tsx}"],
+    include: [
+      "packages/core/src/**/*.test.ts",
+      "packages/react/src/**/*.test.{ts,tsx}",
+      "packages/vue/src/**/*.test.ts",
+    ],
     // @amiceli/vitest-cucumber splits Given/When/Then into separate test() calls, while
     // @stryker-mutator/vitest-runner always filters perTest. Exclude BDD specs here so
     // unit tests guarantee accurate mutant kills; run `pnpm test:mutation:bdd` for BDD mutation checks.

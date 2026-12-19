@@ -1,0 +1,236 @@
+<script setup lang="ts">
+import {
+  type CellInfo,
+  ElasticTimetable,
+  type ElasticTimetableHandle,
+  type ExternalDropEvent,
+  formatMinutes,
+  type ItemChangeEvent,
+  type RangeSelectEvent,
+  type SpanMode,
+  type TimetableItem,
+  toMinutes,
+} from "@blueheart0/elastic-timetable-vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
+import { type Booking, dayRoomColumns, leafIds, makeBookings, roomColumns } from "./data";
+
+type ColumnLayout = "rooms" | "days";
+type ThemeName = "default" | "neutral" | "matcha" | "y2k";
+
+const params = new URLSearchParams(window.location.search);
+const mode = ref<SpanMode>(params.get("mode") === "repeat" ? "repeat" : "start");
+const columnLayout = ref<ColumnLayout>(params.get("columns") === "days" ? "days" : "rooms");
+const step = ref(10);
+const density = ref(14);
+const showNow = ref(true);
+const theme = ref<ThemeName>("default");
+const now = "11:23";
+
+const columns = computed(() => (columnLayout.value === "rooms" ? roomColumns() : dayRoomColumns()));
+const items = ref<Booking[]>(makeBookings(leafIds(columns.value), density.value, toMinutes(now)));
+const statusText = ref("Drag cards to move, drag edges to resize, drag empty cells to select a range, or drop a chip.");
+const tableRef = useTemplateRef<ElasticTimetableHandle>("table");
+let seq = 1;
+
+watch([columnLayout, density], () => {
+  items.value = makeBookings(leafIds(columns.value), density.value, toMinutes(now));
+});
+
+const themeClass = computed(() => (theme.value === "default" ? "" : `et-theme-astryx-${theme.value}`));
+
+const isLunch = (start: number, end: number) => start < 12 * 60 + 30 && end > 12 * 60;
+const isCellDisabled = (cell: CellInfo) => isLunch(cell.start, cell.end);
+
+function canDropItem(event: ItemChangeEvent<TimetableItem>) {
+  return isLunch(event.start, event.end) ? "Lunch break" : true;
+}
+
+function canSelectRange(event: RangeSelectEvent) {
+  return isLunch(event.start, event.end) ? "Lunch break" : true;
+}
+
+function canDropExternal(event: ExternalDropEvent) {
+  return isLunch(event.start, event.end) ? "Lunch break" : true;
+}
+
+function onItemClick(item: TimetableItem) {
+  const b = item as Booking;
+  statusText.value = `Clicked: ${b.title} — ${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))} (${b.status})`;
+}
+
+function onItemMove(event: ItemChangeEvent<TimetableItem>) {
+  items.value = items.value.map((it) =>
+    it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
+  );
+  statusText.value = `Moved ${(event.item as Booking).title} to ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+}
+
+function onItemResize(event: ItemChangeEvent<TimetableItem>) {
+  items.value = items.value.map((it) =>
+    it.id === event.item.id ? { ...it, start: event.start, end: event.end } : it,
+  );
+  statusText.value = `Resized (${event.edge}) ${(event.item as Booking).title} to ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+}
+
+function onRangeSelect(event: RangeSelectEvent) {
+  const id = `new-${seq++}`;
+  const booking: Booking = {
+    id,
+    column: event.column,
+    start: event.start,
+    end: event.end,
+    order: items.value.length + 1,
+    title: `New Booking #${seq - 1}`,
+    status: "booked",
+  };
+  items.value = [...items.value, booking];
+  statusText.value = `Created ${booking.title} at ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+}
+
+function onChipDragStart(event: DragEvent, label: string, duration: number) {
+  if (!event.dataTransfer) return;
+  event.dataTransfer.setData("application/x-et-label", label);
+  event.dataTransfer.setData("application/x-et-duration", String(duration));
+  event.dataTransfer.effectAllowed = "copy";
+}
+
+function externalDropDuration(dt: DataTransfer) {
+  return Number(dt.getData("application/x-et-duration")) || step.value;
+}
+
+function onExternalDrop(event: ExternalDropEvent) {
+  const label = event.dataTransfer.getData("application/x-et-label") || "Walk-in";
+  const booking: Booking = {
+    id: `ext-${seq++}`,
+    column: event.column,
+    start: event.start,
+    end: event.end,
+    order: items.value.length + 1,
+    title: label,
+    status: "booked",
+  };
+  items.value = [...items.value, booking];
+  statusText.value = `Dropped "${label}" at ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+}
+
+function scrollToNow() {
+  tableRef.value?.scrollToNow({ block: "center", behavior: "smooth" });
+}
+</script>
+
+<template>
+  <div class="demo" :class="themeClass">
+    <header class="demo-header">
+      <div>
+        <h1>
+          elastic-timetable
+          <span class="demo-badge">Vue 3.5+</span>
+        </h1>
+        <p>
+          Full interactive Vue demo: rows grow across every column when bookings overlap. Try drag-to-move, both-edge
+          resize, lunch break blocking (12:00–12:30), range selection, and external chip drops.
+        </p>
+      </div>
+      <nav class="demo-header-links" aria-label="Links">
+        <a href="../../ko/docs/frameworks">Docs</a>
+        <a href="../svelte/">Svelte 5 Demo</a>
+      </nav>
+    </header>
+
+    <div class="demo-controls" role="toolbar" aria-label="Demo options">
+      <fieldset>
+        <legend>Long items</legend>
+        <label>
+          <input v-model="mode" type="radio" name="mode" value="start" />
+          Card + duration bar
+        </label>
+        <label>
+          <input v-model="mode" type="radio" name="mode" value="repeat" />
+          Repeat in every row
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Columns</legend>
+        <label>
+          <input v-model="columnLayout" type="radio" name="columns" value="rooms" />
+          Rooms
+        </label>
+        <label>
+          <input v-model="columnLayout" type="radio" name="columns" value="days" />
+          Days × rooms
+        </label>
+      </fieldset>
+      <label>
+        Step
+        <select v-model.number="step">
+          <option :value="10">10 min</option>
+          <option :value="15">15 min</option>
+          <option :value="30">30 min</option>
+        </select>
+      </label>
+      <label>
+        Theme
+        <select v-model="theme">
+          <option value="default">Default</option>
+          <option value="neutral">Astryx Neutral</option>
+          <option value="matcha">Astryx Matcha</option>
+          <option value="y2k">Astryx Y2K</option>
+        </select>
+      </label>
+      <label>
+        Bookings / col: {{ density }}
+        <input v-model.number="density" type="range" min="2" max="30" />
+      </label>
+      <label>
+        <input v-model="showNow" type="checkbox" />
+        Now ({{ now }})
+      </label>
+      <button type="button" class="demo-btn" :disabled="!showNow" @click="scrollToNow">Scroll to now</button>
+    </div>
+
+    <div class="demo-chips" aria-label="External draggable templates">
+      <span>External drop:</span>
+      <span class="demo-chip" draggable="true" @dragstart="onChipDragStart($event, 'Walk-in', 20)">
+        + Walk-in (20m)
+      </span>
+      <span class="demo-chip" draggable="true" @dragstart="onChipDragStart($event, 'Consult', 30)">
+        + Consult (30m)
+      </span>
+    </div>
+
+    <p class="demo-status" aria-live="polite">{{ statusText }}</p>
+
+    <div class="demo-scroll">
+      <ElasticTimetable
+        ref="table"
+        :items="items"
+        :columns="columns"
+        start="09:00"
+        end="18:00"
+        :step="step"
+        :mode="mode"
+        :now="showNow ? now : null"
+        resize-edges="both"
+        aria-label="Vue studio bookings"
+        :is-cell-disabled="isCellDisabled"
+        :can-drop-item="canDropItem"
+        :can-select-range="canSelectRange"
+        :can-drop-external="canDropExternal"
+        :external-drop-duration="externalDropDuration"
+        @item-click="onItemClick"
+        @item-move="onItemMove"
+        @item-resize="onItemResize"
+        @range-select="onRangeSelect"
+        @external-drop="onExternalDrop"
+      >
+        <template #item="{ item }">
+          <span :class="`booking booking--${(item as Booking).status}`">
+            <span class="booking-dot" aria-hidden="true" />
+            <span class="booking-time">{{ formatMinutes(toMinutes(item.start)) }}</span>
+            <span class="booking-title">{{ (item as Booking).title }}</span>
+          </span>
+        </template>
+      </ElasticTimetable>
+    </div>
+  </div>
+</template>

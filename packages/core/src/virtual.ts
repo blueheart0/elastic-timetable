@@ -1,4 +1,4 @@
-import type { Row } from "@blueheart0/elastic-timetable";
+import type { Row } from "./types.js";
 
 /**
  * Windowing math for large tables. Pieces are still placed by CSS Grid: virtualization only

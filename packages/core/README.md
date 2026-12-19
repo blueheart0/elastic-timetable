@@ -4,7 +4,7 @@
 
 The framework-free, zero-dependency layout engine behind `elastic-timetable`. Rows share a fixed time step; when several items land in the same row, that row expands across every column and cards stack in order.
 
-This package only computes layout indices. For a ready-made React 19 component, use [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), which re-exports everything here.
+Provides layout calculation, framework-free DOM controllers (`./dom`), and shared stylesheets (`./styles.css`, `./themes/*.css`). For ready-made components, use [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [`@blueheart0/elastic-timetable-vue`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), or [`@blueheart0/elastic-timetable-svelte`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte).
 
 > **Status:** early development (v0.x). The API may change.
 
@@ -46,7 +46,7 @@ layout.hiddenBars; // bars omitted per column by maxBarLanes
 layout.skipped; // items outside range or in unknown columns
 ```
 
-Feed the output into DOM, Canvas, React 18, Vue, Svelte, or any other renderer.
+Feed the output into React 18, Angular, Solid, plain DOM/Canvas, or any other renderer.
 
 - **Time input:** numeric minutes, `"HH:mm"`, ISO strings, `Date`, `Temporal`, and dayjs/Moment objects.
 - **Stacking order:** sorted by `order` ascending, preserving input order on ties.

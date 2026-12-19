@@ -285,7 +285,7 @@ layout.hiddenBars; // bars omitted per column by maxBarLanes
 layout.skipped; // items outside range or in unknown columns
 ```
 
-On React 18, Vue, Svelte, or plain DOM, wire placements directly into CSS Grid without `@blueheart0/elastic-timetable-react`.
+Use the official packages for React 19, Vue 3.5+, and Svelte 5 (see [Vue & Svelte guides](./frameworks.md)). On React 18, plain DOM, or other frameworks, wire placements directly into CSS Grid with `@blueheart0/elastic-timetable` and `/dom` controllers.
 
 ```ts
 const grid = document.querySelector<HTMLElement>("#schedule")!;
