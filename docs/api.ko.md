@@ -39,6 +39,8 @@ export function Schedule() {
 }
 ```
 
+![A 스튜디오의 09:00 예약이 3개여서 모든 방의 09:00 행이 3줄 높이로 맞춰진 실행 결과 (다크 모드 자동 전환)](./images/timetable-ko-light.png)
+
 중첩 열:
 
 ```ts
@@ -153,6 +155,8 @@ const columns = [
 ## 항목 옮기기와 길이 바꾸기
 
 `onItemMove`로 카드를 다른 행·열로 이동하고, `onItemResize`로 포인터나 키보드 리사이즈를 활성화할 수 있습니다(`resizeEdges` 기본값 `"end"`, `"start"`·`"both"`로 위쪽 가장자리 핸들 활성화 가능). 표는 제어 컴포넌트로서 `items`를 직접 수정하지 않고 새 값만 콜백으로 전달합니다.
+
+![카드 이동, 거부 사유(.et-drop-reason), 끝 가장자리 리사이즈, 빈 셀 범위 선택 동작](./images/api-editing-ko.gif)
 
 ```tsx
 const [items, setItems] = useState(initialItems);

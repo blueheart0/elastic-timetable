@@ -19,7 +19,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "check:packages": "node scripts/check-packages.mjs",
-    "check:release": "node scripts/check-release.mjs"
+    "check:release": "node scripts/check-release.mjs",
+    "docs:media": "node scripts/capture-doc-media.mjs"
   },
   "engines": {
     "node": ">=22"

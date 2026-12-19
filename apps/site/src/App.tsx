@@ -60,7 +60,7 @@ export function App() {
       <LinkProvider component={RouterLink}>
         <AppShell topNav={topNav} height="auto" variant="surface">
           {route.page === "home" && <HomePage lang={route.lang} />}
-          {route.page === "doc" && <DocPage lang={route.lang} slug={route.slug} />}
+          {route.page === "doc" && <DocPage lang={route.lang} slug={route.slug} mode={mode} />}
           {route.page === "not-found" && <NotFound lang={route.lang} />}
         </AppShell>
       </LinkProvider>

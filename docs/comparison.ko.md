@@ -4,6 +4,8 @@
 
 대부분의 캘린더 라이브러리는 **고정된 시간축** 위에서 동시간대 일정을 가로로 쪼개 나란히 놓거나 `+more` 팝오버로 숨깁니다. `elastic-timetable`은 같은 방, 같은 시각에 짧은 일정이 몰리는 접수 화면을 위해 정반대의 레이아웃을 택했습니다.
 
+![일반 고정축 캘린더(가로 분할·잘림)와 elastic-timetable(행 확장·전폭 스택) 구조 비교](./images/comparison-elastic-vs-fixed-ko.svg)
+
 ## 언제 elastic-timetable이 맞을까?
 
 | 사용 사례                                     | 적합도                   | 이유                                                                         |

@@ -1,0 +1,236 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #ffffff;
+  color: #1f2328;
+  font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  display: inline-block;
+  width: 100%;
+}
+
+.scene-stage {
+  position: relative;
+  width: 100%;
+  padding: 20px;
+  background: #ffffff;
+}
+
+.scene-stage--wide {
+  padding: 20px;
+}
+
+.scene-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  background: #f6f8fa;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.scene-title {
+  font-weight: 700;
+  color: #1f2328;
+}
+
+.scene-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #d0d7de;
+  background: #ffffff;
+  color: #57606a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge--active {
+  border-color: #0969da;
+  background: #ddf4ff;
+  color: #0550ae;
+}
+
+.badge--warn {
+  border-color: #d4a72c;
+  background: #fff8c5;
+  color: #7d4e00;
+}
+
+.badge--ok {
+  border-color: #1a7f37;
+  background: #dafbe1;
+  color: #116329;
+}
+
+.scene-frame {
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.scene-frame .et {
+  border: 0;
+  --et-font: "Noto Sans CJK KR", "Noto Sans KR", system-ui, sans-serif;
+  --et-column-min-width: 10rem;
+}
+
+.scene-frame--overnight .et {
+  --et-column-min-width: 8.5rem;
+}
+
+.scene-stage--elastic {
+  min-height: 290px;
+}
+
+.scene-stage--modes {
+  min-height: 495px;
+}
+
+.scene-frame--editing .et {
+  --et-line-height: 2.1rem;
+  --et-column-min-width: 11rem;
+}
+
+.scene-frame--editing .et-cell.lunch-cell {
+  background: #fff5f5;
+}
+
+/* Highlight freshly inserted cards in behavior-elastic GIF */
+.elastic-new.et-card {
+  box-shadow: 0 0 0 2px #0969da;
+}
+
+/* Side-by-side light & dark comparison */
+.dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dual-panel {
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.dual-panel--dark {
+  border-color: #30363d;
+  background: #0d1117;
+}
+
+.dual-label {
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border-bottom: 1px solid #e1e4e8;
+  background: #f6f8fa;
+  color: #24292f;
+}
+
+.dual-panel--dark .dual-label {
+  border-bottom-color: #30363d;
+  background: #161b22;
+  color: #e6edf3;
+}
+
+.dual-panel .et {
+  border: 0;
+  --et-column-min-width: 6.5rem;
+  --et-time-width: 3.6rem;
+  --et-font: "Noto Sans CJK KR", "Noto Sans KR", system-ui, sans-serif;
+}
+
+/* Customizing recipes — mirrors docs/customizing.{ko,}.md */
+.recipe-wrap .et-card.kind-meeting {
+  background: #e7f5ff;
+  border-color: #74c0fc;
+  color: #0b3d66;
+}
+
+.recipe-wrap .et-bar.kind-meeting {
+  background: #1c7ed6;
+}
+
+.recipe-wrap .et-card.kind-consult {
+  background: #fff4e6;
+  border-color: #ffc078;
+  color: #7a3e00;
+}
+
+.recipe-wrap .et-bar.kind-consult {
+  background: #e8590c;
+}
+
+.recipe-wrap .et-header[data-column="room-3"] {
+  box-shadow: inset 0 -2px 0 #7048e8;
+}
+
+.recipe-wrap .et-cell[data-column="room-3"] {
+  background: #f3f0ff;
+}
+
+.recipe-wrap .et-card--continues {
+  border-bottom-style: dashed;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.recipe-wrap .et-card--continued {
+  border-top-style: dashed;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+/* Overnight carried-over subtle highlight */
+.carried-item.et-card {
+  border-style: dashed;
+}
+
+/* Fake pointer indicator for interaction GIF */
+.cursor-dot {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 999px;
+  border: 2.5px solid #0969da;
+  background: rgba(9, 105, 218, 0.22);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.cursor-dot--pressed {
+  transform: scale(0.84);
+  background: rgba(9, 105, 218, 0.45);
+  border-color: #0550ae;
+}

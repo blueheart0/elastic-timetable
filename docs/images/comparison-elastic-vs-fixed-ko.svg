@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 310" width="880" height="310" role="img" aria-label="고정축 캘린더와 elastic-timetable 비교">
+  <style>
+    text { font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f2328; }
+    .panel-t { font-size: 13.5px; font-weight: 700; }
+    .panel-s { font-size: 11.5px; fill: #57606a; }
+    .col-h { font-size: 12px; font-weight: 600; fill: #24292f; }
+    .time { font-size: 11px; fill: #6a737d; font-variant-numeric: tabular-nums; }
+    .tiny { font-size: 10.5px; fill: #57606a; }
+    .card-t { font-size: 11.5px; fill: #1a3a6b; font-weight: 500; }
+    .bad-t { font-size: 10.5px; fill: #82071e; font-weight: 600; }
+  </style>
+  <rect width="880" height="310" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+
+  <!-- Left: Fixed-axis calendar -->
+  <g transform="translate(22, 20)">
+    <rect width="406" height="270" rx="8" fill="#fafafa" stroke="#d0d7de"/>
+    <text x="16" y="26" class="panel-t" style="fill:#82071e;">일반 고정축 캘린더</text>
+    <text x="16" y="44" class="panel-s">같은 시간 예약 3건 → 가로 분할로 글자 잘림 / 숨김</text>
+
+    <g transform="translate(16, 62)">
+      <rect width="374" height="156" rx="5" fill="#ffffff" stroke="#d0d7de"/>
+      <rect width="374" height="28" rx="5" fill="#f0f2f5"/>
+      <rect y="14" width="374" height="14" fill="#f0f2f5"/>
+      <line x1="0" y1="28" x2="374" y2="28" stroke="#d0d7de"/>
+      <line x1="56" y1="0" x2="56" y2="156" stroke="#e1e4e8"/>
+      <line x1="215" y1="0" x2="215" y2="156" stroke="#e1e4e8"/>
+      <line x1="0" y1="92" x2="374" y2="92" stroke="#e1e4e8"/>
+      <text x="135" y="18" text-anchor="middle" class="col-h">A 스튜디오</text>
+      <text x="294" y="18" text-anchor="middle" class="col-h">B 스튜디오</text>
+      <text x="48" y="48" text-anchor="end" class="time">09:00</text>
+      <text x="48" y="112" text-anchor="end" class="time">09:10</text>
+
+      <!-- Squeezed 3 cards -->
+      <rect x="61" y="34" width="48" height="52" rx="3" fill="#ffebe9" stroke="#ff8182"/>
+      <text x="65" y="54" class="bad-t">김…</text>
+      <rect x="111" y="34" width="48" height="52" rx="3" fill="#ffebe9" stroke="#ff8182"/>
+      <text x="115" y="54" class="bad-t">박…</text>
+      <rect x="161" y="34" width="48" height="52" rx="3" fill="#ffebe9" stroke="#ff8182"/>
+      <text x="165" y="54" class="bad-t">+1</text>
+
+      <!-- Room B -->
+      <rect x="221" y="34" width="147" height="52" rx="3" fill="#eef1f4" stroke="#d0d7de"/>
+      <text x="230" y="56" class="tiny">이 · 가족 촬영</text>
+      <rect x="61" y="98" width="148" height="32" rx="3" fill="#eef1f4" stroke="#d0d7de"/>
+      <text x="70" y="118" class="tiny">정 · 검토</text>
+    </g>
+    <text x="16" y="246" class="bad-t">✕ 제목이 잘리거나 숨겨지고 접수 순서(order)가 흐려짐</text>
+  </g>
+
+  <!-- Right: elastic-timetable -->
+  <g transform="translate(452, 20)">
+    <rect width="406" height="270" rx="8" fill="#f6fbff" stroke="#80ccff"/>
+    <text x="16" y="26" class="panel-t" style="fill:#0550ae;">elastic-timetable</text>
+    <text x="16" y="44" class="panel-s">행이 3줄로 늘어나 전폭 스택 · 빈 방도 시각선 일치</text>
+
+    <g transform="translate(16, 62)">
+      <rect width="374" height="156" rx="5" fill="#ffffff" stroke="#b6cdf7"/>
+      <rect width="374" height="28" rx="5" fill="#f0f6ff"/>
+      <rect y="14" width="374" height="14" fill="#f0f6ff"/>
+      <line x1="0" y1="28" x2="374" y2="28" stroke="#cfe0ff"/>
+      <line x1="56" y1="0" x2="56" y2="156" stroke="#e1e9f5"/>
+      <line x1="215" y1="0" x2="215" y2="156" stroke="#e1e9f5"/>
+      <line x1="0" y1="118" x2="374" y2="118" stroke="#cfe0ff"/>
+      <text x="135" y="18" text-anchor="middle" class="col-h">A 스튜디오</text>
+      <text x="294" y="18" text-anchor="middle" class="col-h">B 스튜디오</text>
+      <text x="48" y="48" text-anchor="end" class="time">09:00</text>
+      <text x="48" y="138" text-anchor="end" class="time" style="fill:#0550ae;font-weight:700;">09:10</text>
+
+      <!-- Full-width stacked 3 cards -->
+      <rect x="61" y="34" width="148" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="69" y="50" class="card-t">1. 김 · 프로필 촬영</text>
+      <rect x="61" y="61" width="148" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="69" y="77" class="card-t">2. 박 · 접수</text>
+      <rect x="61" y="88" width="148" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="69" y="104" class="card-t">3. 조 · 상담</text>
+
+      <!-- Room B aligned -->
+      <rect x="221" y="34" width="147" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="229" y="50" class="card-t">이 · 가족 촬영</text>
+
+      <!-- Next row aligned across both columns -->
+      <rect x="61" y="124" width="148" height="24" rx="3" fill="#e8f0fe" stroke="#b6cdf7"/>
+      <text x="69" y="140" class="card-t">정 · 검토</text>
+    </g>
+    <text x="16" y="246" style="font-size:10.5px;fill:#116329;font-weight:600;">✓ 카드 제목 전체 표시 · order 순서 고정 · 모든 열 09:10 수평선 일치</text>
+  </g>
+</svg>

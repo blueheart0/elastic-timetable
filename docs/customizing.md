@@ -108,6 +108,8 @@ one column, set the property itself (`background`, `border-color`, `color`), as 
 
 ## Recipes
 
+![Per-kind card colors (kind-meeting, kind-consult), Room 3 highlight, and dashed repeat edges](./images/customizing-recipes-en.png)
+
 Live in Storybook under **Theming → Style recipes**:
 
 ```tsx

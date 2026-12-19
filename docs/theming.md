@@ -63,7 +63,11 @@ A color you set applies to both schemes. For a different value per scheme, write
 
 Or scope your values to one scheme with your own selector, e.g. `.my-schedule .et--dark { … }`.
 
+![Default light (.et--light) and dark (.et--dark) palettes side by side](./images/theming-light-dark-en.png)
+
 ## Variables
+
+![Map of key --et-* CSS variables on the timetable](./images/theming-anatomy-en.svg)
 
 ### Sizes, shape and type
 
@@ -127,6 +131,8 @@ Both default palettes pass the axe colour-contrast check (tested in `theme.brows
 
 The package ships themes taken from [Astryx](https://github.com/facebook/astryx), Meta's open-source design system
 (MIT). They change colors, fonts, corners, card treatment and line height; column widths and placement stay the same.
+
+![The same timetable rendered in Astryx Neutral, Matcha, and Y2K presets](./images/themes.png)
 
 ### In an Astryx app: the bridge
 

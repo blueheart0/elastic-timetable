@@ -107,6 +107,8 @@ import "./my-timetable.css"; // 내 변수와 덮어쓰기
 
 ## 예제
 
+![종류별 카드 색(kind-meeting, kind-consult), 3번 열 강조, repeat 점선 이어짐 적용 결과](./images/customizing-recipes-ko.png)
+
 Storybook의 **Theming → Style recipes**에서 실제로 볼 수 있습니다.
 
 ```tsx

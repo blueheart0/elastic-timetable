@@ -1,9 +1,38 @@
+import { strings } from "./i18n";
 import { href, type Lang } from "./router";
 
 const REPO = "https://github.com/blueheart0/elastic-timetable";
 
 // Every docs/*.md and docs/*.ko.md as text (docs/reviews/ is internal and not published).
 const files = import.meta.glob<string>("../../../docs/*.md", { query: "?raw", import: "default", eager: true });
+
+// Bundle docs/images/* so both GitHub repository Markdown and the Pages site resolve the same relative paths.
+const imageAssets = import.meta.glob<string>("../../../docs/images/*.{png,gif,webp,svg}", {
+  eager: true,
+  import: "default",
+  query: "?url",
+});
+
+const lightToDark = new Map<string, string>();
+for (const [key, url] of Object.entries(imageAssets)) {
+  if (!/-light(\.[a-z0-9]+)$/i.test(key)) continue;
+  const darkKey = key.replace(/-light(\.[a-z0-9]+)$/i, "-dark$1");
+  const darkUrl = imageAssets[darkKey];
+  if (darkUrl) lightToDark.set(url, darkUrl);
+}
+
+function resolveImage(target: string): string {
+  if (/^[a-z]+:/i.test(target)) return target;
+  const match = /^(?:\.\/)?(?:docs\/)?images\/([^?#]+)$/.exec(target);
+  const file = match?.[1];
+  if (!file) return target;
+  return imageAssets[`../../../docs/images/${file}`] ?? target;
+}
+
+/** Returns the bundled dark-mode counterpart for a `*-light.<ext>` asset URL, if present. */
+export function resolveDarkImage(src: string): string | undefined {
+  return lightToDark.get(src);
+}
 
 export interface DocEntry {
   readonly slug: string;
@@ -31,7 +60,7 @@ export interface DocSearchHit {
 const stripMarkdown = (markdown: string) =>
   markdown
     .replace(/```[\s\S]*?```/g, " ")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[`#>*_|~-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -72,9 +101,14 @@ export function docTitle(slug: string, lang: Lang): string {
   return /^#\s+(.+)$/m.exec(raw(slug, lang) ?? "")?.[1] ?? slug;
 }
 
+/** Concise sidebar navigation title so labels never truncate in the left rail. */
+export function docNavTitle(slug: string, lang: Lang): string {
+  return strings(lang).docs.navTitle[slug] ?? docTitle(slug, lang);
+}
+
 /**
- * The document as Markdown for the site: without its "# Title" (the page renders it), with links to other docs
- * pointing at their site pages and links to repository files pointing at GitHub.
+ * The document as Markdown for the site: without its "# Title" (the page renders it), with local images
+ * resolved to bundled URLs, links to other docs pointing at their site pages, and repo files pointing at GitHub.
  */
 export function docBody(slug: string, lang: Lang): string | undefined {
   const text = raw(slug, lang);
@@ -84,14 +118,18 @@ export function docBody(slug: string, lang: Lang): string | undefined {
       .replace(/^#\s+.+\n+/, "")
       // The "[English](./x.md)" / "[한국어](./x.ko.md)" line: the site has its own language switch.
       .replace(/^\[(English|한국어)\]\(\.\/[a-z0-9-]+(?:\.ko)?\.md\)\s*\n+/, "")
-      .replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (match, label: string, target: string) => {
+      .replace(/(!?)\[([^\]]*)\]\(([^)\s]+)\)/g, (match, bang: string, label: string, target: string) => {
+        if (bang === "!") {
+          const src = resolveImage(target);
+          return src === target ? match : `![${label}](${src})`;
+        }
         const link = rewriteLink(target, lang);
         if (link === target) return match;
         // A link that shows a file name ("customizing.md") shows the page title instead.
         const doc = /^(?:\.\/)?(?:docs\/)?([a-z0-9-]+?)(?:\.ko)?\.md$/.exec(label.replace(/`/g, ""));
-        const slug = doc?.[1];
-        const text = slug && raw(slug, "en") !== undefined ? docTitle(slug, lang) : label;
-        return `[${text}](${link})`;
+        const docSlug = doc?.[1];
+        const linkText = docSlug && raw(docSlug, "en") !== undefined ? docTitle(docSlug, lang) : label;
+        return `[${linkText}](${link})`;
       })
   );
 }

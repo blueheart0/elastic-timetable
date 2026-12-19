@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 326" width="840" height="326" role="img" aria-label="CSS Grid vs JS absolute positioning benchmark">
+  <style>
+    text { font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f2328; }
+    .head { font-size: 14px; font-weight: 700; }
+    .sub { font-size: 11.5px; fill: #57606a; }
+    .lbl { font-size: 13px; font-weight: 600; fill: #24292f; }
+    .val-blue { font-size: 12px; font-weight: 700; fill: #0550ae; font-variant-numeric: tabular-nums; }
+    .val-gray { font-size: 12px; font-weight: 600; fill: #57606a; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="840" height="326" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+  <text x="24" y="34" class="head">CSS Grid vs JS absolute positioning (XL 17,280 cells, fixed rows, lower is faster)</text>
+  <!-- Legend -->
+  <rect x="24" y="50" width="12" height="12" rx="2" fill="#0969da"/>
+  <text x="42" y="60" class="sub">CSS Grid (elastic-timetable)</text>
+  <rect x="230" y="50" width="12" height="12" rx="2" fill="#afb8c1"/>
+  <text x="248" y="60" class="sub">JS absolute positioning (best-case baseline)</text>
+  <!-- Subtle gridlines -->
+  <line x1="165" y1="80" x2="165" y2="292" stroke="#d0d7de"/>
+  <line x1="358" y1="80" x2="358" y2="292" stroke="#f0f3f6"/>
+  <line x1="551" y1="80" x2="551" y2="292" stroke="#f0f3f6"/>
+  
+  <text x="150" y="116" text-anchor="end" class="lbl">Initial render</text>
+  <rect x="165" y="92" width="389" height="20" rx="4" fill="#0969da"/>
+  <text x="562" y="106" class="val-blue">1,009 ms</text>
+  <rect x="165" y="116" width="505" height="20" rx="4" fill="#afb8c1"/>
+  <text x="678" y="130" class="val-gray">1,309 ms (×1.3)</text>
+
+  <text x="150" y="190" text-anchor="end" class="lbl">Resize</text>
+  <rect x="165" y="166" width="83" height="20" rx="4" fill="#0969da"/>
+  <text x="256" y="180" class="val-blue">214 ms</text>
+  <rect x="165" y="190" width="322" height="20" rx="4" fill="#afb8c1"/>
+  <text x="495" y="204" class="val-gray">834 ms (×3.9)</text>
+
+  <text x="150" y="264" text-anchor="end" class="lbl">Add item</text>
+  <rect x="165" y="240" width="81" height="20" rx="4" fill="#0969da"/>
+  <text x="254" y="254" class="val-blue">209 ms</text>
+  <rect x="165" y="264" width="343" height="20" rx="4" fill="#afb8c1"/>
+  <text x="516" y="278" class="val-gray">889 ms (×4.2)</text>
+  <text x="24" y="310" class="sub">Source: apps/bench/results/latest.json (Chromium 158, median of 5 runs)</text>
+</svg>

@@ -1,19 +1,41 @@
 import { Heading } from "@astryxdesign/core/Heading";
 import { Link } from "@astryxdesign/core/Link";
-import { Markdown } from "@astryxdesign/core/Markdown";
+import { Markdown, type MarkdownComponents } from "@astryxdesign/core/Markdown";
 import { createMarkdownHeadingLinks } from "@astryxdesign/core/Markdown/plugins";
 import { Outline, useOutlineFromMarkdown } from "@astryxdesign/core/Outline";
 import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import { Text } from "@astryxdesign/core/Text";
 import { useEffect, useMemo, useState } from "react";
-import { DOCS, docBody, docTitle, REPO_URL, searchDocs } from "../docs";
+import { DOCS, docBody, docNavTitle, docTitle, REPO_URL, resolveDarkImage, searchDocs } from "../docs";
 import { strings } from "../i18n";
 import { href, type Lang } from "../router";
+
+type ThemeMode = "system" | "light" | "dark";
 
 const headingLinks = createMarkdownHeadingLinks();
 const plugins = [headingLinks];
 
-export function DocPage({ lang, slug }: { lang: Lang; slug: string }) {
+function DocFigure({ src, alt, mode }: { src: string; alt: string; mode: ThemeMode }) {
+  const darkSrc = resolveDarkImage(src);
+  const content =
+    darkSrc && mode === "system" ? (
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcSet={darkSrc} />
+        <img src={src} alt={alt} loading="lazy" decoding="async" />
+      </picture>
+    ) : (
+      <img src={darkSrc && mode === "dark" ? darkSrc : src} alt={alt} loading="lazy" decoding="async" />
+    );
+
+  return (
+    <figure className="doc-figure">
+      <div className="doc-figure-frame">{content}</div>
+      {alt && <figcaption className="doc-figure-caption">{alt}</figcaption>}
+    </figure>
+  );
+}
+
+export function DocPage({ lang, slug, mode }: { lang: Lang; slug: string; mode: ThemeMode }) {
   const t = strings(lang);
   const [query, setQuery] = useState("");
   const [navOpen, setNavOpen] = useState(false);
@@ -21,6 +43,12 @@ export function DocPage({ lang, slug }: { lang: Lang; slug: string }) {
   const outline = useOutlineFromMarkdown(body ?? "", { plugins }).filter((i) => i.level <= 3);
   const title = docTitle(slug, lang);
   const hits = useMemo(() => searchDocs(query, lang), [query, lang]);
+  const markdownComponents = useMemo<Partial<MarkdownComponents>>(
+    () => ({
+      image: ({ src, alt }) => <DocFigure src={src} alt={alt} mode={mode} />,
+    }),
+    [mode],
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: 문서 이동 시 모바일 메뉴를 닫습니다.
   useEffect(() => {
@@ -96,7 +124,7 @@ export function DocPage({ lang, slug }: { lang: Lang; slug: string }) {
                 {DOCS.filter((d) => d.group === g.key).map((d) => (
                   <SideNavItem
                     key={d.slug}
-                    label={docTitle(d.slug, lang)}
+                    label={docNavTitle(d.slug, lang)}
                     href={href(lang, `docs/${d.slug}`)}
                     isSelected={d.slug === slug}
                   />
@@ -106,9 +134,9 @@ export function DocPage({ lang, slug }: { lang: Lang; slug: string }) {
           </SideNav>
         </div>
       </div>
-      <article className="doc-article">
+      <article className="doc-article" data-doc={slug}>
         <Heading level={1}>{title}</Heading>
-        <Markdown plugins={plugins} contentWidth="100%">
+        <Markdown plugins={plugins} contentWidth="100%" components={markdownComponents}>
           {body}
         </Markdown>
         {(prevDoc || nextDoc) && (

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 364" width="840" height="364" role="img" aria-label="2D virtualization before and after comparison">
+  <style>
+    text { font-family: "Noto Sans CJK KR", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f2328; }
+    .head { font-size: 14px; font-weight: 700; }
+    .sub { font-size: 11.5px; fill: #57606a; }
+    .lbl { font-size: 13px; font-weight: 600; fill: #24292f; }
+    .val-gray { font-size: 12px; font-weight: 600; fill: #57606a; font-variant-numeric: tabular-nums; }
+    .val-green { font-size: 12px; font-weight: 700; fill: #116329; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect width="840" height="364" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+  <text x="24" y="34" class="head">Impact of 2D virtualization (XL 17,280 cells, fixed rows, normalized to baseline)</text>
+  <rect x="24" y="50" width="12" height="12" rx="2" fill="#d0d7de"/>
+  <text x="42" y="60" class="sub">No virtualization (grid)</text>
+  <rect x="195" y="50" width="12" height="12" rx="2" fill="#1a7f37"/>
+  <text x="213" y="60" class="sub">Row + column 2D virtualization (grid-virtual-2d)</text>
+  <line x1="165" y1="78" x2="165" y2="332" stroke="#d0d7de"/>
+  
+  <text x="150" y="110" text-anchor="end" class="lbl">DOM nodes</text>
+  <rect x="165" y="88" width="480" height="18" rx="4" fill="#d0d7de"/>
+  <text x="655" y="101" class="val-gray">34,571</text>
+  <rect x="165" y="110" width="8" height="18" rx="4" fill="#1a7f37"/>
+  <text x="183" y="123" class="val-green">280  (99.2%↓)</text>
+
+  <text x="150" y="172" text-anchor="end" class="lbl">Initial render</text>
+  <rect x="165" y="150" width="480" height="18" rx="4" fill="#d0d7de"/>
+  <text x="655" y="163" class="val-gray">1,009 ms</text>
+  <rect x="165" y="172" width="34" height="18" rx="4" fill="#1a7f37"/>
+  <text x="209" y="185" class="val-green">71.4 ms  (14.1×)</text>
+
+  <text x="150" y="234" text-anchor="end" class="lbl">Resize</text>
+  <rect x="165" y="212" width="480" height="18" rx="4" fill="#d0d7de"/>
+  <text x="655" y="225" class="val-gray">214 ms</text>
+  <rect x="165" y="234" width="13" height="18" rx="4" fill="#1a7f37"/>
+  <text x="188" y="247" class="val-green">5.8 ms  (36.9×)</text>
+
+  <text x="150" y="296" text-anchor="end" class="lbl">Add item</text>
+  <rect x="165" y="274" width="480" height="18" rx="4" fill="#d0d7de"/>
+  <text x="655" y="287" class="val-gray">209 ms</text>
+  <rect x="165" y="296" width="41" height="18" rx="4" fill="#1a7f37"/>
+  <text x="216" y="309" class="val-green">18.0 ms  (11.6×)</text>
+  <text x="24" y="348" class="sub">Note: virtualize="auto" turns on at 1,500+ cells. One scroll step also drops from 18.5 ms to 11.0 ms.</text>
+</svg>
