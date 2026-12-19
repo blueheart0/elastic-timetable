@@ -1,11 +1,4 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
-import {
-  type CardPlacement,
-  computeLayout,
-  type Row,
-  type TimetableItem,
-  type TimetableLayout,
-} from "@blueheart0/elastic-timetable";
 import { expect } from "vitest";
 import {
   buildChange,
@@ -17,6 +10,7 @@ import {
   normalizeDropResult,
   previewSegments,
 } from "../drag.js";
+import { type CardPlacement, computeLayout, type Row, type TimetableItem, type TimetableLayout } from "../index.js";
 import { clampPosition, type GridShape, nextPosition, parsePosition } from "../keyboard.js";
 import {
   bodyRowTracks,

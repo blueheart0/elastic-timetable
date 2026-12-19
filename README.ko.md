@@ -4,9 +4,11 @@
 [![CI](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml/badge.svg)](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 React 시간표입니다. 시간 행 간격은 고정이고, 한 행에 예약이 여러 개 몰리면 그 행이 모든 열에서 함께 높아지며 카드는 순서대로 쌓입니다. 카드가 가로로 좁아지거나 서로 가려지지 않습니다.
+같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 **React 19 · Vue 3.5+ · Svelte 5** 시간표입니다. 시간 행 간격은 고정이고, 한 행에 예약이 여러 개 몰리면 그 행이 모든 열에서 함께 높아지며 카드는 순서대로 쌓입니다. 카드가 가로로 좁아지거나 서로 가려지지 않습니다.
 
-**[웹사이트와 라이브 데모](https://blueheart0.github.io/elastic-timetable/ko/)** ·
+**[웹사이트와 React 데모](https://blueheart0.github.io/elastic-timetable/ko/)** ·
+[Vue 3 데모](https://blueheart0.github.io/elastic-timetable/demos/vue/) ·
+[Svelte 5 데모](https://blueheart0.github.io/elastic-timetable/demos/svelte/) ·
 [문서](https://blueheart0.github.io/elastic-timetable/ko/docs/api) ·
 [Storybook](https://blueheart0.github.io/elastic-timetable/storybook/) ·
 [English](./README.md)
@@ -23,7 +25,9 @@ A 스튜디오의 09:00 예약이 세 개라서 09:00 행은 모든 방에서 �
 ## 빠른 시작
 
 ```bash
-npm install @blueheart0/elastic-timetable-react
+npm install @blueheart0/elastic-timetable-react   # React 19
+npm install @blueheart0/elastic-timetable-vue     # Vue 3.5+
+npm install @blueheart0/elastic-timetable-svelte  # Svelte 5
 ```
 
 ```tsx
@@ -46,7 +50,7 @@ export function Schedule() {
 }
 ```
 
-React 19가 필요하며 ESM 전용으로 TypeScript 타입이 포함되어 있습니다. 전체 props, 키보드·스크린리더, 큰 표 가상화는 [React 컴포넌트 API](./docs/api.ko.md)를 참고하세요.
+ESM 전용이며 TypeScript 타입이 포함되어 있습니다. Vue 3.5+와 Svelte 5 사용법은 [프레임워크 가이드](./docs/frameworks.ko.md), 전체 props·키보드·스크린리더·큰 표 가상화는 [React 컴포넌트 API](./docs/api.ko.md)를 참고하세요.
 
 ## 핵심 기능
 
@@ -56,7 +60,7 @@ React 19가 필요하며 ESM 전용으로 TypeScript 타입이 포함되어 있�
 - **전폭 스택과 순서 제어:** 같은 셀의 카드는 겹치거나 좁아지지 않고 `order` 순(동률 시 입력 순)으로 쌓입니다.
 - **행 단위 배치와 다행 모드:** `09:07`은 `09:00` 행에 들어가고 `09:10` 종료는 다음 행을 차지하지 않습니다. 긴 일정은 `mode="start"`(카드 + `maxBarLanes` 제한 막대) 또는 `mode="repeat"`(행마다 카드 반복)로 표시합니다.
 - **중첩 열·열 너비·자정 넘김:** 날짜 × 방 중첩 열, 열별 `width`/`minWidth`, `22:00–02:00` 야간 시간축과 다음 날 열 이월을 지원합니다.
-- **편집 인터랙션(v0.3.0):** 포인터·터치 길게 누르기·키보드 이동(`onItemMove`) 및 시작/끝 양쪽 리사이즈(`onItemResize`, `resizeEdges`), 거부 사유 문자열(`.et-drop-reason`), `isCellDisabled`, 빈 셀 범위 선택(`onRangeSelect`), HTML5 외부 드롭(`onExternalDrop`), `ref` 명령형 스크롤을 제공합니다.
+- **편집 인터랙션(v0.3.0+):** 포인터·터치 길게 누르기·키보드 이동(`onItemMove`) 및 시작/끝 양쪽 리사이즈(`onItemResize`, `resizeEdges`), 거부 사유 문자열(`.et-drop-reason`), `isCellDisabled`, 빈 셀 범위 선택(`onRangeSelect`), HTML5 외부 드롭(`onExternalDrop`), `ref` 명령형 스크롤을 제공합니다.
 - **접근성·RTL·인쇄·대규모 표:** `role="grid"` roving tabindex, `aria-current="time"`, `dir="rtl"` 반전, `@media print` 스타일을 `axe-core`로 검증하며, 1,500셀 이상에서는 2D CSS Grid 가상화와 `hidden="until-found"` `Ctrl+F` 찾기를 자동 적용합니다.
 - **엄격한 입력 검증:** 잘못된 시각, 중복 `id`, `NaN` `order`는 오류를 던져 잘못된 시간표 렌더링을 막습니다.
 
@@ -80,25 +84,28 @@ React 19가 필요하며 ESM 전용으로 TypeScript 타입이 포함되어 있�
 
 ## 패키지
 
-| 패키지                                                    | 설명                                                   |
-| --------------------------------------------------------- | ------------------------------------------------------ |
-| [`@blueheart0/elastic-timetable-react`](./packages/react) | React 19 컴포넌트와 기본 스타일 (코어 재내보내기 포함) |
-| [`@blueheart0/elastic-timetable`](./packages/core)        | 프레임워크·외부 의존성이 없는 레이아웃 엔진            |
+| 패키지                                                      | 설명                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`@blueheart0/elastic-timetable-react`](./packages/react)   | React 19 컴포넌트와 기본 스타일 (코어 재내보내기 포함)             |
+| [`@blueheart0/elastic-timetable-vue`](./packages/vue)       | Vue 3.5+ Composition API 컴포넌트와 scoped slots (코어 재내보내기) |
+| [`@blueheart0/elastic-timetable-svelte`](./packages/svelte) | Svelte 5 Runes·Snippets 컴포넌트와 기본 스타일 (코어 재내보내기)   |
+| [`@blueheart0/elastic-timetable`](./packages/core)          | 프레임워크·외부 의존성이 없는 레이아웃 엔진, DOM 컨트롤러, CSS     |
 
-두 패키지는 npm([react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable))에 항상 동일한 버전으로 배포됩니다. React 18·Vue·Svelte·순수 DOM/Canvas에서는 코어만 직접 쓸 수 있습니다([코어 직접 쓰기](./docs/api.ko.md#코어-직접-쓰기)).
+네 패키지는 npm([react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [vue](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [svelte](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable))에 항상 동일한 버전으로 배포됩니다. 라이브 데모는 [React/랜딩](https://blueheart0.github.io/elastic-timetable/ko/), [Vue 3](https://blueheart0.github.io/elastic-timetable/demos/vue/), [Svelte 5](https://blueheart0.github.io/elastic-timetable/demos/svelte/)에서 바로 확인할 수 있으며, React 18이나 순수 DOM/Canvas에서는 코어와 `./dom` 컨트롤러를 직접 쓸 수 있습니다([프레임워크 가이드](./docs/frameworks.ko.md)).
 
 ## 문서
 
 | 문서                                            | 설명                                                      |
 | ----------------------------------------------- | --------------------------------------------------------- |
 | [React 컴포넌트 API](./docs/api.ko.md)          | Props, 키보드·스크린리더, 이동·리사이즈, 코어 API         |
+| [프레임워크 가이드](./docs/frameworks.ko.md)    | React 19 · Vue 3.5+ · Svelte 5 설치·예제·차이점           |
 | [레이아웃 동작 명세](./docs/behavior.ko.md)     | 테스트·스토리와 연결된 레이아웃 규칙 명세 (`R1`–`V8`)     |
 | [테마와 다크 모드](./docs/theming.ko.md)        | `--et-*` CSS 변수, 라이트/다크 모드, Astryx 테마          |
 | [스타일 커스터마이징](./docs/customizing.ko.md) | 공개 선택자, 스타일 레시피, `@layer`·Tailwind·CSS Modules |
 | [렌더링 성능](./docs/performance.ko.md)         | CSS Grid 벤치마크와 2D 가상화·`Ctrl+F` 동작 원리          |
 | [라이브러리 비교](./docs/comparison.ko.md)      | 주요 캘린더 라이브러리 비교와 프레임워크 선택 가이드      |
 | [Storybook](./docs/storybook.ko.md)             | 규칙·쇼케이스 스토리 구성과 CI 실제 브라우저 검증         |
-| [배포하기](./docs/releasing.ko.md)              | npm 동시 배포 절차와 GitHub Pages 자동 배포               |
+| [배포하기](./docs/releasing.ko.md)              | npm 4패키지 동시 배포 절차와 GitHub Pages 자동 배포       |
 
 웹사이트: [blueheart0.github.io/elastic-timetable/ko](https://blueheart0.github.io/elastic-timetable/ko/)
 
@@ -108,7 +115,9 @@ Node 22 이상과 `pnpm`이 필요합니다.
 
 ```bash
 pnpm install
-pnpm dev                # 데모 앱 (라이브러리 소스 핫 리로드)
+pnpm dev                # React 데모 앱 (라이브러리 소스 핫 리로드)
+pnpm dev:vue            # Vue 3 데모 앱
+pnpm dev:svelte         # Svelte 5 데모 앱
 pnpm storybook          # 규칙·쇼케이스·큰 표 스토리 확인
 pnpm --filter site dev  # 웹사이트 (랜딩 페이지와 문서)
 pnpm test               # 단위 테스트(Vitest) + 브라우저 테스트(Playwright Chromium)
@@ -128,11 +137,12 @@ CI는 Storybook 실제 브라우저 검사(전체 스토리 렌더링, 가상화
 ## 로드맵
 
 - [x] 탄력적 행 높이, 쌓기 순서, 두 가지 다행 모드를 갖춘 레이아웃 엔진
-- [x] 중첩 열, 현재 시각 강조, 접근 가능한 클릭·키보드 이동(`role="grid"`)을 갖춘 React 렌더러
+- [x] 중첩 열, 현재 시각 강조, 접근 가능한 클릭·키보드 이동(`role="grid"`)을 갖춘 React · Vue · Svelte 렌더러
 - [x] 문서 사이트(한·영) 및 시각 자료
-- [x] npm 배포 (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`)
+- [x] npm 배포 (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`; `0.4.0` Vue/Svelte 런칭 준비 완료)
 - [x] 포인터·터치·키보드 이동, 양쪽 가장자리 리사이즈, 거부 사유, 범위 선택, 외부 드롭
 - [x] 진행 막대 레인 수 제한(`maxBarLanes`), RTL, 인쇄 스타일
+- [x] 공식 Vue 3.5+(`@blueheart0/elastic-timetable-vue`) 및 Svelte 5(`@blueheart0/elastic-timetable-svelte`) 패키지·데모
 
 ## 라이선스
 

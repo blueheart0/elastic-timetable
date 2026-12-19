@@ -10,8 +10,8 @@ import {
   type SpanMode,
   type TimetableItem,
 } from "../../packages/react/src/index.ts";
-import "../../packages/react/src/styles.css";
-import "../../packages/react/src/themes/astryx-neutral.css";
+import "../../packages/core/src/styles.css";
+import "../../packages/core/src/themes/astryx-neutral.css";
 import "./scenes.css";
 
 type Lang = "ko" | "en";

@@ -1,0 +1,80 @@
+{
+  "name": "@blueheart0/elastic-timetable-vue",
+  "version": "0.4.0",
+  "description": "Vue 3 timetable whose rows grow to stack concurrent items instead of squeezing them.",
+  "license": "MIT",
+  "author": "blueheart0 (https://github.com/blueheart0)",
+  "homepage": "https://blueheart0.github.io/elastic-timetable/",
+  "bugs": {
+    "url": "https://github.com/blueheart0/elastic-timetable/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "elastic-timetable-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": {
+      "elastic-timetable-source": "./src/styles.css",
+      "default": "./dist/styles.css"
+    },
+    "./themes/astryx.css": {
+      "elastic-timetable-source": "./src/themes/astryx.css",
+      "default": "./dist/themes/astryx.css"
+    },
+    "./themes/astryx-neutral.css": {
+      "elastic-timetable-source": "./src/themes/astryx-neutral.css",
+      "default": "./dist/themes/astryx-neutral.css"
+    },
+    "./themes/astryx-y2k.css": {
+      "elastic-timetable-source": "./src/themes/astryx-y2k.css",
+      "default": "./dist/themes/astryx-y2k.css"
+    },
+    "./themes/astryx-matcha.css": {
+      "elastic-timetable-source": "./src/themes/astryx-matcha.css",
+      "default": "./dist/themes/astryx-matcha.css"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.vue"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.copyFileSync('../core/src/styles.css','dist/styles.css');fs.cpSync('../core/src/themes','dist/themes',{recursive:true})\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@blueheart0/elastic-timetable": "workspace:*"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "keywords": [
+    "vue",
+    "vue3",
+    "timetable",
+    "schedule",
+    "calendar",
+    "resource",
+    "booking"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/blueheart0/elastic-timetable.git",
+    "directory": "packages/vue"
+  },
+  "devDependencies": {
+    "vue": "^3.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

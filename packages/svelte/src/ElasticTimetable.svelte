@@ -1,0 +1,909 @@
+<script lang="ts">
+  import {
+    type CardPlacement,
+    type CellInfo,
+    computeLayout,
+    DEFAULT_VIRTUALIZE_THRESHOLD,
+    type DropResult,
+    formatMinutes,
+    type ItemChangeEvent,
+    type TimetableItem,
+  } from "@blueheart0/elastic-timetable";
+  import {
+    buildFindRowEntries,
+    buildGridColumnStyles,
+    clampPosition,
+    computeCardCapabilities,
+    computeDragPreview,
+    computeGuardedCanDrop,
+    computeRowsToRender,
+    createItemEditController,
+    createRangeSelectController,
+    createVirtualWindowController,
+    defaultGetCellLabel,
+    defaultGetItemText,
+    type EditSession,
+    type ExternalDragState,
+    findRowForTime,
+    type GridPosition,
+    type GridShape,
+    indexPlacements,
+    isElementRtl,
+    nextPosition,
+    observeStickyHeaders,
+    PAGE_ROWS,
+    parsePosition,
+    positionKey,
+    type RangeSelectSession,
+    resolveExternalDrag,
+    sameExternalDragState,
+    scrollKeyboardDragPreviewIntoView,
+    scrollToColumn as scrollToColumnDom,
+    scrollToRow as scrollToRowDom,
+    serializeStyleObject,
+    shouldVirtualize,
+    targetCount,
+    timeRange,
+  } from "@blueheart0/elastic-timetable/dom";
+  import { flushSync, tick } from "svelte";
+  import type { ElasticTimetableProps } from "./types.js";
+
+  const describedById = $props.id();
+
+  let {
+    items,
+    columns,
+    start,
+    end,
+    step,
+    mode = "start",
+    minLines = 1,
+    maxBarLanes,
+    nextDayColumn,
+    now,
+    virtualize = "auto",
+    virtualizeThreshold = DEFAULT_VIRTUALIZE_THRESHOLD,
+    findInPage = true,
+    getItemText = defaultGetItemText,
+    item: itemSnippet,
+    time: timeSnippet,
+    columnHeader: columnHeaderSnippet,
+    itemClassName,
+    cellClassName,
+    isCellDisabled,
+    onItemClick,
+    onItemContextMenu,
+    onItemMove,
+    onItemResize,
+    resizeEdges = "end",
+    canDropItem,
+    canDragItem,
+    getDragMessage,
+    onCellClick,
+    onRangeSelect,
+    canSelectRange,
+    onExternalDrop,
+    canDropExternal,
+    externalDropDuration,
+    getCellLabel = defaultGetCellLabel,
+    timeColumnLabel = "Time",
+    "aria-label": ariaLabelProp,
+    ariaLabel,
+    dir,
+    class: className,
+    style: styleProp,
+  }: ElasticTimetableProps<TimetableItem> = $props();
+
+  let rootEl = $state.raw<HTMLDivElement | null>(null);
+  let probeEl = $state.raw<HTMLDivElement | null>(null);
+  let cornerEl = $state.raw<HTMLDivElement | null>(null);
+  let dropAnchorEl = $state.raw<HTMLSpanElement | null>(null);
+
+  let virtualTick = $state.raw(0);
+  let editSession = $state.raw<EditSession<TimetableItem> | null>(null);
+  let liveText = $state.raw("");
+  let rangeSession = $state.raw<RangeSelectSession | null>(null);
+  let externalDrag = $state.raw<ExternalDragState | null>(null);
+  let focusPos = $state.raw<GridPosition | null>(null);
+  let findReady = $state.raw(false);
+  let moveFocus = false;
+
+  const layoutOptions = $derived({
+    columns,
+    start,
+    end,
+    step,
+    mode,
+    minLines,
+    ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
+    ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+    isCellDisabled,
+    canDropItem,
+  });
+
+  const layout = $derived(
+    computeLayout(items, columns, {
+      start,
+      end,
+      step,
+      mode,
+      minLines,
+      ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
+      ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+    }),
+  );
+
+  const itemById = $derived(new Map(items.map((entry) => [entry.id, entry])));
+  const nowRow = $derived(now === null || now === undefined ? -1 : findRowForTime(layout.rows, now));
+  const indexed = $derived(indexPlacements(layout));
+  const hasCustomColumnWidths = $derived(
+    layout.columns.some((c) => c.width !== undefined || c.minWidth !== undefined),
+  );
+  const isVirtual = $derived(shouldVirtualize(virtualize, layout.rows.length, layout.columns.length, virtualizeThreshold));
+
+  const getRefs = () => ({ root: rootEl, probe: probeEl, corner: cornerEl });
+  const isRtl = () => isElementRtl(rootEl);
+
+  const guardedCanDrop = (event: ItemChangeEvent<TimetableItem>): DropResult =>
+    computeGuardedCanDrop(event, layout, layoutOptions);
+
+  const buildEditOptions = () => ({
+    layout,
+    itemById,
+    cardsByCell: indexed.cardsByCell,
+    getRoot: () => rootEl,
+    getCorner: () => cornerEl,
+    onItemMove,
+    onItemResize,
+    resizeEdges,
+    canDragItem,
+    canDropItem: guardedCanDrop,
+    getDragMessage,
+    getItemText,
+    hasItemClick: onItemClick !== undefined,
+    onItemContextMenu,
+    isRtl,
+  });
+
+  const editController = createItemEditController(buildEditOptions(), (snapshot) => {
+    editSession = snapshot.session;
+    liveText = snapshot.liveText;
+  });
+
+  const buildRangeOptions = () => ({
+    layout,
+    getRoot: () => rootEl,
+    getCorner: () => cornerEl,
+    isCellDisabled,
+    onRangeSelect,
+    canSelectRange,
+  });
+
+  const rangeController = createRangeSelectController(buildRangeOptions(), (next) => {
+    rangeSession = next;
+  });
+
+  const virtualController = createVirtualWindowController([], 0, (sync) => {
+    if (sync) {
+      flushSync(() => {
+        virtualTick += 1;
+      });
+    } else {
+      virtualTick += 1;
+    }
+  });
+
+  const itemTargets = $derived(
+    onItemClick !== undefined ||
+      onItemContextMenu !== undefined ||
+      onItemMove !== undefined ||
+      onItemResize !== undefined,
+  );
+  const interactive = $derived(onCellClick !== undefined || onRangeSelect !== undefined || itemTargets);
+  const editable = $derived(onItemMove !== undefined || onItemResize !== undefined);
+  const instructions = $derived.by(() => {
+    editController.updateOptions(buildEditOptions());
+    return editController.getInstructions();
+  });
+
+  const shape = $derived<GridShape>({
+    rowCount: layout.rows.length,
+    columnCount: layout.columns.length,
+    pageSize: PAGE_ROWS,
+    targets: (row, column) =>
+      targetCount(indexed.cardsByCell.get(`${row}:${column}`)?.length ?? 0, onCellClick !== undefined, itemTargets),
+  });
+
+  const active = $derived(
+    interactive ? clampPosition(focusPos ?? { row: Math.max(0, nowRow), column: 0, index: 0 }, shape) : null,
+  );
+
+  const virtualSnap = $derived.by(() => {
+    void virtualTick;
+    virtualController.syncData(layout.rows, layout.columns.length, hasCustomColumnWidths);
+    return virtualController.getSnapshot();
+  });
+
+  const range = $derived(
+    isVirtual ? virtualSnap.range : ([0, layout.rows.length, 0, layout.columns.length] as const),
+  );
+  const first = $derived(range[0]);
+  const last = $derived(range[1]);
+  const firstColumn = $derived(range[2]);
+  const lastColumn = $derived(range[3]);
+  const allCards = $derived(isVirtual && virtualSnap.contentVaries);
+  const drag = $derived(computeDragPreview(editSession, layoutOptions));
+  const pinned = $derived(editSession ? editSession.placement : null);
+  const rowsToRender = $derived(computeRowsToRender(first, last, active?.row, pinned?.row));
+  const headerRows = $derived(layout.headerRowCount);
+  const headerByRow = $derived(
+    Array.from({ length: headerRows }, (_, level) => layout.header.filter((h) => h.headerRow === level)),
+  );
+  const visibleBars = $derived(
+    indexed.bars.filter(
+      (p) => p.rowEnd >= first && p.rowStart < last && p.columnIndex >= firstColumn && p.columnIndex < lastColumn,
+    ),
+  );
+  const findEntries = $derived(
+    isVirtual && findInPage && findReady
+      ? buildFindRowEntries(layout, first, last, firstColumn, lastColumn, allCards, indexed.cardsByRow, itemById, getItemText)
+      : [],
+  );
+
+  const rootClasses = $derived(
+    [
+      "et",
+      `et--${mode}`,
+      isVirtual && "et--virtual",
+      editable && "et--editable",
+      editSession && "et--dragging",
+      editSession && `et--${editSession.kind}`,
+      editSession?.kind === "resize" && (editSession.edge === "start" ? "et--resize-start" : "et--resize-end"),
+      rangeSession && "et--selecting",
+      ((editSession && (!editSession.allowed || editSession.outside)) ||
+        (rangeSession && (!rangeSession.allowed || rangeSession.outside)) ||
+        (externalDrag && !externalDrag.allowed)) &&
+        "et--drop-refused",
+      className,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+
+  const rootStyle = $derived.by(() => {
+    const colStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths);
+    const gridCss = serializeStyleObject({
+      ...colStyles,
+      "grid-template-rows": `repeat(${headerRows}, auto) ${isVirtual ? virtualSnap.tracks : `repeat(${layout.rows.length}, auto)`}`,
+    });
+    const userCss = typeof styleProp === "string" ? styleProp : styleProp ? serializeStyleObject(styleProp) : "";
+    return userCss ? `${userCss}; ${gridCss}` : gridCss;
+  });
+
+  function bodyRow(rowIndex: number): number {
+    return headerRows + rowIndex + 1;
+  }
+
+  function bodyColumn(columnIndex: number): number {
+    return columnIndex + 2;
+  }
+
+  function focusActiveTarget() {
+    if (!moveFocus || !active) return;
+    moveFocus = false;
+    rootEl
+      ?.querySelector<HTMLElement>(`[data-et-pos="${positionKey(active.row, active.column, active.index)}"]`)
+      ?.focus();
+  }
+
+  function scrollToRow(rowIndex: number, options?: { readonly block?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
+    return scrollToRowDom(rootEl, cornerEl, rowIndex, layout.rows.length, virtualController.rowBox, options);
+  }
+
+  export function focusItem(id: string): boolean {
+    const card = itemTargets
+      ? (layout.placements.find(
+          (p): p is CardPlacement => p.kind === "card" && p.itemId === id && !p.carriedOver,
+        ) ?? layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === id))
+      : undefined;
+    if (!card) return false;
+    const line = indexed.cardsByCell.get(`${card.row}:${card.columnIndex}`)?.indexOf(card) ?? 0;
+    moveFocus = true;
+    focusPos = { row: card.row, column: card.columnIndex, index: (onCellClick ? 1 : 0) + line };
+    void tick().then(focusActiveTarget);
+    return true;
+  }
+
+  export function scrollToTime(time: TimetableItem["start"], options?: { readonly block?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
+    return scrollToRow(findRowForTime(layout.rows, time), options);
+  }
+
+  export function scrollToNow(options?: { readonly block?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
+    return nowRow >= 0 ? scrollToRow(nowRow, options) : false;
+  }
+
+  export function scrollToColumn(columnId: string, options?: { readonly inline?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
+    return scrollToColumnDom(rootEl, cornerEl, columnId, options);
+  }
+
+  function buildRowCells(rowIndex: number, row: (typeof layout.rows)[number], isNow: boolean) {
+    const isActiveRow = active?.row === rowIndex;
+    const activeColumn = isActiveRow && active ? active.column : -1;
+    const activeIndex = isActiveRow && active ? active.index : -1;
+    const pinColumn = pinned?.row === rowIndex ? pinned.columnIndex : -1;
+    const outsideColumn = (c: number) => c >= 0 && (c < firstColumn || c >= lastColumn);
+    const everyColumn = allCards || outsideColumn(activeColumn) || outsideColumn(pinColumn);
+    const limit = everyColumn ? layout.columns.length : lastColumn;
+    const entries: Array<
+      | { kind: "gap"; key: string; colIndex: number; colSpan: number }
+      | {
+          kind: "cell";
+          column: (typeof layout.columns)[number];
+          info: CellInfo;
+          disabled: boolean;
+          cellClass: string;
+          lanes: number;
+          focusSelf: boolean;
+          cellTabIndex: number | undefined;
+          cellPos: string | undefined;
+          hitTabIndex: number;
+          hitPos: string;
+          cards: Array<{
+            placement: CardPlacement;
+            item: TimetableItem;
+            classes: string;
+            canMove: boolean;
+            canResizeStart: boolean;
+            canResizeEnd: boolean;
+            tabIndex: number;
+            pos: string;
+          }>;
+        }
+    > = [];
+
+    let nextColumn = 0;
+    for (let c = everyColumn ? 0 : firstColumn; c < limit; c++) {
+      const column = layout.columns[c];
+      if (!column) continue;
+      const found = indexed.cardsByCell.get(`${rowIndex}:${column.index}`);
+      if ((c < firstColumn || c >= lastColumn) && !found && c !== activeColumn && c !== pinColumn) continue;
+      const cellCards = found ?? [];
+      const info: CellInfo = { column: column.id, row: rowIndex, start: row.start, end: row.end };
+      const disabled = isCellDisabled?.(info, column) ?? false;
+      const extraCellClass = cellClassName?.(info, column);
+      const cellClass = ["et-cell", isNow && "et-cell--now", disabled && "et-cell--disabled", extraCellClass]
+        .filter(Boolean)
+        .join(" ");
+      if (isVirtual && column.index > nextColumn) {
+        entries.push({
+          kind: "gap",
+          key: `gap${nextColumn}`,
+          colIndex: nextColumn,
+          colSpan: column.index - nextColumn,
+        });
+      }
+      nextColumn = column.index + 1;
+      const isActiveCell = c === activeColumn;
+      const tabIndexOf = (index: number) => (isActiveCell && index === activeIndex ? 0 : -1);
+      const focusSelf = interactive && targetCount(cellCards.length, onCellClick !== undefined, itemTargets) === 0;
+      const cardOffset = onCellClick ? 1 : 0;
+
+      const cards: Array<{
+        placement: CardPlacement;
+        item: TimetableItem;
+        classes: string;
+        canMove: boolean;
+        canResizeStart: boolean;
+        canResizeEnd: boolean;
+        tabIndex: number;
+        pos: string;
+      }> = [];
+      for (let line = 0; line < cellCards.length; line++) {
+        const placement = cellCards[line];
+        if (!placement) continue;
+        const item = itemById.get(placement.itemId);
+        if (!item) continue;
+        const cls = ["et-card"];
+        if (!placement.isFirst) cls.push("et-card--continued");
+        if (!placement.isLast) cls.push("et-card--continues");
+        const extra = itemClassName?.(item);
+        if (extra) cls.push(extra);
+        const caps = computeCardCapabilities(
+          placement,
+          item,
+          onItemMove !== undefined,
+          onItemResize !== undefined,
+          resizeEdges,
+          canDragItem,
+        );
+        if (caps.canResizeStart && caps.canResizeEnd) cls.push("et-card--resize-both");
+        if (editSession?.item.id === placement.itemId) cls.push("et-card--dragging");
+        cards.push({
+          placement,
+          item,
+          classes: cls.join(" "),
+          canMove: caps.canMove,
+          canResizeStart: caps.canResizeStart,
+          canResizeEnd: caps.canResizeEnd,
+          tabIndex: tabIndexOf(cardOffset + line),
+          pos: positionKey(rowIndex, c, cardOffset + line),
+        });
+      }
+
+      entries.push({
+        kind: "cell",
+        column,
+        info,
+        disabled,
+        cellClass,
+        lanes: layout.barLanes[column.id] ?? 0,
+        focusSelf,
+        cellTabIndex: focusSelf ? tabIndexOf(0) : undefined,
+        cellPos: focusSelf ? positionKey(rowIndex, c, 0) : undefined,
+        hitTabIndex: tabIndexOf(0),
+        hitPos: positionKey(rowIndex, c, 0),
+        cards,
+      });
+    }
+    return entries;
+  }
+
+  function barClass(itemId: string): string {
+    const item = itemClassName && itemById.get(itemId);
+    const extra = item ? itemClassName(item) : undefined;
+    return extra ? `et-bar ${extra}` : "et-bar";
+  }
+
+  function armFind(el: HTMLDivElement) {
+    if (!("armed" in el.dataset)) {
+      el.setAttribute("hidden", "until-found");
+      el.dataset.armed = "";
+    }
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (editController.onKeyDown(event)) return;
+    if (rangeController.onKeyDown(event)) return;
+    editController.pendingFocus.current = null;
+    if (onItemContextMenu && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
+      const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card") : null;
+      const found = card && editController.cardPlacement(card);
+      if (card && found) {
+        event.preventDefault();
+        editController.markContextKey();
+        onItemContextMenu(found.item, found.placement, { anchor: card, point: null, via: "keyboard" });
+        return;
+      }
+    }
+    const posEl = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-et-pos]") : null;
+    const from = parsePosition(posEl?.dataset.etPos);
+    const to =
+      from &&
+      nextPosition(from, { key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, rtl: isRtl() }, shape);
+    if (!to) return;
+    event.preventDefault();
+    moveFocus = true;
+    focusPos = to;
+    void tick().then(focusActiveTarget);
+  }
+
+  function handleKeyup(event: KeyboardEvent) {
+    editController.onKeyUp(event);
+    rangeController.onKeyUp(event);
+  }
+
+  function handleFocusin(event: FocusEvent) {
+    const posEl = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-et-pos]") : null;
+    const pos = parsePosition(posEl?.dataset.etPos);
+    if (!pos) return;
+    if (!focusPos || positionKey(focusPos.row, focusPos.column, focusPos.index) !== positionKey(pos.row, pos.column, pos.index)) {
+      focusPos = pos;
+    }
+  }
+
+  function handleFocusout(event: FocusEvent) {
+    if (rootEl) editController.onBlur(event.target, event.relatedTarget, rootEl);
+    rangeController.onBlur(event.target, event.relatedTarget);
+  }
+
+  function handlePointerdown(event: PointerEvent) {
+    editController.onPointerDown(event);
+    rangeController.onPointerDown(event);
+  }
+
+  function handleClickCapture(event: MouseEvent) {
+    if (editController.shouldSuppressClick() || rangeController.shouldSuppressClick()) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+  }
+
+  function handleContextmenu(event: MouseEvent) {
+    const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card") : null;
+    if (!card) return;
+    if (editController.touchPress.current) {
+      event.preventDefault();
+      return;
+    }
+    if (!onItemContextMenu) return;
+    event.preventDefault();
+    if (editController.contextFromKey()) return;
+    const found = editController.cardPlacement(card);
+    if (found) {
+      onItemContextMenu(found.item, found.placement, {
+        anchor: card,
+        point: { x: event.clientX, y: event.clientY },
+        via: "pointer",
+      });
+    }
+  }
+
+  function handleDragstart(event: Event) {
+    event.preventDefault();
+  }
+
+  function handleDragover(event: DragEvent) {
+    if (!onExternalDrop || editSession) return;
+    const computedDrag = resolveExternalDrag(rootEl, event.target, event.dataTransfer, {
+      layout,
+      externalDropDuration,
+      isCellDisabled,
+      canDropExternal,
+    });
+    if (!computedDrag) {
+      if (externalDrag) externalDrag = null;
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = computedDrag.state.allowed ? "copy" : "none";
+    if (!sameExternalDragState(externalDrag, computedDrag.state)) {
+      externalDrag = computedDrag.state;
+    }
+  }
+
+  function handleDragleave(event: DragEvent) {
+    const next = event.relatedTarget;
+    if (!(next instanceof Node && rootEl?.contains(next))) externalDrag = null;
+  }
+
+  function handleDrop(event: DragEvent) {
+    if (!onExternalDrop || editSession) return;
+    const computedDrag = resolveExternalDrag(rootEl, event.target, event.dataTransfer, {
+      layout,
+      externalDropDuration,
+      isCellDisabled,
+      canDropExternal,
+    });
+    externalDrag = null;
+    if (!computedDrag) return;
+    event.preventDefault();
+    if (computedDrag.state.allowed) onExternalDrop(computedDrag.payload);
+  }
+
+  function handleItemClick(event: MouseEvent, item: TimetableItem, placement: CardPlacement) {
+    const target = event.currentTarget as HTMLElement;
+    onItemClick?.(item, placement, {
+      anchor: target,
+      point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+      via: event.detail === 0 ? "keyboard" : "pointer",
+    });
+  }
+
+  $effect(() => {
+    editController.updateOptions(buildEditOptions());
+    rangeController.updateOptions(buildRangeOptions());
+    editController.reconcile();
+  });
+
+  $effect(() => {
+    return () => {
+      editController.destroy();
+      rangeController.destroy();
+    };
+  });
+
+  $effect(() => {
+    const root = rootEl;
+    if (!isVirtual || !root) return;
+    return virtualController.attach(getRefs);
+  });
+
+  $effect(() => {
+    void virtualSnap;
+    void rowsToRender;
+    if (!isVirtual || !rootEl) return;
+    virtualController.afterCommit(getRefs());
+  });
+
+  $effect(() => {
+    void layout.rows;
+    void layout.columns.length;
+    void hasCustomColumnWidths;
+    if (!isVirtual || !rootEl) return;
+    virtualController.recomputeWindow(getRefs());
+  });
+
+  $effect(() => {
+    const root = rootEl;
+    const count = headerRows;
+    void layout.header;
+    if (!root) return;
+    return observeStickyHeaders(root, count);
+  });
+
+  $effect(() => {
+    if (!(isVirtual && findInPage)) {
+      findReady = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      findReady = true;
+    }, 0);
+    return () => window.clearTimeout(timer);
+  });
+
+  $effect(() => {
+    const scrollKey = editSession?.via === "keyboard" ? `${editSession.target.row}:${editSession.target.column}` : "";
+    if (!scrollKey) return;
+    scrollKeyboardDragPreviewIntoView(rootEl, cornerEl, dropAnchorEl);
+  });
+
+  $effect(() => {
+    const currentLayout = layout;
+    const currentItems = itemById;
+    const currentCells = indexed.cardsByCell;
+    const pending = editController.pendingFocus.current;
+    if (pending === null) return;
+    const card =
+      currentLayout.placements.find(
+        (p): p is CardPlacement => p.kind === "card" && p.itemId === pending.id && p.carriedOver === pending.carriedOver,
+      ) ?? currentLayout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === pending.id);
+    const prev = currentItems.has(pending.id) ? card : undefined;
+    if (!prev) return;
+    const line = currentCells.get(`${prev.row}:${prev.columnIndex}`)?.indexOf(prev) ?? 0;
+    editController.pendingFocus.current = null;
+    moveFocus = true;
+    focusPos = { row: prev.row, column: prev.columnIndex, index: (onCellClick ? 1 : 0) + line };
+    void tick().then(focusActiveTarget);
+  });
+</script>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  bind:this={rootEl}
+  class={rootClasses}
+  style={rootStyle}
+  {dir}
+  role={interactive ? "grid" : "table"}
+  aria-label={ariaLabelProp ?? ariaLabel ?? "Timetable"}
+  aria-rowcount={headerRows + layout.rows.length}
+  aria-colcount={layout.columns.length + 1}
+  onkeydown={interactive ? handleKeydown : undefined}
+  onkeyup={editable || onRangeSelect ? handleKeyup : undefined}
+  onfocusin={interactive ? handleFocusin : undefined}
+  onfocusout={editable || onRangeSelect ? handleFocusout : undefined}
+  onpointerdown={editable || onItemContextMenu || onRangeSelect ? handlePointerdown : undefined}
+  onclickcapture={editable || onItemContextMenu || onRangeSelect ? handleClickCapture : undefined}
+  oncontextmenu={onItemContextMenu || editable ? handleContextmenu : undefined}
+  ondragstart={editable ? handleDragstart : undefined}
+  ondragover={onExternalDrop ? handleDragover : undefined}
+  ondragleave={onExternalDrop ? handleDragleave : undefined}
+  ondrop={onExternalDrop ? handleDrop : undefined}
+>
+  {#each headerByRow as cells, level (`h${level}`)}
+    <div role="row" class="et-row" aria-rowindex={level + 1}>
+      {#if level === 0}
+        <div
+          bind:this={cornerEl}
+          class="et-corner"
+          role="columnheader"
+          aria-rowspan={headerRows > 1 ? headerRows : undefined}
+          aria-colindex={isVirtual ? 1 : undefined}
+          style="grid-row: 1 / span {headerRows}; grid-column: 1"
+        >
+          <span class="et-sr-only">{timeColumnLabel}</span>
+        </div>
+      {/if}
+      {#each cells as cell (cell.id)}
+        <div
+          role="columnheader"
+          class={cell.isLeaf ? "et-header et-header--leaf" : "et-header et-header--group"}
+          data-column={cell.id}
+          data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
+          data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
+          aria-colindex={isVirtual ? bodyColumn(cell.columnStart) : undefined}
+          aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
+          aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
+          style="grid-row: {cell.headerRow + 1} / span {cell.rowSpan}; grid-column: {bodyColumn(cell.columnStart)} / span {cell.columnSpan}{cell.headerRow > 0 ? `; top: var(--_et-header-top-${cell.headerRow}, 0px)` : ''}"
+        >
+          {#if columnHeaderSnippet}
+            {@render columnHeaderSnippet(cell)}
+          {:else}
+            {cell.label}
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/each}
+
+  {#each rowsToRender as r (`r${r}`)}
+    {@const row = layout.rows[r]}
+    {#if row}
+      {@const isNow = row.index === nowRow}
+      {@const gRow = bodyRow(row.index)}
+      <div role="row" class="et-row" aria-rowindex={gRow}>
+        <div
+          role="rowheader"
+          class={isNow ? "et-time et-time--now" : "et-time"}
+          aria-current={isNow ? "time" : undefined}
+          data-row={row.index}
+          aria-colindex={isVirtual ? 1 : undefined}
+          style="grid-row: {gRow}; grid-column: 1"
+        >
+          {#if timeSnippet}
+            {@render timeSnippet(row)}
+          {:else}
+            {formatMinutes(row.start)}
+          {/if}
+        </div>
+
+        {#each buildRowCells(row.index, row, isNow) as entry (entry.kind === "gap" ? entry.key : entry.column.id)}
+          {#if entry.kind === "gap"}
+            <div
+              role={interactive ? "gridcell" : "cell"}
+              class="et-gap"
+              aria-colindex={bodyColumn(entry.colIndex)}
+              aria-colspan={entry.colSpan}
+              style="grid-row: {gRow}; grid-column: {bodyColumn(entry.colIndex)} / span {entry.colSpan}"
+            ></div>
+          {:else}
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+            <div
+              role={interactive ? "gridcell" : "cell"}
+              class={entry.cellClass}
+              aria-current={isNow ? "time" : undefined}
+              aria-disabled={entry.disabled ? "true" : undefined}
+              tabindex={entry.cellTabIndex}
+              data-et-pos={entry.cellPos}
+              data-column={entry.column.id}
+              data-row={row.index}
+              data-disabled={entry.disabled ? "" : undefined}
+              aria-colindex={isVirtual ? entry.column.index + 2 : undefined}
+              style="grid-row: {gRow}; grid-column: {entry.column.index + 2}; --et-lines: {row.lines}; --et-bar-lanes: {entry.lanes}"
+            >
+              {#if onCellClick}
+                <button
+                  type="button"
+                  class="et-cell-hit"
+                  aria-label={getCellLabel(entry.info, entry.column)}
+                  aria-disabled={entry.disabled ? "true" : undefined}
+                  tabindex={entry.hitTabIndex}
+                  data-et-pos={entry.hitPos}
+                  onclick={() => {
+                    if (!entry.disabled) onCellClick(entry.info);
+                  }}
+                ></button>
+              {/if}
+
+              {#each entry.cards as card (`${card.placement.itemId}:${card.placement.row}`)}
+                {#if itemTargets}
+                  <button
+                    type="button"
+                    class={card.classes}
+                    data-item={card.placement.itemId}
+                    data-line={card.placement.line}
+                    data-et-draggable={card.canMove ? "" : undefined}
+                    aria-describedby={card.canMove || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
+                    tabindex={card.tabIndex}
+                    data-et-pos={card.pos}
+                    onclick={(e) => handleItemClick(e, card.item, card.placement)}
+                  >
+                    {#if card.canResizeStart}
+                      <span class="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true"></span>
+                    {/if}
+                    <span class="et-sr-only">{timeRange(card.item)} </span>
+                    {#if itemSnippet}
+                      {@render itemSnippet({ item: card.item, placement: card.placement })}
+                    {:else}
+                      {defaultGetItemText(card.item)}
+                    {/if}
+                    {#if card.canResizeEnd}
+                      <span class="et-resize-handle et-resize-handle--end" data-et-resize="end" aria-hidden="true"></span>
+                    {/if}
+                  </button>
+                {:else}
+                  <div class={card.classes} data-item={card.placement.itemId} data-line={card.placement.line}>
+                    <span class="et-sr-only">{timeRange(card.item)} </span>
+                    {#if itemSnippet}
+                      {@render itemSnippet({ item: card.item, placement: card.placement })}
+                    {:else}
+                      {defaultGetItemText(card.item)}
+                    {/if}
+                  </div>
+                {/if}
+              {/each}
+            </div>
+          {/if}
+        {/each}
+      </div>
+    {/if}
+  {/each}
+
+  {#each visibleBars as bar (`bar:${bar.itemId}:${bar.column}:${bar.carriedOver ? "next" : "same"}`)}
+    <div
+      class={barClass(bar.itemId)}
+      aria-hidden="true"
+      data-item={bar.itemId}
+      style="grid-row: {bodyRow(bar.rowStart)} / {bodyRow(bar.rowEnd) + 1}; grid-column: {bodyColumn(bar.columnIndex)}; --et-bar-lane: {bar.lane}"
+    ></div>
+  {/each}
+
+  {#if drag}
+    {#each drag.segments as seg, i (`${seg.columnIndex}:${seg.carriedOver}`)}
+      <div
+        class={["et-drop", !drag.allowed && "et-drop--refused", seg.carriedOver && "et-drop--continued"].filter(Boolean).join(" ")}
+        aria-hidden="true"
+        style="grid-row: {bodyRow(seg.rowStart)} / {bodyRow(seg.rowEnd) + 1}; grid-column: {bodyColumn(seg.columnIndex)}"
+      >
+        {#if i === drag.labelIndex}
+          <span bind:this={dropAnchorEl} class="et-drop-label">
+            {drag.label}
+            {#if !drag.allowed && drag.reason}
+              <span class="et-drop-reason"> · {drag.reason}</span>
+            {/if}
+          </span>
+        {/if}
+      </div>
+    {/each}
+  {:else if externalDrag}
+    <div
+      class={["et-drop", !externalDrag.allowed && "et-drop--refused"].filter(Boolean).join(" ")}
+      aria-hidden="true"
+      style="grid-row: {bodyRow(externalDrag.rowStart)} / {bodyRow(externalDrag.rowEnd) + 1}; grid-column: {bodyColumn(externalDrag.columnIndex)}"
+    >
+      <span class="et-drop-label">
+        {formatMinutes(externalDrag.start)}–{formatMinutes(externalDrag.end)}
+        {#if !externalDrag.allowed && externalDrag.reason}
+          <span class="et-drop-reason"> · {externalDrag.reason}</span>
+        {/if}
+      </span>
+    </div>
+  {/if}
+
+  {#if rangeSession && !rangeSession.outside}
+    <div
+      class={["et-select", !rangeSession.allowed && "et-select--refused"].filter(Boolean).join(" ")}
+      aria-hidden="true"
+      style="grid-row: {bodyRow(rangeSession.startRow)} / {bodyRow(rangeSession.endRow) + 1}; grid-column: {bodyColumn(rangeSession.columnIndex)}"
+    >
+      <span class="et-select-label">
+        {formatMinutes(rangeSession.start)}–{formatMinutes(rangeSession.end)}
+        {#if !rangeSession.allowed && rangeSession.reason}
+          <span class="et-drop-reason"> · {rangeSession.reason}</span>
+        {/if}
+      </span>
+    </div>
+  {/if}
+
+  {#each findEntries as entry (`f${entry.row.index}`)}
+    <div use:armFind class="et-find" data-row={entry.row.index} style="grid-row: {entry.gridRow}">
+      {#if !entry.rendered}
+        <div style="grid-column: 1">{formatMinutes(entry.row.start)}</div>
+      {/if}
+      {#each entry.byColumn as [col, text] (col)}
+        <div style="grid-column: {col + 2}">{text}</div>
+      {/each}
+    </div>
+  {/each}
+
+  {#if isVirtual}
+    <div bind:this={probeEl} class="et-probe" aria-hidden="true"></div>
+  {/if}
+</div>
+
+{#if editable}
+  <div class="et-sr-only">
+    <div role="status" aria-live="polite" aria-atomic="true">{liveText}</div>
+    <div id={describedById}>{instructions}</div>
+  </div>
+{/if}

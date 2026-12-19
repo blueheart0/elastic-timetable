@@ -1,0 +1,418 @@
+/**
+ * Framework-agnostic view model helpers and shared public types used by React, Vue, and Svelte adapters.
+ */
+import {
+  type DragTarget,
+  type DropResult,
+  type EditKind,
+  type InputVia,
+  type ItemChangeEvent,
+  type PreviewSegment,
+  previewSegments,
+  type ResizeEdges,
+} from "./drag.js";
+import type { ResizeEdge } from "./edit.js";
+import { computeLayout } from "./layout.js";
+import { formatMinutes, toMinutes } from "./time.js";
+import type {
+  BarPlacement,
+  CardPlacement,
+  ColumnDef,
+  LayoutOptions,
+  LeafColumn,
+  Placement,
+  Row,
+  SpanMode,
+  TimeInput,
+  TimetableItem,
+  TimetableLayout,
+} from "./types.js";
+
+export interface CellInfo {
+  readonly column: string;
+  readonly row: number;
+  /** Minutes since 00:00. */
+  readonly start: number;
+  readonly end: number;
+}
+
+/** An external HTML5 drag item dropped onto a body cell. */
+export interface ExternalDropEvent {
+  readonly column: string;
+  readonly columnIndex: number;
+  readonly row: number;
+  readonly start: number;
+  readonly end: number;
+  readonly dataTransfer: DataTransfer;
+}
+
+/** Options for imperative {@link ElasticTimetableHandle} scroll methods. */
+export interface ScrollToOptions {
+  readonly block?: "start" | "center" | "nearest";
+  readonly inline?: "start" | "center" | "nearest";
+  readonly behavior?: ScrollBehavior;
+}
+
+/** What `ref` (React/Vue) or `bind:this` (Svelte) gives access to. */
+export interface ElasticTimetableHandle {
+  /**
+   * Moves keyboard focus to an item's card, for example back to where a modal was opened from. Returns `false`
+   * when the item has no card or cards are not focusable (no item handler is set).
+   */
+  readonly focusItem: (id: string) => boolean;
+  /**
+   * Scrolls the table's vertical scroll container (or page) to the row containing `time`, keeping it clear of
+   * sticky headers. Returns `false` when `time` falls outside the visible axis. Works in virtualized tables too.
+   */
+  readonly scrollToTime: (time: TimeInput, options?: Pick<ScrollToOptions, "block" | "behavior">) => boolean;
+  /** Scrolls to the row containing `now`, returning `false` when `now` is unset or outside the axis. */
+  readonly scrollToNow: (options?: Pick<ScrollToOptions, "block" | "behavior">) => boolean;
+  /**
+   * Scrolls the horizontal scroll container (or page) to column `columnId` (leaf or group header), clear of the
+   * sticky time column. Returns `false` when no column has that id.
+   */
+  readonly scrollToColumn: (columnId: string, options?: Pick<ScrollToOptions, "inline" | "behavior">) => boolean;
+}
+
+export interface RenderItemContext<T> {
+  readonly item: T;
+  readonly placement: CardPlacement;
+}
+
+/** A cell range dragged or keyboard-selected over empty timetable space. */
+export interface RangeSelectEvent {
+  readonly column: string;
+  readonly columnIndex: number;
+  readonly startRow: number;
+  readonly endRow: number;
+  readonly start: number;
+  readonly end: number;
+  readonly via: InputVia;
+}
+
+export interface RangeSelectSession {
+  readonly via: InputVia;
+  readonly columnIndex: number;
+  readonly column: string;
+  readonly anchorRow: number;
+  readonly focusRow: number;
+  readonly startRow: number;
+  readonly endRow: number;
+  readonly start: number;
+  readonly end: number;
+  readonly allowed: boolean;
+  readonly reason?: string;
+  readonly outside: boolean;
+}
+
+/** A drag or keyboard move/resize in progress. */
+export interface EditSession<T extends TimetableItem> {
+  readonly kind: EditKind;
+  readonly edge?: ResizeEdge;
+  readonly via: InputVia;
+  readonly item: T;
+  readonly placement: CardPlacement;
+  readonly target: DragTarget;
+  /** `null` while the target would not change anything. */
+  readonly change: ItemChangeEvent<T> | null;
+  readonly allowed: boolean;
+  readonly reason?: string;
+  /** The pointer is outside the table's body: letting go here cancels, so there is no target to show. */
+  readonly outside: boolean;
+}
+
+export interface ExternalDragState {
+  readonly columnIndex: number;
+  readonly rowStart: number;
+  readonly rowEnd: number;
+  readonly start: number;
+  readonly end: number;
+  readonly allowed: boolean;
+  readonly reason?: string;
+}
+
+export interface DragPreview {
+  readonly segments: readonly PreviewSegment[];
+  readonly labelIndex: number;
+  readonly allowed: boolean;
+  readonly reason?: string;
+  readonly label: string;
+}
+
+export interface FindRowEntry {
+  readonly row: Row;
+  readonly gridRow: number;
+  readonly rendered: boolean;
+  readonly byColumn: readonly (readonly [columnIndex: number, text: string])[];
+}
+
+export interface PlacementIndex {
+  readonly cardsByCell: Map<string, CardPlacement[]>;
+  readonly cardsByRow: Map<number, CardPlacement[]>;
+  readonly bars: BarPlacement[];
+}
+
+export interface GuardedDropOptions<T extends TimetableItem> extends LayoutOptions {
+  readonly columns: readonly ColumnDef[];
+  readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
+  readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
+}
+
+/** Rows that PageUp / PageDown move focus by. */
+export const PAGE_ROWS = 10;
+
+export const defaultGetItemText = (item: TimetableItem): string => {
+  const label = (item as { title?: unknown }).title;
+  return typeof label === "string" ? label : item.id;
+};
+
+export const defaultGetCellLabel = (cell: CellInfo, column: LeafColumn): string =>
+  [...column.pathLabels, column.label, formatMinutes(cell.start)].join(", ");
+
+export const timeRange = (item: TimetableItem): string =>
+  `${formatMinutes(toMinutes(item.start))}–${formatMinutes(toMinutes(item.end))}`;
+
+export function findRowForTime(rows: readonly Row[], time: TimeInput): number {
+  const minutes = toMinutes(time);
+  const find = (m: number) => rows.findIndex((r) => m >= r.start && m < r.end);
+  // On an axis past midnight, rows after 24:00 start at 1440 or more (R4).
+  const row = find(minutes);
+  return row >= 0 ? row : find(minutes + 24 * 60);
+}
+
+export const formatCssLength = (value: number | string): string => (typeof value === "number" ? `${value}px` : value);
+
+export function columnTrack(col: LeafColumn): string {
+  const min = col.minWidth !== undefined ? formatCssLength(col.minWidth) : "var(--_et-column-min-width)";
+  if (col.width === undefined) return `minmax(${min}, 1fr)`;
+  if (typeof col.width === "number") {
+    return col.minWidth !== undefined ? `minmax(${min}, ${col.width}px)` : `${col.width}px`;
+  }
+  const trimmed = col.width.trim();
+  if (/^minmax\(/i.test(trimmed)) return col.width;
+  if (/^[\d.]+fr$/i.test(trimmed)) return `minmax(${min}, ${trimmed})`;
+  return col.minWidth !== undefined ? `minmax(${min}, ${col.width})` : col.width;
+}
+
+export function columnMinExpr(col: LeafColumn): string {
+  if (col.minWidth !== undefined) return formatCssLength(col.minWidth);
+  if (typeof col.width === "number") return `${col.width}px`;
+  if (typeof col.width === "string") {
+    const trimmed = col.width.trim();
+    if (
+      !/fr$/i.test(trimmed) &&
+      !/^minmax\(/i.test(trimmed) &&
+      !/^(auto|min-content|max-content)$/i.test(trimmed) &&
+      !trimmed.includes("%")
+    ) {
+      return col.width;
+    }
+  }
+  return "var(--_et-column-min-width)";
+}
+
+export function buildGridColumnStyles(
+  columns: readonly LeafColumn[],
+  hasCustomColumnWidths: boolean,
+): Record<string, string> {
+  const columnCount = columns.length;
+  if (hasCustomColumnWidths) {
+    return {
+      "--_et-columns": String(columnCount),
+      "--_et-table-min-width": `calc(var(--_et-time-width) + ${columns.map(columnMinExpr).join(" + ")} + 1px)`,
+      "grid-template-columns": `var(--_et-time-width) ${columns.map(columnTrack).join(" ")}`,
+    };
+  }
+  return {
+    "--_et-columns": String(columnCount),
+    "grid-template-columns": `var(--_et-time-width) repeat(${columnCount}, minmax(var(--_et-column-min-width), 1fr))`,
+  };
+}
+
+export function indexPlacements(layout: TimetableLayout): PlacementIndex {
+  const cardsByCell = new Map<string, CardPlacement[]>();
+  const bars: BarPlacement[] = [];
+  for (const p of layout.placements) {
+    if (p.kind === "bar") {
+      bars.push(p);
+      continue;
+    }
+    const key = `${p.row}:${p.columnIndex}`;
+    const list = cardsByCell.get(key) ?? [];
+    list.push(p);
+    cardsByCell.set(key, list);
+  }
+  for (const list of cardsByCell.values()) list.sort((a, b) => a.line - b.line);
+
+  const cardsByRow = new Map<number, CardPlacement[]>();
+  for (const list of cardsByCell.values()) {
+    for (const p of list) {
+      const row = cardsByRow.get(p.row) ?? [];
+      row.push(p);
+      cardsByRow.set(p.row, row);
+    }
+  }
+  return { cardsByCell, cardsByRow, bars };
+}
+
+export function computeRowsToRender(first: number, last: number, activeRow?: number, pinnedRow?: number): number[] {
+  const rowsToRender: number[] = [];
+  const outside = [...new Set([activeRow, pinnedRow].filter((r): r is number => r !== undefined))].sort(
+    (a, b) => a - b,
+  );
+  for (const r of outside) if (r < first) rowsToRender.push(r);
+  for (let r = first; r < last; r++) rowsToRender.push(r);
+  for (const r of outside) if (r >= last) rowsToRender.push(r);
+  return rowsToRender;
+}
+
+export function computeCardCapabilities<T extends TimetableItem>(
+  placement: CardPlacement,
+  item: T,
+  movable: boolean,
+  resizable: boolean,
+  resizeEdges: ResizeEdges,
+  canDragItem?: (item: T, kind: EditKind) => boolean,
+): { readonly canMove: boolean; readonly canResizeStart: boolean; readonly canResizeEnd: boolean } {
+  const canMove = movable && !placement.carriedOver && canDragItem?.(item, "move") !== false;
+  const allowResize = resizable && canDragItem?.(item, "resize") !== false;
+  const canResizeStart =
+    allowResize &&
+    (resizeEdges === "start" || resizeEdges === "both") &&
+    placement.isFirst &&
+    !placement.clippedStart &&
+    !placement.carriedOver;
+  const canResizeEnd =
+    allowResize && (resizeEdges === "end" || resizeEdges === "both") && placement.isLast && !placement.clippedEnd;
+  return { canMove, canResizeStart, canResizeEnd };
+}
+
+function layoutOfCandidate<T extends TimetableItem>(
+  item: T,
+  change: ItemChangeEvent<T>,
+  options: GuardedDropOptions<T>,
+): TimetableLayout {
+  return computeLayout([{ ...item, column: change.column, start: change.start, end: change.end }], options.columns, {
+    start: options.start,
+    end: options.end,
+    step: options.step,
+    mode: options.mode ?? "start",
+    minLines: options.minLines ?? 1,
+    ...(options.maxBarLanes === undefined ? {} : { maxBarLanes: options.maxBarLanes }),
+    ...(options.nextDayColumn === undefined ? {} : { nextDayColumn: options.nextDayColumn }),
+  });
+}
+
+/**
+ * A move that would cut the end off (past the axis end with no next-day column to show the rest) is refused,
+ * so the end the table reports is always one it can draw. Also blocks drops onto or crossing disabled cells.
+ */
+export function computeGuardedCanDrop<T extends TimetableItem>(
+  event: ItemChangeEvent<T>,
+  layout: TimetableLayout,
+  options: GuardedDropOptions<T>,
+): DropResult {
+  const mode: SpanMode = options.mode ?? "start";
+  const candidate =
+    event.kind === "move" || options.isCellDisabled !== undefined
+      ? layoutOfCandidate(event.item, event, options)
+      : null;
+  if (event.kind === "move" && candidate) {
+    const cut = (placements: readonly Placement[]) => {
+      const cards = placements.filter((p): p is CardPlacement => p.kind === "card");
+      const carried = cards.filter((p) => p.carriedOver);
+      return carried.length > 0 ? carried.some((p) => p.clippedEnd) : cards.some((p) => p.clippedEnd);
+    };
+    const wasCut = cut(layout.placements.filter((p) => p.itemId === event.item.id));
+    if (!wasCut && cut(candidate.placements)) return false;
+  }
+  if (options.isCellDisabled && candidate) {
+    for (const p of candidate.placements) {
+      if (p.kind !== "card") continue;
+      const col = layout.columns[p.columnIndex];
+      if (!col) continue;
+      const lastRow = p.row + (mode === "repeat" ? 0 : p.rowSpan - 1);
+      for (let r = p.row; r <= lastRow; r++) {
+        const row = layout.rows[r];
+        if (row && options.isCellDisabled({ column: col.id, row: r, start: row.start, end: row.end }, col)) {
+          return false;
+        }
+      }
+    }
+  }
+  return options.canDropItem?.(event) ?? true;
+}
+
+export function computeDragPreview<T extends TimetableItem>(
+  session: EditSession<T> | null,
+  options: GuardedDropOptions<T>,
+): DragPreview | null {
+  if (!session?.change || session.outside) return null;
+  const preview = layoutOfCandidate(session.item, session.change, options);
+  const segments = previewSegments(preview.placements);
+  const labelIndex = Math.max(
+    0,
+    segments.findIndex((seg) => seg.carriedOver === session.placement.carriedOver),
+  );
+  return {
+    segments,
+    labelIndex,
+    allowed: session.allowed,
+    ...(session.reason === undefined ? {} : { reason: session.reason }),
+    label: `${formatMinutes(session.change.start)}–${formatMinutes(session.change.end)}`,
+  };
+}
+
+export function buildFindRowEntries<T extends TimetableItem>(
+  layout: TimetableLayout,
+  firstRow: number,
+  lastRow: number,
+  firstColumn: number,
+  lastColumn: number,
+  allCards: boolean,
+  cardsByRow: ReadonlyMap<number, readonly CardPlacement[]>,
+  itemById: ReadonlyMap<string, T>,
+  getItemText: (item: T) => string,
+): FindRowEntry[] {
+  const entries: FindRowEntry[] = [];
+  const columnCount = layout.columns.length;
+  for (const row of layout.rows) {
+    const rendered = row.index >= firstRow && row.index < lastRow;
+    if (rendered && (allCards || (firstColumn === 0 && lastColumn === columnCount))) continue;
+    const byColumn = new Map<number, string[]>();
+    for (const p of cardsByRow.get(row.index) ?? []) {
+      if (rendered && p.columnIndex >= firstColumn && p.columnIndex < lastColumn) continue;
+      const item = itemById.get(p.itemId);
+      const text = item ? getItemText(item) : "";
+      if (!text) continue;
+      const list = byColumn.get(p.columnIndex) ?? [];
+      list.push(text);
+      byColumn.set(p.columnIndex, list);
+    }
+    if (rendered && byColumn.size === 0) continue;
+    entries.push({
+      row,
+      gridRow: layout.headerRowCount + row.index + 1,
+      rendered,
+      byColumn: [...byColumn].map(([col, texts]) => [col, texts.join("\n")] as const),
+    });
+  }
+  return entries;
+}
+
+export const sameExternalDragState = (a: ExternalDragState | null, b: ExternalDragState | null): boolean =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.columnIndex === b.columnIndex &&
+    a.rowStart === b.rowStart &&
+    a.rowEnd === b.rowEnd &&
+    a.allowed === b.allowed &&
+    a.reason === b.reason);
+
+export function serializeStyleObject(styles: Record<string, string | number | undefined>): string {
+  return Object.entries(styles)
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join("; ");
+}

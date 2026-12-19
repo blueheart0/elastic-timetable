@@ -1,0 +1,270 @@
+# Vue · Svelte 가이드
+
+[English](./frameworks.md)
+
+`@blueheart0/elastic-timetable-vue`(Vue `^3.5.0`)와 `@blueheart0/elastic-timetable-svelte`(Svelte `^5.0.0`, Runes & Snippets)는 `@blueheart0/elastic-timetable-react`와 **100% 동일한 기능 스펙**을 제공합니다. 세 패키지는 모두 `@blueheart0/elastic-timetable/dom` 컨트롤러와 `@blueheart0/elastic-timetable/styles.css` 단일 원본을 공유합니다.
+
+- Vue 3 라이브 데모: [elastic-timetable Vue 3 데모](https://blueheart0.github.io/elastic-timetable/demos/vue/)
+- Svelte 5 라이브 데모: [elastic-timetable Svelte 5 데모](https://blueheart0.github.io/elastic-timetable/demos/svelte/)
+
+## 프레임워크별 API 대조표
+
+| 프레임워크 | 패키지                                 | 지원 버전       | 커스텀 렌더링                                                          | 이벤트 처리                                                                          | 명령형 핸들      |
+| ---------- | -------------------------------------- | --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------- |
+| React      | `@blueheart0/elastic-timetable-react`  | React `^19.0.0` | `renderItem`, `renderTime`, `renderColumnHeader`                       | `onItemMove`, `onItemResize`, `onRangeSelect`, `onExternalDrop`                      | `ref`            |
+| Vue        | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`    | `#item`, `#time`, `#column-header` scoped slots (`render*` props 폴백) | `@item-move`, `@item-resize`, `@range-select`, `@external-drop` (또는 `:on-*` props) | `useTemplateRef` |
+| Svelte     | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0` | `{#snippet item}`, `{#snippet time}`, `{#snippet columnHeader}`        | `onItemMove`, `onItemResize`, `onRangeSelect`, `onExternalDrop`                      | `bind:this`      |
+| 기타 / DOM | `@blueheart0/elastic-timetable`        | ESM / Node 22+  | 직접 렌더링 + `/dom` 컨트롤러                                          | 직접 콜백 연결                                                                       | 직접 DOM         |
+
+모든 패키지는 코어 유틸(`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`, `moveSpan`, `resizeSpan`, `defaultDragMessage`)을 함께 export하며, 독립된 `./styles.css`와 `./themes/astryx*.css` 파일을 포함합니다.
+
+## Vue 3.5+
+
+### 설치
+
+```bash
+npm install @blueheart0/elastic-timetable-vue
+```
+
+### 스타일 및 테마 불러오기
+
+```ts
+import "@blueheart0/elastic-timetable-vue/styles.css";
+// 선택 사항: Astryx 없이 쓰는 단독 프리셋
+import "@blueheart0/elastic-timetable-vue/themes/astryx-neutral.css";
+import "@blueheart0/elastic-timetable-vue/themes/astryx-matcha.css";
+import "@blueheart0/elastic-timetable-vue/themes/astryx-y2k.css";
+```
+
+### 인터랙티브 예제
+
+```vue
+<script setup lang="ts">
+import {
+  type CellInfo,
+  ElasticTimetable,
+  type ElasticTimetableHandle,
+  type ExternalDropEvent,
+  formatMinutes,
+  type ItemChangeEvent,
+  type RangeSelectEvent,
+  type TimetableItem,
+  toMinutes,
+} from "@blueheart0/elastic-timetable-vue";
+import { ref, useTemplateRef } from "vue";
+
+interface Booking extends TimetableItem {
+  readonly title: string;
+}
+
+const columns = [
+  { id: "a", label: "A 스튜디오" },
+  { id: "b", label: "B 스튜디오" },
+];
+const items = ref<Booking[]>([
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "김 · 상담", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "박 · 접수", order: 2 },
+]);
+const tableRef = useTemplateRef<ElasticTimetableHandle>("table");
+
+const isCellDisabled = (cell: CellInfo) => cell.start < 12 * 60 + 30 && cell.end > 12 * 60;
+const canDropItem = (e: ItemChangeEvent<TimetableItem>) =>
+  e.start < 12 * 60 + 30 && e.end > 12 * 60 ? "점심시간" : true;
+
+function onMove(event: ItemChangeEvent<TimetableItem>) {
+  items.value = items.value.map((it) =>
+    it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
+  );
+}
+
+function onResize(event: ItemChangeEvent<TimetableItem>) {
+  items.value = items.value.map((it) =>
+    it.id === event.item.id ? { ...it, start: event.start, end: event.end } : it,
+  );
+}
+
+function onRangeSelect(event: RangeSelectEvent) {
+  items.value = [
+    ...items.value,
+    { id: crypto.randomUUID(), column: event.column, start: event.start, end: event.end, title: "새 예약" },
+  ];
+}
+
+function onExternalDrop(event: ExternalDropEvent) {
+  const title = event.dataTransfer.getData("text/plain") || "현장 접수";
+  items.value = [
+    ...items.value,
+    { id: crypto.randomUUID(), column: event.column, start: event.start, end: event.end, title },
+  ];
+}
+</script>
+
+<template>
+  <button type="button" @click="tableRef?.scrollToNow({ block: 'center', behavior: 'smooth' })">
+    현재 시각으로 이동
+  </button>
+
+  <ElasticTimetable
+    ref="table"
+    :items="items"
+    :columns="columns"
+    start="09:00"
+    end="18:00"
+    :step="10"
+    now="11:23"
+    resize-edges="both"
+    :is-cell-disabled="isCellDisabled"
+    :can-drop-item="canDropItem"
+    @item-move="onMove"
+    @item-resize="onResize"
+    @range-select="onRangeSelect"
+    @external-drop="onExternalDrop"
+  >
+    <template #item="{ item }">
+      <span>{{ formatMinutes(toMinutes(item.start)) }} {{ (item as Booking).title }}</span>
+    </template>
+    <template #time="{ row }">
+      <strong>{{ formatMinutes(row.start) }}</strong>
+    </template>
+    <template #column-header="{ cell }">
+      <span>{{ cell.label }}</span>
+    </template>
+  </ElasticTimetable>
+</template>
+```
+
+> **참고:** Vue 3에서 `@item-move` 같은 이벤트 리스너는 `onItemMove` prop으로 전달됩니다. 따라서 `@item-move`를 넘기지 않으면 이동 모드가 꺼지고, 상호작용 리스너가 하나도 없으면 `role="table"` 읽기 전용 표로 유지됩니다.
+
+## Svelte 5 (Runes & Snippets)
+
+### 설치
+
+```bash
+npm install @blueheart0/elastic-timetable-svelte
+```
+
+배포본 `dist/ElasticTimetable.svelte`는 순수 JS `<script>`로 변환되어 있어 소비자 앱에 TypeScript 전처리기가 없어도 그대로 사용할 수 있습니다.
+
+### 스타일 및 테마 불러오기
+
+```ts
+import "@blueheart0/elastic-timetable-svelte/styles.css";
+// 선택 사항: Astryx 없이 쓰는 단독 프리셋
+import "@blueheart0/elastic-timetable-svelte/themes/astryx-neutral.css";
+import "@blueheart0/elastic-timetable-svelte/themes/astryx-matcha.css";
+import "@blueheart0/elastic-timetable-svelte/themes/astryx-y2k.css";
+```
+
+### 인터랙티브 예제
+
+```svelte
+<script lang="ts">
+  import {
+    type CellInfo,
+    ElasticTimetable,
+    type ElasticTimetableHandle,
+    type ExternalDropEvent,
+    formatMinutes,
+    type ItemChangeEvent,
+    type RangeSelectEvent,
+    type TimetableItem,
+    toMinutes,
+  } from "@blueheart0/elastic-timetable-svelte";
+
+  interface Booking extends TimetableItem {
+    readonly title: string;
+  }
+
+  const columns = [
+    { id: "a", label: "A 스튜디오" },
+    { id: "b", label: "B 스튜디오" },
+  ];
+  let items = $state.raw<Booking[]>([
+    { id: "1", column: "a", start: "09:00", end: "09:30", title: "김 · 상담", order: 1 },
+    { id: "2", column: "a", start: "09:00", end: "09:10", title: "박 · 접수", order: 2 },
+  ]);
+  let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
+
+  const isCellDisabled = (cell: CellInfo) => cell.start < 12 * 60 + 30 && cell.end > 12 * 60;
+  const canDropItem = (e: ItemChangeEvent<TimetableItem>) =>
+    e.start < 12 * 60 + 30 && e.end > 12 * 60 ? "점심시간" : true;
+
+  function onItemMove(event: ItemChangeEvent<TimetableItem>) {
+    items = items.map((it) =>
+      it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
+    );
+  }
+
+  function onItemResize(event: ItemChangeEvent<TimetableItem>) {
+    items = items.map((it) =>
+      it.id === event.item.id ? { ...it, start: event.start, end: event.end } : it,
+    );
+  }
+
+  function onRangeSelect(event: RangeSelectEvent) {
+    items = [
+      ...items,
+      { id: crypto.randomUUID(), column: event.column, start: event.start, end: event.end, title: "새 예약" },
+    ];
+  }
+
+  function onExternalDrop(event: ExternalDropEvent) {
+    const title = event.dataTransfer.getData("text/plain") || "현장 접수";
+    items = [
+      ...items,
+      { id: crypto.randomUUID(), column: event.column, start: event.start, end: event.end, title },
+    ];
+  }
+</script>
+
+<button type="button" onclick={() => tableRef?.scrollToNow({ block: "center", behavior: "smooth" })}>
+  현재 시각으로 이동
+</button>
+
+<ElasticTimetable
+  bind:this={tableRef}
+  {items}
+  {columns}
+  start="09:00"
+  end="18:00"
+  step={10}
+  now="11:23"
+  resizeEdges="both"
+  {isCellDisabled}
+  {canDropItem}
+  {onItemMove}
+  {onItemResize}
+  {onRangeSelect}
+  {onExternalDrop}
+>
+  {#snippet item({ item: it })}
+    <span>{formatMinutes(toMinutes(it.start))} {(it as Booking).title}</span>
+  {/snippet}
+  {#snippet time(row)}
+    <strong>{formatMinutes(row.start)}</strong>
+  {/snippet}
+  {#snippet columnHeader(cell)}
+    <span>{cell.label}</span>
+  {/snippet}
+</ElasticTimetable>
+```
+
+> **팁:** 대용량 `items` 배열을 다룰 때는 Svelte 5의 `$state.raw`를 사용하면 깊은 Proxy 비용 없이 레이아웃 계산과 가상화가 빠르게 동작합니다.
+
+## 공용 아키텍처 (`@blueheart0/elastic-timetable/dom`)
+
+Solid, Preact, Angular 또는 순수 TypeScript 어댑터를 직접 만들고 싶다면 프레임워크 무관 DOM 컨트롤러를 그대로 가져다 쓸 수 있습니다.
+
+```ts
+import {
+  createItemEditController,
+  createRangeSelectController,
+  createVirtualWindowController,
+  observeStickyHeaders,
+  resolveExternalDrag,
+  scrollToColumn,
+  scrollToRow,
+} from "@blueheart0/elastic-timetable/dom";
+```
+
+각 옵션·콜백·키보드 단축키·명령형 메서드의 상세 명세는 [컴포넌트 API](./api.ko.md)를 참고하세요.

@@ -1,12 +1,11 @@
 // Moving and resizing in real Chromium: pointer drags with real hit testing, the keyboard mode, the preview,
 // and a table that is virtualized.
 
-import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
+import type { ColumnDef, ItemChangeEvent, TimetableItem } from "@blueheart0/elastic-timetable";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
-import type { ItemChangeEvent } from "./drag.js";
 import { ElasticTimetable, type ElasticTimetableHandle } from "./ElasticTimetable.js";
 
 const columns: ColumnDef[] = [

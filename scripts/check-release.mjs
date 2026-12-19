@@ -4,8 +4,8 @@
 //   node scripts/check-release.mjs --release       also: the section is dated (not "unreleased") and the tag is new
 //   node scripts/check-release.mjs --notes <file>  write the English changelog section to <file> (release notes)
 //
-// The two packages are released together, so they must always have the same version, and
-// @blueheart0/elastic-timetable-react must depend on exactly that core version ("workspace:*").
+// All four packages are released together, so they must always have the same version, and
+// react/vue/svelte packages must depend on exactly that core version ("workspace:*").
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,15 +20,19 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const errors = [];
 
 const core = JSON.parse(read("packages/core/package.json"));
-const react = JSON.parse(read("packages/react/package.json"));
+const adapters = ["packages/react", "packages/vue", "packages/svelte"].map((dir) =>
+  JSON.parse(read(`${dir}/package.json`)),
+);
 const version = core.version;
 
 if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) errors.push(`core version "${version}" is not semver`);
-if (react.version !== version) {
-  errors.push(`versions differ: ${core.name}@${version}, ${react.name}@${react.version}`);
-}
-if (react.dependencies?.[core.name] !== "workspace:*") {
-  errors.push(`${react.name} must depend on ${core.name} with "workspace:*" (published as the exact same version)`);
+for (const pkg of adapters) {
+  if (pkg.version !== version) {
+    errors.push(`versions differ: ${core.name}@${version}, ${pkg.name}@${pkg.version}`);
+  }
+  if (pkg.dependencies?.[core.name] !== "workspace:*") {
+    errors.push(`${pkg.name} must depend on ${core.name} with "workspace:*" (published as the exact same version)`);
+  }
 }
 
 const escaped = version.replaceAll(".", "\\.");
@@ -62,4 +66,4 @@ if (errors.length) {
   for (const error of errors) console.error(`✗ ${error}`);
   process.exit(1);
 }
-console.log(`Release check passed for ${version}${release ? " (ready to publish)" : ""}`);
+console.log(`Release check passed for ${version} (4 packages)${release ? " (ready to publish)" : ""}`);

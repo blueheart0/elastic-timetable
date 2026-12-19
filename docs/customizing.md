@@ -12,7 +12,7 @@ Customization follows three levels, from safest to most specific. Start with the
 
 ## Loading the CSS
 
-The stylesheet is plain CSS with no runtime. Import it once, before your own CSS.
+The stylesheet is plain CSS with no runtime. Import it once, before your own CSS. Importing the same paths from `-vue`, `-svelte`, or the core package (`@blueheart0/elastic-timetable`) loads the exact same stylesheet.
 
 ```ts
 // Bundlers (Vite, webpack, Next.js, etc.)

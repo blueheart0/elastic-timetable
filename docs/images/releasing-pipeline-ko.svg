@@ -46,7 +46,7 @@
   <rect x="650" y="58" width="194" height="68" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.3"/>
   <text x="747" y="81" text-anchor="middle" class="bt" style="fill:#0550ae;">4. GitHub Pages 배포</text>
   <text x="747" y="100" text-anchor="middle" class="sub">문서 사이트 (한·영)</text>
-  <text x="747" y="116" text-anchor="middle" class="mono">+ /storybook/ 통합 빌드</text>
+  <text x="747" y="116" text-anchor="middle" class="mono">+ /storybook/ + /demos/</text>
 
   <!-- Track 2: Manual npm release -->
   <rect x="20" y="158" width="840" height="122" rx="8" fill="#fffaf0" stroke="#f0d49a"/>
@@ -67,7 +67,7 @@
   <path d="M516 230 L552 230" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#rarr-o)"/>
 
   <rect x="556" y="196" width="288" height="68" rx="6" fill="#fff8c5" stroke="#bc4c00" stroke-width="1.3"/>
-  <text x="700" y="219" text-anchor="middle" class="bt" style="fill:#7d4e00;">3. npm 동시 배포 + 릴리스</text>
-  <text x="700" y="238" text-anchor="middle" class="sub">core + react 동일 버전 (provenance)</text>
+  <text x="700" y="219" text-anchor="middle" class="bt" style="fill:#7d4e00;">3. npm 4패키지 동시 배포</text>
+  <text x="700" y="238" text-anchor="middle" class="sub">core · react · vue · svelte (provenance)</text>
   <text x="700" y="254" text-anchor="middle" class="mono-o">git tag vx.y.z + GitHub Release</text>
 </svg>

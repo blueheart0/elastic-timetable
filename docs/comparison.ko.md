@@ -28,13 +28,15 @@
 | `@event-calendar/core` | MIT (`Resource`)      | 고정축 + 가로 분할      | MIT (`Interaction`)                | 경량 CSS Grid DOM         | MIT (~39KB Brotli)             |
 | DayPilot / Bryntum     | 유료 Pro (Lite: ASL2) | 고정축 위주             | 매우 풍부 (대기열·양끝·검증)       | 유료 티어 제공            | 개발자·프로젝트당 유료         |
 
-> `@blueheart0/elastic-timetable`(원본 `19.2 KB` / gzip `5.9 KB`)과 `@blueheart0/elastic-timetable-react`(원본 `80.6 KB` / gzip `21.3 KB`, `styles.css` gzip `4.0 KB`) 수치는 minify 전 `tsc` 빌드 기준이며 앱 번들러로 묶으면 더 작아집니다. 두 패키지 모두 런타임 외부 의존성이 없으며, 0.3.0부터 `maxBarLanes`, 거부 사유, `isCellDisabled`, 명령형 스크롤, RTL, 인쇄 스타일을 포함합니다.
+> `0.4.0`부터 React 19(`@blueheart0/elastic-timetable-react`), Vue 3.5+(`@blueheart0/elastic-timetable-vue`), Svelte 5(`@blueheart0/elastic-timetable-svelte`) 공식 패키지가 모두 동일한 기능과 스타일시트를 공유합니다. 모든 패키지는 런타임 외부 의존성이 없으며, `maxBarLanes`, 거부 사유, `isCellDisabled`, 명령형 스크롤, RTL, 인쇄 스타일을 기본 포함합니다.
 
-## React 19, React 18 및 다른 프레임워크
+## 지원 프레임워크 및 직접 연동
 
-`@blueheart0/elastic-timetable-react`는 제네릭 `<ElasticTimetable<T>>`의 일반 `ref` prop과 첫 화면 지연을 막는 2인자 `useDeferredValue(value, initialValue)`를 사용하므로 React 19(`^19.0.0`)가 필요합니다.
+- **React 19 (`^19.0.0`):** `@blueheart0/elastic-timetable-react` — 제네릭 일반 `ref` prop과 2인자 `useDeferredValue` 사용.
+- **Vue 3.5+ (`^3.5.0`):** `@blueheart0/elastic-timetable-vue` — Composition API 및 scoped slots 지원.
+- **Svelte 5 (`^5.0.0`):** `@blueheart0/elastic-timetable-svelte` — Runes(`$props`, `$state.raw`) 및 Snippets 지원.
 
-React 18, Vue, Svelte 또는 순수 DOM/Canvas 환경에서는 프레임워크 의존성이 없는 [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) (`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`)을 직접 사용할 수 있습니다. [코어 직접 쓰기](./api.ko.md#코어-직접-쓰기) 예제를 참고하세요.
+설치 방법과 프레임워크별 예제는 [프레임워크 가이드](./frameworks.ko.md)를 참고하세요. React 18, Angular, Solid 또는 순수 DOM/Canvas 환경에서는 프레임워크 의존성이 없는 [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) (`computeLayout`, `./dom`, `./styles.css`)을 직접 사용할 수 있습니다([코어 직접 쓰기](./api.ko.md#코어-직접-쓰기)).
 
 ## 브라우저 지원
 

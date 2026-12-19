@@ -6,7 +6,7 @@ A React 19 timetable for booking screens where many short appointments land on t
 
 ![A timetable with three rooms: Studio A has three bookings at 09:00, so the 09:00 row is three lines tall in every room.](https://raw.githubusercontent.com/blueheart0/elastic-timetable/main/docs/images/timetable-light.png)
 
-Built on [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) (re-exported here). Placement uses CSS Grid.
+Built on [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) (re-exported here). Placement uses CSS Grid. Official [Vue 3.5+](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue) and [Svelte 5](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte) packages share the same feature set and stylesheets.
 
 > **Status:** early development (v0.x). The API may change.
 

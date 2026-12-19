@@ -6,7 +6,7 @@
 
 ![방 세 개의 시간표: A 스튜디오에 09:00 예약이 세 개라서 모든 방에서 09:00 행이 세 줄 높이입니다.](https://raw.githubusercontent.com/blueheart0/elastic-timetable/main/docs/images/timetable-ko-light.png)
 
-[`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable)을 기반으로 만들어졌으며 코어 API를 함께 재내보냅니다. 배치는 CSS Grid가 담당합니다.
+[`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable)을 기반으로 만들어졌으며 코어 API를 함께 재내보냅니다. 배치는 CSS Grid가 담당합니다. 같은 스펙의 [Vue 3.5+](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue) 및 [Svelte 5](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte) 공식 패키지도 함께 제공합니다.
 
 > **상태:** 초기 개발 단계(v0.x)로 API가 변경될 수 있습니다.
 

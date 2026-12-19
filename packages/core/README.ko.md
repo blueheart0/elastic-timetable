@@ -4,7 +4,7 @@
 
 `elastic-timetable`의 레이아웃 엔진입니다. 프레임워크와 외부 의존성이 없으며, 고정 간격 시간 행에 일정이 여러 개 몰리면 모든 열에서 해당 행의 줄 수를 함께 늘려 순서대로 쌓습니다.
 
-레이아웃 계산만 담당하므로 바로 쓸 수 있는 React 19 컴포넌트가 필요하면 이 패키지를 다시 내보내는 [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react)를 사용하세요.
+레이아웃 계산·프레임워크 무관 DOM 컨트롤러(`./dom`)·공용 스타일시트(`./styles.css`, `./themes/*.css`)를 제공합니다. 바로 쓸 수 있는 컴포넌트가 필요하면 [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [`@blueheart0/elastic-timetable-vue`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [`@blueheart0/elastic-timetable-svelte`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte)를 사용하세요.
 
 > **상태:** 초기 개발 단계(v0.x)로 API가 변경될 수 있습니다.
 
@@ -46,7 +46,7 @@ layout.hiddenBars; // maxBarLanes 제한으로 열별 생략된 막대 수
 layout.skipped; // 범위 밖이거나 존재하지 않는 열의 일정
 ```
 
-계산 결과는 DOM, Canvas, React 18, Vue, Svelte 등 어떤 UI 계층에도 연결할 수 있습니다.
+계산 결과는 React 18, Angular, Solid, 순수 DOM·Canvas 등 어떤 UI 계층에도 연결할 수 있습니다.
 
 - **시간 입력:** 숫자 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal`, dayjs/Moment 객체
 - **쌓기 순서:** 셀 안의 일정은 `order` 오름차순, 동률 시 입력 순서를 따릅니다.

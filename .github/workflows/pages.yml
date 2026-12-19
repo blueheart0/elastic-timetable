@@ -11,6 +11,8 @@ on:
     paths:
       - "apps/site/**"
       - "apps/storybook/**"
+      - "apps/demo-vue/**"
+      - "apps/demo-svelte/**"
       - "docs/**"
       - "packages/**"
       - "pnpm-lock.yaml"
@@ -41,6 +43,13 @@ jobs:
           SITE_BASE: /${{ github.event.repository.name }}/
       - name: Build the Storybook into the site
         run: pnpm --filter storybook build-storybook --output-dir ../site/dist/storybook
+      - name: Build Vue and Svelte demos into the site
+        run: |
+          DEMO_BASE=/${{ github.event.repository.name }}/demos/vue/ pnpm --filter demo-vue build
+          DEMO_BASE=/${{ github.event.repository.name }}/demos/svelte/ pnpm --filter demo-svelte build
+          mkdir -p apps/site/dist/demos/vue apps/site/dist/demos/svelte
+          cp -r apps/demo-vue/dist/. apps/site/dist/demos/vue/
+          cp -r apps/demo-svelte/dist/. apps/site/dist/demos/svelte/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

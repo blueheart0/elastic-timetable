@@ -1,6 +1,6 @@
 {
   "name": "@blueheart0/elastic-timetable-react",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "React timetable whose rows grow to stack concurrent items instead of squeezing them.",
   "license": "MIT",
   "author": "blueheart0 (https://github.com/blueheart0)",
@@ -49,7 +49,7 @@
     "!src/features"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.copyFileSync('src/styles.css','dist/styles.css');fs.cpSync('src/themes','dist/themes',{recursive:true})\"",
+    "build": "tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.copyFileSync('../core/src/styles.css','dist/styles.css');fs.cpSync('../core/src/themes','dist/themes',{recursive:true})\"",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

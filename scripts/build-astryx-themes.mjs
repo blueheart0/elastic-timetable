@@ -1,4 +1,4 @@
-// Builds packages/react/src/themes/astryx-<name>.css from real Astryx themes.
+// Builds packages/core/src/themes/astryx-<name>.css from real Astryx themes.
 //
 // Each preset is what the Astryx bridge (themes/astryx.css) computes inside that
 // Astryx theme, plus a card and header treatment written in that theme's own
@@ -20,7 +20,7 @@ import { chromium } from "playwright";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(join(root, "package.json"));
-const themesDir = join(root, "packages/react/src/themes");
+const themesDir = join(root, "packages/core/src/themes");
 // How each preset treats cards and headers, in the Astryx theme's own tokens. Taken from how that theme
 // styles its own components (theme.css), so the presets differ in shape and type, not only in color.
 const TREATMENTS = {

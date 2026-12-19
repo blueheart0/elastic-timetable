@@ -1,0 +1,631 @@
+import type {
+  CardPlacement,
+  ColumnDef,
+  ElasticTimetableHandle,
+  ExternalDropEvent,
+  ItemChangeEvent,
+  RangeSelectEvent,
+  TimetableItem,
+} from "@blueheart0/elastic-timetable";
+import axe from "axe-core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { cleanup, render } from "vitest-browser-vue";
+import { defineComponent, h, nextTick, ref } from "vue";
+import { ElasticTimetable } from "./ElasticTimetable.js";
+
+interface Booking extends TimetableItem {
+  readonly title: string;
+}
+
+const columns: ColumnDef[] = [
+  { id: "a", label: "Room A" },
+  { id: "b", label: "Room B" },
+];
+
+const sampleItems = (): Booking[] => [
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Consult", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2 },
+  { id: "3", column: "b", start: "09:10", end: "09:20", title: "Lee · Review" },
+];
+
+const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+function cellCenter(column: string, row: number) {
+  const el = document.querySelector(`.et-cell[data-column="${column}"][data-row="${row}"]`) as HTMLElement;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, el };
+}
+
+function cardCenter(id: string) {
+  const el = document.querySelector(`.et-card[data-item="${id}"]`) as HTMLElement;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, el, rect: r };
+}
+
+async function pointerDrag(
+  target: Element,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  opts: { pointerType?: string; steps?: number } = {},
+) {
+  const pointerType = opts.pointerType ?? "mouse";
+  const steps = opts.steps ?? 4;
+  const base = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, pointerType };
+  target.dispatchEvent(new PointerEvent("pointerdown", { ...base, buttons: 1, clientX: from.x, clientY: from.y }));
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + ((to.x - from.x) * i) / steps;
+    const y = from.y + ((to.y - from.y) * i) / steps;
+    window.dispatchEvent(new PointerEvent("pointermove", { ...base, buttons: 1, clientX: x, clientY: y }));
+    await nextFrame();
+  }
+  window.dispatchEvent(new PointerEvent("pointerup", { ...base, buttons: 0, clientX: to.x, clientY: to.y }));
+  await nextTick();
+}
+
+afterEach(() => cleanup());
+
+describe("Vue ElasticTimetable in Chromium", () => {
+  it("renders start/repeat modes, nested headers, custom column widths, maxBarLanes, now, and scoped slots", async () => {
+    const nested: ColumnDef[] = [
+      {
+        id: "d1",
+        label: "Day 1",
+        children: [
+          { id: "a", label: "Room A", width: 220 },
+          { id: "b", label: "Room B", minWidth: 160 },
+        ],
+      },
+    ];
+    const nestedItems: Booking[] = [
+      { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim" },
+      { id: "2", column: "a", start: "09:00", end: "09:30", title: "Park" },
+    ];
+    render(ElasticTimetable, {
+      props: {
+        items: nestedItems,
+        columns: nested,
+        start: "09:00",
+        end: "10:00",
+        step: 10,
+        mode: "start",
+        maxBarLanes: 1,
+        now: "09:15",
+        itemClassName: (item: TimetableItem) => `item-${item.id}`,
+        cellClassName: (cell: { row: number }) => (cell.row === 0 ? "first-row" : undefined),
+        isCellDisabled: (cell: { column: string; row: number }) => cell.column === "b" && cell.row === 2,
+        "aria-label": "Studio schedule",
+        class: "custom-table",
+        style: { "--et-card-radius": "10px" },
+      },
+      slots: {
+        item: ({ item, placement }: { item: TimetableItem; placement: CardPlacement }) =>
+          h("span", { class: "slot-item" }, `${(item as Booking).title}#${placement.line}`),
+        time: ({ row }: { row: { start: number } }) => h("span", { class: "slot-time" }, `T${row.start}`),
+        "column-header": ({ cell }: { cell: { label: string } }) => h("span", { class: "slot-hdr" }, `[${cell.label}]`),
+      },
+    });
+    await nextTick();
+
+    const root = document.querySelector(".et") as HTMLElement;
+    expect(root.getAttribute("role")).toBe("table");
+    expect(root.getAttribute("aria-label")).toBe("Studio schedule");
+    expect(root.classList.contains("custom-table")).toBe(true);
+    expect(document.querySelector(".et-header--group")?.textContent).toBe("[Day 1]");
+    expect(document.querySelectorAll(".slot-item")).toHaveLength(2);
+    expect(document.querySelector(".slot-time")?.textContent).toBe("T540");
+    expect(document.querySelectorAll(".et-bar")).toHaveLength(1);
+    expect(document.querySelector(".et-time--now")?.getAttribute("aria-current")).toBe("time");
+    expect(document.querySelector('.et-cell[data-column="b"][data-row="2"]')?.hasAttribute("data-disabled")).toBe(true);
+    expect(document.querySelector(".et-card.item-1")).not.toBeNull();
+    expect(document.querySelector(".et-cell.first-row")).not.toBeNull();
+  });
+
+  it("handles item click, cell click, disabled cell blocking, and context menu", async () => {
+    const onItemClick = vi.fn();
+    const onCellClick = vi.fn();
+    const onItemContextMenu = vi.fn();
+    render(ElasticTimetable, {
+      props: {
+        items: sampleItems(),
+        columns,
+        start: "09:00",
+        end: "10:00",
+        step: 10,
+        isCellDisabled: (cell: { column: string; row: number }) => cell.column === "b" && cell.row === 0,
+        onItemClick,
+        onCellClick,
+        onItemContextMenu,
+      },
+    });
+    await nextTick();
+
+    expect(document.querySelector(".et")?.getAttribute("role")).toBe("grid");
+    const card = document.querySelector('.et-card[data-item="1"]') as HTMLButtonElement;
+    card.click();
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+
+    const enabledCell = document.querySelector(
+      '.et-cell[data-column="b"][data-row="2"] .et-cell-hit',
+    ) as HTMLButtonElement;
+    enabledCell.click();
+    expect(onCellClick).toHaveBeenCalledTimes(1);
+
+    const disabledCell = document.querySelector(
+      '.et-cell[data-column="b"][data-row="0"] .et-cell-hit',
+    ) as HTMLButtonElement;
+    disabledCell.click();
+    expect(onCellClick).toHaveBeenCalledTimes(1);
+
+    card.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 30 }));
+    expect(onItemContextMenu).toHaveBeenCalledTimes(1);
+
+    card.focus();
+    card.dispatchEvent(new KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true, cancelable: true }));
+    expect(onItemContextMenu).toHaveBeenCalledTimes(2);
+  });
+
+  it("supports pointer drag move, both-edge resize, refusal reason, and outside cancel", async () => {
+    const onItemMove = vi.fn();
+    const onItemResize = vi.fn();
+    const dragItems: Booking[] = [{ id: "1", column: "a", start: "09:10", end: "09:30", title: "Alpha" }];
+    render(ElasticTimetable, {
+      props: {
+        items: dragItems,
+        columns,
+        start: "09:00",
+        end: "10:00",
+        step: 10,
+        resizeEdges: "both",
+        onItemMove,
+        onItemResize,
+        canDropItem: (e: ItemChangeEvent<TimetableItem>) => (e.column === "b" && e.start === 540 ? "Room busy" : true),
+      },
+    });
+    await nextTick();
+
+    const from = cardCenter("1");
+    const refused = cellCenter("b", 0);
+    // Drag over refused cell and check preview reason
+    from.el.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: from.x,
+        clientY: from.y,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: refused.x,
+        clientY: refused.y,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et-drop-reason")?.textContent).toContain("Room busy");
+
+    // Release outside the table -> cancel
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        clientX: 10,
+        clientY: 850,
+      }),
+    );
+    await nextTick();
+    expect(onItemMove).not.toHaveBeenCalled();
+
+    // Valid move to B 09:20
+    const target = cellCenter("b", 2);
+    await pointerDrag(from.el, from, target);
+    expect(onItemMove).toHaveBeenCalledTimes(1);
+    expect(onItemMove.mock.calls[0]?.[0]).toMatchObject({ column: "b", start: 560, end: 580, kind: "move" });
+
+    // Resize end handle down one row
+    const endHandle = document.querySelector(".et-resize-handle--end") as HTMLElement;
+    const endRect = endHandle.getBoundingClientRect();
+    const row3 = cellCenter("a", 3);
+    await pointerDrag(endHandle, { x: endRect.left + endRect.width / 2, y: endRect.top + endRect.height / 2 }, row3);
+    expect(onItemResize).toHaveBeenCalledTimes(1);
+    expect(onItemResize.mock.calls[0]?.[0]).toMatchObject({ kind: "resize", edge: "end", start: 550, end: 580 });
+
+    // Resize start handle up one row
+    const startHandle = document.querySelector(".et-resize-handle--start") as HTMLElement;
+    const startRect = startHandle.getBoundingClientRect();
+    const row0 = cellCenter("a", 0);
+    await pointerDrag(
+      startHandle,
+      { x: startRect.left + startRect.width / 2, y: startRect.top + startRect.height / 2 },
+      row0,
+    );
+    expect(onItemResize).toHaveBeenCalledTimes(2);
+    expect(onItemResize.mock.calls[1]?.[0]).toMatchObject({ kind: "resize", edge: "start", start: 540, end: 570 });
+  });
+
+  it("supports keyboard navigation, keyboard move/resize with focus restoration, range select, and external drop", async () => {
+    const items = ref<Booking[]>([{ id: "1", column: "a", start: "09:10", end: "09:20", title: "Alpha" }]);
+    const onRangeSelect = vi.fn();
+    const onExternalDrop = vi.fn();
+    const tableRef = ref<ElasticTimetableHandle | null>(null);
+
+    const App = defineComponent({
+      setup: () => () =>
+        h(ElasticTimetable, {
+          ref: tableRef,
+          items: items.value,
+          columns,
+          start: "09:00",
+          end: "10:00",
+          step: 10,
+          resizeEdges: "both",
+          onItemMove: (e: ItemChangeEvent<TimetableItem>) => {
+            items.value = items.value.map((it) =>
+              it.id === e.item.id ? { ...it, column: e.column, start: e.start, end: e.end } : it,
+            );
+          },
+          onItemResize: (e: ItemChangeEvent<TimetableItem>) => {
+            items.value = items.value.map((it) => (it.id === e.item.id ? { ...it, start: e.start, end: e.end } : it));
+          },
+          onRangeSelect: (e: RangeSelectEvent) => onRangeSelect(e),
+          onExternalDrop: (e: ExternalDropEvent) => onExternalDrop(e),
+          externalDropDuration: 20,
+        }),
+    });
+
+    render(App);
+    await nextTick();
+
+    // Imperative focusItem
+    expect(tableRef.value?.focusItem("1")).toBe(true);
+    await nextTick();
+    expect((document.activeElement as HTMLElement)?.dataset.item).toBe("1");
+
+    // Keyboard move right -> B, down -> 09:20, Enter to commit
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowRight}{ArrowDown}{Enter}");
+    await nextTick();
+    await nextTick();
+    expect(items.value[0]).toMatchObject({ column: "b", start: 560, end: 570 });
+    expect((document.activeElement as HTMLElement)?.dataset.item).toBe("1");
+
+    // Keyboard range select on empty cell A row 0
+    const emptyA0 = document.querySelector('.et-cell[data-column="a"][data-row="0"]') as HTMLElement;
+    emptyA0.focus();
+    await nextTick();
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}{Enter}");
+    await nextTick();
+    expect(onRangeSelect).toHaveBeenCalledTimes(1);
+    expect(onRangeSelect.mock.calls[0]?.[0]).toMatchObject({ column: "a", startRow: 0, endRow: 1, via: "keyboard" });
+
+    // External HTML5 drag & drop on cell A row 3
+    const cellA3 = document.querySelector('.et-cell[data-column="a"][data-row="3"]') as HTMLElement;
+    const dt = new DataTransfer();
+    dt.setData("text/plain", "walk-in");
+    cellA3.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await nextTick();
+    expect(document.querySelector(".et-drop-label")?.textContent).toContain("09:30–09:50");
+    cellA3.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await nextTick();
+    expect(onExternalDrop).toHaveBeenCalledTimes(1);
+    expect(onExternalDrop.mock.calls[0]?.[0]).toMatchObject({ column: "a", row: 3, start: 570, end: 590 });
+
+    // Pointer dragleave clears preview
+    cellA3.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await nextTick();
+    document
+      .querySelector(".et")
+      ?.dispatchEvent(new DragEvent("dragleave", { bubbles: true, cancelable: true, relatedTarget: document.body }));
+    await nextTick();
+    expect(document.querySelector(".et-drop")).toBeNull();
+  });
+
+  it("supports virtualized tables, find-in-page placeholders, and imperative scroll methods", async () => {
+    const tableRef = ref<ElasticTimetableHandle | null>(null);
+    const virtualize = ref(true);
+    const bigCols: ColumnDef[] = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, label: `Col ${i}` }));
+    const bigItems: Booking[] = [
+      { id: "far", column: "c10", start: "16:00", end: "16:10", title: "FarNeedle" },
+      { id: "near", column: "c0", start: "09:00", end: "09:10", title: "NearItem" },
+    ];
+    render({
+      setup: () => () =>
+        h("div", { style: { width: "600px", height: "400px", overflow: "auto" } }, [
+          h(ElasticTimetable, {
+            ref: tableRef,
+            items: bigItems,
+            columns: bigCols,
+            start: "09:00",
+            end: "18:00",
+            step: 10,
+            now: "12:00",
+            virtualize: virtualize.value,
+            findInPage: true,
+          }),
+        ]),
+    });
+    await nextTick();
+    await wait(50);
+
+    expect(document.querySelector(".et")?.classList.contains("et--virtual")).toBe(true);
+    expect(document.querySelectorAll(".et-find").length).toBeGreaterThan(0);
+    expect(document.body.textContent).toContain("FarNeedle");
+
+    // Exercise beforematch reveal path on a hidden .et-find placeholder
+    document.querySelector(".et-find")?.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    await nextTick();
+
+    // Toggle virtualize off and back on to exercise watch(virtual, ...)
+    virtualize.value = false;
+    await nextTick();
+    expect(document.querySelector(".et")?.classList.contains("et--virtual")).toBe(false);
+    virtualize.value = true;
+    await nextTick();
+    await wait(50);
+
+    expect(tableRef.value?.scrollToNow()).toBe(true);
+    expect(tableRef.value?.scrollToTime("16:00")).toBe(true);
+    expect(tableRef.value?.scrollToColumn("c10")).toBe(true);
+    expect(tableRef.value?.scrollToTime("23:00")).toBe(false);
+    expect(tableRef.value?.scrollToColumn("missing")).toBe(false);
+    await wait(50);
+    expect(document.querySelector('.et-card[data-item="far"]')).not.toBeNull();
+  });
+
+  it("supports RTL direction, dark theme presets, and passes axe-core accessibility checks", async () => {
+    await page.viewport(1280, 900);
+    render({
+      setup: () => () =>
+        h("main", { dir: "rtl", class: "et-theme-astryx-neutral et--dark" }, [
+          h(ElasticTimetable, {
+            items: sampleItems(),
+            columns,
+            start: "09:00",
+            end: "10:00",
+            step: 10,
+            now: "09:10",
+            onItemClick: () => {},
+            onItemMove: () => {},
+            onItemResize: () => {},
+            onCellClick: () => {},
+            isCellDisabled: (cell: { column: string; row: number }) => cell.column === "b" && cell.row === 2,
+          }),
+        ]),
+    });
+    await nextTick();
+
+    const results = await axe.run(document.body);
+    expect(results.violations).toEqual([]);
+  });
+
+  it("covers pointer range select, refused external drops, arrow navigation, repeat mode, and render* fallback props", async () => {
+    const onRangeSelect = vi.fn();
+    const onExternalDrop = vi.fn();
+    const onItemClick = vi.fn();
+    const onItemContextMenu = vi.fn();
+    const tableRef = ref<ElasticTimetableHandle | null>(null);
+    const items = ref<Booking[]>([
+      { id: "1", column: "a", start: "09:00", end: "09:20", title: "Alpha" },
+      { id: "2", column: "a", start: "09:00", end: "09:10", title: "Beta" },
+    ]);
+    const findInPage = ref(true);
+
+    const App = defineComponent({
+      setup: () => () =>
+        h(ElasticTimetable, {
+          ref: tableRef,
+          items: items.value,
+          columns,
+          start: "09:00",
+          end: "10:00",
+          step: 10,
+          mode: "repeat",
+          findInPage: findInPage.value,
+          renderItem: ({ item }: { item: TimetableItem }) => `R:${(item as Booking).title}`,
+          renderTime: (row: { start: number }) => `T${row.start}`,
+          renderColumnHeader: (cell: { label: string }) => `H:${cell.label}`,
+          isCellDisabled: (cell: { column: string; row: number }) => cell.column === "b" && cell.row === 4,
+          canDropExternal: (e: ExternalDropEvent) => (e.column === "b" && e.row === 2 ? "Blocked slot" : true),
+          canSelectRange: (e: RangeSelectEvent) => (e.column === "b" && e.endRow >= 3 ? "Lunch" : true),
+          onRangeSelect,
+          onExternalDrop,
+          onItemClick,
+          onItemContextMenu,
+          onItemMove: () => {},
+          onCellClick: () => {},
+        }),
+    });
+
+    render(App);
+    await nextTick();
+
+    // Verify render* fallback props and missing focusItem
+    expect(document.querySelector(".et-header--leaf")?.textContent).toBe("H:Room A");
+    expect(document.querySelector(".et-time")?.textContent).toBe("T540");
+    expect(document.querySelector('.et-card[data-item="1"]')?.textContent).toContain("R:Alpha");
+    expect(tableRef.value?.focusItem("missing")).toBe(false);
+
+    // Arrow key navigation & ContextMenu key on card
+    const card1 = document.querySelector('.et-card[data-item="1"]') as HTMLElement;
+    const dragStartEvent = new Event("dragstart", { bubbles: true, cancelable: true });
+    card1.dispatchEvent(dragStartEvent);
+    expect(dragStartEvent.defaultPrevented).toBe(true);
+
+    card1.focus();
+    await nextTick();
+    await userEvent.keyboard("{ArrowRight}{ArrowDown}{ArrowLeft}{ArrowUp}");
+    await nextTick();
+    card1.focus();
+    card1.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true }));
+    expect(onItemContextMenu).toHaveBeenCalledTimes(1);
+    card1.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+    expect(onItemContextMenu).toHaveBeenCalledTimes(1); // suppressed right after keyboard context key
+    await wait(120);
+    card1.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+    expect(onItemContextMenu).toHaveBeenCalledTimes(2);
+    // Context menu on header (not a card) does nothing
+    document
+      .querySelector(".et-header")
+      ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    expect(onItemContextMenu).toHaveBeenCalledTimes(2);
+
+    // Pointer range select (valid on B0 -> B1)
+    const b0 = cellCenter("b", 0);
+    const b1 = cellCenter("b", 1);
+    await pointerDrag(b0.el, b0, b1);
+    expect(onRangeSelect).toHaveBeenCalledTimes(1);
+    expect(onRangeSelect.mock.calls[0]?.[0]).toMatchObject({ column: "b", startRow: 0, endRow: 1, via: "pointer" });
+    // Post-drag click is suppressed by capture handler
+    card1.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    expect(onItemClick).toHaveBeenCalledTimes(0);
+
+    // Pointer range select refused (B2 -> B3 hits disabled/refused guard)
+    const b2 = cellCenter("b", 2);
+    const b3 = cellCenter("b", 3);
+    b2.el.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: b2.x,
+        clientY: b2.y,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: b3.x,
+        clientY: b3.y,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et-select--refused")).not.toBeNull();
+    expect(document.querySelector(".et-drop-reason")?.textContent).toContain("Lunch");
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        clientX: b3.x,
+        clientY: b3.y,
+      }),
+    );
+    await nextTick();
+    expect(onRangeSelect).toHaveBeenCalledTimes(1);
+
+    // External drop refused by canDropExternal
+    const dt = new DataTransfer();
+    dt.setData("text/plain", "ext");
+    b2.el.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await nextTick();
+    expect(document.querySelector(".et-drop--refused")).not.toBeNull();
+    expect(document.querySelector(".et-drop-reason")?.textContent).toContain("Blocked slot");
+    b2.el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await nextTick();
+    expect(onExternalDrop).not.toHaveBeenCalled();
+
+    // Dragover outside cells clears preview
+    document
+      .querySelector(".et-header")
+      ?.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await nextTick();
+    expect(document.querySelector(".et-drop")).toBeNull();
+
+    // Toggle findInPage & click header safely
+    findInPage.value = false;
+    await nextTick();
+    expect(onItemClick).toHaveBeenCalledTimes(0);
+  });
+
+  it("handles overnight carried-over segments and virtual container scrolling", async () => {
+    const overnightCols: ColumnDef[] = [
+      { id: "d1", label: "Day 1" },
+      { id: "d2", label: "Day 2" },
+    ];
+    const overnightItems: Booking[] = [{ id: "ov", column: "d1", start: "20:00", end: "02:00", title: "Night shift" }];
+    render(ElasticTimetable, {
+      props: {
+        items: overnightItems,
+        columns: overnightCols,
+        start: "00:00",
+        end: "24:00",
+        step: 120,
+        mode: "start",
+        nextDayColumn: (id: string) => (id === "d1" ? "d2" : undefined),
+        onItemMove: () => {},
+        onItemResize: () => {},
+      },
+    });
+    await nextTick();
+    expect(document.querySelectorAll('.et-bar[data-item="ov"]').length).toBeGreaterThanOrEqual(1);
+    const day1Card = document.querySelector('.et-cell[data-column="d1"] .et-card[data-item="ov"]') as HTMLElement;
+    const cardRect = day1Card.getBoundingClientRect();
+    const card = { x: cardRect.left + cardRect.width / 2, y: cardRect.top + cardRect.height / 2, el: day1Card };
+    const target = cellCenter("d1", 11);
+    card.el.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: card.x,
+        clientY: card.y,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: target.x,
+        clientY: target.y,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et-drop--continued")).not.toBeNull();
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        clientX: 0,
+        clientY: 0,
+      }),
+    );
+    await nextTick();
+  });
+});

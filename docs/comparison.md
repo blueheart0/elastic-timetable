@@ -28,13 +28,15 @@ Most calendar libraries keep a fixed time axis and split concurrent events into 
 | `@event-calendar/core` | MIT (`Resource`)        | Fixed axis; split narrower      | MIT (`Interaction`)                 | Lightweight CSS Grid       | MIT (~39KB Brotli)             |
 | DayPilot / Bryntum     | Commercial (Lite: ASL2) | Fixed axis (select auto height) | Rich (queues, dual, validation)     | Paid tiers                 | Commercial per-dev/project     |
 
-> Bundle sizes for `@blueheart0/elastic-timetable` (`19.2 KB` raw / `5.9 KB` gzip) and `@blueheart0/elastic-timetable-react` (`80.6 KB` raw / `21.3 KB` gzip + `styles.css` `4.0 KB` gzip) are unminified `tsc` output; app bundlers minify further. Zero runtime dependencies. v0.3.0 includes `maxBarLanes`, refusal reasons, `isCellDisabled`, imperative scrolling, RTL, and print styles.
+> Starting in `0.4.0`, official React 19 (`@blueheart0/elastic-timetable-react`), Vue 3.5+ (`@blueheart0/elastic-timetable-vue`), and Svelte 5 (`@blueheart0/elastic-timetable-svelte`) packages all share the exact same features and stylesheets. Zero external runtime dependencies, including `maxBarLanes`, refusal reasons, `isCellDisabled`, imperative scrolling, RTL, and print styles.
 
-## React 19, React 18, and other frameworks
+## Supported frameworks and direct core usage
 
-`@blueheart0/elastic-timetable-react` requires React 19 (`^19.0.0`) for regular `ref` props on generic `<ElasticTimetable<T>>` and two-argument `useDeferredValue(value, initialValue)` to schedule `findInPage` placeholders without blocking first paint.
+- **React 19 (`^19.0.0`):** `@blueheart0/elastic-timetable-react` — regular `ref` prop on generic `<ElasticTimetable<T>>` and two-argument `useDeferredValue`.
+- **Vue 3.5+ (`^3.5.0`):** `@blueheart0/elastic-timetable-vue` — Composition API with typed scoped slots.
+- **Svelte 5 (`^5.0.0`):** `@blueheart0/elastic-timetable-svelte` — Runes (`$props`, `$state.raw`) and Snippets.
 
-On React 18, Vue, Svelte, or plain DOM/Canvas, use [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) directly (`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`). See [Using the core directly](./api.md#using-the-core-directly).
+See the [framework guide](./frameworks.md) for install commands and side-by-side examples. On React 18, Angular, Solid, or plain DOM/Canvas, use [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) directly (`computeLayout`, `./dom`, `./styles.css`). See [Using the core directly](./api.md#using-the-core-directly).
 
 ## Browser support
 

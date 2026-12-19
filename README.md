@@ -4,9 +4,11 @@
 [![CI](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml/badge.svg)](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-A React timetable for booking screens where many short appointments land on the same rooms at the same time. Rows use a fixed time step; when several bookings fall into one row, that row grows in every column and cards stack in order instead of squeezing side by side or overlapping.
+A **React 19 · Vue 3.5+ · Svelte 5** timetable for booking screens where many short appointments land on the same rooms at the same time. Rows use a fixed time step; when several bookings fall into one row, that row grows in every column and cards stack in order instead of squeezing side by side or overlapping.
 
-**[Website and live demo](https://blueheart0.github.io/elastic-timetable/)** ·
+**[Website and React demo](https://blueheart0.github.io/elastic-timetable/)** ·
+[Vue 3 demo](https://blueheart0.github.io/elastic-timetable/demos/vue/) ·
+[Svelte 5 demo](https://blueheart0.github.io/elastic-timetable/demos/svelte/) ·
 [Docs](https://blueheart0.github.io/elastic-timetable/docs/api) ·
 [Storybook](https://blueheart0.github.io/elastic-timetable/storybook/) ·
 [한국어](./README.ko.md)
@@ -23,7 +25,9 @@ Studio A has three bookings at 09:00, so the 09:00 row expands to three lines ac
 ## Quick start
 
 ```bash
-npm install @blueheart0/elastic-timetable-react
+npm install @blueheart0/elastic-timetable-react   # React 19
+npm install @blueheart0/elastic-timetable-vue     # Vue 3.5+
+npm install @blueheart0/elastic-timetable-svelte  # Svelte 5
 ```
 
 ```tsx
@@ -46,7 +50,7 @@ export function Schedule() {
 }
 ```
 
-Requires React 19. ESM only, with bundled TypeScript types. See the [React component API](./docs/api.md) for full props, keyboard and screen-reader behavior, and large-table virtualization.
+ESM only, with bundled TypeScript types. See the [Framework guide](./docs/frameworks.md) for Vue 3.5+ and Svelte 5 examples, and the [React component API](./docs/api.md) for full props, keyboard and screen-reader behavior, and large-table virtualization.
 
 ## Key features
 
@@ -56,7 +60,7 @@ Built for front-desk scheduling screens at clinics, studios, and salons. Every r
 - **Full-width stacking:** Cards in the same cell stack by `order` (then input order) without narrowing or overlapping.
 - **Row snapping and multi-row modes:** `09:07` snaps to `09:00`, endings at `09:10` do not occupy `09:10`, and long items render as `"start"` (card + `maxBarLanes`-capped bar) or `"repeat"` (card in every covered row).
 - **Nested columns, widths, and past-midnight axes:** Nest days × rooms, set leaf `width`/`minWidth`, run axes like `22:00–02:00`, and carry overnight items into the next day's column.
-- **Editing (v0.3.0):** Pointer, touch long-press, and keyboard move (`onItemMove`) and start/end edge resize (`onItemResize`, `resizeEdges`), string refusal reasons (`.et-drop-reason`), `isCellDisabled`, empty-cell range selection (`onRangeSelect`), HTML5 external drops (`onExternalDrop`), and imperative `ref` scrolling.
+- **Editing (v0.3.0+):** Pointer, touch long-press, and keyboard move (`onItemMove`) and start/end edge resize (`onItemResize`, `resizeEdges`), string refusal reasons (`.et-drop-reason`), `isCellDisabled`, empty-cell range selection (`onRangeSelect`), HTML5 external drops (`onExternalDrop`), and imperative `ref` scrolling.
 - **Accessibility, RTL, print, and large tables:** `role="grid"` roving tabindex, `aria-current="time"`, `dir="rtl"` mirroring, and `@media print` styling verified with `axe-core`, plus automatic 2D CSS Grid virtualization and `hidden="until-found"` `Ctrl+F` search from 1,500 cells upward.
 - **Strict validation:** Malformed times, duplicate IDs, and `NaN` `order` throw instead of silently drawing bad schedules.
 
@@ -80,25 +84,28 @@ See [Theming and dark mode](./docs/theming.md) for all variables and [Customizin
 
 ## Packages
 
-| Package                                                   | What it is                                                  |
-| --------------------------------------------------------- | ----------------------------------------------------------- |
-| [`@blueheart0/elastic-timetable-react`](./packages/react) | React 19 component and default styles (re-exports the core) |
-| [`@blueheart0/elastic-timetable`](./packages/core)        | Framework-free, zero-dependency layout engine               |
+| Package                                                     | What it is                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------- |
+| [`@blueheart0/elastic-timetable-react`](./packages/react)   | React 19 component and default styles (re-exports the core)         |
+| [`@blueheart0/elastic-timetable-vue`](./packages/vue)       | Vue 3.5+ Composition API component & scoped slots (re-exports core) |
+| [`@blueheart0/elastic-timetable-svelte`](./packages/svelte) | Svelte 5 Runes & Snippets component and styles (re-exports core)    |
+| [`@blueheart0/elastic-timetable`](./packages/core)          | Framework-free layout engine, DOM controllers, and shared CSS       |
 
-Both packages publish together on npm ([react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable)) at the same version. React 18, Vue, Svelte, or plain DOM/Canvas apps can use the core directly ([Using the core directly](./docs/api.md#using-the-core-directly)).
+All four packages publish together on npm ([react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [vue](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [svelte](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable)) at the same version. Try the live demos for [React / landing](https://blueheart0.github.io/elastic-timetable/), [Vue 3](https://blueheart0.github.io/elastic-timetable/demos/vue/), and [Svelte 5](https://blueheart0.github.io/elastic-timetable/demos/svelte/). React 18 or plain DOM/Canvas apps can use the core and `./dom` controllers directly ([Framework guide](./docs/frameworks.md)).
 
 ## Documentation
 
 | Page                                                 | Covers                                                           |
 | ---------------------------------------------------- | ---------------------------------------------------------------- |
 | [React component API](./docs/api.md)                 | Props, keyboard & a11y, move & resize, core API                  |
+| [Framework guide](./docs/frameworks.md)              | React 19 · Vue 3.5+ · Svelte 5 install, examples, differences    |
 | [Layout behavior specification](./docs/behavior.md)  | Numbered layout rules (`R1`–`V8`) backed by tests and stories    |
 | [Theming and dark mode](./docs/theming.md)           | `--et-*` CSS variables, light/dark mode, Astryx themes           |
 | [Customizing styles](./docs/customizing.md)          | Public selectors, style recipes, `@layer`, Tailwind, CSS Modules |
 | [Rendering performance](./docs/performance.md)       | CSS Grid benchmarks, 2D virtualization, and `Ctrl+F`             |
 | [Comparing calendar libraries](./docs/comparison.md) | Calendar library comparison and framework guide                  |
 | [Storybook](./docs/storybook.md)                     | Rule & showcase stories plus CI browser verification             |
-| [Releasing](./docs/releasing.md)                     | Dual-package npm release flow and GitHub Pages deploy            |
+| [Releasing](./docs/releasing.md)                     | 4-package npm release flow and GitHub Pages deploy               |
 
 Website: [blueheart0.github.io/elastic-timetable](https://blueheart0.github.io/elastic-timetable/)
 
@@ -108,7 +115,9 @@ Requires Node 22+ and `pnpm`.
 
 ```bash
 pnpm install
-pnpm dev                # demo app with hot reload of library sources
+pnpm dev                # React demo app with hot reload of library sources
+pnpm dev:vue            # Vue 3 demo app
+pnpm dev:svelte         # Svelte 5 demo app
 pnpm storybook          # rule, showcase, and large-table stories
 pnpm --filter site dev  # website (landing page and docs)
 pnpm test               # unit tests (Vitest) + browser tests (Playwright Chromium)
@@ -128,11 +137,12 @@ CI also runs real-browser Storybook checks (every story renders, virtualization,
 ## Roadmap
 
 - [x] Layout engine with elastic rows, stacking order, and two span modes
-- [x] React renderer with nested columns, now-row highlight, accessible clicks, and `role="grid"` navigation
+- [x] React, Vue, and Svelte renderers with nested columns, now-row highlight, accessible clicks, and `role="grid"` navigation
 - [x] Bilingual documentation site with visual diagrams and captures
-- [x] npm releases (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`)
+- [x] npm releases (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`; `0.4.0` ready for Vue/Svelte launch)
 - [x] Pointer, touch, and keyboard move, 2-edge resize, refusal reasons, range selection, external drop
 - [x] Duration-bar lane cap (`maxBarLanes`), RTL, and print styles
+- [x] Official Vue 3.5+ (`@blueheart0/elastic-timetable-vue`) and Svelte 5 (`@blueheart0/elastic-timetable-svelte`) packages and demos
 
 ## License
 

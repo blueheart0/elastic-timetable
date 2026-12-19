@@ -42,6 +42,7 @@ export interface DocEntry {
 /** Sidebar order. A slug is shown only when docs/<slug>.md exists. */
 const ORDER: readonly DocEntry[] = [
   { slug: "api", group: "guide" },
+  { slug: "frameworks", group: "guide" },
   { slug: "behavior", group: "guide" },
   { slug: "theming", group: "guide" },
   { slug: "customizing", group: "guide" },

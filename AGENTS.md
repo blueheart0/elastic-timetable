@@ -6,18 +6,20 @@
 
 - **목적**: 병원·스튜디오·미용실처럼 같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 탄력적 시간표 라이브러리.
 - **핵심 동작**: 시간 줄 간격은 고정이고, 한 줄에 예약이 여러 개 몰리면 그 줄이 모든 열에서 함께 늘어나며 카드는 `order`(및 입력 순서)대로 쌓입니다.
-- **현재 버전**: `0.3.0` (`0.x` 초기 개발 단계, API 변경 가능). React 19 + ESM 전용 + TypeScript(`typescript@^7.0.2`).
+- **현재 버전**: `0.4.0` (`0.x` 초기 개발 단계, API 변경 가능). React 19 · Vue 3.5+ · Svelte 5 + ESM 전용 + TypeScript(`typescript@^7.0.2`).
 
 ## 저장소 구조
 
-- `packages/core` (`@blueheart0/elastic-timetable`): 의존성 없는 프레임워크 무관 레이아웃 엔진 (`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`).
-- `packages/react` (`@blueheart0/elastic-timetable-react`): CSS Grid 기반 `<ElasticTimetable>` React 19 컴포넌트, 기본 `styles.css` (`--et-*` 변수, `light-dark()`), `themes/astryx*.css` 프리셋.
-- `apps/demo`: 라이브러리 소스를 핫 리로드하는 데모 앱 (`pnpm dev`).
+- `packages/core` (`@blueheart0/elastic-timetable`): 의존성 없는 프레임워크 무관 레이아웃 엔진(`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`), `./dom` 공용 상호작용·가상화 컨트롤러, `./styles.css` 및 `./themes/astryx*.css` 단일 원본.
+- `packages/react` (`@blueheart0/elastic-timetable-react`): React 19 `<ElasticTimetable>` 어댑터.
+- `packages/vue` (`@blueheart0/elastic-timetable-vue`): Vue 3.5+ `<ElasticTimetable>` 어댑터 (`#item`/`#time`/`#column-header` scoped slots, `useTemplateRef` 핸들).
+- `packages/svelte` (`@blueheart0/elastic-timetable-svelte`): Svelte 5(Runes & Snippets) `<ElasticTimetable>` 어댑터 (`dist/ElasticTimetable.svelte` 순수 JS 변환 배포).
+- `apps/demo`, `apps/demo-vue`, `apps/demo-svelte`: React / Vue / Svelte 인터랙티브 데모 앱 (`pnpm dev`, `pnpm dev:vue`, `pnpm dev:svelte`).
 - `apps/storybook`: 레이아웃 규칙별 스토리, 한국어/영어 전환, 큰 표/가상화/Ctrl+F 검증 (`pnpm storybook`).
-- `apps/site`: GitHub Pages용 랜딩 및 문서 사이트 (`pnpm --filter site dev`).
+- `apps/site`: GitHub Pages용 랜딩(프레임워크 전환 탭) 및 문서 사이트 (`pnpm --filter site dev`).
 - `apps/bench`: CSS Grid 및 가상화 성능 벤치마크.
-- `docs/`: 영문(`*.md`)과 한국어(`*.ko.md`) 문서 쌍 (`api`, `behavior`, `theming`, `customizing`, `performance`, `storybook`, `releasing`).
-- `scripts/`: `build-astryx-themes.mjs`, `check-packages.mjs`, `check-release.mjs`, `coverage-summary.mjs`.
+- `docs/`: 영문(`*.md`)과 한국어(`*.ko.md`) 문서 쌍 (`api`, `behavior`, `theming`, `customizing`, `performance`, `comparison`, `frameworks`, `storybook`, `releasing`).
+- `scripts/`: `build-astryx-themes.mjs`, `check-packages.mjs`, `check-release.mjs`, `coverage-summary.mjs`, `capture-doc-media.mjs`.
 
 ## Remote `/env-setup` 및 개발 환경
 
@@ -37,7 +39,7 @@
 
 ```bash
 pnpm lint                                      # Biome 검사 (format + lint)
-pnpm check:release                             # 두 패키지 버전 일치 및 CHANGELOG 섹션 확인
+pnpm check:release                             # 네 패키지 버전 일치 및 CHANGELOG 섹션 확인
 pnpm typecheck                                 # 전체 워크스페이스 타입 검사
 pnpm test                                      # 단위(unit) + 브라우저(browser) Vitest 실행
 pnpm test:bdd                                  # vitest-cucumber BDD 스펙 실행
@@ -46,9 +48,11 @@ pnpm test:mutation                             # Stryker 변이 테스트 (stryk
 pnpm test:mutation:bdd                         # Stryker 변이 테스트 (stryker.bdd.config.mjs, BDD 시나리오 전체 실행)
 node scripts/build-astryx-themes.mjs --check   # Astryx 테마 프리셋 동기화 검사
 pnpm build                                     # packages/* 빌드
-node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js')"
+node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/core/dist/dom/index.js'); await import('./packages/react/dist/index.js'); await import('./packages/vue/dist/index.js')"
 pnpm check:packages                            # pack 후 publint + are-the-types-wrong 검사
 pnpm --filter demo build
+pnpm --filter demo-vue build
+pnpm --filter demo-svelte build
 pnpm --filter site build
 pnpm --filter storybook build-storybook
 ```

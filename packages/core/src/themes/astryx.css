@@ -1,0 +1,59 @@
+/*
+ * elastic-timetable theme: Astryx bridge
+ *
+ * For apps built with Astryx (https://github.com/facebook/astryx). Put the
+ * class `et-theme-astryx` on the timetable or any parent inside an Astryx
+ * theme (`data-astryx-theme`). The timetable then reads the app's live Astryx
+ * tokens, so it follows the app's theme and light/dark switch.
+ *
+ * Each mapping copies how Astryx's own components use the token:
+ *   Table      cell dividers --color-border, header text --color-text-secondary
+ *              at --font-weight-semibold aligned to the start, row hover
+ *              --color-overlay-hover
+ *   Controls   cards as tall as a small control (--size-element-sm), label
+ *              weight --text-label-weight
+ *   Calendar   range wash --color-accent-muted, selected day --color-accent
+ *   Card       surface --color-background-card, --radius-inner inside cards
+ *   Focus      --color-accent (Astryx components set --focus-outline-color
+ *              to it)
+ * The current-time row mixes --color-warning into the card surface (14 %),
+ * and its time label uses --color-text-warning.
+ *
+ * Outside an Astryx theme the tokens are missing, so every variable falls
+ * back to the timetable defaults. Line height follows the theme's control
+ * size; other sizes stay the same.
+ */
+
+:where(.et-theme-astryx) {
+  --et-bg: var(--color-background-card);
+  --et-fg: var(--color-text-primary);
+  --et-muted: var(--color-text-secondary);
+  --et-border: var(--color-border);
+  --et-header-bg: var(--color-background-card);
+  --et-header-fg: var(--color-text-secondary);
+  --et-header-font-weight: var(--font-weight-semibold, 600);
+  --et-header-align: start;
+  --et-card-bg: var(--color-accent-muted);
+  --et-card-fg: var(--color-text-primary);
+  --et-card-border: var(--color-border-emphasized);
+  --et-card-radius: var(--radius-inner);
+  --et-card-font-weight: var(--text-label-weight);
+  --et-line-height: var(--size-element-sm);
+  --et-bar: var(--color-accent);
+  --et-now: color-mix(in srgb, var(--color-warning) 14%, var(--color-background-card));
+  --et-now-accent: var(--color-text-warning);
+  --et-now-fg: var(--color-text-warning);
+  --et-focus: var(--color-accent);
+  --et-hover: var(--color-overlay-hover);
+  --et-font: var(--font-family-body);
+}
+
+/*
+ * Astryx picks light or dark on the page (`data-theme`, or the system
+ * setting). The timetable takes the same scheme from its parent, unless
+ * `et--light` or `et--dark` is set on it.
+ */
+:where(.et-theme-astryx) .et:not(.et--light, .et--dark),
+.et.et-theme-astryx:not(.et--light, .et--dark) {
+  color-scheme: inherit;
+}

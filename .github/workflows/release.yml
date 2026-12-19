@@ -1,9 +1,9 @@
-# Publishes @blueheart0/elastic-timetable and @blueheart0/elastic-timetable-react to npm.
+# Publishes @blueheart0/elastic-timetable, -react, -vue, and -svelte to npm.
 #
 # Never runs on its own: only when someone starts it by hand (Actions → Release → Run workflow) on main.
 # "publish" is off by default, which is a dry run: every check runs and `pnpm publish --dry-run` shows
 # what would be uploaded, but nothing is published, tagged or released.
-# With "publish" on, after the checks it publishes both packages, then pushes the tag v<version> and
+# With "publish" on, after the checks it publishes all four packages, then pushes the tag v<version> and
 # creates a GitHub release from the CHANGELOG.md section. Steps: docs/releasing.md.
 name: Release
 
@@ -59,7 +59,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test
       - run: pnpm build
-      - run: node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/react/dist/index.js')"
+      - run: node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/core/dist/dom/index.js'); await import('./packages/react/dist/index.js'); await import('./packages/vue/dist/index.js'); const fs=await import('node:fs'); const {compile}=await import('svelte/compiler'); compile(fs.readFileSync('./packages/svelte/dist/ElasticTimetable.svelte','utf8'), {generate:'client',runes:true}); compile(fs.readFileSync('./packages/svelte/dist/ElasticTimetable.svelte','utf8'), {generate:'server',runes:true});"
       - run: pnpm check:packages
 
       - name: Publish to npm${{ inputs.publish && '' || ' (dry run)' }}
