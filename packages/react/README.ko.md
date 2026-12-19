@@ -2,16 +2,13 @@
 
 [웹사이트와 라이브 데모](https://blueheart0.github.io/elastic-timetable/ko/) · [문서](https://blueheart0.github.io/elastic-timetable/ko/docs/api) · [Storybook](https://blueheart0.github.io/elastic-timetable/storybook/) · [English](https://github.com/blueheart0/elastic-timetable/blob/main/packages/react/README.md)
 
-같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 React 시간표입니다. 시간 줄 간격은 고정입니다. 한 줄에 항목이
-여러 개 들어오면 그 줄이 모든 열에서 함께 높아지고 항목은 순서대로 쌓입니다. 카드가 옆으로 좁아지거나 겹치지
-않습니다.
+같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 React 19 시간표입니다. 시간 행 간격은 고정이고, 한 행에 일정이 여러 개 몰리면 모든 열이 함께 높아지며 카드는 순서대로 쌓입니다. 카드가 가로로 좁아지거나 서로 겹치지 않습니다.
 
-![방 세 개의 시간표: A 스튜디오에 09:00 예약이 세 개라서 모든 방에서 09:00 줄이 세 칸 높이입니다.](https://raw.githubusercontent.com/blueheart0/elastic-timetable/main/docs/images/timetable-ko-light.png)
+![방 세 개의 시간표: A 스튜디오에 09:00 예약이 세 개라서 모든 방에서 09:00 행이 세 줄 높이입니다.](https://raw.githubusercontent.com/blueheart0/elastic-timetable/main/docs/images/timetable-ko-light.png)
 
-[`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) 위에 만들었고 그 내용을 이 패키지에서
-다시 내보냅니다. 배치는 CSS Grid가 합니다.
+[`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable)을 기반으로 만들어졌으며 코어 API를 함께 재내보냅니다. 배치는 CSS Grid가 담당합니다.
 
-> **상태:** 초기 개발 단계(v0.x)입니다. API가 바뀔 수 있습니다.
+> **상태:** 초기 개발 단계(v0.x)로 API가 변경될 수 있습니다.
 
 ## 설치
 
@@ -19,7 +16,7 @@
 npm install @blueheart0/elastic-timetable-react
 ```
 
-React 19가 필요합니다(`react`와 `react-dom`은 peer dependency). ESM 전용이고 TypeScript 타입이 들어 있습니다.
+React 19가 필요합니다(`react`, `react-dom` peer dependency). ESM 전용이며 TypeScript 타입이 포함되어 있습니다.
 
 ## 사용법
 
@@ -56,7 +53,7 @@ export function Schedule() {
 }
 ```
 
-중첩 열(예: 날짜 × 방)은 `children`을 쓰고 항목은 가장 아래 열의 id를 씁니다:
+중첩 열(예: 날짜 × 방)은 `children`을 사용하고 일정은 가장 아래 리프 열의 `id`를 가리킵니다.
 
 ```ts
 const columns = [
@@ -70,39 +67,42 @@ const columns = [
   },
   { id: "tue", label: "화", children: [{ id: "tue/a", label: "A실" }] },
 ];
-// 항목: { column: "mon/a", ... }
+// 일정: { column: "mon/a", ... }
 ```
 
 ### 주요 props
 
-| Prop                | 타입                                    | 기본값                      |                                                         |
-| ------------------- | --------------------------------------- | --------------------------- | ------------------------------------------------------- |
-| `items`             | `TimetableItem[]`                       | —                           | `{ id, column, start, end, order? }`와 필요한 다른 필드 |
-| `columns`           | `ColumnDef[]`                           | —                           | `{ id, label?, children? }`                             |
-| `start` / `end`     | `TimeInput`                             | —                           | 보이는 범위 (end는 포함하지 않음)                       |
-| `step`              | `number`                                | —                           | 한 줄의 크기(분)                                        |
-| `mode`              | `"start" \| "repeat"`                   | `"start"`                   | 여러 줄에 걸친 항목을 보여 주는 방식                    |
-| `now`               | `TimeInput \| null`                     | —                           | 이 시각이 든 줄을 강조                                  |
-| `renderItem`        | `({ item, placement }) => ReactNode`    | `item.title` 또는 `item.id` | 카드 내용                                               |
-| `itemClassName`     | `(item) => string \| undefined`         | —                           | 항목의 카드와 기간 막대에 붙일 클래스                   |
-| `onItemClick`       | `(item, placement, info) => void`       | —                           | 카드를 버튼으로 만듦. `info`: `anchor`, `point`, `via`  |
-| `onItemContextMenu` | `(item, placement, info) => void`       | —                           | 오른쪽 클릭, 메뉴 키, Shift+F10                         |
-| `onItemMove`        | `(event) => void`                       | —                           | 끌기/키보드로 옮기기. 값은 사용자가 반영                |
-| `onItemResize`      | `(event) => void`                       | —                           | 길이 핸들/Shift+Space                                   |
-| `canDropItem`       | `(event) => boolean`                    | —                           | 끄는 중 그 자리를 거절                                  |
-| `canDragItem`       | `(item, kind) => boolean`               | —                           | 항목 잠금                                               |
-| `onCellClick`       | `({ column, row, start, end }) => void` | —                           | 칸의 빈 공간을 버튼으로 만듦                            |
-| `getCellLabel`      | `(cell, column) => string`              | 묶음, 열 이름, `HH:mm`      | 칸 버튼의 접근 가능한 이름                              |
-| `timeColumnLabel`   | `string`                                | `"Time"`                    | 왼쪽 위 헤더의 스크린리더 텍스트                        |
-| `aria-label`        | `string`                                | `"Timetable"`               | 표의 접근 가능한 이름                                   |
-| `virtualize`        | `"auto" \| boolean`                     | `"auto"`                    | 화면 근처의 행/열만 그림                                |
+| Prop                | 타입                                    | 기본값                      | 설명                                                         |
+| ------------------- | --------------------------------------- | --------------------------- | ------------------------------------------------------------ |
+| `items`             | `TimetableItem[]`                       | —                           | `{ id, column, start, end, order? }` 및 추가 필드            |
+| `columns`           | `ColumnDef[]`                           | —                           | `{ id, label?, width?, minWidth?, children? }`               |
+| `start` / `end`     | `TimeInput`                             | —                           | 표시 시간 범위 (`end` 미포함)                                |
+| `step`              | `number`                                | —                           | 한 행의 간격(분)                                             |
+| `mode`              | `"start" \| "repeat"`                   | `"start"`                   | 여러 행에 걸친 일정 표시 방식                                |
+| `maxBarLanes`       | `number`                                | `Infinity`                  | `"start"` 모드 열당 최대 막대 레인 수                        |
+| `now`               | `TimeInput \| null`                     | —                           | 현재 시각 행 강조                                            |
+| `renderItem`        | `({ item, placement }) => ReactNode`    | `item.title` 또는 `item.id` | 카드 내용 렌더러                                             |
+| `itemClassName`     | `(item) => string \| undefined`         | —                           | 카드와 기간 막대에 추가할 클래스                             |
+| `cellClassName`     | `(cell, col) => string \| undefined`    | —                           | 본문 셀에 추가할 클래스                                      |
+| `onItemClick`       | `(item, placement, info) => void`       | —                           | 카드를 버튼으로 전환 (`info`: `anchor`, `point`, `via`)      |
+| `onItemContextMenu` | `(item, placement, info) => void`       | —                           | 우클릭, `ContextMenu` 키, `Shift+F10`                        |
+| `onItemMove`        | `(event) => void`                       | —                           | 포인터·터치·키보드 이동 (제어 컴포넌트)                      |
+| `onItemResize`      | `(event) => void`                       | —                           | 핸들·키보드 리사이즈 (`ItemChangeEvent`)                     |
+| `resizeEdges`       | `"end" \| "start" \| "both"`            | `"end"`                     | 리사이즈 핸들 위치                                           |
+| `canDropItem`       | `(event) => DropResult`                 | —                           | `false` 또는 거부 사유 문자열 반환                           |
+| `canDragItem`       | `(item, kind) => boolean`               | —                           | 일정 잠금 여부                                               |
+| `isCellDisabled`    | `(cell, column) => boolean`             | —                           | 빈 셀 클릭 차단 및 드롭·범위 선택 거부                       |
+| `onRangeSelect`     | `(event: RangeSelectEvent) => void`     | —                           | 빈 셀 드래그·`Shift+방향키` 범위 선택                        |
+| `onExternalDrop`    | `(event: ExternalDropEvent) => void`    | —                           | 외부 HTML5 `DragEvent` 드롭                                  |
+| `onCellClick`       | `({ column, row, start, end }) => void` | —                           | 빈 셀을 버튼으로 전환                                        |
+| `ref`               | `Ref<ElasticTimetableHandle>`           | —                           | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn` |
+| `virtualize`        | `"auto" \| boolean`                     | `"auto"`                    | 1,500셀 이상 2D 가상화 및 `Ctrl+F` 유지                      |
 
-모든 prop, 키보드 사용, 큰 표 동작(가상화, 페이지 내 찾기), core API: [React 컴포넌트 API](https://blueheart0.github.io/elastic-timetable/ko/docs/api).
+전체 props, 키보드 단축키, 접근성, RTL, 인쇄, 코어 API는 [React 컴포넌트 API](https://blueheart0.github.io/elastic-timetable/ko/docs/api)를 참고하세요.
 
 ### 테마
 
-`--et-*` CSS 변수로 바꿀 수 있는 순수 CSS이며 `.et`나 어느 부모에든 설정할 수 있습니다. 라이트/다크: 기본으로 OS를
-따르고 클래스 `et--light` / `et--dark`나 부모의 `--et-color-scheme: light | dark`로 고릅니다.
+순수 CSS이며 `--et-*` 변수를 `.et` 또는 상위 요소에 설정합니다. 다크 모드는 기본적으로 OS 설정을 따르며 `et--light` / `et--dark` 클래스나 `--et-color-scheme: light | dark`로 제어합니다.
 
 ```css
 .my-schedule {
@@ -113,16 +113,13 @@ const columns = [
 }
 ```
 
-변수 전체 목록: [테마](https://blueheart0.github.io/elastic-timetable/ko/docs/theming). [Astryx](https://github.com/facebook/astryx)
-테마: `@blueheart0/elastic-timetable-react/themes/astryx.css`(클래스 `et-theme-astryx`, Astryx 앱의 토큰을 그대로 따라감)와
-Astryx 없는 앱용 프리셋 `themes/astryx-neutral.css`, `themes/astryx-y2k.css`, `themes/astryx-matcha.css`(클래스
-`et-theme-astryx-neutral`, `-y2k`, `-matcha`).
+전체 변수는 [테마와 다크 모드](https://blueheart0.github.io/elastic-timetable/ko/docs/theming)를 참고하세요. [Astryx](https://github.com/facebook/astryx) 앱용 브리지(`themes/astryx.css`, `.et-theme-astryx`)와 독립 프리셋(`themes/astryx-neutral.css`, `themes/astryx-matcha.css`, `themes/astryx-y2k.css`)을 포함합니다.
 
 ## 링크
 
 - [프로젝트 README](https://github.com/blueheart0/elastic-timetable/blob/main/README.ko.md)
 - [웹사이트와 문서](https://blueheart0.github.io/elastic-timetable/ko/) · [Storybook](https://blueheart0.github.io/elastic-timetable/storybook/)
-- [레이아웃 규칙](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior) · [성능](https://blueheart0.github.io/elastic-timetable/ko/docs/performance)
+- [레이아웃 동작 명세](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior) · [렌더링 성능](https://blueheart0.github.io/elastic-timetable/ko/docs/performance)
 - [변경 기록](https://github.com/blueheart0/elastic-timetable/blob/main/CHANGELOG.ko.md)
 - [저장소와 이슈](https://github.com/blueheart0/elastic-timetable)
 

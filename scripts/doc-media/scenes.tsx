@@ -557,6 +557,213 @@ function CustomizingRecipesScene() {
   );
 }
 
+type ClinicStatus = "done" | "active" | "wait";
+
+interface ClinicItem extends Booking {
+  readonly patient: string;
+  readonly procedure: string;
+  readonly status: ClinicStatus;
+}
+
+function StorybookShowcasesScene() {
+  const columns: ColumnDef[] = isKo
+    ? [
+        { id: "r1", label: "1진료실 · 상담" },
+        { id: "r2", label: "2진료실 · 레이저" },
+        { id: "r3", label: "3진료실 · 케어" },
+        { id: "r4", label: "4진료실 · 검사" },
+      ]
+    : [
+        { id: "r1", label: "Room 1 · Consult" },
+        { id: "r2", label: "Room 2 · Laser" },
+        { id: "r3", label: "Room 3 · Care" },
+        { id: "r4", label: "Room 4 · Lab" },
+      ];
+
+  const statusLabel: Record<ClinicStatus, string> = isKo
+    ? { done: "완료", active: "진료 중", wait: "대기" }
+    : { done: "Done", active: "Active", wait: "Wait" };
+
+  const items: ClinicItem[] = isKo
+    ? [
+        {
+          id: "c1",
+          column: "r1",
+          start: "10:00",
+          end: "10:30",
+          title: "김민수",
+          patient: "김민수",
+          procedure: "초진",
+          status: "done",
+          order: 1,
+        },
+        {
+          id: "c2",
+          column: "r1",
+          start: "10:30",
+          end: "11:00",
+          title: "박서연",
+          patient: "박서연",
+          procedure: "경과",
+          status: "active",
+          order: 1,
+        },
+        {
+          id: "c3",
+          column: "r1",
+          start: "10:30",
+          end: "11:00",
+          title: "이지훈",
+          patient: "이지훈",
+          procedure: "문진",
+          status: "wait",
+          order: 2,
+        },
+        {
+          id: "c4",
+          column: "r2",
+          start: "10:30",
+          end: "11:30",
+          title: "최유진",
+          patient: "최유진",
+          procedure: "시술",
+          status: "active",
+          order: 1,
+        },
+        {
+          id: "c5",
+          column: "r3",
+          start: "10:30",
+          end: "11:00",
+          title: "정도현",
+          patient: "정도현",
+          procedure: "진정",
+          status: "wait",
+          order: 1,
+        },
+        {
+          id: "c6",
+          column: "r4",
+          start: "11:00",
+          end: "11:30",
+          title: "한지민",
+          patient: "한지민",
+          procedure: "혈액",
+          status: "wait",
+          order: 1,
+        },
+      ]
+    : [
+        {
+          id: "c1",
+          column: "r1",
+          start: "10:00",
+          end: "10:30",
+          title: "M. Kim",
+          patient: "M. Kim",
+          procedure: "Checkup",
+          status: "done",
+          order: 1,
+        },
+        {
+          id: "c2",
+          column: "r1",
+          start: "10:30",
+          end: "11:00",
+          title: "S. Park",
+          patient: "S. Park",
+          procedure: "Follow-up",
+          status: "active",
+          order: 1,
+        },
+        {
+          id: "c3",
+          column: "r1",
+          start: "10:30",
+          end: "11:00",
+          title: "J. Lee",
+          patient: "J. Lee",
+          procedure: "Vitals",
+          status: "wait",
+          order: 2,
+        },
+        {
+          id: "c4",
+          column: "r2",
+          start: "10:30",
+          end: "11:30",
+          title: "Y. Choi",
+          patient: "Y. Choi",
+          procedure: "Laser",
+          status: "active",
+          order: 1,
+        },
+        {
+          id: "c5",
+          column: "r3",
+          start: "10:30",
+          end: "11:00",
+          title: "D. Jung",
+          patient: "D. Jung",
+          procedure: "Care",
+          status: "wait",
+          order: 1,
+        },
+        {
+          id: "c6",
+          column: "r4",
+          start: "11:00",
+          end: "11:30",
+          title: "J. Han",
+          patient: "J. Han",
+          procedure: "Lab",
+          status: "wait",
+          order: 1,
+        },
+      ];
+
+  return (
+    <div className="scene-stage">
+      <div className="showcase-toolbar">
+        <div className="showcase-actions">
+          <span className="showcase-btn showcase-btn--primary">{isKo ? "현재 시각 이동" : "Scroll to now"}</span>
+          <span className="showcase-btn">{isKo ? "검색 포커스" : "Focus item"}</span>
+          <span className="showcase-btn">{isKo ? "되돌리기" : "Undo"}</span>
+        </div>
+        <div className="scene-badges">
+          <span className="badge badge--active">{isKo ? "병원 접수 데스크" : "Clinic reception"}</span>
+          <span className="badge">{isKo ? "Ctrl+F (until-found) 지원" : "Ctrl+F (until-found)"}</span>
+        </div>
+      </div>
+      <div className="scene-frame scene-frame--showcase">
+        <ElasticTimetable
+          className="et--light"
+          items={items}
+          columns={columns}
+          start="10:00"
+          end="12:30"
+          step={30}
+          now="10:42"
+          isCellDisabled={(cell) => cell.start === 720}
+          cellClassName={(cell) => (cell.start === 720 ? "lunch-disabled" : undefined)}
+          itemClassName={(item) => `clinic-${(item as ClinicItem).status}`}
+          renderItem={({ item }) => {
+            const c = item as ClinicItem;
+            return (
+              <div className="clinic-card">
+                <span className="clinic-card-main">
+                  {c.patient} · {c.procedure}
+                </span>
+                <span className="clinic-pill">{statusLabel[c.status]}</span>
+              </div>
+            );
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function SceneApp() {
   switch (scene) {
     case "behavior-elastic":
@@ -571,6 +778,8 @@ function SceneApp() {
       return <ThemingLightDarkScene />;
     case "customizing-recipes":
       return <CustomizingRecipesScene />;
+    case "storybook-showcases":
+      return <StorybookShowcasesScene />;
     default:
       return <BehaviorElasticScene />;
   }

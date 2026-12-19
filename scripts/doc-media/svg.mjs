@@ -306,6 +306,292 @@ function comparisonDiagram(lang) {
 `;
 }
 
+function apiCoreFlow(lang) {
+  const ko = lang === "ko";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 270" width="880" height="270" role="img" aria-label="${ko ? "코어 computeLayout 배치 파이프라인" : "Core computeLayout pipeline"}">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#57606a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0969da"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: ${FONT}; fill: #1f2328; }
+    .head { font-size: 13.5px; font-weight: 700; }
+    .bt { font-size: 12.5px; font-weight: 700; }
+    .sub { font-size: 11px; fill: #57606a; }
+    .mono { font-family: ${MONO}; font-size: 11px; fill: #0550ae; font-weight: 600; }
+    .mono-d { font-family: ${MONO}; font-size: 10.5px; fill: #24292f; }
+    .edge { stroke: #57606a; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+    .edge-b { stroke: #0969da; stroke-width: 1.6; fill: none; marker-end: url(#arr-b); }
+  </style>
+  <rect width="880" height="270" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+  <text x="24" y="30" class="head">${ko ? "코어 배치 엔진 파이프라인 (DOM 측정 없음)" : "Core layout engine pipeline (zero DOM measurement)"}</text>
+
+  <!-- Input -->
+  <rect x="22" y="74" width="166" height="128" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="36" y="98" class="bt">${ko ? "1. 입력 데이터" : "1. Input"}</text>
+  <text x="36" y="122" class="mono-d">items[]</text>
+  <text x="36" y="142" class="mono-d">columns[] (nested)</text>
+  <text x="36" y="162" class="mono-d">start, end, step</text>
+  <text x="36" y="182" class="mono-d">mode, maxBarLanes</text>
+
+  <path d="M188 138 L214 138" class="edge"/>
+
+  <!-- Core -->
+  <rect x="218" y="64" width="188" height="148" rx="8" fill="#ddf4ff" stroke="#54aeff" stroke-width="1.4"/>
+  <text x="312" y="90" text-anchor="middle" class="mono">@blueheart0/elastic-timetable</text>
+  <rect x="234" y="102" width="156" height="32" rx="5" fill="#ffffff" stroke="#80ccff"/>
+  <text x="312" y="122" text-anchor="middle" class="bt" style="fill:#0550ae;">computeLayout()</text>
+  <text x="312" y="156" text-anchor="middle" class="sub">${ko ? "의존성 0개 · ESM 전용" : "0 dependencies · ESM only"}</text>
+  <text x="312" y="174" text-anchor="middle" class="sub">${ko ? "gzip 5.9 KB (minify 전)" : "5.9 KB gzip (unminified)"}</text>
+  <text x="312" y="196" text-anchor="middle" class="mono-d" style="fill:#0550ae;">toMinutes · flattenColumns</text>
+
+  <path d="M406 138 L430 138" class="edge-b"/>
+
+  <!-- Output -->
+  <rect x="434" y="74" width="160" height="128" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="448" y="98" class="bt">${ko ? "2. 배치 결과" : "2. Output"}</text>
+  <text x="448" y="122" class="mono-d">rows[] (lines)</text>
+  <text x="448" y="142" class="mono-d">placements[]</text>
+  <text x="448" y="162" class="mono-d">barLanes, hiddenBars</text>
+  <text x="448" y="182" class="mono-d">skipped[]</text>
+
+  <!-- Branches -->
+  <path d="M594 118 L612 118 L612 86 L628 86" class="edge-b"/>
+  <path d="M594 158 L612 158 L612 192 L628 192" class="edge"/>
+
+  <!-- React renderer -->
+  <rect x="632" y="46" width="226" height="82" rx="8" fill="#f6fbff" stroke="#0969da" stroke-width="1.3"/>
+  <text x="646" y="70" class="mono" style="font-size:10.5px;">@blueheart0/elastic-timetable-react</text>
+  <text x="646" y="92" class="bt">${ko ? "React 19 컴포넌트" : "React 19 component"}</text>
+  <text x="646" y="112" class="sub">${ko ? "CSS Grid · 2D 가상화 · 편집 · RTL" : "CSS Grid · 2D virtual · edit · RTL"}</text>
+
+  <!-- Custom renderer -->
+  <rect x="632" y="150" width="226" height="82" rx="8" fill="#fafafa" stroke="#d0d7de"/>
+  <text x="646" y="174" class="bt">${ko ? "직접 렌더링" : "Custom renderer"}</text>
+  <text x="646" y="196" class="sub">${ko ? "React 18 · Vue · Svelte" : "React 18 · Vue · Svelte"}</text>
+  <text x="646" y="214" class="sub">${ko ? "순수 DOM · Canvas 등 자유 선택" : "Plain DOM · Canvas · any UI"}</text>
+
+  <text x="24" y="248" class="sub">${ko ? "코어는 행·열·줄 번호만 계산하므로, 어떤 UI 계층에서도 DOM을 재지 않고 바로 CSS Grid에 연결할 수 있습니다." : "The core computes only row, column, and line indices—wire it straight into CSS Grid or any renderer."}</text>
+</svg>
+`;
+}
+
+function customizingSelectors(lang) {
+  const ko = lang === "ko";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 410" width="880" height="410" role="img" aria-label="${ko ? "공개 CSS 선택자와 data-* 속성 DOM 위치 지도" : "Public CSS selectors and data-* attributes map"}">
+  <style>
+    text { font-family: ${FONT}; fill: #1f2328; }
+    .head { font-size: 13.5px; font-weight: 700; }
+    .sub { font-size: 11px; fill: #57606a; }
+    .mono { font-family: ${MONO}; font-size: 10.5px; font-weight: 600; fill: #0550ae; }
+    .mono-p { font-family: ${MONO}; font-size: 10.5px; font-weight: 600; fill: #6639ba; }
+    .mono-r { font-family: ${MONO}; font-size: 10.5px; font-weight: 600; fill: #9a6700; }
+    .chip { fill: #ddf4ff; stroke: #80ccff; stroke-width: 1; }
+    .chip-p { fill: #fbefff; stroke: #d8b9ff; stroke-width: 1; }
+    .chip-r { fill: #fff8c5; stroke: #d4a72c; stroke-width: 1; }
+    .line { stroke: #0969da; stroke-width: 1.3; fill: none; stroke-dasharray: 3 2; }
+    .line-p { stroke: #8250df; stroke-width: 1.3; fill: none; stroke-dasharray: 3 2; }
+    .line-r { stroke: #bf8700; stroke-width: 1.3; fill: none; stroke-dasharray: 3 2; }
+    .col-h { font-size: 11.5px; font-weight: 600; fill: #24292f; }
+    .time { font-size: 11px; fill: #6a737d; font-variant-numeric: tabular-nums; }
+    .card-t { font-size: 11.5px; fill: #1a3a6b; font-weight: 500; }
+  </style>
+  <rect width="880" height="410" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+  <text x="24" y="28" class="head">${ko ? "공개 CSS 선택자 · data-* 속성 DOM 위치 지도" : "Public CSS selectors and data-* attribute map"}</text>
+
+  <!-- Timetable mockup -->
+  <g transform="translate(215, 78)">
+    <rect x="0" y="0" width="450" height="256" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+    <!-- Group header -->
+    <rect x="0" y="0" width="450" height="28" rx="6" fill="#eef2f6"/>
+    <rect x="0" y="16" width="450" height="12" fill="#eef2f6"/>
+    <!-- Leaf header -->
+    <rect x="0" y="28" width="450" height="28" fill="#f6f8fa"/>
+    <!-- Corner -->
+    <rect x="0" y="0" width="68" height="56" rx="6" fill="#e6ebf1"/>
+    <rect x="52" y="0" width="16" height="56" fill="#e6ebf1"/>
+    <rect x="0" y="42" width="68" height="14" fill="#e6ebf1"/>
+    <!-- Time column -->
+    <rect x="0" y="56" width="68" height="200" fill="#f6f8fa"/>
+    <!-- Now row -->
+    <rect x="0" y="152" width="450" height="52" fill="#fff4e5"/>
+    <rect x="0" y="152" width="4" height="52" fill="#cf7300"/>
+    <!-- Lines -->
+    <line x1="68" y1="0" x2="68" y2="256" stroke="#d0d7de"/>
+    <line x1="68" y1="28" x2="450" y2="28" stroke="#d0d7de"/>
+    <line x1="0" y1="56" x2="450" y2="56" stroke="#d0d7de"/>
+    <line x1="259" y1="28" x2="259" y2="256" stroke="#e1e4e8"/>
+    <line x1="0" y1="152" x2="450" y2="152" stroke="#e1e4e8"/>
+    <line x1="0" y1="204" x2="450" y2="204" stroke="#e1e4e8"/>
+
+    <!-- Header texts -->
+    <text x="259" y="18" text-anchor="middle" class="col-h">Day 1</text>
+    <text x="163" y="46" text-anchor="middle" class="col-h">${ko ? "A실" : "Room A"}</text>
+    <text x="354" y="46" text-anchor="middle" class="col-h">${ko ? "B실" : "Room B"}</text>
+    <!-- Time texts -->
+    <text x="58" y="80" text-anchor="end" class="time">09:00</text>
+    <text x="58" y="176" text-anchor="end" class="time" style="fill:#a35200;font-weight:700;">09:10</text>
+    <text x="58" y="228" text-anchor="end" class="time">09:20</text>
+
+    <!-- Duration bar -->
+    <rect x="74" y="62" width="5" height="136" rx="2.5" fill="#4f86ec"/>
+    <!-- Card 1 (with start/end resize handles) -->
+    <rect x="85" y="62" width="168" height="38" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <rect x="91" y="62" width="156" height="4" rx="2" fill="#0969da" opacity="0.45"/>
+    <rect x="91" y="96" width="156" height="4" rx="2" fill="#0969da" opacity="0.45"/>
+    <text x="94" y="85" class="card-t">${ko ? "김 · 상담" : "Kim · Consult"}</text>
+    <!-- Card 2 -->
+    <rect x="85" y="106" width="168" height="38" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <text x="94" y="129" class="card-t">${ko ? "박 · 접수" : "Park · Check-in"}</text>
+    <!-- Empty clickable cell hint -->
+    <rect x="266" y="62" width="177" height="82" rx="4" fill="#f3f8ff" stroke="#b6cdf7" stroke-dasharray="4 3"/>
+    <text x="354" y="107" text-anchor="middle" style="font-size:10.5px;fill:#57606a;">${ko ? "클릭 가능 빈 영역" : "Clickable empty area"}</text>
+    <!-- Drop preview -->
+    <rect x="266" y="158" width="177" height="40" rx="4" fill="#fff0ee" stroke="#cf222e" stroke-width="1.4" stroke-dasharray="4 2"/>
+    <text x="354" y="182" text-anchor="middle" style="font-size:10.5px;fill:#cf222e;font-weight:600;">${ko ? "점심시간 · 거부됨" : "Lunch · refused"}</text>
+    <!-- Row 2 card -->
+    <rect x="85" y="210" width="168" height="38" rx="4" fill="#e8f0fe" stroke="#b6cdf7"/>
+    <text x="94" y="233" class="card-t">${ko ? "이 · 검토" : "Lee · Review"}</text>
+  </g>
+
+  <!-- Top callouts -->
+  <rect x="150" y="42" width="90" height="22" rx="4" class="chip"/>
+  <text x="195" y="57" text-anchor="middle" class="mono">.et-corner</text>
+  <path d="M225 64 L245 92" class="line"/><circle cx="245" cy="92" r="2.7" fill="#0969da"/>
+
+  <rect x="280" y="42" width="144" height="22" rx="4" class="chip"/>
+  <text x="352" y="57" text-anchor="middle" class="mono">.et-header--group</text>
+  <path d="M352 64 L352 84" class="line"/><circle cx="352" cy="84" r="2.7" fill="#0969da"/>
+
+  <rect x="444" y="42" width="214" height="22" rx="4" class="chip-p"/>
+  <text x="551" y="57" text-anchor="middle" class="mono-p">.et-header--leaf[data-column]</text>
+  <path d="M558 64 L568 112" class="line-p"/><circle cx="568" cy="112" r="2.7" fill="#8250df"/>
+
+  <!-- Left callouts -->
+  <rect x="18" y="88" width="166" height="22" rx="4" class="chip"/>
+  <text x="101" y="103" text-anchor="middle" class="mono">.et (.et--start/--repeat)</text>
+  <path d="M184 99 L215 99" class="line"/><circle cx="215" cy="99" r="2.7" fill="#0969da"/>
+
+  <rect x="18" y="160" width="166" height="22" rx="4" class="chip"/>
+  <text x="101" y="175" text-anchor="middle" class="mono">.et-bar[data-item]</text>
+  <path d="M184 171 L291 171" class="line"/><circle cx="291" cy="171" r="2.7" fill="#0969da"/>
+
+  <rect x="18" y="236" width="166" height="22" rx="4" class="chip"/>
+  <text x="101" y="251" text-anchor="middle" class="mono">.et-time / .et-time--now</text>
+  <path d="M184 247 L225 247" class="line"/><circle cx="225" cy="247" r="2.7" fill="#0969da"/>
+
+  <rect x="18" y="310" width="166" height="22" rx="4" class="chip-p"/>
+  <text x="101" y="325" text-anchor="middle" class="mono-p">.et-cell[data-row]</text>
+  <path d="M184 321 L296 321" class="line-p"/><circle cx="296" cy="321" r="2.7" fill="#8250df"/>
+
+  <!-- Right callouts -->
+  <rect x="692" y="104" width="168" height="22" rx="4" class="chip"/>
+  <text x="776" y="119" text-anchor="middle" class="mono">.et-resize-handle--end</text>
+  <path d="M692 115 L455 176" class="line"/><circle cx="455" cy="176" r="2.7" fill="#0969da"/>
+
+  <rect x="692" y="156" width="168" height="22" rx="4" class="chip-p"/>
+  <text x="776" y="171" text-anchor="middle" class="mono-p">.et-cell-hit (onCellClick)</text>
+  <path d="M692 167 L644 176" class="line-p"/><circle cx="644" cy="176" r="2.7" fill="#8250df"/>
+
+  <rect x="692" y="212" width="168" height="22" rx="4" class="chip"/>
+  <text x="776" y="227" text-anchor="middle" class="mono">.et-card[data-item]</text>
+  <path d="M692 223 L468 202" class="line"/><circle cx="468" cy="202" r="2.7" fill="#0969da"/>
+
+  <rect x="692" y="264" width="168" height="22" rx="4" class="chip-r"/>
+  <text x="776" y="279" text-anchor="middle" class="mono-r">.et-drop / .et-drop-reason</text>
+  <path d="M692 275 L650 256" class="line-r"/><circle cx="650" cy="256" r="2.7" fill="#bf8700"/>
+
+  <!-- Footer legend -->
+  <rect x="24" y="352" width="832" height="40" rx="6" fill="#f6f8fa" stroke="#e1e4e8"/>
+  <text x="38" y="376" class="sub" style="font-weight:600;fill:#24292f;">${ko ? "주요 상태 클래스 · 속성:" : "State classes / attributes:"}</text>
+  <text x="${ko ? 192 : 206}" y="376" class="mono">.et--editable  .et--dragging  .et--selecting  .et--resize  .et--drop-refused</text>
+  <text x="642" y="376" class="mono-p">[data-disabled]  [aria-current="time"]</text>
+</svg>
+`;
+}
+
+function releasingPipeline(lang) {
+  const ko = lang === "ko";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="880" height="300" role="img" aria-label="${ko ? "CI 검증, Pages 자동 배포, npm 수동 릴리스 흐름도" : "CI checks, automatic Pages deploy, and manual npm release pipeline"}">
+  <defs>
+    <marker id="rarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#57606a"/>
+    </marker>
+    <marker id="rarr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0969da"/>
+    </marker>
+    <marker id="rarr-o" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#bc4c00"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: ${FONT}; fill: #1f2328; }
+    .track { font-size: 12px; font-weight: 700; }
+    .bt { font-size: 12px; font-weight: 700; }
+    .sub { font-size: 10.5px; fill: #57606a; }
+    .mono { font-family: ${MONO}; font-size: 10px; font-weight: 600; fill: #0550ae; }
+    .mono-o { font-family: ${MONO}; font-size: 10px; font-weight: 600; fill: #953800; }
+  </style>
+  <rect width="880" height="300" rx="10" fill="#ffffff" stroke="#e1e4e8"/>
+
+  <!-- Track 1: Automated CI + Pages -->
+  <rect x="20" y="20" width="840" height="122" rx="8" fill="#f6fbff" stroke="#b6e3ff"/>
+  <text x="36" y="42" class="track" style="fill:#0550ae;">${ko ? "자동 트랙 — PR · main push (ci.yml, mutation.yml, pages.yml)" : "Automated track — PR &amp; main push (ci.yml, mutation.yml, pages.yml)"}</text>
+
+  <rect x="36" y="58" width="150" height="68" rx="6" fill="#ffffff" stroke="#80ccff"/>
+  <text x="111" y="84" text-anchor="middle" class="bt">${ko ? "1. PR 생성" : "1. Open PR"}</text>
+  <text x="111" y="106" text-anchor="middle" class="sub">${ko ? "버전·CHANGELOG 확인" : "Version &amp; changelog"}</text>
+
+  <path d="M186 92 L214 92" stroke="#0969da" stroke-width="1.5" marker-end="url(#rarr-b)"/>
+
+  <rect x="218" y="58" width="212" height="68" rx="6" fill="#ffffff" stroke="#80ccff"/>
+  <text x="324" y="81" text-anchor="middle" class="bt">${ko ? "2. CI 전체 검증" : "2. Full CI checks"}</text>
+  <text x="324" y="100" text-anchor="middle" class="sub">${ko ? "Node 22·24·26 · Storybook" : "Node 22·24·26 · Storybook"}</text>
+  <text x="324" y="116" text-anchor="middle" class="mono">Stryker mutation</text>
+
+  <path d="M430 92 L458 92" stroke="#0969da" stroke-width="1.5" marker-end="url(#rarr-b)"/>
+
+  <rect x="462" y="58" width="156" height="68" rx="6" fill="#ffffff" stroke="#80ccff"/>
+  <text x="540" y="84" text-anchor="middle" class="bt">${ko ? "3. main 병합" : "3. Merge to main"}</text>
+  <text x="540" y="106" text-anchor="middle" class="sub">${ko ? "Squash &amp; 브랜치 삭제" : "Squash &amp; auto-delete"}</text>
+
+  <path d="M618 92 L646 92" stroke="#0969da" stroke-width="1.5" marker-end="url(#rarr-b)"/>
+
+  <rect x="650" y="58" width="194" height="68" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1.3"/>
+  <text x="747" y="81" text-anchor="middle" class="bt" style="fill:#0550ae;">${ko ? "4. GitHub Pages 배포" : "4. GitHub Pages deploy"}</text>
+  <text x="747" y="100" text-anchor="middle" class="sub">${ko ? "문서 사이트 (한·영)" : "Docs site (EN / KO)"}</text>
+  <text x="747" y="116" text-anchor="middle" class="mono">${ko ? "+ /storybook/ 통합 빌드" : "+ /storybook/ bundle"}</text>
+
+  <!-- Track 2: Manual npm release -->
+  <rect x="20" y="158" width="840" height="122" rx="8" fill="#fffaf0" stroke="#f0d49a"/>
+  <text x="36" y="180" class="track" style="fill:#953800;">${ko ? "수동 트랙 — Actions 수동 실행 전용 (release.yml, workflow_dispatch)" : "Manual track — workflow_dispatch only (release.yml)"}</text>
+
+  <rect x="36" y="196" width="234" height="68" rx="6" fill="#ffffff" stroke="#d4a72c"/>
+  <text x="153" y="219" text-anchor="middle" class="bt">${ko ? "1. Dry run 사전 검증" : "1. Dry run verification"}</text>
+  <text x="153" y="238" text-anchor="middle" class="mono-o">publish = false</text>
+  <text x="153" y="254" text-anchor="middle" class="sub">${ko ? "check:packages · npm whoami" : "check:packages · npm whoami"}</text>
+
+  <path d="M270 230 L306 230" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#rarr-o)"/>
+
+  <rect x="310" y="196" width="206" height="68" rx="6" fill="#ffffff" stroke="#d4a72c"/>
+  <text x="413" y="219" text-anchor="middle" class="bt">${ko ? "2. 실제 배포 실행" : "2. Publish run"}</text>
+  <text x="413" y="238" text-anchor="middle" class="mono-o">publish = true</text>
+  <text x="413" y="254" text-anchor="middle" class="sub">${ko ? "NPM_TOKEN 또는 OIDC" : "NPM_TOKEN or OIDC"}</text>
+
+  <path d="M516 230 L552 230" stroke="#bc4c00" stroke-width="1.5" marker-end="url(#rarr-o)"/>
+
+  <rect x="556" y="196" width="288" height="68" rx="6" fill="#fff8c5" stroke="#bc4c00" stroke-width="1.3"/>
+  <text x="700" y="219" text-anchor="middle" class="bt" style="fill:#7d4e00;">${ko ? "3. npm 동시 배포 + 릴리스" : "3. Dual npm publish + release"}</text>
+  <text x="700" y="238" text-anchor="middle" class="sub">${ko ? "core + react 동일 버전 (provenance)" : "core + react same version (provenance)"}</text>
+  <text x="700" y="254" text-anchor="middle" class="mono-o">git tag vx.y.z + GitHub Release</text>
+</svg>
+`;
+}
+
 export function generateSvgs(outDir) {
   const files = [
     ["theming-anatomy-ko.svg", themingAnatomy("ko")],
@@ -316,6 +602,12 @@ export function generateSvgs(outDir) {
     ["performance-virtual-2d-en.svg", performanceVirtual2d("en")],
     ["comparison-elastic-vs-fixed-ko.svg", comparisonDiagram("ko")],
     ["comparison-elastic-vs-fixed-en.svg", comparisonDiagram("en")],
+    ["api-core-flow-ko.svg", apiCoreFlow("ko")],
+    ["api-core-flow-en.svg", apiCoreFlow("en")],
+    ["customizing-selectors-ko.svg", customizingSelectors("ko")],
+    ["customizing-selectors-en.svg", customizingSelectors("en")],
+    ["releasing-pipeline-ko.svg", releasingPipeline("ko")],
+    ["releasing-pipeline-en.svg", releasingPipeline("en")],
   ];
   for (const [name, content] of files) {
     writeFileSync(join(outDir, name), content, "utf8");

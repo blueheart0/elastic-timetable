@@ -2,82 +2,95 @@
 
 [English](./customizing.md)
 
-안전한 것부터 구체적인 것까지 세 단계가 있습니다. 목적을 이루는 가장 앞 단계를 쓰세요.
+커스터마이징은 안전한 순서대로 세 단계로 나뉩니다. 요구사항을 만족하는 가장 앞 단계를 사용하세요.
 
-| 단계           | 바꾸는 것                                 | 방법                                                   |
-| -------------- | ----------------------------------------- | ------------------------------------------------------ |
-| 1. 테마 변수   | 색, 크기, 글꼴, 모서리, 그림자, 다크 모드 | `--et-*` 커스텀 속성([theming.ko.md](./theming.ko.md)) |
-| 2. 요소 선택자 | 변수로 안 되는 나머지                     | 아래의 고정 클래스 이름과 data 속성에 직접 CSS 작성    |
-| 3. 렌더 함수   | 카드, 시간 라벨, 열 헤더 안의 내용        | `renderItem`, `renderTime`, `renderColumnHeader` prop  |
+| 단계                | 변경 대상                                 | 방법                                                                               |
+| ------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1. 테마 변수        | 색, 크기, 글꼴, 모서리, 그림자, 다크 모드 | `--et-*` 커스텀 속성 ([테마와 다크 모드](./theming.ko.md))                         |
+| 2. 요소 선택자      | 변수로 조절되지 않는 세부 스타일          | 아래 공개 클래스·`data-*` 속성에 CSS 작성                                          |
+| 3. 클래스·렌더 prop | 일정·셀별 클래스 및 내부 마크업           | `itemClassName`, `cellClassName`, `renderItem`, `renderTime`, `renderColumnHeader` |
 
 ## CSS 불러오기
 
-스타일시트는 런타임이 없는 일반 CSS입니다. 내 CSS보다 먼저 한 번 불러옵니다.
+스타일시트는 런타임이 없는 일반 CSS입니다. 직접 작성한 CSS보다 먼저 한 번만 불러오세요.
 
 ```ts
-// JavaScript에서 (Vite, webpack, Next.js 등 번들러):
+// 번들러 (Vite, webpack, Next.js 등)
 import "@blueheart0/elastic-timetable-react/styles.css";
-import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; // 선택: 완성된 테마
-import "./my-timetable.css"; // 내 변수와 덮어쓰기
+import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; // 선택: 독립 프리셋
+import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 ```
 
 ```css
-/* 또는 CSS에서: */
+/* 또는 CSS에서 불러오기 */
 @import "@blueheart0/elastic-timetable-react/styles.css";
 @import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css";
 ```
 
-`dist/` 파일을 `<link rel="stylesheet">`로 걸어도 같습니다. 일반 CSS라서 서버 렌더링한 HTML도 처음 그릴 때부터
-스타일이 적용되고 색 구성도 CSS가 고르므로 잘못된 테마가 잠깐 보이는 일이 없습니다.
+`dist/` 파일을 `<link rel="stylesheet">`로 연결해도 동일합니다. 일반 CSS이므로 SSR 환경에서도 첫 페인트부터 스타일과 색상 모드가 적용되어 테마 깜빡임이 없습니다.
 
-## 표의 prop
+## 스타일 관련 Props
 
-| Prop                 | 용도                                                              |
-| -------------------- | ----------------------------------------------------------------- |
-| `className`          | 루트 `.et` 요소에 클래스 추가: 테마 클래스, `et--dark`, 내 클래스 |
-| `style`              | 루트의 인라인 스타일, 예: `{ "--et-line-height": "1.5rem" }`      |
-| `itemClassName`      | 일정의 카드와 기간 막대에 붙일 클래스(예: 종류)                   |
-| `cellClassName`      | 본문 셀에 붙일 추가 클래스(예: 점심시간, 휴무 시간대)             |
-| `renderItem`         | 카드 내용. 기본값: 일정의 `title`                                 |
-| `renderTime`         | 시간 라벨 내용. 기본값: `HH:MM`                                   |
-| `renderColumnHeader` | 열 헤더 내용. 기본값: 열의 `label`                                |
+| Prop                 | 용도                                                                   |
+| -------------------- | ---------------------------------------------------------------------- |
+| `className`          | 루트 `.et` 요소에 클래스 추가 (테마 클래스, `et--dark`, 사용자 클래스) |
+| `style`              | 루트 인라인 스타일 (예: `{ "--et-line-height": "1.5rem" }`)            |
+| `itemClassName`      | 일정의 카드와 기간 막대에 공통 클래스 부여 (예: 유형별 색)             |
+| `cellClassName`      | 본문 셀에 클래스 부여 (예: 점심시간, 휴무 시간대)                      |
+| `renderItem`         | 카드 내부 내용 커스터마이징 (기본: `item.title`)                       |
+| `renderTime`         | 시간 축 라벨 커스터마이징 (기본: `HH:mm`)                              |
+| `renderColumnHeader` | 열 헤더 내용 커스터마이징 (기본: `cell.label`)                         |
 
-## 요소
+## 공개 선택자와 속성
 
-아래 클래스 이름과 data 속성은 공개 인터페이스이며 메이저 버전이 아니면 바뀌지 않습니다.
+아래 클래스와 `data-*` 속성은 공개 API이며 메이저 버전 변경 전까지 유지됩니다.
 
-| 선택자                                                  | 요소                                                                     |
-| ------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `.et`                                                   | 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual` 포함        |
-| `.et--light`, `.et--dark`                               | 고정 색 구성                                                             |
-| `.et-corner`                                            | 시간 열 상단 좌측 코너                                                   |
-| `.et-header`                                            | 열 헤더. `.et-header--leaf` 또는 `.et-header--group`(중첩 열)            |
-| `.et-time`                                              | 왼쪽 열 시간 라벨. 현재 시각은 `.et-time--now`                           |
-| `.et-cell`                                              | 본문 셀. `now` 행은 `.et-cell--now`, 비활성화 셀은 `.et-cell--disabled`  |
-| `.et-card`                                              | 일정 카드 (`onItemClick`이 있으면 `<button>`)                            |
-| `.et-card--continues`, `.et-card--continued`            | `mode="repeat"`에서 다음 행으로 이어짐 / 위 행에서 이어짐                |
-| `.et-bar`                                               | 기간 막대 (`mode="start"`, 여러 행에 걸친 일정)                          |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`  | 이동·리사이즈·외부 드롭 미리보기, 거부 상태, 자정 뒤 이어짐              |
-| `.et-drop-label`, `.et-drop-reason`                     | 미리보기 시간 라벨, 거부 사유 텍스트                                     |
-| `.et-select`, `.et-select--refused`, `.et-select-label` | 시간 범위 선택 미리보기(`onRangeSelect`), 거부 상태, 선택 시간·사유 라벨 |
-| `.et-card--dragging`, `.et-card--armed`                 | 드래그 중인 카드, 터치 길게 누르기로 집힌 카드                           |
-| `.et-card--resize-both`                                 | 시작·끝 양쪽 리사이즈 핸들을 모두 표시하는 카드                          |
-| `.et-resize-handle`, `--start`, `--end`                 | 리사이즈 핸들 및 가장자리 변형 (`.et-resize-handle--start` / `--end`)    |
-| `.et--editable`, `.et--dragging`, `.et--selecting`      | 표 상태: 편집 가능, 드래그 중, 범위 선택 중                              |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`   | 표 상태: 리사이즈 중 (전체 및 활성 가장자리)                             |
-| `.et--drop-refused`                                     | 표 상태: 현재 드롭 대상이 거부됨                                         |
-| `.et-cell-hit`                                          | `onCellClick`이 있을 때 카드 뒤 클릭 영역                                |
-| `[data-column="<id>"]`                                  | 열 헤더와 본문 셀: 열 id                                                 |
-| `[data-row="<index>"]`                                  | 시간 라벨과 본문 셀: 행 번호                                             |
-| `[data-item="<id>"]`                                    | 카드와 막대: 일정 id                                                     |
-| `[data-disabled]`                                       | `isCellDisabled` 비활성화 셀 (`aria-disabled="true"` 동시 부여)          |
-| `[aria-current="time"]`                                 | 현재 행의 시간 라벨과 셀                                                 |
+![공개 클래스와 data-* 속성이 붙는 DOM 위치 지도](./images/customizing-selectors-ko.svg)
 
-내부 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 어느 버전에서든 바뀔 수 있습니다.
+### 기본 구조 선택자
 
-## 선택자로 덮어쓰기
+| 선택자                                       | 대상 요소                                                              |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| `.et`                                        | 루트 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual` 포함 |
+| `.et--light`, `.et--dark`                    | 라이트 / 다크 색상 모드 고정                                           |
+| `.et-corner`                                 | 시간 열 좌상단 코너 헤더                                               |
+| `.et-header`                                 | 열 헤더 (`.et-header--leaf` 또는 중첩 그룹 `.et-header--group`)        |
+| `.et-time`                                   | 왼쪽 시간 축 라벨 (현재 시각 행: `.et-time--now`)                      |
+| `.et-cell`                                   | 본문 셀 (현재 행: `.et-cell--now`, 비활성 셀: `.et-cell--disabled`)    |
+| `.et-cell-hit`                               | `onCellClick` 사용 시 카드 뒤 빈 영역 클릭 버튼                        |
+| `.et-card`                                   | 일정 카드 (`onItemClick` 등 상호작용 시 `<button>`)                    |
+| `.et-card--continues`, `.et-card--continued` | `mode="repeat"`에서 다음 행으로 이어짐 / 위 행에서 이어짐              |
+| `.et-bar`                                    | 기간 막대 (`mode="start"`, 여러 행 일정)                               |
 
-스타일시트는 클래스 하나짜리 선택자를 씁니다. 내 규칙을 클래스 하나 더 아래에 두면 불러온 순서와 상관없이 이깁니다.
+### 편집·드래그·범위 선택 선택자
+
+| 선택자                                                  | 대상 요소 및 상태                                                     |
+| ------------------------------------------------------- | --------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`      | 표 상태: 편집 가능, 드래그 중, 범위 선택 중                           |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`   | 표 상태: 리사이즈 중 (전체 및 활성 가장자리)                          |
+| `.et--drop-refused`                                     | 표 상태: 현재 드롭 대상이 거부된 상태                                 |
+| `.et-card--dragging`, `.et-card--armed`                 | 드래그 중인 카드, 터치 길게 누르기로 집힌 카드                        |
+| `.et-card--resize-both`                                 | 시작·끝 양쪽 리사이즈 핸들을 모두 표시하는 카드                       |
+| `.et-resize-handle`, `--start`, `--end`                 | 리사이즈 핸들 및 가장자리 변형 (`.et-resize-handle--start` / `--end`) |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`  | 이동·리사이즈·외부 드롭 미리보기, 거부 상태, 자정 뒤 이월             |
+| `.et-drop-label`, `.et-drop-reason`                     | 드롭 미리보기 시간 라벨, 거부 사유 텍스트                             |
+| `.et-select`, `.et-select--refused`, `.et-select-label` | 범위 선택(`onRangeSelect`) 미리보기, 거부 상태, 선택 시간·사유 라벨   |
+
+### 데이터 및 접근성 속성
+
+| 속성                    | 부여 위치                                                       |
+| ----------------------- | --------------------------------------------------------------- |
+| `[data-column="<id>"]`  | 열 헤더와 본문 셀의 열 ID                                       |
+| `[data-row="<index>"]`  | 시간 라벨과 본문 셀의 행 번호                                   |
+| `[data-item="<id>"]`    | 카드와 기간 막대의 일정 ID                                      |
+| `[data-disabled]`       | `isCellDisabled` 비활성화 셀 (`aria-disabled="true"` 동시 부여) |
+| `[aria-current="time"]` | 현재 시각 행의 시간 라벨과 본문 셀                              |
+
+내부 전용 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 예고 없이 바뀔 수 있으므로 선택자로 사용하지 마세요.
+
+## 선택자 덮어쓰기 원칙
+
+기본 스타일시트는 단일 클래스 선택자만 사용합니다. 상위 래퍼 클래스를 하나 덧붙이면 import 순서와 무관하게 우선 적용됩니다.
 
 ```css
 /* <div class="my-schedule"><ElasticTimetable … /></div> */
@@ -92,32 +105,26 @@ import "./my-timetable.css"; // 내 변수와 덮어쓰기
 }
 ```
 
-변수는 `.et`에서 한 번 읽으므로 카드 하나에 `--et-card-bg`를 설정해도 아무 일도 일어나지 않습니다. 카드 하나나 열
-하나만 바꾸려면 위처럼 속성 자체(`background`, `border-color`, `color`)를 설정하세요.
+`--et-*` 변수는 `.et` 루트에서 한 번만 읽으므로 개별 카드에 `--et-card-bg`를 지정해도 반영되지 않습니다. 특정 카드나 열 하나만 바꾸려면 위처럼 `background`, `border-color`, `color` 속성을 직접 지정하세요.
 
-### 표가 제대로 동작하게 지킬 것
+- **크기 변경은 변수로만:** 카드·셀에 `padding`, `border-width`, `height`를 직접 추가하지 말고 `--et-line-height`, `--et-cell-padding` 같은 크기 변수를 조정하세요. 가상화 높이 측정이 이 값에 의존합니다.
+- **레이아웃 변수 수정 금지:** `--et-lines`, `--et-bar-lanes`, `--et-bar-lane`은 렌더러가 배치에 사용하므로 덮어쓰지 마세요.
+- **포커스 표시 유지:** `.et-card`나 `.et-cell-hit`의 `outline`을 변경할 때는 `:focus-visible`에 대체 표시를 반드시 제공하세요.
+- **레이아웃에 영향을 주지 않는 장식:** `box-shadow`, `background-image`, `border-color`, `border-style`, `font-*`, `letter-spacing`, `text-transform`은 자유롭게 변경할 수 있습니다.
 
-- **크기는 변수로만.** 카드와 셀에 padding, border, height를 더하지 말고 `--et-line-height`, `--et-cell-padding` 같은
-  크기 변수를 바꾸세요. 가상화된 표가 이 값을 잽니다.
-- `--et-lines`, `--et-bar-lanes`, `--et-bar-lane`은 **절대 설정하지 마세요.** 렌더러가 배치에 씁니다.
-- **포커스를 보이게 유지하세요.** `.et-card`나 `.et-cell-hit`의 `outline`을 바꾸면 `:focus-visible`에 보이는 대체
-  표시를 주세요.
-- 자리를 차지하지 않는 장식은 괜찮습니다: `box-shadow`, `background-image`, `border-color`, `border-style`,
-  `font-*`, `letter-spacing`, `text-transform`.
-
-## 예제
+## 스타일 레시피
 
 ![종류별 카드 색(kind-meeting, kind-consult), 3번 열 강조, repeat 점선 이어짐 적용 결과](./images/customizing-recipes-ko.png)
 
-Storybook의 **Theming → Style recipes**에서 실제로 볼 수 있습니다.
+Storybook의 **Theming → Style recipes**에서 실시간으로 확인할 수 있습니다.
 
 ```tsx
-const kindClass = (item) => `kind-${item.kind}`; // 고정: 컴포넌트 밖에서 한 번 정의
-<ElasticTimetable itemClassName={kindClass} … />
+const kindClass = (item) => `kind-${item.kind}`; // 리렌더마다 새로 만들지 않도록 컴포넌트 밖에서 정의
+<ElasticTimetable itemClassName={kindClass} … />;
 ```
 
 ```css
-/* 항목 종류별 색: itemClassName이 카드와 기간 막대에 클래스를 붙입니다. */
+/* 1. 유형별 카드·막대 색상 */
 .my-schedule .et-card.kind-meeting {
   background: light-dark(#e7f5ff, #10304a);
   border-color: light-dark(#74c0fc, #1c7ed6);
@@ -126,10 +133,8 @@ const kindClass = (item) => `kind-${item.kind}`; // 고정: 컴포넌트 밖에�
 .my-schedule .et-bar.kind-meeting {
   background: light-dark(#1c7ed6, #4dabf7);
 }
-```
 
-```css
-/* 열 하나 강조: 열 헤더와 셀이 같은 data-column을 가집니다. */
+/* 2. 특정 열 강조 */
 .my-schedule .et-header[data-column="room-3"] {
   box-shadow: inset 0 -2px 0 #7048e8;
 }
@@ -137,7 +142,7 @@ const kindClass = (item) => `kind-${item.kind}`; // 고정: 컴포넌트 밖에�
   background: #f3f0ff;
 }
 
-/* mode="repeat": 항목이 이어지는 쪽 모서리를 점선으로 엽니다. */
+/* 3. mode="repeat" 이어지는 가장자리 점선 처리 */
 .my-schedule .et-card--continues {
   border-bottom-style: dashed;
   border-end-start-radius: 0;
@@ -150,29 +155,24 @@ const kindClass = (item) => `kind-${item.kind}`; // 고정: 컴포넌트 밖에�
 }
 ```
 
-## cascade layer와 Tailwind
+## `@layer` 및 Tailwind 연동
 
-스타일시트는 cascade layer에 들어 있지 **않습니다.** layer 밖의 규칙은 명시도와 상관없이 모든 layer 안의 규칙을
-이기므로 내 CSS가 `@layer` 안에 있다면(Tailwind v4는 유틸리티를 `@layer utilities`에 둡니다) 표를 별도 layer로,
-내 layer보다 앞에 불러오세요.
+기본 스타일시트는 cascade layer 안에 들어 있지 않습니다. `@layer` 밖의 규칙은 명시도와 관계없이 모든 `@layer` 내부 규칙보다 우선하므로, Tailwind v4처럼 유틸리티가 `@layer utilities`에 있는 프로젝트에서는 표 스타일을 앞선 레이어로 불러오세요.
 
 ```css
 @layer elastic-timetable, base, components, utilities;
 @import "@blueheart0/elastic-timetable-react/styles.css" layer(elastic-timetable);
 ```
 
-변수는 layer의 영향을 받지 않으므로(스타일시트는 읽기만 함) `--et-*` 값은 어느 쪽이든 동작합니다.
-
-Tailwind에서는 arbitrary property로 표나 부모에 변수를 설정할 수 있습니다.
+커스텀 속성(`--et-*`)은 레이어 영향을 받지 않으므로 Tailwind의 임의 속성(arbitrary property) 문법으로 바로 지정할 수 있습니다.
 
 ```tsx
 <ElasticTimetable className="[--et-card-bg:var(--color-amber-100)] [--et-line-height:1.5rem]" … />
 ```
 
-## CSS Modules와 CSS-in-JS
+## CSS Modules 및 CSS-in-JS
 
-커스텀 속성은 전역이라 모듈 클래스나 styled component에서 설정한 변수도 표에 닿습니다. 표의 요소를 고르는 선택자는
-CSS Modules에서 `:global`이 필요합니다.
+`--et-*` 변수는 일반 상속 속성이므로 모듈 클래스나 styled 컴포넌트에서 선언해도 표에 전달됩니다. 내부 클래스 선택자는 CSS Modules에서 `:global(...)`로 감싸세요.
 
 ```css
 /* Schedule.module.css */
@@ -187,11 +187,12 @@ CSS Modules에서 `:global`이 필요합니다.
 ```tsx
 const Schedule = styled.div`
   --et-card-bg: #fff3bf;
-  .et-header { text-align: start; }
+  .et-header {
+    text-align: start;
+  }
 `;
 ```
 
 ## Windows 고대비 모드
 
-`forced-colors: active`에서는 브라우저가 색을 바꾸고 그림자를 없앱니다. 그때 스타일시트는 카드, 막대, 현재 행에
-시스템 색으로 실제 테두리를 그립니다. 정보를 색만으로 전하지 말고 모양이나 글자로도 전하세요.
+`forced-colors: active` 환경에서는 브라우저가 색상을 시스템 색으로 대체하고 그림자를 제거합니다. 기본 스타일시트는 이때 카드·막대·현재 행에 실제 테두리를 그려 구분을 유지합니다. 상태 정보를 색만으로 전달하지 말고 아이콘·텍스트·모양을 함께 제공하세요.

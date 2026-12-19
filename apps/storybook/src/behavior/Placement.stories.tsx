@@ -10,8 +10,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "An item belongs to the row containing its start, its end is exclusive, and parts outside the axis are clipped. Items that cannot be placed are listed under the table (`skipped`). Overnight items continue past midnight, also into the next day's column. Rules P1–P7 in [docs/behavior.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md#which-rows-an-item-occupies).",
-          "일정은 시작 시각이 속한 행에 놓이고, 끝 시각은 포함하지 않으며, 축 밖의 부분은 잘립니다. 놓을 수 없는 일정은 표 아래에 나옵니다(`skipped`). 밤을 넘기는 일정은 자정 뒤로 이어지고, 다음 날 열에도 그려집니다. 규칙 P1–P7은 [docs/behavior.ko.md](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md#일정이-차지하는-행)에 있습니다.",
+          "An item belongs to the row containing its start, its end is exclusive, and parts outside the axis are clipped. Items that cannot be placed are listed under the table (`skipped`). Overnight items continue past midnight, also into the next day's column. Rules P1–P7 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#item-placement-and-overnight-p1-p7).",
+          "일정은 시작 시각이 속한 행에 배치되고, 끝 시각은 포함하지 않으며, 축 밖의 부분은 잘립니다. 배치할 수 없는 일정은 표 아래에 표시됩니다(`skipped`). 밤샘 일정은 자정 뒤로 이어지고 다음 날 열에도 그려집니다. 규칙 P1–P7은 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#일정의-행-배치와-자정-넘김-p1-p7)에 있습니다.",
         ),
       },
     },

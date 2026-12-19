@@ -260,12 +260,11 @@ Rules of thumb:
 </En>
 <Ko>
 
-경험칙:
+작성 시 주의할 점:
 
-- 크기는 크기 변수로 바꾸고, 카드와 셀에 padding, border, height를 직접 주지 마세요.
-- 글자 대비는 두 스킴 모두에서 4.5:1 이상으로 유지하세요. 시간 라벨(`--et-muted`, `--et-now-fg`)이 `--et-header-bg` 위에
-  놓인다는 점을 기억하세요.
-- 사용자가 일반 클래스로 덮어쓸 수 있도록 선택자는 `:where(.my-theme) .et-card`처럼 쓰세요.
+- 크기는 크기 변수로 바꾸고, 카드와 셀에 `padding`, `border`, `height`를 직접 주지 마세요.
+- 글자 명도 대비는 라이트·다크 모드 모두 4.5:1 이상으로 유지하세요. 시간 라벨(`--et-muted`, `--et-now-fg`)이 `--et-header-bg` 위에 놓인다는 점을 고려하세요.
+- 사용자가 일반 클래스로 쉽게 덮어쓸 수 있도록 선택자는 `:where(.my-theme) .et-card`처럼 작성하세요.
 - 값은 먼저 <Go to="docs/theming-variable-controls--docs">Variable controls</Go>에서 시험해 보세요.
 
 </Ko>

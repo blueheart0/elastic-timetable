@@ -1,15 +1,12 @@
 # @blueheart0/elastic-timetable
 
-[웹사이트와 문서](https://blueheart0.github.io/elastic-timetable/ko/) · [Core API](https://blueheart0.github.io/elastic-timetable/ko/docs/api) · [English](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.md)
+[웹사이트와 문서](https://blueheart0.github.io/elastic-timetable/ko/) · [Core API](https://blueheart0.github.io/elastic-timetable/ko/docs/api#코어-직접-쓰기) · [English](https://github.com/blueheart0/elastic-timetable/blob/main/packages/core/README.md)
 
-elastic-timetable의 레이아웃 엔진입니다. 프레임워크도 의존성도 없습니다. 시간 줄 간격은 고정입니다. 한 줄에 항목이
-여러 개 들어오면 그 줄이 모든 열에서 함께 높아지고 항목은 순서대로 쌓입니다.
+`elastic-timetable`의 레이아웃 엔진입니다. 프레임워크와 외부 의존성이 없으며, 고정 간격 시간 행에 일정이 여러 개 몰리면 모든 열에서 해당 행의 줄 수를 함께 늘려 순서대로 쌓습니다.
 
-이 패키지는 레이아웃 계산만 합니다. 바로 쓸 수 있는 React 컴포넌트는
-[`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react)를 쓰세요. 이 패키지의 모든 것을
-다시 내보냅니다.
+레이아웃 계산만 담당하므로 바로 쓸 수 있는 React 19 컴포넌트가 필요하면 이 패키지를 다시 내보내는 [`@blueheart0/elastic-timetable-react`](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react)를 사용하세요.
 
-> **상태:** 초기 개발 단계(v0.x)입니다. API가 바뀔 수 있습니다.
+> **상태:** 초기 개발 단계(v0.x)로 API가 변경될 수 있습니다.
 
 ## 설치
 
@@ -17,7 +14,7 @@ elastic-timetable의 레이아웃 엔진입니다. 프레임워크도 의존성�
 npm install @blueheart0/elastic-timetable
 ```
 
-ESM 전용입니다. TypeScript 타입이 들어 있습니다.
+ESM 전용이며 TypeScript 타입이 포함되어 있습니다.
 
 ## 사용법
 
@@ -35,23 +32,28 @@ const items = [
   { id: "3", column: "b", start: "09:10", end: "09:20", title: "이 · 검토" },
 ];
 
-const layout = computeLayout(items, columns, { start: "09:00", end: "18:00", step: 10, mode: "start" });
+const layout = computeLayout(items, columns, {
+  start: "09:00",
+  end: "18:00",
+  step: 10,
+  mode: "start",
+  maxBarLanes: 3,
+});
 
-layout.rows; // [{ index, start, end, lines }]  (lines = 항목 수로 센 줄 높이)
-layout.placements; // 카드 { row, line, columnIndex, ... }와 막대 { rowStart, rowEnd, lane, ... }
-layout.skipped; // 범위 밖이거나 없는 열에 든 항목
+layout.rows; // [{ index, start, end, lines }] (lines = 카드 단위 행 높이)
+layout.placements; // 카드 { row, line, columnIndex, ... } 및 막대 { rowStart, rowEnd, lane, ... }
+layout.hiddenBars; // maxBarLanes 제한으로 열별 생략된 막대 수
+layout.skipped; // 범위 밖이거나 존재하지 않는 열의 일정
 ```
 
-결과는 DOM, canvas, 다른 프레임워크 등 무엇으로든 그릴 수 있습니다.
+계산 결과는 DOM, Canvas, React 18, Vue, Svelte 등 어떤 UI 계층에도 연결할 수 있습니다.
 
-- **시간 입력**: 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal` 객체
-- **쌓기 순서**: 칸 안의 항목은 `order`, 그다음 입력 순서로 정렬합니다.
-- **`mode`**: `"start"`는 항목이 시작하는 줄에 카드 하나와 걸친 줄에 진행 막대를 두고 `"repeat"`은 걸친 모든 줄에
-  카드를 반복합니다.
-- **중첩 열**: 열에 `children`을 주면 됩니다(예: 날짜 × 방). 항목은 가장 아래 열의 id를 씁니다.
+- **시간 입력:** 숫자 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal`, dayjs/Moment 객체
+- **쌓기 순서:** 셀 안의 일정은 `order` 오름차순, 동률 시 입력 순서를 따릅니다.
+- **`mode`:** `"start"`는 시작 행 카드와 걸친 행의 기간 막대를, `"repeat"`는 걸친 모든 행의 카드를 배치합니다.
+- **중첩 열 및 열 너비:** `children`으로 다단 열(예: 날짜 × 방)을 구성하고 리프 열마다 `width`/`minWidth`를 지정할 수 있습니다.
 
-정확한 레이아웃 규칙은 [레이아웃 동작 명세](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior)에
-정리되어 있습니다.
+정확한 규칙(`R1`–`V8`)은 [레이아웃 동작 명세](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior)를 참고하세요.
 
 ## 링크
 

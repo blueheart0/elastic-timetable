@@ -2,83 +2,95 @@
 
 [한국어](./customizing.ko.md)
 
-There are three levels, from the safest to the most specific. Use the first one that does the job:
+Customization follows three levels, from safest to most specific. Start with the earliest level that solves your case.
 
-| Level                     | What you change                                     | How                                                               |
-| ------------------------- | --------------------------------------------------- | ----------------------------------------------------------------- |
-| 1. Theme variables        | Colors, sizes, fonts, corners, shadows, dark mode   | `--et-*` custom properties ([theming.md](./theming.md))           |
-| 2. Selectors on the parts | Anything the variables don't cover                  | Your CSS on the stable class names and data attributes below      |
-| 3. Props                  | Classes per item, content of cards, labels, headers | `itemClassName`, `renderItem`, `renderTime`, `renderColumnHeader` |
+| Level                   | What you change                                   | How                                                                                |
+| ----------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1. Theme variables      | Colors, sizes, fonts, corners, shadows, dark mode | `--et-*` custom properties ([Theming and dark mode](./theming.md))                 |
+| 2. Element selectors    | Styling beyond the variables                      | CSS targeting the public classes and `data-*` attributes below                     |
+| 3. Class & render props | Per-item/cell classes and inner markup            | `itemClassName`, `cellClassName`, `renderItem`, `renderTime`, `renderColumnHeader` |
 
 ## Loading the CSS
 
-The stylesheet is plain CSS with no runtime. Load it once, before your own CSS:
+The stylesheet is plain CSS with no runtime. Import it once, before your own CSS.
 
 ```ts
-// In JavaScript (Vite, webpack, Next.js and other bundlers):
+// Bundlers (Vite, webpack, Next.js, etc.)
 import "@blueheart0/elastic-timetable-react/styles.css";
-import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; // optional: a ready-made theme
+import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css"; // optional preset
 import "./my-timetable.css"; // your variables and overrides
 ```
 
 ```css
-/* Or from CSS: */
+/* Or from CSS */
 @import "@blueheart0/elastic-timetable-react/styles.css";
 @import "@blueheart0/elastic-timetable-react/themes/astryx-neutral.css";
 ```
 
-A `<link rel="stylesheet">` to the files in `dist/` works the same. Because it is plain CSS, server-rendered HTML is
-styled on first paint, and the color scheme is chosen by CSS, so there is no flash of the wrong theme.
+Linking `dist/` files via `<link rel="stylesheet">` works identically. Because it is plain CSS, SSR HTML renders with the right styles and color scheme on first paint—no theme flash.
 
-## Props on the table
+## Styling props
 
-| Prop                 | Use                                                                          |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `className`          | Extra classes on the root `.et` element: a theme class, `et--dark`, your own |
-| `style`              | Inline styles on the root, e.g. `{ "--et-line-height": "1.5rem" }`           |
-| `itemClassName`      | Extra classes on an item's cards and duration bar, e.g. its category         |
-| `cellClassName`      | Extra classes on a body cell, e.g. break or unavailable hours                |
-| `renderItem`         | A card's content. Default: the item's `title`                                |
-| `renderTime`         | A time label's content. Default: `HH:MM`                                     |
-| `renderColumnHeader` | A column header's content. Default: the column's `label`                     |
+| Prop                 | Purpose                                                                 |
+| -------------------- | ----------------------------------------------------------------------- |
+| `className`          | Extra classes on root `.et` (theme classes, `et--dark`, custom classes) |
+| `style`              | Inline styles on root (e.g. `{ "--et-line-height": "1.5rem" }`)         |
+| `itemClassName`      | Extra class applied to both cards and duration bars of an item          |
+| `cellClassName`      | Extra class applied to body cells (e.g. break or closed hours)          |
+| `renderItem`         | Custom card content (default: `item.title`)                             |
+| `renderTime`         | Custom time-axis label (default: `HH:mm`)                               |
+| `renderColumnHeader` | Custom column header content (default: `cell.label`)                    |
 
-## The parts
+## Public selectors and attributes
 
-These class names and data attributes are part of the public interface; they don't change without a major version.
+The class names and `data-*` attributes below are part of the public API and remain stable until a major version.
 
-| Selector                                                | Element                                                                                                             |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `.et`                                                   | The table (grid). Also `.et--start` / `.et--repeat` (mode), `.et--virtual`                                          |
-| `.et--light`, `.et--dark`                               | Fixed color scheme                                                                                                  |
-| `.et-corner`                                            | Top-left corner above the time column                                                                               |
-| `.et-header`                                            | A column header; `.et-header--leaf` or `.et-header--group` (nested columns)                                         |
-| `.et-time`                                              | A time label in the left column; `.et-time--now` for the current time                                               |
-| `.et-cell`                                              | A body cell; `.et-cell--now` in the row containing `now`, `.et-cell--disabled` when `isCellDisabled` returns `true` |
-| `.et-card`                                              | An item's card (a `<button>` when `onItemClick` is set)                                                             |
-| `.et-card--continues`, `.et-card--continued`            | In `mode="repeat"`: the card continues in the next row / from the row above                                         |
-| `.et-bar`                                               | A duration bar (`mode="start"`, items covering several rows)                                                        |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`  | Drop preview, refused target, and after-midnight continuation                                                       |
-| `.et-drop-label`, `.et-drop-reason`                     | Preview time label and refusal reason text                                                                          |
-| `.et-select`, `.et-select--refused`, `.et-select-label` | Time-range selection preview (`onRangeSelect`), refused state, and label                                            |
-| `.et-card--dragging`, `.et-card--armed`                 | Dragged card and touch long-press armed card                                                                        |
-| `.et-card--resize-both`                                 | Card exposing both start and end resize handles                                                                     |
-| `.et-resize-handle`, `--start`, `--end`                 | Resize handle element and edge modifiers (`.et-resize-handle--start` / `--end`)                                     |
-| `.et--editable`, `.et--dragging`, `.et--selecting`      | Table states: editing enabled, dragging, and selecting a range                                                      |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`   | Table states while resizing (overall and active edge)                                                               |
-| `.et--drop-refused`                                     | Table state when the current drop target is refused                                                                 |
-| `.et-cell-hit`                                          | The clickable area behind the cards when `onCellClick` is set                                                       |
-| `[data-column="<id>"]`                                  | On headers and body cells: the column id                                                                            |
-| `[data-row="<index>"]`                                  | On time labels and body cells: the row index                                                                        |
-| `[data-item="<id>"]`                                    | On cards and bars: the item id                                                                                      |
-| `[data-disabled]`                                       | On body cells disabled by `isCellDisabled` (`aria-disabled="true"` is placed on the button or cell)                 |
-| `[aria-current="time"]`                                 | On the time label and cells of the current row                                                                      |
+![Public CSS selectors and data-* attribute map](./images/customizing-selectors-en.svg)
 
-Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version.
+### Structural selectors
 
-## Overriding with selectors
+| Selector                                     | Element                                                                            |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `.et`                                        | Root grid table; also carries `.et--start` / `.et--repeat` and `.et--virtual`      |
+| `.et--light`, `.et--dark`                    | Explicit light / dark color scheme                                                 |
+| `.et-corner`                                 | Top-left corner header above the time column                                       |
+| `.et-header`                                 | Column header (`.et-header--leaf` or nested `.et-header--group`)                   |
+| `.et-time`                                   | Left-column time label (`.et-time--now` on the current row)                        |
+| `.et-cell`                                   | Body cell (`.et-cell--now` on the current row, `.et-cell--disabled` when disabled) |
+| `.et-cell-hit`                               | Empty-cell click target behind cards when `onCellClick` is set                     |
+| `.et-card`                                   | Item card (`<button>` when interactive)                                            |
+| `.et-card--continues`, `.et-card--continued` | In `mode="repeat"`: continues into the next row / from the previous row            |
+| `.et-bar`                                    | Duration bar (`mode="start"`, multi-row items)                                     |
 
-The stylesheet uses single-class selectors, so put your rules under one more class and they win whatever the load
-order:
+### Editing, drag, and selection selectors
+
+| Selector                                                | Element / state                                                             |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`      | Table states: editing enabled, dragging, range selecting                    |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`   | Table states: resizing (overall and active edge)                            |
+| `.et--drop-refused`                                     | Table state: current drop target is refused                                 |
+| `.et-card--dragging`, `.et-card--armed`                 | Dragged card and touch long-press armed card                                |
+| `.et-card--resize-both`                                 | Card exposing both start and end resize handles                             |
+| `.et-resize-handle`, `--start`, `--end`                 | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`  | Move/resize/external drop preview, refused state, after-midnight carry-over |
+| `.et-drop-label`, `.et-drop-reason`                     | Preview time label and refusal reason text                                  |
+| `.et-select`, `.et-select--refused`, `.et-select-label` | Range selection (`onRangeSelect`) preview, refused state, and label         |
+
+### Data and accessibility attributes
+
+| Attribute               | Placement                                                               |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `[data-column="<id>"]`  | Column id on headers and body cells                                     |
+| `[data-row="<index>"]`  | Row index on time labels and body cells                                 |
+| `[data-item="<id>"]`    | Item id on cards and duration bars                                      |
+| `[data-disabled]`       | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`) |
+| `[aria-current="time"]` | Time label and body cells of the current row                            |
+
+Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version—do not target them.
+
+## Override guidelines
+
+The default stylesheet uses single-class selectors. Scoping rules under one wrapper class overrides them regardless of import order.
 
 ```css
 /* <div class="my-schedule"><ElasticTimetable … /></div> */
@@ -93,32 +105,26 @@ order:
 }
 ```
 
-The variables are read once on `.et`, so setting `--et-card-bg` on a single card does nothing. To style one card or
-one column, set the property itself (`background`, `border-color`, `color`), as above.
+Because `--et-*` variables are read once on `.et`, setting `--et-card-bg` on an individual card has no effect. Set `background`, `border-color`, or `color` directly to style one card or column.
 
-### Rules that keep the table working
-
-- **Sizes only through variables.** Don't add padding, borders or heights to cards and cells; change
-  `--et-line-height`, `--et-cell-padding` and the other size variables. Virtualized tables measure these.
-- **Never set** `--et-lines`, `--et-bar-lanes` or `--et-bar-lane`: the renderer places pieces with them.
-- **Keep focus visible.** If you change `outline` on `.et-card` or `.et-cell-hit`, give `:focus-visible` a visible
-  replacement.
-- Decoration that takes no space is fine: `box-shadow`, `background-image`, `border-color`, `border-style`,
-  `font-*`, `letter-spacing`, `text-transform`.
+- **Change sizes via variables only:** Avoid adding `padding`, `border-width`, or `height` directly on cards/cells; adjust `--et-line-height` and `--et-cell-padding` so virtualized measurements stay accurate.
+- **Never override layout variables:** Do not set `--et-lines`, `--et-bar-lanes`, or `--et-bar-lane`.
+- **Keep focus visible:** When customizing `outline` on `.et-card` or `.et-cell-hit`, provide a visible `:focus-visible` indicator.
+- **Safe decorative properties:** `box-shadow`, `background-image`, `border-color`, `border-style`, `font-*`, `letter-spacing`, and `text-transform` do not affect layout geometry.
 
 ## Recipes
 
 ![Per-kind card colors (kind-meeting, kind-consult), Room 3 highlight, and dashed repeat edges](./images/customizing-recipes-en.png)
 
-Live in Storybook under **Theming → Style recipes**:
+Preview live in Storybook under **Theming → Style recipes**.
 
 ```tsx
-const kindClass = (item) => `kind-${item.kind}`; // stable: defined once, outside the component
-<ElasticTimetable itemClassName={kindClass} … />
+const kindClass = (item) => `kind-${item.kind}`; // define outside the component for stability
+<ElasticTimetable itemClassName={kindClass} … />;
 ```
 
 ```css
-/* A color per kind of item: itemClassName puts the class on its cards and duration bar. */
+/* 1. Per-kind card and duration bar colors */
 .my-schedule .et-card.kind-meeting {
   background: light-dark(#e7f5ff, #10304a);
   border-color: light-dark(#74c0fc, #1c7ed6);
@@ -127,10 +133,8 @@ const kindClass = (item) => `kind-${item.kind}`; // stable: defined once, outsid
 .my-schedule .et-bar.kind-meeting {
   background: light-dark(#1c7ed6, #4dabf7);
 }
-```
 
-```css
-/* One column set apart: headers and cells share data-column. */
+/* 2. Highlight one column */
 .my-schedule .et-header[data-column="room-3"] {
   box-shadow: inset 0 -2px 0 #7048e8;
 }
@@ -138,7 +142,7 @@ const kindClass = (item) => `kind-${item.kind}`; // stable: defined once, outsid
   background: #f3f0ff;
 }
 
-/* mode="repeat": open, dashed edges where an item continues. */
+/* 3. Dashed continuation edges in mode="repeat" */
 .my-schedule .et-card--continues {
   border-bottom-style: dashed;
   border-end-start-radius: 0;
@@ -151,29 +155,24 @@ const kindClass = (item) => `kind-${item.kind}`; // stable: defined once, outsid
 }
 ```
 
-## With cascade layers and Tailwind
+## `@layer` and Tailwind
 
-The stylesheet is **not** in a cascade layer. Unlayered rules beat every layered rule, whatever the specificity, so
-if your own CSS lives in `@layer` (Tailwind v4 puts utilities in `@layer utilities`), import the table into a layer
-of its own, before yours:
+The stylesheet is unlayered, and unlayered CSS always beats layered rules regardless of specificity. In projects using `@layer` (such as Tailwind v4 `@layer utilities`), import the stylesheet into a layer declared before yours.
 
 ```css
 @layer elastic-timetable, base, components, utilities;
 @import "@blueheart0/elastic-timetable-react/styles.css" layer(elastic-timetable);
 ```
 
-Variables are not affected by layers (the stylesheet only reads them), so `--et-*` values work either way.
-
-Tailwind can set variables with arbitrary properties, on the table or a parent:
+Custom properties are unaffected by cascade layers, so Tailwind arbitrary properties work out of the box.
 
 ```tsx
 <ElasticTimetable className="[--et-card-bg:var(--color-amber-100)] [--et-line-height:1.5rem]" … />
 ```
 
-## With CSS Modules and CSS-in-JS
+## CSS Modules and CSS-in-JS
 
-Custom properties are global, so variables set from a module class or a styled component reach the table. Selectors on
-the table's parts need `:global` in CSS Modules:
+Because `--et-*` variables inherit normally, setting them inside a module class or styled component reaches the table. Wrap element selectors in `:global(...)` inside CSS Modules.
 
 ```css
 /* Schedule.module.css */
@@ -188,11 +187,12 @@ the table's parts need `:global` in CSS Modules:
 ```tsx
 const Schedule = styled.div`
   --et-card-bg: #fff3bf;
-  .et-header { text-align: start; }
+  .et-header {
+    text-align: start;
+  }
 `;
 ```
 
 ## Windows High Contrast
 
-In `forced-colors: active` the browser replaces colors and drops shadows. The stylesheet then draws real borders on
-cards, bars and the current row in system colors. Keep information in shape or text, not in color alone.
+Under `forced-colors: active`, the browser replaces colors with system colors and drops shadows. The stylesheet adds explicit borders on cards, bars, and the `now` row to preserve clarity. Pair color cues with text, icons, or shape.

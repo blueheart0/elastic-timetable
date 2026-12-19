@@ -4,9 +4,7 @@
 [![CI](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml/badge.svg)](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 React 시간표입니다. 시간 줄 간격은 고정입니다. 한 줄에
-예약이 여러 개 들어오면 그 줄이 모든 열에서 함께 높아지고 예약은 순서대로 쌓입니다. 카드가 옆으로 좁아지거나
-겹치지 않습니다.
+같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 React 시간표입니다. 시간 행 간격은 고정이고, 한 행에 예약이 여러 개 몰리면 그 행이 모든 열에서 함께 높아지며 카드는 순서대로 쌓입니다. 카드가 가로로 좁아지거나 서로 가려지지 않습니다.
 
 **[웹사이트와 라이브 데모](https://blueheart0.github.io/elastic-timetable/ko/)** ·
 [문서](https://blueheart0.github.io/elastic-timetable/ko/docs/api) ·
@@ -15,14 +13,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/images/timetable-ko-dark.png">
-  <img alt="방 세 개의 시간표. A 스튜디오에 09:00 예약이 세 개라서 세 방 모두 09:00 줄이 세 칸 높이이고 긴 예약은 걸친 줄 옆에 막대로 표시됩니다." src="./docs/images/timetable-ko-light.png">
+  <img alt="방 세 개의 시간표. A 스튜디오에 09:00 예약이 세 개라서 세 방 모두 09:00 행이 세 줄 높이이고 긴 예약은 걸친 행 옆에 막대로 표시됩니다." src="./docs/images/timetable-ko-light.png">
 </picture>
 
-A 스튜디오의 09:00 예약이 세 개라서 09:00 줄은 모든 방에서 세 칸 높이입니다. 방이 달라도 시간이 가로로 맞습니다.
-일반 캘린더라면 세 예약을 좁은 칸 셋으로 쪼개 나란히 놓았을 겁니다.
+A 스튜디오의 09:00 예약이 세 개라서 09:00 행은 모든 방에서 세 줄 높이로 맞춰집니다. 일반 캘린더라면 세 예약을 좁은 칸으로 나눠 나란히 배치했을 상황입니다.
 
-> **상태:** 초기 개발 단계(v0.x)입니다. API가 바뀔 수 있습니다. 변경 사항은 [CHANGELOG.ko.md](./CHANGELOG.ko.md)에
-> 기록합니다.
+> **상태:** 초기 개발 단계(v0.x)로 API가 변경될 수 있습니다. 변경 이력은 [CHANGELOG.ko.md](./CHANGELOG.ko.md)를 참고하세요.
 
 ## 빠른 시작
 
@@ -50,32 +46,25 @@ export function Schedule() {
 }
 ```
 
-React 19가 필요합니다. ESM 전용이고 TypeScript 타입이 들어 있습니다. prop 전체와 키보드 사용, 큰 표는
-[React 컴포넌트 API](./docs/api.ko.md)에 있습니다.
+React 19가 필요하며 ESM 전용으로 TypeScript 타입이 포함되어 있습니다. 전체 props, 키보드·스크린리더, 큰 표 가상화는 [React 컴포넌트 API](./docs/api.ko.md)를 참고하세요.
 
-## 예약 화면에서 다루는 경우
+## 핵심 기능
 
-병원, 스튜디오, 미용실처럼 같은 방, 같은 시각에 짧은 예약이 몰리는 접수 화면에서 나온 라이브러리입니다. 일반
-캘린더가 다루지 않는 아래 경우를 처리합니다. 경우마다 [레이아웃 동작 명세](./docs/behavior.ko.md)에 번호 붙은
-규칙이 있고 그 규칙을 지키는 테스트와 스토리가 있습니다.
+병원·스튜디오·미용실처럼 같은 자원에 짧은 예약이 몰리는 접수 화면의 요구사항을 처리합니다. 각 동작은 [레이아웃 동작 명세](./docs/behavior.ko.md)에 번호 붙은 규칙(`R1`–`V8`)과 테스트·스토리로 연결되어 있습니다.
 
-- 바쁜 줄은 모든 열에서 같이 늘어납니다. 그래서 빈 방도 바쁜 방과 줄이 맞습니다.
-- 칸 안의 카드는 `order`(예: 접수 순서) 순으로 쌓입니다. `order`가 같으면 입력 순서를 따릅니다.
-- 예약은 줄 단위로 놓입니다. 09:07 예약은 09:00 줄에 들어가고 09:10에 끝나는 예약은 09:10 줄에 걸치지 않습니다.
-- 여러 줄에 걸친 예약은 카드 하나와 막대로 보여 주거나(`mode="start"`) 줄마다 카드를 반복합니다(`mode="repeat"`).
-- 시간축을 22:00부터 02:00까지 잡을 수 있습니다. 자정을 넘는 예약은 다음 날 열에서 이어집니다.
-- 열을 날짜 아래 방처럼 중첩할 수 있고 헤더도 여러 단으로 그립니다.
-- 형식이 틀린 시간, 중복 id, `NaN` order가 들어오면 틀린 화면을 그리지 않고 오류를 냅니다.
-- 5분 단위 일주일(12,000칸 이상)처럼 큰 표는 화면 근처만 그립니다. 배치는 그대로 CSS Grid이고 그리지 않은 예약도
-  Ctrl+F로 찾을 수 있습니다.
+- **탄력적 행 높이:** 바쁜 행은 모든 열에서 함께 늘어나 빈 방도 시각선이 맞습니다.
+- **전폭 스택과 순서 제어:** 같은 셀의 카드는 겹치거나 좁아지지 않고 `order` 순(동률 시 입력 순)으로 쌓입니다.
+- **행 단위 배치와 다행 모드:** `09:07`은 `09:00` 행에 들어가고 `09:10` 종료는 다음 행을 차지하지 않습니다. 긴 일정은 `mode="start"`(카드 + `maxBarLanes` 제한 막대) 또는 `mode="repeat"`(행마다 카드 반복)로 표시합니다.
+- **중첩 열·열 너비·자정 넘김:** 날짜 × 방 중첩 열, 열별 `width`/`minWidth`, `22:00–02:00` 야간 시간축과 다음 날 열 이월을 지원합니다.
+- **편집 인터랙션(v0.3.0):** 포인터·터치 길게 누르기·키보드 이동(`onItemMove`) 및 시작/끝 양쪽 리사이즈(`onItemResize`, `resizeEdges`), 거부 사유 문자열(`.et-drop-reason`), `isCellDisabled`, 빈 셀 범위 선택(`onRangeSelect`), HTML5 외부 드롭(`onExternalDrop`), `ref` 명령형 스크롤을 제공합니다.
+- **접근성·RTL·인쇄·대규모 표:** `role="grid"` roving tabindex, `aria-current="time"`, `dir="rtl"` 반전, `@media print` 스타일을 `axe-core`로 검증하며, 1,500셀 이상에서는 2D CSS Grid 가상화와 `hidden="until-found"` `Ctrl+F` 찾기를 자동 적용합니다.
+- **엄격한 입력 검증:** 잘못된 시각, 중복 `id`, `NaN` `order`는 오류를 던져 잘못된 시간표 렌더링을 막습니다.
 
-표 구조와 진짜 버튼을 쓰고 방향키로 이동하며 스크린리더가 카드의 시간 범위를 읽습니다. 접근성은 실제 브라우저에서
-axe-core로 검사합니다. 시간은 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal` 어느 형식으로 넣어도 됩니다.
+시간 입력은 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal`, dayjs/Moment 객체를 모두 허용합니다.
 
 ## 테마
 
-스타일은 순수 CSS이고 `--et-*` 변수로 바꿉니다. 라이트/다크 모드를 지원합니다. [Astryx](https://github.com/facebook/astryx)
-테마 세 가지가 함께 들어 있습니다. Astryx 앱에서는 `themes/astryx.css`가 앱의 토큰을 그대로 읽습니다.
+스타일은 순수 CSS이며 `--et-*` 변수로 조정합니다. 라이트·다크 모드를 지원하고 [Astryx](https://github.com/facebook/astryx) 기반 브리지(`themes/astryx.css`)와 독립 프리셋 3종(`neutral`, `matcha`, `y2k`)을 함께 제공합니다.
 
 <img alt="같은 시간표를 Astryx Neutral, Matcha, Y2K 테마로 그린 모습" src="./docs/images/themes.png">
 
@@ -87,64 +76,63 @@ axe-core로 검사합니다. 시간은 분, `"HH:mm"`, ISO 문자열, `Date`, `T
 }
 ```
 
-변수 목록은 [테마와 다크 모드](./docs/theming.ko.md)에, 부분별 스타일과 cascade layer, Tailwind, CSS Modules는
-[스타일 커스터마이징](./docs/customizing.ko.md)에 있습니다.
+전체 변수 목록은 [테마와 다크 모드](./docs/theming.ko.md), 선택자 덮어쓰기와 `@layer`·Tailwind·CSS Modules 연동은 [스타일 커스터마이징](./docs/customizing.ko.md)을 참고하세요.
 
 ## 패키지
 
-| 패키지                                                    | 설명                                                      |
-| --------------------------------------------------------- | --------------------------------------------------------- |
-| [`@blueheart0/elastic-timetable-react`](./packages/react) | React 컴포넌트와 기본 스타일 (core를 다시 내보냄)         |
-| [`@blueheart0/elastic-timetable`](./packages/core)        | 프레임워크와 의존성이 없는 레이아웃 엔진: 항목 → 줄, 배치 |
+| 패키지                                                    | 설명                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------ |
+| [`@blueheart0/elastic-timetable-react`](./packages/react) | React 19 컴포넌트와 기본 스타일 (코어 재내보내기 포함) |
+| [`@blueheart0/elastic-timetable`](./packages/core)        | 프레임워크·외부 의존성이 없는 레이아웃 엔진            |
 
-두 패키지는 npm에 올라 있습니다: [react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable). 버전은 항상 같습니다.
-
-core는 줄 높이와 배치만 계산합니다. DOM이든 canvas든 원하는 방식으로 그리면 됩니다([코어 직접 쓰기](./docs/api.ko.md#코어-직접-쓰기)).
+두 패키지는 npm([react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable))에 항상 동일한 버전으로 배포됩니다. React 18·Vue·Svelte·순수 DOM/Canvas에서는 코어만 직접 쓸 수 있습니다([코어 직접 쓰기](./docs/api.ko.md#코어-직접-쓰기)).
 
 ## 문서
 
-| 페이지                                          | 내용                                                           |
-| ----------------------------------------------- | -------------------------------------------------------------- |
-| [React 컴포넌트 API](./docs/api.ko.md)          | 모든 prop, 키보드와 스크린리더, 큰 표, core API                |
-| [레이아웃 동작 명세](./docs/behavior.ko.md)     | 정확한 레이아웃 규칙. 규칙마다 테스트가 쓰는 id가 있음         |
-| [테마와 다크 모드](./docs/theming.ko.md)        | `--et-*` 변수, 다크 모드, Astryx 테마                          |
-| [스타일 커스터마이징](./docs/customizing.ko.md) | 부분별 스타일, 렌더 함수, cascade layer, Tailwind, CSS Modules |
-| [렌더링 성능](./docs/performance.ko.md)         | 배치를 CSS Grid로 하는 이유(측정 결과), 가상화 한계            |
-| [비교 및 선택 가이드](./docs/comparison.ko.md)  | 캘린더 라이브러리 비교와 React 18 / Vue / Vanilla 코어 가이드  |
-| [Storybook](./docs/storybook.ko.md)             | 규칙별 스토리와 CI의 실제 브라우저 검사                        |
-| [배포하기](./docs/releasing.ko.md)              | npm에 버전을 배포하는 방법                                     |
+| 문서                                            | 설명                                                      |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| [React 컴포넌트 API](./docs/api.ko.md)          | Props, 키보드·스크린리더, 이동·리사이즈, 코어 API         |
+| [레이아웃 동작 명세](./docs/behavior.ko.md)     | 테스트·스토리와 연결된 레이아웃 규칙 명세 (`R1`–`V8`)     |
+| [테마와 다크 모드](./docs/theming.ko.md)        | `--et-*` CSS 변수, 라이트/다크 모드, Astryx 테마          |
+| [스타일 커스터마이징](./docs/customizing.ko.md) | 공개 선택자, 스타일 레시피, `@layer`·Tailwind·CSS Modules |
+| [렌더링 성능](./docs/performance.ko.md)         | CSS Grid 벤치마크와 2D 가상화·`Ctrl+F` 동작 원리          |
+| [라이브러리 비교](./docs/comparison.ko.md)      | 주요 캘린더 라이브러리 비교와 프레임워크 선택 가이드      |
+| [Storybook](./docs/storybook.ko.md)             | 규칙·쇼케이스 스토리 구성과 CI 실제 브라우저 검증         |
+| [배포하기](./docs/releasing.ko.md)              | npm 동시 배포 절차와 GitHub Pages 자동 배포               |
 
-같은 문서를 영어와 한국어로 [웹사이트](https://blueheart0.github.io/elastic-timetable/ko/)에서도 볼 수 있습니다.
+웹사이트: [blueheart0.github.io/elastic-timetable/ko](https://blueheart0.github.io/elastic-timetable/ko/)
 
 ## 개발
 
-Node 22 이상과 pnpm이 필요합니다.
+Node 22 이상과 `pnpm`이 필요합니다.
 
 ```bash
 pnpm install
 pnpm dev                # 데모 앱 (라이브러리 소스 핫 리로드)
-pnpm storybook          # 모든 레이아웃 규칙과 큰 표 사례
+pnpm storybook          # 규칙·쇼케이스·큰 표 스토리 확인
 pnpm --filter site dev  # 웹사이트 (랜딩 페이지와 문서)
-pnpm test               # 단위 테스트(Vitest)와 브라우저 테스트(Playwright Chromium)
-pnpm test:coverage      # 같은 테스트를 커버리지와 함께 (최소 기준은 vitest.config.ts)
+pnpm test               # 단위 테스트(Vitest) + 브라우저 테스트(Playwright Chromium)
+pnpm test:bdd           # vitest-cucumber BDD 스펙 실행
+pnpm test:coverage      # 커버리지 기준 포함 테스트 (vitest.config.ts)
+pnpm test:mutation      # Stryker 변이 테스트
 pnpm typecheck
-pnpm lint               # Biome
+pnpm lint               # Biome 검사
+pnpm docs:media         # 문서용 PNG/GIF/SVG 시각 자산 재생성
 pnpm build              # 패키지 빌드
-pnpm check:packages     # 빌드 후: 패키지를 묶어서 publint와 are-the-types-wrong으로 검사
-pnpm check:release      # 두 패키지 버전이 같고 변경 기록에 그 버전 절이 있는지 확인
+pnpm check:packages     # tarball publint / are-the-types-wrong 검증
+pnpm check:release      # 패키지 버전 일치 및 CHANGELOG 확인
 ```
 
-CI는 Storybook을 실제 브라우저에서도 실행합니다(모든 스토리 렌더링, 가상화, 페이지 내 찾기).
+CI는 Storybook 실제 브라우저 검사(전체 스토리 렌더링, 가상화, 페이지 내 찾기)와 Stryker 변이 테스트까지 함께 실행합니다.
 
 ## 로드맵
 
-- [x] 늘어나는 줄, 쌓기 순서, 두 가지 걸침 모드를 갖춘 레이아웃 엔진
-- [x] 중첩 열, 현재 시각 줄 강조, 접근 가능한 클릭을 갖춘 React 렌더러
-- [x] 키보드 이동 (방향키, `role="grid"`)
-- [x] 문서 사이트
-- [x] npm 배포 (0.1.0, 0.2.0, 0.2.1, 0.3.0)
-- [x] 드래그로 항목을 행과 열 사이로 옮기기, 행 단위로 길이 바꾸기 (포인터와 키보드)
-- [x] 아주 바쁜 열에서 진행 막대 레인 수 제한
+- [x] 탄력적 행 높이, 쌓기 순서, 두 가지 다행 모드를 갖춘 레이아웃 엔진
+- [x] 중첩 열, 현재 시각 강조, 접근 가능한 클릭·키보드 이동(`role="grid"`)을 갖춘 React 렌더러
+- [x] 문서 사이트(한·영) 및 시각 자료
+- [x] npm 배포 (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`)
+- [x] 포인터·터치·키보드 이동, 양쪽 가장자리 리사이즈, 거부 사유, 범위 선택, 외부 드롭
+- [x] 진행 막대 레인 수 제한(`maxBarLanes`), RTL, 인쇄 스타일
 
 ## 라이선스
 
