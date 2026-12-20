@@ -15,6 +15,7 @@ import {
   type HeaderCell,
   type ItemActionInfo,
   type ItemChangeEvent,
+  type ItemReorderEvent,
   type LayoutOptions,
   type LeafColumn,
   type RangeSelectEvent,
@@ -48,6 +49,7 @@ import {
   PAGE_ROWS,
   parsePosition,
   positionKey,
+  type ReorderPreview,
   resolveExternalDrag,
   sameExternalDragState,
   scrollKeyboardDragPreviewIntoView,
@@ -103,6 +105,8 @@ export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOp
   readonly onItemContextMenu?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
   readonly onItemMove?: (event: ItemChangeEvent<T>) => void;
   readonly onItemResize?: (event: ItemChangeEvent<T>) => void;
+  readonly onItemReorder?: (event: ItemReorderEvent<T>) => void;
+  readonly canReorderItem?: (event: ItemReorderEvent<T>) => DropResult;
   readonly resizeEdges?: ResizeEdges;
   readonly canDropItem?: (event: ItemChangeEvent<T>) => DropResult;
   readonly canDragItem?: (item: T, kind: EditKind) => boolean;
@@ -154,6 +158,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     onItemContextMenu,
     onItemMove,
     onItemResize,
+    onItemReorder,
+    canReorderItem,
     resizeEdges = "end",
     canDropItem,
     canDragItem,
@@ -211,7 +217,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     onItemClick !== undefined ||
     onItemContextMenu !== undefined ||
     onItemMove !== undefined ||
-    onItemResize !== undefined;
+    onItemResize !== undefined ||
+    onItemReorder !== undefined;
   const interactive = onCellClick !== undefined || onRangeSelect !== undefined || itemTargets;
   const isRtl = useCallback(() => isElementRtl(rootRef.current), []);
 
@@ -244,6 +251,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     cornerRef,
     onItemMove,
     onItemResize,
+    onItemReorder,
+    canReorderItem,
     resizeEdges,
     canDropItem: guardedCanDrop,
     canDragItem,
@@ -510,9 +519,13 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         cardsFocusable={itemTargets}
         movable={onItemMove !== undefined}
         resizable={onItemResize !== undefined}
+        reorderable={onItemReorder !== undefined}
         resizeEdges={resizeEdges}
         canDragItem={canDragItem}
         draggingItemId={session?.item.id}
+        reorderPreview={
+          session && !session.outside && session.reorderPreview?.row === row.index ? session.reorderPreview : null
+        }
         describedBy={edit.editable ? describedById : undefined}
         pinColumn={pinned?.row === row.index ? pinned.columnIndex : -1}
         activeColumn={isActiveRow && active ? active.column : -1}
@@ -790,9 +803,11 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly cardsFocusable: boolean;
   readonly movable: boolean;
   readonly resizable: boolean;
+  readonly reorderable: boolean;
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly draggingItemId: string | undefined;
+  readonly reorderPreview: ReorderPreview | null;
   readonly describedBy: string | undefined;
   readonly pinColumn: number;
   readonly onCellClick: ((cell: CellInfo) => void) | undefined;
@@ -824,9 +839,11 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     cardsFocusable,
     movable,
     resizable,
+    reorderable,
     resizeEdges,
     canDragItem,
     draggingItemId,
+    reorderPreview,
     describedBy,
     pinColumn,
     onCellClick,
@@ -867,6 +884,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     const cellClasses = ["et-cell", isNow && "et-cell--now", disabled && "et-cell--disabled", extraCellClass]
       .filter(Boolean)
       .join(" ");
+    const cellReorderPreview = reorderPreview && reorderPreview.columnIndex === column.index ? reorderPreview : null;
     gapBefore(column.index);
     nextColumn = column.index + 1;
     const isActiveCell = c === activeColumn;
@@ -923,13 +941,15 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
               {renderItem({ item, placement })}
             </>
           );
-          const { canMove, canResizeStart, canResizeEnd } = computeCardCapabilities(
+          const { canMove, canReorder, canResizeStart, canResizeEnd } = computeCardCapabilities(
             placement,
             item,
             movable,
             resizable,
             resizeEdges,
             canDragItem,
+            reorderable,
+            cellCards.length,
           );
           if (canResizeStart && canResizeEnd) classes.push("et-card--resize-both");
           if (draggingItemId === placement.itemId) classes.push("et-card--dragging");
@@ -943,8 +963,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
               key={`${placement.itemId}:${placement.row}`}
               type="button"
               {...shared}
-              data-et-draggable={canMove ? "" : undefined}
-              aria-describedby={canMove || canResizeStart || canResizeEnd ? describedBy : undefined}
+              data-et-draggable={canMove || canReorder ? "" : undefined}
+              aria-describedby={canMove || canReorder || canResizeStart || canResizeEnd ? describedBy : undefined}
               tabIndex={tabIndexOf(cardOffset + line)}
               data-et-pos={positionKey(row.index, c, cardOffset + line)}
               onClick={(event) =>
@@ -969,6 +989,29 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
             </div>
           );
         })}
+        {cellReorderPreview && (
+          <div
+            className={["et-drop-line", !cellReorderPreview.allowed && "et-drop-line--refused"]
+              .filter(Boolean)
+              .join(" ")}
+            aria-hidden="true"
+            data-gap={cellReorderPreview.gap}
+            style={
+              {
+                "--et-drop-line-index": cellReorderPreview.gap,
+                ...(cellReorderPreview.top === undefined
+                  ? {}
+                  : { "--et-drop-line-top": `${cellReorderPreview.top}px` }),
+              } as CSSProperties
+            }
+          >
+            {!cellReorderPreview.allowed && cellReorderPreview.reason && (
+              <span className="et-drop-line-label">
+                <span className="et-drop-reason">{cellReorderPreview.reason}</span>
+              </span>
+            )}
+          </div>
+        )}
       </div>,
     );
   }

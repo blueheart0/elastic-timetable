@@ -64,17 +64,18 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 
 ### 편집·드래그·범위 선택 선택자
 
-| 선택자                                                  | 대상 요소 및 상태                                                     |
-| ------------------------------------------------------- | --------------------------------------------------------------------- |
-| `.et--editable`, `.et--dragging`, `.et--selecting`      | 표 상태: 편집 가능, 드래그 중, 범위 선택 중                           |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`   | 표 상태: 리사이즈 중 (전체 및 활성 가장자리)                          |
-| `.et--drop-refused`                                     | 표 상태: 현재 드롭 대상이 거부된 상태                                 |
-| `.et-card--dragging`, `.et-card--armed`                 | 드래그 중인 카드, 터치 길게 누르기로 집힌 카드                        |
-| `.et-card--resize-both`                                 | 시작·끝 양쪽 리사이즈 핸들을 모두 표시하는 카드                       |
-| `.et-resize-handle`, `--start`, `--end`                 | 리사이즈 핸들 및 가장자리 변형 (`.et-resize-handle--start` / `--end`) |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`  | 이동·리사이즈·외부 드롭 미리보기, 거부 상태, 자정 뒤 이월             |
-| `.et-drop-label`, `.et-drop-reason`                     | 드롭 미리보기 시간 라벨, 거부 사유 텍스트                             |
-| `.et-select`, `.et-select--refused`, `.et-select-label` | 범위 선택(`onRangeSelect`) 미리보기, 거부 상태, 선택 시간·사유 라벨   |
+| 선택자                                                           | 대상 요소 및 상태                                                     |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`               | 표 상태: 편집 가능, 드래그 중, 범위 선택 중                           |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`            | 표 상태: 리사이즈 중 (전체 및 활성 가장자리)                          |
+| `.et--drop-refused`                                              | 표 상태: 현재 드롭 대상이 거부된 상태                                 |
+| `.et-card--dragging`, `.et-card--armed`                          | 드래그 중인 카드, 터치 길게 누르기로 집힌 카드                        |
+| `.et-card--resize-both`                                          | 시작·끝 양쪽 리사이즈 핸들을 모두 표시하는 카드                       |
+| `.et-resize-handle`, `--start`, `--end`                          | 리사이즈 핸들 및 가장자리 변형 (`.et-resize-handle--start` / `--end`) |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`           | 이동·리사이즈·외부 드롭 미리보기, 거부 상태, 자정 뒤 이월             |
+| `.et-drop-label`, `.et-drop-reason`                              | 드롭 미리보기 시간 라벨, 거부 사유 텍스트                             |
+| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label` | 같은 셀 순서 재정렬 삽입선, 거부 상태, 거부 사유 라벨                 |
+| `.et-select`, `.et-select--refused`, `.et-select-label`          | 범위 선택(`onRangeSelect`) 미리보기, 거부 상태, 선택 시간·사유 라벨   |
 
 ### 데이터 및 접근성 속성
 

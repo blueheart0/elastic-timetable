@@ -9,14 +9,14 @@
 
 ## 프레임워크별 API 대조표
 
-| 프레임워크 | 패키지                                 | 지원 버전       | 커스텀 렌더링                                                          | 이벤트 처리                                                                          | 명령형 핸들      |
-| ---------- | -------------------------------------- | --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------- |
-| React      | `@blueheart0/elastic-timetable-react`  | React `^19.0.0` | `renderItem`, `renderTime`, `renderColumnHeader`                       | `onItemMove`, `onItemResize`, `onRangeSelect`, `onExternalDrop`                      | `ref`            |
-| Vue        | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`    | `#item`, `#time`, `#column-header` scoped slots (`render*` props 폴백) | `@item-move`, `@item-resize`, `@range-select`, `@external-drop` (또는 `:on-*` props) | `useTemplateRef` |
-| Svelte     | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0` | `{#snippet item}`, `{#snippet time}`, `{#snippet columnHeader}`        | `onItemMove`, `onItemResize`, `onRangeSelect`, `onExternalDrop`                      | `bind:this`      |
-| 기타 / DOM | `@blueheart0/elastic-timetable`        | ESM / Node 22+  | 직접 렌더링 + `/dom` 컨트롤러                                          | 직접 콜백 연결                                                                       | 직접 DOM         |
+| 프레임워크 | 패키지                                 | 지원 버전       | 커스텀 렌더링                                                          | 이벤트 처리                                                                                           | 명령형 핸들      |
+| ---------- | -------------------------------------- | --------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------- |
+| React      | `@blueheart0/elastic-timetable-react`  | React `^19.0.0` | `renderItem`, `renderTime`, `renderColumnHeader`                       | `onItemMove`, `onItemResize`, `onItemReorder`, `onRangeSelect`, `onExternalDrop`                      | `ref`            |
+| Vue        | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`    | `#item`, `#time`, `#column-header` scoped slots (`render*` props 폴백) | `@item-move`, `@item-resize`, `@item-reorder`, `@range-select`, `@external-drop` (또는 `:on-*` props) | `useTemplateRef` |
+| Svelte     | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0` | `{#snippet item}`, `{#snippet time}`, `{#snippet columnHeader}`        | `onItemMove`, `onItemResize`, `onItemReorder`, `onRangeSelect`, `onExternalDrop`                      | `bind:this`      |
+| 기타 / DOM | `@blueheart0/elastic-timetable`        | ESM / Node 22+  | 직접 렌더링 + `/dom` 컨트롤러                                          | 직접 콜백 연결                                                                                        | 직접 DOM         |
 
-모든 패키지는 코어 유틸(`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`, `moveSpan`, `resizeSpan`, `defaultDragMessage`)을 함께 export하며, 독립된 `./styles.css`와 `./themes/astryx*.css` 파일을 포함합니다.
+모든 패키지는 코어 유틸(`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`, `moveSpan`, `resizeSpan`, `applyItemReorder`, `defaultDragMessage`)을 함께 export하며, 독립된 `./styles.css`와 `./themes/astryx*.css` 파일을 포함합니다.
 
 ## Vue 3.5+
 

@@ -442,4 +442,78 @@ describe("Svelte 5 ElasticTimetable in Chromium", () => {
     );
     await tick();
   });
+
+  it("supports same-cell pointer and keyboard reordering with refusal reasons and axe-core", async () => {
+    render(TestHarness, { mode: "reorder" });
+    await tick();
+
+    const cardIds = () =>
+      [...document.querySelectorAll<HTMLElement>('.et-cell[data-column="a"][data-row="0"] .et-card')].map(
+        (el) => el.dataset.item,
+      );
+
+    const r1 = cardCenter("r1");
+    const r3Box = (document.querySelector('.et-card[data-item="r3"]') as HTMLElement).getBoundingClientRect();
+    r1.el.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: r1.x,
+        clientY: r1.y,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: r1.x,
+        clientY: r3Box.bottom - 2,
+      }),
+    );
+    await tick();
+    expect(document.querySelector(".et-drop-line")).not.toBeNull();
+    expect(
+      (
+        await axe.run(document.querySelector(".et") as HTMLElement, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        clientX: r1.x,
+        clientY: r3Box.bottom - 2,
+      }),
+    );
+    await tick();
+    expect(cardIds()).toEqual(["r2", "r3", "r1"]);
+
+    const r3El = document.querySelector('.et-card[data-item="r3"]') as HTMLElement;
+    r3El.focus();
+    await tick();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await tick();
+    expect(cardIds()).toEqual(["r2", "r3", "r1"]);
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("Pinned top");
+
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await tick();
+    await tick();
+    expect(cardIds()).toEqual(["r2", "r1", "r3"]);
+    expect((document.activeElement as HTMLElement)?.dataset.item).toBe("r3");
+  });
 });

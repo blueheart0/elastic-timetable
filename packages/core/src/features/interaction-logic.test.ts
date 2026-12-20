@@ -1,14 +1,20 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
 import {
+  applyItemReorder,
   buildChange,
+  buildReorder,
   clampDragRow,
   type DropResult,
   defaultDragMessage,
   dragKeyAction,
   type ItemChangeEvent,
+  type ItemReorderEvent,
   normalizeDropResult,
   previewSegments,
+  reorderGapToIndex,
+  reorderIndexToGap,
+  resolveReorderGap,
 } from "../drag.js";
 import { type CardPlacement, computeLayout, type Row, type TimetableItem, type TimetableLayout } from "../index.js";
 import { clampPosition, type GridShape, nextPosition, parsePosition } from "../keyboard.js";
@@ -191,6 +197,131 @@ describeFeature(feature, ({ Rule }) => {
         });
         Then('message contains "not allowed: Closed room"', () => {
           expect(message).toContain("not allowed: Closed room");
+        });
+      },
+    );
+
+    RuleScenario(
+      "same-cell reorder helpers compute gaps, events, order updates, and messages",
+      ({ Given, And, When, Then }) => {
+        let layout: TimetableLayout;
+        let stacked: TimetableItem[] = [];
+        let cellCards: CardPlacement[] = [];
+        let gap = -1;
+        let targetIndex: number | null = null;
+        let visualGap = -1;
+        let reorderEvent: ItemReorderEvent<TimetableItem> | null = null;
+        let updated: TimetableItem[] = [];
+        let msgs: string[] = [];
+
+        Given('a timetable layout from "09:00" to "10:00" with step 30 and columns "a, b"', () => {
+          layout = computeLayout([], [{ id: "a" }, { id: "b" }], { start: "09:00", end: "10:00", step: 30 });
+        });
+        And('stacked items "p1, p2, p3" in column "a" at "09:00" to "09:30"', () => {
+          stacked = ["p1", "p2", "p3"].map((id, order) => ({
+            id,
+            column: "a",
+            start: "09:00",
+            end: "09:30",
+            order,
+          }));
+          layout = computeLayout(stacked, [{ id: "a" }, { id: "b" }], { start: "09:00", end: "10:00", step: 30 });
+          cellCards = layout.placements
+            .filter((p): p is CardPlacement => p.kind === "card" && p.column === "a")
+            .sort((x, y) => x.line - y.line);
+        });
+        When('resolving reorder gap at pointer Y 45 for midpoints "20, 60, 100"', () => {
+          gap = resolveReorderGap(45, [20, 60, 100]);
+        });
+        Then("reorder gap is 1", () => {
+          expect(gap).toBe(1);
+        });
+        When("converting gap 3 from index 0 with 3 cards to target index", () => {
+          targetIndex = reorderGapToIndex(0, 3, 3);
+        });
+        Then("target reorder index is 2", () => {
+          expect(targetIndex).toBe(2);
+        });
+        When("converting target index 2 from index 0 back to visual gap", () => {
+          visualGap = reorderIndexToGap(0, 2);
+        });
+        Then("visual gap is 3", () => {
+          expect(visualGap).toBe(3);
+        });
+        When('building a reorder event moving "p1" to index 2 via "keyboard"', () => {
+          const item = stacked[0];
+          const placement = cellCards[0];
+          reorderEvent = item && placement ? buildReorder(layout, item, placement, cellCards, 2, "keyboard") : null;
+        });
+        Then('ordered ids are "p2, p3, p1" with before "p3" and after null', () => {
+          expect(reorderEvent?.orderedIds).toEqual(["p2", "p3", "p1"]);
+          expect(reorderEvent?.beforeItemId).toBe("p3");
+          expect(reorderEvent?.afterItemId).toBeNull();
+        });
+        When("applying the reorder event to the stacked items", () => {
+          updated = reorderEvent ? applyItemReorder(stacked, reorderEvent) : [];
+        });
+        Then('item orders match "p2:0, p3:1, p1:2"', () => {
+          const summary = updated
+            .map((it) => `${it.id}:${it.order}`)
+            .sort((a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1]))
+            .join(", ");
+          expect(summary).toBe("p2:0, p3:1, p1:2");
+        });
+        When(
+          'formatting reorder messages for pickup, allowed over, refused over with reason "Locked", and drop',
+          () => {
+            const item = stacked[0] ?? null;
+            msgs = [
+              defaultDragMessage({
+                type: "pickup",
+                kind: "move",
+                item,
+                candidate: null,
+                reorder: null,
+                allowed: true,
+                column: layout.columns[0],
+                label: "First",
+              }),
+              defaultDragMessage({
+                type: "over",
+                kind: "move",
+                item,
+                candidate: null,
+                reorder: reorderEvent,
+                allowed: true,
+                column: layout.columns[0],
+                label: "First",
+              }),
+              defaultDragMessage({
+                type: "over",
+                kind: "move",
+                item,
+                candidate: null,
+                reorder: reorderEvent,
+                allowed: false,
+                reason: "Locked",
+                column: layout.columns[0],
+                label: "First",
+              }),
+              defaultDragMessage({
+                type: "drop",
+                kind: "move",
+                item,
+                candidate: null,
+                reorder: reorderEvent,
+                allowed: true,
+                column: layout.columns[0],
+                label: "First",
+              }),
+            ];
+          },
+        );
+        Then("reorder messages describe the reorder operation accurately", () => {
+          expect(msgs[0]).toContain("Reordering First");
+          expect(msgs[1]).toBe("position 3 of 3");
+          expect(msgs[2]).toBe("position 3 of 3, not allowed: Locked");
+          expect(msgs[3]).toBe("First moved to position 3 of 3");
         });
       },
     );

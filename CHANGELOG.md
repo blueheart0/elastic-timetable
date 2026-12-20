@@ -12,6 +12,10 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- Same-cell card `order` drag and keyboard reordering (`onItemReorder`, `canReorderItem`, `ItemReorderEvent`, `applyItemReorder`) with `.et-drop-line` insertion indicators across React 19, Vue 3.5+ (`@item-reorder`), and Svelte 5, `Alt+ArrowUp`/`Alt+ArrowDown` shortcuts, reorder-only pickup mode, Storybook `E9SameCellReorder`, and behavior rule `V9`.
+
 ### Changed
 
 - Updated `docs/comparison.md` and `docs/comparison.ko.md` with measured `v0.4.0` package sizes and late-2026 calendar library comparisons (FullCalendar v7.1 pure React/`temporal-polyfill`, Bryntum Calendar 8.0, Syncfusion 35 pure React).

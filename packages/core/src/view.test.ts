@@ -100,18 +100,47 @@ describe("view helpers", () => {
     const card = indexed.cardsByCell.get("0:0")?.[1] as CardPlacement;
     expect(computeCardCapabilities(card, items[0]!, true, true, "both")).toEqual({
       canMove: true,
+      canReorder: false,
       canResizeStart: true,
       canResizeEnd: true,
     });
     expect(computeCardCapabilities(card, items[0]!, true, true, "end", () => false)).toEqual({
       canMove: false,
+      canReorder: false,
       canResizeStart: false,
       canResizeEnd: false,
     });
     expect(computeCardCapabilities({ ...card, carriedOver: true }, items[0]!, true, true, "both")).toEqual({
       canMove: false,
+      canReorder: false,
       canResizeStart: false,
       canResizeEnd: true,
+    });
+    expect(computeCardCapabilities(card, items[0]!, false, false, "end", undefined, true, 1)).toEqual({
+      canMove: false,
+      canReorder: false,
+      canResizeStart: false,
+      canResizeEnd: false,
+    });
+    expect(computeCardCapabilities(card, items[0]!, false, false, "end", undefined, true, 2)).toEqual({
+      canMove: false,
+      canReorder: true,
+      canResizeStart: false,
+      canResizeEnd: false,
+    });
+    expect(
+      computeCardCapabilities({ ...card, carriedOver: true }, items[0]!, false, false, "end", undefined, true, 2),
+    ).toEqual({
+      canMove: false,
+      canReorder: false,
+      canResizeStart: false,
+      canResizeEnd: false,
+    });
+    expect(computeCardCapabilities(card, items[0]!, false, false, "end", () => false, true, 2)).toEqual({
+      canMove: false,
+      canReorder: false,
+      canResizeStart: false,
+      canResizeEnd: false,
     });
   });
 

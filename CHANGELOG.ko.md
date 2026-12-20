@@ -11,6 +11,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- React 19·Vue 3.5+(`@item-reorder`)·Svelte 5 공통으로 같은 셀 카드 `order` 드래그·키보드 재정렬(`onItemReorder`, `canReorderItem`, `ItemReorderEvent`, `applyItemReorder`), `.et-drop-line` 삽입선, `Alt+ArrowUp`/`Alt+ArrowDown` 단축키, 재정렬 전용 픽업 모드, Storybook `E9SameCellReorder` 스토리 및 동작 명세 `V9`를 추가했습니다.
+
 ### Changed
 
 - `docs/comparison.md` / `docs/comparison.ko.md`에 `v0.4.0` 실측 패키지 크기와 2026년 하반기 경쟁 라이브러리 현황(FullCalendar v7.1 순수 React/`temporal-polyfill`, Bryntum Calendar 8.0, Syncfusion 35 순수 React)을 반영했습니다.

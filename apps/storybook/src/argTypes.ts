@@ -242,6 +242,24 @@ export const timetableArgTypes = {
     table: { category: "Editing", type: { summary: "(event: ItemChangeEvent<T>) => void" } },
     control: false,
   },
+  onItemReorder: {
+    description: bi(
+      "Enables dragging cards inside the same cell (and Alt+ArrowUp/Down) to reorder stacking `order`. Shows `.et-drop-line` without changing row height.",
+      "같은 셀 안에서 카드를 끌어(또는 Alt+ArrowUp/Down) 쌓임 `order`를 바꿉니다. 행 높이를 바꾸지 않고 `.et-drop-line` 삽입선을 표시합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: ItemReorderEvent<T>) => void" } },
+    control: false,
+  },
+  canReorderItem: {
+    description: bi(
+      "Checked while reordering a card inside its cell. Return `false` or a refusal reason string to refuse the insertion position.",
+      "같은 셀 안에서 순서를 바꿀 때 삽입 위치마다 호출됩니다. `false`나 거부 사유 문자열을 돌려주면 거절합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: ItemReorderEvent<T>) => DropResult" } },
+    control: false,
+  },
   resizeEdges: {
     description: bi(
       'Which edge(s) expose resize handles when `onItemResize` is set: `"end"`, `"start"`, or `"both"`.',

@@ -75,6 +75,8 @@
     onItemContextMenu,
     onItemMove,
     onItemResize,
+    onItemReorder,
+    canReorderItem,
     resizeEdges = "end",
     canDropItem,
     canDragItem,
@@ -155,6 +157,8 @@
     getCorner: () => cornerEl,
     onItemMove,
     onItemResize,
+    onItemReorder,
+    canReorderItem,
     resizeEdges,
     canDragItem,
     canDropItem: guardedCanDrop,
@@ -197,10 +201,11 @@
     onItemClick !== undefined ||
       onItemContextMenu !== undefined ||
       onItemMove !== undefined ||
-      onItemResize !== undefined,
+      onItemResize !== undefined ||
+      onItemReorder !== undefined,
   );
   const interactive = $derived(onCellClick !== undefined || onRangeSelect !== undefined || itemTargets);
-  const editable = $derived(onItemMove !== undefined || onItemResize !== undefined);
+  const editable = $derived(onItemMove !== undefined || onItemResize !== undefined || onItemReorder !== undefined);
   const instructions = $derived.by(() => {
     editController.updateOptions(buildEditOptions());
     return editController.getInstructions();
@@ -348,11 +353,20 @@
           cellPos: string | undefined;
           hitTabIndex: number;
           hitPos: string;
+          reorderPreview:
+            | {
+                readonly gap: number;
+                readonly top?: number;
+                readonly allowed: boolean;
+                readonly reason?: string;
+              }
+            | null;
           cards: Array<{
             placement: CardPlacement;
             item: TimetableItem;
             classes: string;
             canMove: boolean;
+            canReorder: boolean;
             canResizeStart: boolean;
             canResizeEnd: boolean;
             tabIndex: number;
@@ -374,6 +388,13 @@
       const cellClass = ["et-cell", isNow && "et-cell--now", disabled && "et-cell--disabled", extraCellClass]
         .filter(Boolean)
         .join(" ");
+      const cellReorderPreview =
+        editSession &&
+        !editSession.outside &&
+        editSession.reorderPreview?.row === rowIndex &&
+        editSession.reorderPreview.columnIndex === column.index
+          ? editSession.reorderPreview
+          : null;
       if (isVirtual && column.index > nextColumn) {
         entries.push({
           kind: "gap",
@@ -393,6 +414,7 @@
         item: TimetableItem;
         classes: string;
         canMove: boolean;
+        canReorder: boolean;
         canResizeStart: boolean;
         canResizeEnd: boolean;
         tabIndex: number;
@@ -415,6 +437,8 @@
           onItemResize !== undefined,
           resizeEdges,
           canDragItem,
+          onItemReorder !== undefined,
+          cellCards.length,
         );
         if (caps.canResizeStart && caps.canResizeEnd) cls.push("et-card--resize-both");
         if (editSession?.item.id === placement.itemId) cls.push("et-card--dragging");
@@ -423,6 +447,7 @@
           item,
           classes: cls.join(" "),
           canMove: caps.canMove,
+          canReorder: caps.canReorder,
           canResizeStart: caps.canResizeStart,
           canResizeEnd: caps.canResizeEnd,
           tabIndex: tabIndexOf(cardOffset + line),
@@ -442,6 +467,7 @@
         cellPos: focusSelf ? positionKey(rowIndex, c, 0) : undefined,
         hitTabIndex: tabIndexOf(0),
         hitPos: positionKey(rowIndex, c, 0),
+        reorderPreview: cellReorderPreview,
         cards,
       });
     }
@@ -792,8 +818,8 @@
                     class={card.classes}
                     data-item={card.placement.itemId}
                     data-line={card.placement.line}
-                    data-et-draggable={card.canMove ? "" : undefined}
-                    aria-describedby={card.canMove || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
+                    data-et-draggable={card.canMove || card.canReorder ? "" : undefined}
+                    aria-describedby={card.canMove || card.canReorder || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
                     tabindex={card.tabIndex}
                     data-et-pos={card.pos}
                     onclick={(e) => handleItemClick(e, card.item, card.placement)}
@@ -822,6 +848,21 @@
                   </div>
                 {/if}
               {/each}
+
+              {#if entry.reorderPreview}
+                <div
+                  class={["et-drop-line", !entry.reorderPreview.allowed && "et-drop-line--refused"].filter(Boolean).join(" ")}
+                  aria-hidden="true"
+                  data-gap={entry.reorderPreview.gap}
+                  style="--et-drop-line-index: {entry.reorderPreview.gap}{entry.reorderPreview.top === undefined ? '' : `; --et-drop-line-top: ${entry.reorderPreview.top}px`}"
+                >
+                  {#if !entry.reorderPreview.allowed && entry.reorderPreview.reason}
+                    <span class="et-drop-line-label">
+                      <span class="et-drop-reason">{entry.reorderPreview.reason}</span>
+                    </span>
+                  {/if}
+                </div>
+              {/if}
             </div>
           {/if}
         {/each}

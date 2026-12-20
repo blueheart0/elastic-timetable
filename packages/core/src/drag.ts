@@ -35,6 +35,23 @@ export interface ItemChangeEvent<T extends TimetableItem> extends ItemTimes {
   readonly via: InputVia;
 }
 
+/** Proposed reordering of a card inside its own cell. */
+export interface ItemReorderEvent<T extends TimetableItem> {
+  readonly item: T;
+  readonly placement: CardPlacement;
+  readonly column: string;
+  readonly columnIndex: number;
+  readonly row: number;
+  readonly start: number;
+  readonly end: number;
+  readonly fromIndex: number;
+  readonly toIndex: number;
+  readonly orderedIds: readonly string[];
+  readonly beforeItemId: string | null;
+  readonly afterItemId: string | null;
+  readonly via: InputVia;
+}
+
 /** Where a menu or modal for an item can anchor. */
 export interface ItemActionInfo {
   /** The item's card, to anchor a popover to and to return focus to. */
@@ -54,9 +71,11 @@ export interface DragMessage<T extends TimetableItem> {
   readonly item: T | null;
   /** What dropping now would do, `null` when nothing would change. */
   readonly candidate: ItemChangeEvent<T> | null;
-  /** `false` when `canDropItem` refuses the candidate. */
+  /** Proposed same-cell reorder when announcing reorder operations. */
+  readonly reorder?: ItemReorderEvent<T> | null;
+  /** `false` when `canDropItem` or `canReorderItem` refuses the candidate. */
   readonly allowed: boolean;
-  /** Optional refusal reason returned as a string from `canDropItem`. */
+  /** Optional refusal reason returned as a string from `canDropItem` or `canReorderItem`. */
   readonly reason?: string;
   readonly column: LeafColumn | undefined;
   /** The item's text, for example its title. */
@@ -192,17 +211,94 @@ export function dragKeyAction(key: string, kind: EditKind): DragKeyAction | null
   }
 }
 
+/** Returns the insertion gap index (0..cardMidpoints.length) for pointer Y inside a cell. */
+export function resolveReorderGap(y: number, cardMidpoints: readonly number[]): number {
+  const idx = cardMidpoints.findIndex((mid) => y < mid);
+  return idx === -1 ? cardMidpoints.length : idx;
+}
+
+/** Converts an insertion gap index to the target item index, or `null` when order does not change. */
+export function reorderGapToIndex(fromIndex: number, gap: number, count: number): number | null {
+  if (count < 2 || fromIndex < 0 || fromIndex >= count) return null;
+  const clamped = Math.min(count, Math.max(0, gap));
+  if (clamped === fromIndex || clamped === fromIndex + 1) return null;
+  return clamped < fromIndex ? clamped : clamped - 1;
+}
+
+/** Converts a target item index back to the visual insertion gap index before/after neighboring cards. */
+export const reorderIndexToGap = (fromIndex: number, toIndex: number): number =>
+  toIndex < fromIndex ? toIndex : toIndex + 1;
+
+/** Builds a same-cell reorder event for moving `item` to `toIndex`, or `null` when invalid or unchanged. */
+export function buildReorder<T extends TimetableItem>(
+  layout: TimetableLayout,
+  item: T,
+  placement: CardPlacement,
+  cellCards: readonly CardPlacement[],
+  toIndex: number,
+  via: InputVia,
+): ItemReorderEvent<T> | null {
+  if (placement.carriedOver || cellCards.length < 2) return null;
+  const fromIndex = cellCards.findIndex((c) => c.itemId === placement.itemId);
+  if (fromIndex < 0 || toIndex < 0 || toIndex >= cellCards.length || toIndex === fromIndex) return null;
+  const row = layout.rows[placement.row];
+  if (!row) return null;
+  const orderedIds = cellCards.map((c) => c.itemId);
+  orderedIds.splice(toIndex, 0, ...orderedIds.splice(fromIndex, 1));
+  return {
+    item,
+    placement,
+    column: placement.column,
+    columnIndex: placement.columnIndex,
+    row: placement.row,
+    start: row.start,
+    end: row.end,
+    fromIndex,
+    toIndex,
+    orderedIds,
+    beforeItemId: orderedIds[toIndex - 1] ?? null,
+    afterItemId: orderedIds[toIndex + 1] ?? null,
+    via,
+  };
+}
+
+/** Applies an {@link ItemReorderEvent} by assigning sequential `order` values (`0, 1, 2, ...`) to `orderedIds`. */
+export function applyItemReorder<T extends TimetableItem>(
+  items: readonly T[],
+  event: Pick<ItemReorderEvent<T>, "orderedIds">,
+): T[] {
+  const orderById = new Map(event.orderedIds.map((id, index) => [id, index]));
+  return items.map((entry) => {
+    const order = orderById.get(entry.id);
+    return order === undefined ? entry : { ...entry, order };
+  });
+}
+
 const range = (c: { readonly start: number; readonly end: number }) =>
   `${formatMinutes(c.start)}–${formatMinutes(c.end)}`;
 
 /** Default (English) text for {@link DragMessage}. Replace it with `getDragMessage` to translate. */
 export function defaultDragMessage<T extends TimetableItem>(m: DragMessage<T>): string {
+  if (m.type === "instructions") {
+    return "Press Space to pick up, arrow keys to move, Space or Enter to drop, Escape to cancel. Shift and Space resizes.";
+  }
+  if (m.type === "cancel") return `${m.label}: cancelled`;
+  if (m.reorder !== undefined) {
+    if (m.type === "pickup") return `Reordering ${m.label}. Up and Down change order, Enter confirms.`;
+    if (m.type === "unavailable") return `${m.label} cannot be reordered here`;
+    if (m.type === "over") {
+      if (!m.reorder) return "No change";
+      const pos = `position ${m.reorder.toIndex + 1} of ${m.reorder.orderedIds.length}`;
+      return m.allowed ? pos : m.reason ? `${pos}, not allowed: ${m.reason}` : `${pos}, not allowed`;
+    }
+    return m.reorder
+      ? `${m.label} moved to position ${m.reorder.toIndex + 1} of ${m.reorder.orderedIds.length}`
+      : `${m.label} dropped, no change`;
+  }
   const where = m.candidate
     ? [...(m.column?.pathLabels ?? []), m.column?.label, range(m.candidate)].filter(Boolean).join(", ")
     : "";
   switch (m.type) {
-    case "instructions":
-      return "Press Space to pick up, arrow keys to move, Space or Enter to drop, Escape to cancel. Shift and Space resizes.";
     case "pickup":
       return m.kind === "move"
         ? `${m.label} picked up. Arrow keys move it, Enter drops it.`
@@ -214,8 +310,6 @@ export function defaultDragMessage<T extends TimetableItem>(m: DragMessage<T>): 
       return m.candidate
         ? `${m.label} ${m.kind === "move" ? "moved to" : "now"} ${where}`
         : `${m.label} dropped, no change`;
-    case "cancel":
-      return `${m.label}: cancelled`;
     case "unavailable":
       return `${m.label} cannot be ${m.kind === "move" ? "moved" : "resized"} here`;
   }

@@ -64,17 +64,18 @@ The class names and `data-*` attributes below are part of the public API and rem
 
 ### Editing, drag, and selection selectors
 
-| Selector                                                | Element / state                                                             |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `.et--editable`, `.et--dragging`, `.et--selecting`      | Table states: editing enabled, dragging, range selecting                    |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`   | Table states: resizing (overall and active edge)                            |
-| `.et--drop-refused`                                     | Table state: current drop target is refused                                 |
-| `.et-card--dragging`, `.et-card--armed`                 | Dragged card and touch long-press armed card                                |
-| `.et-card--resize-both`                                 | Card exposing both start and end resize handles                             |
-| `.et-resize-handle`, `--start`, `--end`                 | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`  | Move/resize/external drop preview, refused state, after-midnight carry-over |
-| `.et-drop-label`, `.et-drop-reason`                     | Preview time label and refusal reason text                                  |
-| `.et-select`, `.et-select--refused`, `.et-select-label` | Range selection (`onRangeSelect`) preview, refused state, and label         |
+| Selector                                                         | Element / state                                                             |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`               | Table states: editing enabled, dragging, range selecting                    |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`            | Table states: resizing (overall and active edge)                            |
+| `.et--drop-refused`                                              | Table state: current drop target is refused                                 |
+| `.et-card--dragging`, `.et-card--armed`                          | Dragged card and touch long-press armed card                                |
+| `.et-card--resize-both`                                          | Card exposing both start and end resize handles                             |
+| `.et-resize-handle`, `--start`, `--end`                          | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`           | Move/resize/external drop preview, refused state, after-midnight carry-over |
+| `.et-drop-label`, `.et-drop-reason`                              | Preview time label and refusal reason text                                  |
+| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label` | Same-cell reorder insertion line, refused state, and reason label           |
+| `.et-select`, `.et-select--refused`, `.et-select-label`          | Range selection (`onRangeSelect`) preview, refused state, and label         |
 
 ### Data and accessibility attributes
 

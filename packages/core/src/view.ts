@@ -7,6 +7,7 @@ import {
   type EditKind,
   type InputVia,
   type ItemChangeEvent,
+  type ItemReorderEvent,
   type PreviewSegment,
   previewSegments,
   type ResizeEdges,
@@ -105,7 +106,17 @@ export interface RangeSelectSession {
   readonly outside: boolean;
 }
 
-/** A drag or keyboard move/resize in progress. */
+/** Visual insertion indicator for a same-cell card reorder in progress. */
+export interface ReorderPreview {
+  readonly row: number;
+  readonly columnIndex: number;
+  readonly gap: number;
+  readonly top?: number;
+  readonly allowed: boolean;
+  readonly reason?: string;
+}
+
+/** A drag or keyboard move/resize/reorder in progress. */
 export interface EditSession<T extends TimetableItem> {
   readonly kind: EditKind;
   readonly edge?: ResizeEdge;
@@ -115,6 +126,9 @@ export interface EditSession<T extends TimetableItem> {
   readonly target: DragTarget;
   /** `null` while the target would not change anything. */
   readonly change: ItemChangeEvent<T> | null;
+  readonly reorder?: ItemReorderEvent<T> | null;
+  readonly reorderPreview?: ReorderPreview | null;
+  readonly reorderOnly?: boolean;
   readonly allowed: boolean;
   readonly reason?: string;
   /** The pointer is outside the table's body: letting go here cancels, so there is no target to show. */
@@ -273,8 +287,17 @@ export function computeCardCapabilities<T extends TimetableItem>(
   resizable: boolean,
   resizeEdges: ResizeEdges,
   canDragItem?: (item: T, kind: EditKind) => boolean,
-): { readonly canMove: boolean; readonly canResizeStart: boolean; readonly canResizeEnd: boolean } {
-  const canMove = movable && !placement.carriedOver && canDragItem?.(item, "move") !== false;
+  reorderable = false,
+  cellCardCount = 0,
+): {
+  readonly canMove: boolean;
+  readonly canReorder: boolean;
+  readonly canResizeStart: boolean;
+  readonly canResizeEnd: boolean;
+} {
+  const allowMove = !placement.carriedOver && canDragItem?.(item, "move") !== false;
+  const canMove = movable && allowMove;
+  const canReorder = reorderable && allowMove && cellCardCount > 1;
   const allowResize = resizable && canDragItem?.(item, "resize") !== false;
   const canResizeStart =
     allowResize &&
@@ -284,7 +307,7 @@ export function computeCardCapabilities<T extends TimetableItem>(
     !placement.carriedOver;
   const canResizeEnd =
     allowResize && (resizeEdges === "end" || resizeEdges === "both") && placement.isLast && !placement.clippedEnd;
-  return { canMove, canResizeStart, canResizeEnd };
+  return { canMove, canReorder, canResizeStart, canResizeEnd };
 }
 
 function layoutOfCandidate<T extends TimetableItem>(

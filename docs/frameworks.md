@@ -9,14 +9,14 @@
 
 ## Package matrix
 
-| Framework | Package                                | Minimum version | Custom rendering                                                       | Event handling                                                                     | Imperative handle |
-| --------- | -------------------------------------- | --------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------- |
-| React     | `@blueheart0/elastic-timetable-react`  | React `^19.0.0` | `renderItem`, `renderTime`, `renderColumnHeader`                       | `onItemMove`, `onItemResize`, `onRangeSelect`, `onExternalDrop`                    | `ref`             |
-| Vue       | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`    | `#item`, `#time`, `#column-header` scoped slots (plus `render*` props) | `@item-move`, `@item-resize`, `@range-select`, `@external-drop` (or `:on-*` props) | `useTemplateRef`  |
-| Svelte    | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0` | `{#snippet item}`, `{#snippet time}`, `{#snippet columnHeader}`        | `onItemMove`, `onItemResize`, `onRangeSelect`, `onExternalDrop`                    | `bind:this`       |
-| Any / DOM | `@blueheart0/elastic-timetable`        | ESM / Node 22+  | Your renderer + `/dom` controllers                                     | Direct callbacks                                                                   | Direct DOM        |
+| Framework | Package                                | Minimum version | Custom rendering                                                       | Event handling                                                                                      | Imperative handle |
+| --------- | -------------------------------------- | --------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------- |
+| React     | `@blueheart0/elastic-timetable-react`  | React `^19.0.0` | `renderItem`, `renderTime`, `renderColumnHeader`                       | `onItemMove`, `onItemResize`, `onItemReorder`, `onRangeSelect`, `onExternalDrop`                    | `ref`             |
+| Vue       | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`    | `#item`, `#time`, `#column-header` scoped slots (plus `render*` props) | `@item-move`, `@item-resize`, `@item-reorder`, `@range-select`, `@external-drop` (or `:on-*` props) | `useTemplateRef`  |
+| Svelte    | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0` | `{#snippet item}`, `{#snippet time}`, `{#snippet columnHeader}`        | `onItemMove`, `onItemResize`, `onItemReorder`, `onRangeSelect`, `onExternalDrop`                    | `bind:this`       |
+| Any / DOM | `@blueheart0/elastic-timetable`        | ESM / Node 22+  | Your renderer + `/dom` controllers                                     | Direct callbacks                                                                                    | Direct DOM        |
 
-Every package re-exports core layout utilities (`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`, `moveSpan`, `resizeSpan`, `defaultDragMessage`) and ships its own standalone `./styles.css` and `./themes/astryx*.css` files.
+Every package re-exports core layout utilities (`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`, `moveSpan`, `resizeSpan`, `applyItemReorder`, `defaultDragMessage`) and ships its own standalone `./styles.css` and `./themes/astryx*.css` files.
 
 ## Vue 3.5+
 

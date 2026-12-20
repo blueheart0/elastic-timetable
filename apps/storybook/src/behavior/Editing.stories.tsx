@@ -1,5 +1,11 @@
-import type { ItemChangeEvent } from "@blueheart0/elastic-timetable-react";
-import { type ElasticTimetableHandle, formatMinutes, minutesToDate } from "@blueheart0/elastic-timetable-react";
+import {
+  applyItemReorder,
+  type ElasticTimetableHandle,
+  formatMinutes,
+  type ItemChangeEvent,
+  type ItemReorderEvent,
+  minutesToDate,
+} from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import dayjs, { type Dayjs } from "dayjs";
 import { useRef, useState } from "react";
@@ -365,4 +371,43 @@ function AdvancedEditingExample() {
 export const E8AdvancedEditing: Story = {
   name: "E8 · Start resize, reasons, range select & external drop",
   render: () => <AdvancedEditingExample />,
+};
+
+function SameCellReorderExample() {
+  const [items, setItems] = useState<TitledItem[]>([
+    { ...item("p1", "A", "09:00", "09:30", "1. VIP Check-in (pinned)"), order: 0 },
+    { ...item("p2", "A", "09:00", "09:30", "2. Kim · Consult"), order: 1 },
+    { ...item("p3", "A", "09:00", "09:30", "3. Park · Follow-up"), order: 2 },
+    { ...item("p4", "A", "09:00", "09:30", "4. Lee · Walk-in"), order: 3 },
+    { ...item("b1", "B", "09:00", "09:30", "Room B · Setup"), order: 0 },
+  ]);
+  const [log, setLog] = useState("—");
+  return (
+    <Example<TitledItem>
+      note={{
+        en: "Drag cards vertically inside Room A (or press Alt+ArrowUp / Alt+ArrowDown) to reorder stacking order with an insertion line (.et-drop-line). Moving any card above VIP Check-in (position 1) is refused with a reason string. Dragging into Room B switches to a cell move preview.",
+        ko: "Room A 셀 안에서 카드를 위아래로 끌거나 Alt+ArrowUp / Alt+ArrowDown으로 삽입선(.et-drop-line)을 보며 쌓임 순서를 바꿀 수 있습니다. VIP Check-in(1번 자리) 위로 올리는 시도는 거부 사유와 함께 차단되며, Room B로 끌면 일반 이동 미리보기로 전환됩니다.",
+      }}
+      columns={plainColumns("A", "B")}
+      items={items}
+      start="09:00"
+      end="11:00"
+      step={30}
+      onItemMove={(e) => {
+        setItems((list) => apply(list, e));
+        setLog(describe(e));
+      }}
+      onItemReorder={(e: ItemReorderEvent<TitledItem>) => {
+        setItems((list) => applyItemReorder(list, e));
+        setLog(`reorder: ${e.item.title} #${e.fromIndex + 1} → #${e.toIndex + 1} (${e.via})`);
+      }}
+      canReorderItem={(e) => (e.toIndex === 0 && e.item.id !== "p1" ? "Slot #1 pinned" : true)}
+      footer={log}
+    />
+  );
+}
+
+export const E9SameCellReorder: Story = {
+  name: "E9 · Same-cell drag & keyboard reordering",
+  render: () => <SameCellReorderExample />,
 };
