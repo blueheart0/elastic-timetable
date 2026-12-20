@@ -102,6 +102,8 @@
 | `--et-focus`                 | `#0969da`                        | `#4493f8` | 포커스 외곽선                                                 |
 | `--et-active-border`         | `--et-focus`                     | 동일      | 호버·포커스·활성 일정의 테두리 및 막대 강조색                 |
 | `--et-active-bg`             | `--et-focus` 14%                 | 동일      | 제어형 `activeItemId` 카드 배경 혼합색                        |
+| `--et-selected-border`       | `--et-focus`                     | 동일      | `selectedIds` 다중 선택 카드·기간 막대 강조 테두리/링 색상    |
+| `--et-selected-bg`           | `--et-focus` 18%                 | 동일      | `selectedIds` 다중 선택 카드 배경 혼합색                      |
 | `--et-hover`                 | `--et-focus`의 6%                | 동일      | 클릭 가능한 빈 셀 hover                                       |
 | `--et-disabled-bg`           | `--et-fg`의 5%                   | 동일      | `isCellDisabled` 비활성화 셀 배경                             |
 | `--et-drop`                  | `--et-focus`                     | 동일      | 드롭 미리보기 테두리                                          |

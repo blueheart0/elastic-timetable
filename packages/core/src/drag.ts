@@ -4,6 +4,7 @@
  */
 import { type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
 import type { MoveToPinnedTopEvent } from "./pinned.js";
+import type { BatchItemMoveEvent } from "./selection.js";
 import { formatMinutes } from "./time.js";
 import type { CardPlacement, LeafColumn, Placement, TimetableItem, TimetableLayout } from "./types.js";
 
@@ -76,7 +77,11 @@ export interface DragMessage<T extends TimetableItem> {
   readonly reorder?: ItemReorderEvent<T> | null;
   /** Proposed move into the sticky pinned top band. */
   readonly moveToPinnedTop?: MoveToPinnedTopEvent<T> | null;
-  /** `false` when `canDropItem`, `canReorderItem`, or `canMoveToPinnedTop` refuses the candidate. */
+  /** Proposed batch move when dragging multiple selected items. */
+  readonly batchMove?: BatchItemMoveEvent<T> | null;
+  /** Number of items included in a multi-item drag operation. */
+  readonly selectedCount?: number;
+  /** `false` when `canDropItem`, `canDropItems`, `canReorderItem`, or `canMoveToPinnedTop` refuses the candidate. */
   readonly allowed: boolean;
   /** Optional refusal reason returned as a string from drop/reorder guards. */
   readonly reason?: string;
@@ -285,7 +290,8 @@ export function defaultDragMessage<T extends TimetableItem>(m: DragMessage<T>): 
   if (m.type === "instructions") {
     return "Press Space to pick up, arrow keys to move, Space or Enter to drop, Escape to cancel. Shift and Space resizes.";
   }
-  if (m.type === "cancel") return `${m.label}: cancelled`;
+  const batchCount = Math.max(m.selectedCount ?? 0, m.batchMove?.changes.length ?? 0);
+  if (m.type === "cancel") return batchCount > 1 ? `${batchCount} items: cancelled` : `${m.label}: cancelled`;
   if (m.moveToPinnedTop !== undefined && m.moveToPinnedTop !== null) {
     const colLabel = [...(m.column?.pathLabels ?? []), m.column?.label ?? m.moveToPinnedTop.column]
       .filter(Boolean)
@@ -306,6 +312,26 @@ export function defaultDragMessage<T extends TimetableItem>(m: DragMessage<T>): 
     return m.reorder
       ? `${m.label} moved to position ${m.reorder.toIndex + 1} of ${m.reorder.orderedIds.length}`
       : `${m.label} dropped, no change`;
+  }
+  if (batchCount > 1) {
+    const where = m.batchMove
+      ? [...(m.column?.pathLabels ?? []), m.column?.label, range(m.batchMove.primary)].filter(Boolean).join(", ")
+      : "";
+    if (m.type === "pickup") {
+      return `${batchCount} items picked up (${m.label}). Arrow keys move them, Enter drops them.`;
+    }
+    if (m.type === "over") {
+      if (!m.batchMove) return "No change";
+      const targetText = `${where} (${batchCount} items)`;
+      return m.allowed
+        ? targetText
+        : m.reason
+          ? `${targetText}, not allowed: ${m.reason}`
+          : `${targetText}, not allowed`;
+    }
+    if (m.type === "drop") {
+      return m.batchMove ? `${batchCount} items moved to ${where}` : `${batchCount} items dropped, no change`;
+    }
   }
   const where = m.candidate
     ? [...(m.column?.pathLabels ?? []), m.column?.label, range(m.candidate)].filter(Boolean).join(", ")

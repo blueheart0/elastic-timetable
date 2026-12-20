@@ -49,21 +49,22 @@ The class names and `data-*` attributes below are part of the public API and rem
 
 ### Structural selectors
 
-| Selector                                        | Element                                                                               |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `.et`                                           | Root grid table; also carries `.et--start` / `.et--repeat` and `.et--virtual`         |
-| `.et--light`, `.et--dark`                       | Explicit light / dark color scheme                                                    |
-| `.et-corner`                                    | Top-left corner header above the time column                                          |
-| `.et-header`                                    | Column header (`.et-header--leaf` or nested `.et-header--group`)                      |
-| `.et-header--clickable`, `.et-header-button`    | Header cell and button when `onHeaderClick` is provided                               |
-| `.et-header-badge`                              | Default `+N` hidden duration bars badge on leaf headers (`maxBarLanes`)               |
-| `.et-time`                                      | Left-column time label (`.et-time--now` on the current row)                           |
-| `.et-cell`                                      | Body cell (`.et-cell--now` on the current row, `.et-cell--disabled` when disabled)    |
-| `.et-cell-hit`                                  | Empty-cell click target behind cards when `onCellClick` or `onCellDoubleClick` is set |
-| `.et-card`                                      | Item card (`<button>` when interactive)                                               |
-| `.et-card--linked`, `.et-card--active`          | Hover/focus linked highlight and controlled `activeItemId` highlight on cards         |
-| `.et-card--continues`, `.et-card--continued`    | In `mode="repeat"`: continues into the next row / from the previous row               |
-| `.et-bar`, `.et-bar--linked`, `.et-bar--active` | Duration bar (`mode="start"`, multi-row items) and linked/active highlights           |
+| Selector                                                             | Element                                                                                 |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `.et`                                                                | Root grid table; also carries `.et--start` / `.et--repeat` and `.et--virtual`           |
+| `.et--light`, `.et--dark`                                            | Explicit light / dark color scheme                                                      |
+| `.et-corner`                                                         | Top-left corner header above the time column                                            |
+| `.et-header`                                                         | Column header (`.et-header--leaf` or nested `.et-header--group`)                        |
+| `.et-header--clickable`, `.et-header-button`                         | Header cell and button when `onHeaderClick` is provided                                 |
+| `.et-header-badge`                                                   | Default `+N` hidden duration bars badge on leaf headers (`maxBarLanes`)                 |
+| `.et-time`                                                           | Left-column time label (`.et-time--now` on the current row)                             |
+| `.et-cell`                                                           | Body cell (`.et-cell--now` on the current row, `.et-cell--disabled` when disabled)      |
+| `.et-cell-hit`                                                       | Empty-cell click target behind cards when `onCellClick` or `onCellDoubleClick` is set   |
+| `.et-card`                                                           | Item card (`<button>` when interactive)                                                 |
+| `.et-card--linked`, `.et-card--active`                               | Hover/focus linked highlight and controlled `activeItemId` highlight on cards           |
+| `.et-card--selected`, `[data-selected]`                              | Selected card state from `selectedIds` (`aria-pressed` on interactive `<button>` cards) |
+| `.et-card--continues`, `.et-card--continued`                         | In `mode="repeat"`: continues into the next row / from the previous row                 |
+| `.et-bar`, `.et-bar--linked`, `.et-bar--active`, `.et-bar--selected` | Duration bar (`mode="start"`, multi-row items) and linked/active/selected highlights    |
 
 ### Editing, drag, and selection selectors
 

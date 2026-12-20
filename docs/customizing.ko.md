@@ -49,21 +49,22 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 
 ### 기본 구조 선택자
 
-| 선택자                                          | 대상 요소                                                                |
-| ----------------------------------------------- | ------------------------------------------------------------------------ |
-| `.et`                                           | 루트 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual` 포함   |
-| `.et--light`, `.et--dark`                       | 라이트 / 다크 색상 모드 고정                                             |
-| `.et-corner`                                    | 시간 열 좌상단 코너 헤더                                                 |
-| `.et-header`                                    | 열 헤더 (`.et-header--leaf` 또는 중첩 그룹 `.et-header--group`)          |
-| `.et-header--clickable`, `.et-header-button`    | `onHeaderClick` 사용 시 헤더 셀 및 내부 클릭 버튼                        |
-| `.et-header-badge`                              | `maxBarLanes`로 숨겨진 기간 막대 수(`+N`)를 표시하는 기본 리프 헤더 배지 |
-| `.et-time`                                      | 왼쪽 시간 축 라벨 (현재 시각 행: `.et-time--now`)                        |
-| `.et-cell`                                      | 본문 셀 (현재 행: `.et-cell--now`, 비활성 셀: `.et-cell--disabled`)      |
-| `.et-cell-hit`                                  | `onCellClick` / `onCellDoubleClick` 사용 시 카드 뒤 빈 영역 클릭 버튼    |
-| `.et-card`                                      | 일정 카드 (`onItemClick` 등 상호작용 시 `<button>`)                      |
-| `.et-card--linked`, `.et-card--active`          | 호버·포커스 연동 강조 및 제어형 `activeItemId` 강조 카드                 |
-| `.et-card--continues`, `.et-card--continued`    | `mode="repeat"`에서 다음 행으로 이어짐 / 위 행에서 이어짐                |
-| `.et-bar`, `.et-bar--linked`, `.et-bar--active` | 기간 막대 (`mode="start"`, 여러 행 일정) 및 연동·활성 강조               |
+| 선택자                                                               | 대상 요소                                                                 |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `.et`                                                                | 루트 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual` 포함    |
+| `.et--light`, `.et--dark`                                            | 라이트 / 다크 색상 모드 고정                                              |
+| `.et-corner`                                                         | 시간 열 좌상단 코너 헤더                                                  |
+| `.et-header`                                                         | 열 헤더 (`.et-header--leaf` 또는 중첩 그룹 `.et-header--group`)           |
+| `.et-header--clickable`, `.et-header-button`                         | `onHeaderClick` 사용 시 헤더 셀 및 내부 클릭 버튼                         |
+| `.et-header-badge`                                                   | `maxBarLanes`로 숨겨진 기간 막대 수(`+N`)를 표시하는 기본 리프 헤더 배지  |
+| `.et-time`                                                           | 왼쪽 시간 축 라벨 (현재 시각 행: `.et-time--now`)                         |
+| `.et-cell`                                                           | 본문 셀 (현재 행: `.et-cell--now`, 비활성 셀: `.et-cell--disabled`)       |
+| `.et-cell-hit`                                                       | `onCellClick` / `onCellDoubleClick` 사용 시 카드 뒤 빈 영역 클릭 버튼     |
+| `.et-card`                                                           | 일정 카드 (`onItemClick` 등 상호작용 시 `<button>`)                       |
+| `.et-card--linked`, `.et-card--active`                               | 호버·포커스 연동 강조 및 제어형 `activeItemId` 강조 카드                  |
+| `.et-card--selected`, `[data-selected]`                              | `selectedIds` 다중 선택 상태(상호작용 `<button>` 카드에만 `aria-pressed`) |
+| `.et-card--continues`, `.et-card--continued`                         | `mode="repeat"`에서 다음 행으로 이어짐 / 위 행에서 이어짐                 |
+| `.et-bar`, `.et-bar--linked`, `.et-bar--active`, `.et-bar--selected` | 기간 막대 (`mode="start"`, 여러 행 일정) 및 연동·활성·선택 강조           |
 
 ### 편집·드래그·범위 선택 선택자
 

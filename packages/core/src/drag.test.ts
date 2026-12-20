@@ -397,4 +397,52 @@ describe("same-cell reorder helpers", () => {
     expect(msg("drop")).toBe("One moved to B");
     expect(msg("over", { column: undefined })).toBe("b");
   });
+
+  it("formats defaultDragMessage for batch multi-item move operations", () => {
+    const p1 = stack[0] as (typeof stack)[number];
+    const p2 = stack[1] as (typeof stack)[number];
+    const primary = {
+      kind: "move" as const,
+      column: "b",
+      start: 570,
+      end: 600,
+      startOnAxis: 570,
+      endOnAxis: 600,
+      item: p1,
+      placement: cellCards[0] as CardPlacement,
+      previous: { column: "a", start: 540, end: 570, startOnAxis: 540, endOnAxis: 570 },
+      via: "keyboard" as const,
+    };
+    const batchMove = {
+      kind: "move" as const,
+      primary,
+      changes: [primary, { ...primary, item: p2, placement: cellCards[1] as CardPlacement }],
+      rowDelta: 1,
+      columnDelta: 1,
+      via: "keyboard" as const,
+    };
+    const msg = (type: DragMessage<typeof p1>["type"], extra: Partial<DragMessage<typeof p1>> = {}) =>
+      defaultDragMessage({
+        type,
+        kind: "move",
+        item: p1,
+        candidate: primary,
+        batchMove,
+        selectedCount: 2,
+        allowed: true,
+        column: layout.columns[1],
+        label: "One",
+        ...extra,
+      });
+
+    expect(msg("pickup", { batchMove: null })).toBe("2 items picked up (One). Arrow keys move them, Enter drops them.");
+    expect(msg("cancel")).toBe("2 items: cancelled");
+    expect(msg("cancel", { selectedCount: 1, batchMove: null })).toBe("One: cancelled");
+    expect(msg("over")).toBe("B, 09:30–10:00 (2 items)");
+    expect(msg("over", { allowed: false })).toBe("B, 09:30–10:00 (2 items), not allowed");
+    expect(msg("over", { allowed: false, reason: "Overlap" })).toBe("B, 09:30–10:00 (2 items), not allowed: Overlap");
+    expect(msg("over", { batchMove: null })).toBe("No change");
+    expect(msg("drop")).toBe("2 items moved to B, 09:30–10:00");
+    expect(msg("drop", { batchMove: null })).toBe("2 items dropped, no change");
+  });
 });

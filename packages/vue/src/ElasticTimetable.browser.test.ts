@@ -1,10 +1,13 @@
 import {
   applyItemReorder,
+  applyItemsMove,
   applyPinnedTopMove,
+  type BatchItemMoveEvent,
   type CardPlacement,
   type ColumnDef,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
+  findOverlappingItems,
   type ItemChangeEvent,
   type ItemReorderEvent,
   type PinnedTopItem,
@@ -1294,5 +1297,168 @@ describe("Vue ElasticTimetable in Chromium", () => {
     );
     expect(document.querySelector('[data-collapsed-range="2:3"]')).toBeNull();
     expect(document.querySelector('.et-time[data-row="3"]')).not.toBeNull();
+  });
+
+  it("supports multi-selection, keyboard shortcuts, batch drag move, overlap refusal, and axe-core", async () => {
+    const onItemClick = vi.fn();
+    const onItemsMove = vi.fn();
+    const items = ref<Booking[]>([
+      { id: "m1", column: "a", start: "09:00", end: "10:00", title: "Alpha" },
+      { id: "m2", column: "b", start: "09:30", end: "10:00", title: "Beta" },
+      { id: "busy", column: "b", start: "09:00", end: "09:30", title: "Busy" },
+    ]);
+    const selectedIds = ref<readonly string[]>(["m1", "m2"]);
+
+    render(
+      defineComponent({
+        setup: () => () =>
+          h(ElasticTimetable, {
+            items: items.value,
+            columns: [
+              { id: "a", label: "Room A" },
+              { id: "b", label: "Room B" },
+              { id: "c", label: "Room C" },
+            ],
+            start: "09:00",
+            end: "11:00",
+            step: 30,
+            selectedIds: selectedIds.value,
+            onSelectionChange: (ids: readonly string[]) => {
+              selectedIds.value = ids;
+            },
+            onItemClick,
+            onCellClick: () => {},
+            onItemsMove: (ev: BatchItemMoveEvent<TimetableItem>) => {
+              onItemsMove(ev);
+              items.value = applyItemsMove(items.value, ev) as Booking[];
+            },
+            canDropItems: (ev: BatchItemMoveEvent<TimetableItem>) => {
+              const excluded = new Set(ev.changes.map((c) => c.item.id));
+              for (const change of ev.changes) {
+                if (
+                  findOverlappingItems(
+                    items.value,
+                    { id: change.item.id, column: change.column, start: change.start, end: change.end },
+                    { excludeIds: excluded },
+                  ).length > 0
+                ) {
+                  return "Overlap detected";
+                }
+              }
+              return true;
+            },
+          }),
+      }),
+    );
+    await nextTick();
+
+    const root = document.querySelector(".et") as HTMLElement;
+    expect(root.getAttribute("aria-multiselectable")).toBe("true");
+    expect(document.querySelector('.et-card[data-item="m1"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector('.et-card[data-item="busy"]')?.getAttribute("aria-pressed")).toBe("false");
+    expect(document.querySelector('.et-bar[data-item="m1"]')?.classList.contains("et-bar--selected")).toBe(true);
+    expect(
+      (
+        await axe.run(root, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+
+    const card = (id: string) => document.querySelector<HTMLElement>(`.et-card[data-item="${id}"]`) as HTMLElement;
+    const cell = (col: string, row: number) =>
+      document.querySelector<HTMLElement>(`.et-cell[data-column="${col}"][data-row="${row}"]`) as HTMLElement;
+
+    // Refused pointer batch drag onto busy slot.
+    const m1 = cardCenter("m1");
+    const b0 = cellCenter("b", 0);
+    m1.el.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: m1.x,
+        clientY: m1.y,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: b0.x,
+        clientY: b0.y,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelectorAll(".et-drop")).toHaveLength(2);
+    expect(document.querySelector(".et-drop--refused")).not.toBeNull();
+    expect(document.querySelector(".et-drop-label")?.textContent).toContain("(2 items)");
+    expect(document.querySelector(".et-drop-label")?.textContent).toContain("Overlap detected");
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        clientX: b0.x,
+        clientY: b0.y,
+      }),
+    );
+    await nextTick();
+    expect(onItemsMove).not.toHaveBeenCalled();
+
+    // Valid keyboard batch move: Space -> ArrowDown -> ArrowRight -> Enter.
+    card("m1").focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(onItemsMove).toHaveBeenCalledTimes(1);
+    expect(card("m1").closest(".et-cell")?.getAttribute("data-column")).toBe("b");
+    expect(card("m1").closest(".et-cell")?.getAttribute("data-row")).toBe("1");
+    expect(card("m2").closest(".et-cell")?.getAttribute("data-column")).toBe("c");
+    expect(card("m2").closest(".et-cell")?.getAttribute("data-row")).toBe("2");
+
+    // Plain click replaces and calls onItemClick; Ctrl+Click toggles without onItemClick; empty cell clears.
+    card("busy").click();
+    await nextTick();
+    expect(document.querySelectorAll(".et-card--selected")).toHaveLength(1);
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+
+    card("m1").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true, detail: 1 }));
+    await nextTick();
+    expect(document.querySelectorAll(".et-card--selected")).toHaveLength(2);
+    expect(onItemClick).toHaveBeenCalledTimes(1);
+
+    cell("c", 0).click();
+    await nextTick();
+    expect(document.querySelectorAll(".et-card--selected")).toHaveLength(0);
+
+    // Ctrl+A selects all, Escape clears, Ctrl+Space toggles focused card, Shift+Enter extends range.
+    card("busy").focus();
+    await userEvent.keyboard("{Control>}a{/Control}");
+    await nextTick();
+    expect(document.querySelectorAll(".et-card--selected")).toHaveLength(3);
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    expect(document.querySelectorAll(".et-card--selected")).toHaveLength(0);
+    card("busy").focus();
+    await userEvent.keyboard("{Control>} {/Control}");
+    await nextTick();
+    expect(card("busy").getAttribute("aria-pressed")).toBe("true");
+    card("m2").focus();
+    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+    await nextTick();
+    expect(document.querySelectorAll(".et-card--selected")).toHaveLength(3);
   });
 });

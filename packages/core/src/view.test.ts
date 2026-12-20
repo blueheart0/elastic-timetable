@@ -10,6 +10,7 @@ import {
   computeColumnHeaderMeta,
   computeDragPreview,
   computeGuardedCanDrop,
+  computeGuardedCanDropBatch,
   computeRowsToRender,
   defaultGetCellLabel,
   defaultGetItemText,
@@ -335,5 +336,101 @@ describe("view helpers", () => {
     expect(serializeStyleObject({ "--_et-columns": 2, "grid-row": "1 / span 2", top: undefined })).toBe(
       "--_et-columns: 2; grid-row: 1 / span 2",
     );
+  });
+
+  it("guards batch moves and aggregates multi-item drag previews", () => {
+    const first = { id: "1", column: "a", start: "09:00", end: "09:20", title: "One" };
+    const second = { id: "2", column: "b", start: "09:10", end: "09:30", title: "Two" };
+    const options = {
+      columns: [colA, colB],
+      start: "09:00",
+      end: "10:00",
+      step: 10,
+      mode: "start" as const,
+      isCellDisabled: undefined,
+      canDropItem: undefined,
+    };
+    const layout = computeLayout([first, second], [colA, colB], options);
+    const p1 = layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === "1")!;
+    const p2 = layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === "2")!;
+    const c1 = {
+      kind: "move" as const,
+      column: "a",
+      start: 550,
+      end: 570,
+      startOnAxis: 550,
+      endOnAxis: 570,
+      item: first,
+      placement: p1,
+      previous: { column: "a", start: 540, end: 560, startOnAxis: 540, endOnAxis: 560 },
+      via: "pointer" as const,
+    };
+    const c2 = {
+      kind: "move" as const,
+      column: "b",
+      start: 560,
+      end: 580,
+      startOnAxis: 560,
+      endOnAxis: 580,
+      item: second,
+      placement: p2,
+      previous: { column: "b", start: 550, end: 570, startOnAxis: 550, endOnAxis: 570 },
+      via: "pointer" as const,
+    };
+    const batch = {
+      kind: "move" as const,
+      primary: c1,
+      changes: [c1, c2],
+      rowDelta: 1,
+      columnDelta: 0,
+      via: "pointer" as const,
+    };
+
+    expect(computeGuardedCanDropBatch(batch, true, layout, options)).toBe(false);
+    expect(computeGuardedCanDropBatch(batch, false, layout, options)).toBe(true);
+    expect(
+      computeGuardedCanDropBatch(batch, false, layout, {
+        ...options,
+        isCellDisabled: (cell) => cell.column === "b" && cell.row === 2,
+      }),
+    ).toBe(false);
+    expect(
+      computeGuardedCanDropBatch(batch, false, layout, {
+        ...options,
+        canDropItem: (ev) => (ev.item.id === "2" ? "Locked slot" : true),
+      }),
+    ).toBe("Locked slot");
+    expect(
+      computeGuardedCanDropBatch(batch, false, layout, {
+        ...options,
+        canDropItems: () => "Overlap",
+      }),
+    ).toBe("Overlap");
+
+    const preview = computeDragPreview(
+      {
+        kind: "move",
+        via: "pointer",
+        item: first,
+        placement: p1,
+        target: { row: 1, column: 0 },
+        change: c1,
+        batchMove: batch,
+        allowed: false,
+        reason: "Overlap",
+        outside: false,
+      },
+      options,
+    );
+    expect(preview).toEqual({
+      segments: [
+        { columnIndex: 0, rowStart: 1, rowEnd: 2, carriedOver: false },
+        { columnIndex: 1, rowStart: 2, rowEnd: 3, carriedOver: false },
+      ],
+      labelIndex: 0,
+      allowed: false,
+      reason: "Overlap",
+      label: "09:10–09:30 (2 items)",
+    });
   });
 });

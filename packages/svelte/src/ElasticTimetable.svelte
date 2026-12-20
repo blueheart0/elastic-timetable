@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    type BatchItemMoveEvent,
     type CardPlacement,
     type CellInfo,
     type ColumnHeaderMeta,
@@ -28,6 +29,8 @@
     computeColumnHeaderMeta,
     computeDragPreview,
     computeGuardedCanDrop,
+    computeGuardedCanDropBatch,
+    computeNextSelection,
     computeRowsToRender,
     createItemEditController,
     createPinnedEditController,
@@ -45,7 +48,9 @@
     indexPlacements,
     isElementRtl,
     nextPosition,
+    normalizeSelectedIds,
     observeStickyHeaders,
+    orderedItemIds,
     PAGE_ROWS,
     parsePosition,
     type PinnedEditSession,
@@ -74,6 +79,10 @@
   let {
     items,
     columns,
+    selectedIds,
+    onSelectionChange,
+    onItemsMove,
+    canDropItems,
     backgroundRanges,
     collapseEmptyRanges,
     collapsedRange: collapsedRangeSnippet,
@@ -159,6 +168,7 @@
   let findReady = $state.raw(false);
   let expandedKeys = $state.raw<ReadonlySet<string>>(EMPTY_EXPANDED_KEYS);
   let lastHover: HoveredItemTarget<TimetableItem> | null = null;
+  let selectionAnchorId: string | null = null;
   let moveFocus = false;
   let prevCollapseEnabled = false;
 
@@ -174,6 +184,17 @@
     }),
   );
 
+  const selectedIdList = $derived(normalizeSelectedIds(selectedIds));
+  const selectedIdSet = $derived(new Set(selectedIdList));
+  const selectionEnabled = $derived(selectedIds !== undefined || onSelectionChange !== undefined);
+  const visualOrderIds = $derived(orderedItemIds(layout));
+  const draggingIdSet = $derived(
+    editSession
+      ? editSession.batchMembers && editSession.batchMembers.length > 1
+        ? new Set(editSession.batchMembers.map((m) => m.item.id))
+        : new Set([editSession.item.id])
+      : new Set<string>(),
+  );
   const hasPinnedTop = $derived(pinnedTopItems !== undefined);
   const pinnedTopGroup = $derived(pinnedTopItems ? groupPinnedTopItems(pinnedTopItems, layout.columns) : null);
   const pinnedItemById = $derived(new Map((pinnedTopItems ?? []).map((entry) => [entry.id, entry])));
@@ -214,6 +235,7 @@
     isCellDisabled: effectiveIsCellDisabled,
     getCellDisabledReason,
     canDropItem,
+    canDropItems,
   });
 
   const indexed = $derived(indexPlacements(layout));
@@ -226,6 +248,30 @@
 
   const getRefs = () => ({ root: rootEl, probe: probeEl, corner: cornerEl });
   const isRtl = () => isElementRtl(rootEl);
+
+  function applySelection(
+    action: "replace" | "toggle" | "range" | "clear" | "all",
+    targetId: string | undefined,
+    item: TimetableItem | null,
+    placement: CardPlacement | null,
+    via: "pointer" | "keyboard",
+    additive = false,
+  ) {
+    if (!onSelectionChange) return;
+    const result = computeNextSelection<TimetableItem>({
+      currentIds: selectedIdList,
+      orderedIds: visualOrderIds,
+      action,
+      targetId,
+      anchorId: selectionAnchorId,
+      additive,
+      item,
+      placement,
+      via,
+    });
+    selectionAnchorId = result.nextAnchorId;
+    if (result.changed) onSelectionChange(result.selectedIds, result.event);
+  }
 
   function setHoverTarget(next: HoveredItemTarget<TimetableItem> | null) {
     if (sameHoveredTarget(lastHover, next)) return;
@@ -242,6 +288,8 @@
 
   const guardedCanDrop = (event: ItemChangeEvent<TimetableItem>): DropResult =>
     computeGuardedCanDrop(event, layout, layoutOptions);
+  const guardedCanDropItems = (event: BatchItemMoveEvent<TimetableItem>, outOfBounds: boolean): DropResult =>
+    computeGuardedCanDropBatch(event, outOfBounds, layout, layoutOptions);
 
   const buildEditOptions = () => ({
     layout,
@@ -249,7 +297,9 @@
     cardsByCell: indexed.cardsByCell,
     getRoot: () => rootEl,
     getCorner: () => cornerEl,
+    selectedIds: selectedIdSet,
     onItemMove,
+    onItemsMove,
     onItemResize,
     onItemReorder,
     canReorderItem,
@@ -259,9 +309,10 @@
     resizeEdges,
     canDragItem,
     canDropItem: guardedCanDrop,
+    canDropItems: guardedCanDropItems,
     getDragMessage,
     getItemText,
-    hasItemClick: onItemClick !== undefined,
+    hasItemClick: onItemClick !== undefined || onSelectionChange !== undefined,
     onItemContextMenu,
     isRtl,
   });
@@ -322,7 +373,9 @@
     onItemClick !== undefined ||
       onItemDoubleClick !== undefined ||
       onItemContextMenu !== undefined ||
+      onSelectionChange !== undefined ||
       onItemMove !== undefined ||
+      onItemsMove !== undefined ||
       onItemResize !== undefined ||
       onItemReorder !== undefined ||
       (hasPinnedTop && onItemMoveToPinnedTop !== undefined),
@@ -331,6 +384,7 @@
   const interactive = $derived(cellTargets || onRangeSelect !== undefined || itemTargets);
   const editable = $derived(
     onItemMove !== undefined ||
+      onItemsMove !== undefined ||
       onItemResize !== undefined ||
       onItemReorder !== undefined ||
       (hasPinnedTop && onItemMoveToPinnedTop !== undefined),
@@ -552,6 +606,7 @@
             placement: CardPlacement;
             item: TimetableItem;
             classes: string;
+            isSelected: boolean;
             canMove: boolean;
             canReorder: boolean;
             canResizeStart: boolean;
@@ -605,6 +660,7 @@
         placement: CardPlacement;
         item: TimetableItem;
         classes: string;
+        isSelected: boolean;
         canMove: boolean;
         canReorder: boolean;
         canResizeStart: boolean;
@@ -617,17 +673,19 @@
         if (!placement) continue;
         const item = itemById.get(placement.itemId);
         if (!item) continue;
+        const isSelected = selectedIdSet.has(placement.itemId);
         const cls = ["et-card"];
         if (!placement.isFirst) cls.push("et-card--continued");
         if (!placement.isLast) cls.push("et-card--continues");
         if (linkedItemId === placement.itemId) cls.push("et-card--linked");
         if (activeItemId === placement.itemId) cls.push("et-card--active");
+        if (isSelected) cls.push("et-card--selected");
         const extra = itemClassName?.(item);
         if (extra) cls.push(extra);
         const caps = computeCardCapabilities(
           placement,
           item,
-          onItemMove !== undefined || (hasPinnedTop && onItemMoveToPinnedTop !== undefined),
+          onItemMove !== undefined || onItemsMove !== undefined || (hasPinnedTop && onItemMoveToPinnedTop !== undefined),
           onItemResize !== undefined,
           resizeEdges,
           canDragItem,
@@ -635,11 +693,12 @@
           cellCards.length,
         );
         if (caps.canResizeStart && caps.canResizeEnd) cls.push("et-card--resize-both");
-        if (editSession?.item.id === placement.itemId) cls.push("et-card--dragging");
+        if (draggingIdSet.has(placement.itemId)) cls.push("et-card--dragging");
         cards.push({
           placement,
           item,
           classes: cls.join(" "),
+          isSelected,
           canMove: caps.canMove,
           canReorder: caps.canReorder,
           canResizeStart: caps.canResizeStart,
@@ -675,6 +734,7 @@
       "et-bar",
       linkedItemId === itemId && "et-bar--linked",
       activeItemId === itemId && "et-bar--active",
+      selectedIdSet.has(itemId) && "et-bar--selected",
       extra,
     ]
       .filter(Boolean)
@@ -694,6 +754,42 @@
     if (rangeController.onKeyDown(event)) return;
     editController.pendingFocus.current = null;
     pinnedController.pendingFocus.current = null;
+    if (onSelectionChange && !editSession && !pinnedSession && !rangeSession) {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        applySelection("all", undefined, null, null, "keyboard");
+        return;
+      }
+      if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key === "Escape" && selectedIdList.length > 0) {
+        event.preventDefault();
+        applySelection("clear", undefined, null, null, "keyboard");
+        return;
+      }
+      const focusedCard =
+        event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
+      if (focusedCard) {
+        const foundCard = editController.cardPlacement(focusedCard);
+        if (foundCard) {
+          if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === " ") {
+            event.preventDefault();
+            applySelection("toggle", foundCard.item.id, foundCard.item, foundCard.placement, "keyboard");
+            return;
+          }
+          if (event.shiftKey && !event.altKey && event.key === "Enter") {
+            event.preventDefault();
+            applySelection(
+              "range",
+              foundCard.item.id,
+              foundCard.item,
+              foundCard.placement,
+              "keyboard",
+              event.ctrlKey || event.metaKey,
+            );
+            return;
+          }
+        }
+      }
+    }
     if (onItemContextMenu && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
       const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
       const found = card && editController.cardPlacement(card);
@@ -717,6 +813,15 @@
     moveFocus = true;
     focusPos = to;
     void tick().then(focusActiveTarget);
+  }
+
+  function handleRootClick(event: MouseEvent) {
+    if (!onSelectionChange || selectedIdList.length === 0) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(".et-cell") && !target.closest(".et-card")) {
+      applySelection("clear", undefined, null, null, event.detail === 0 ? "keyboard" : "pointer");
+    }
   }
 
   function handleKeyup(event: KeyboardEvent) {
@@ -848,11 +953,23 @@
   }
 
   function handleItemClick(event: MouseEvent, item: TimetableItem, placement: CardPlacement) {
+    const via = event.detail === 0 ? "keyboard" : "pointer";
+    if (onSelectionChange) {
+      if (event.shiftKey) {
+        applySelection("range", placement.itemId, item, placement, via, event.ctrlKey || event.metaKey);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey) {
+        applySelection("toggle", placement.itemId, item, placement, via);
+        return;
+      }
+      applySelection("replace", placement.itemId, item, placement, via);
+    }
     const target = event.currentTarget as HTMLElement;
     onItemClick?.(item, placement, {
       anchor: target,
       point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-      via: event.detail === 0 ? "keyboard" : "pointer",
+      via,
     });
   }
 
@@ -985,9 +1102,11 @@
   style={rootStyle}
   {dir}
   role={interactive ? "grid" : "table"}
+  aria-multiselectable={interactive && onSelectionChange !== undefined ? "true" : undefined}
   aria-label={ariaLabelProp ?? ariaLabel ?? "Timetable"}
   aria-rowcount={topRows + layout.rows.length}
   aria-colcount={layout.columns.length + 1}
+  onclick={onSelectionChange ? handleRootClick : undefined}
   onkeydown={interactive || pinnedEditable ? handleKeydown : undefined}
   onkeyup={anyEditable || onRangeSelect ? handleKeyup : undefined}
   onfocusin={interactive ? handleFocusin : undefined}
@@ -1298,6 +1417,8 @@
                         class={card.classes}
                         data-item={card.placement.itemId}
                         data-line={card.placement.line}
+                        data-selected={card.isSelected ? "" : undefined}
+                        aria-pressed={selectionEnabled ? (card.isSelected ? "true" : "false") : undefined}
                         data-et-draggable={card.canMove || card.canReorder ? "" : undefined}
                         aria-describedby={card.canMove || card.canReorder || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
                         tabindex={card.tabIndex}
@@ -1319,7 +1440,12 @@
                         {/if}
                       </button>
                     {:else}
-                      <div class={card.classes} data-item={card.placement.itemId} data-line={card.placement.line}>
+                      <div
+                        class={card.classes}
+                        data-item={card.placement.itemId}
+                        data-line={card.placement.line}
+                        data-selected={card.isSelected ? "" : undefined}
+                      >
                         <span class="et-sr-only">{timeRange(card.item)} </span>
                         {#if itemSnippet}
                           {@render itemSnippet({ item: card.item, placement: card.placement })}
@@ -1373,7 +1499,7 @@
   {/if}
 
   {#if drag}
-    {#each drag.segments as seg, i (`${seg.columnIndex}:${seg.carriedOver}`)}
+    {#each drag.segments as seg, i (`${seg.columnIndex}:${seg.rowStart}:${seg.rowEnd}:${seg.carriedOver}:${i}`)}
       <div
         class={["et-drop", !drag.allowed && "et-drop--refused", seg.carriedOver && "et-drop--continued"].filter(Boolean).join(" ")}
         aria-hidden="true"

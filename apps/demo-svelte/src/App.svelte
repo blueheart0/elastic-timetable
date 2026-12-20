@@ -1,12 +1,15 @@
 <script lang="ts">
   import {
     applyItemReorder,
+    applyItemsMove,
     applyPinnedTopMove,
     type BackgroundRange,
+    type BatchItemMoveEvent,
     type CollapsedRangeSummary,
     ElasticTimetable,
     type ElasticTimetableHandle,
     type ExternalDropEvent,
+    findOverlappingItems,
     formatMinutes,
     type ItemChangeEvent,
     type ItemReorderEvent,
@@ -16,6 +19,7 @@
     type PinnedTopMoveEvent,
     type RangeSelectEvent,
     type ScheduleFromPinnedTopEvent,
+    type SelectionChangeEvent,
     type SpanMode,
     type TimetableItem,
     toMinutes,
@@ -36,6 +40,7 @@
   let showNow = $state(true);
   let nowIndicator = $state<NowIndicatorMode>("line");
   let collapseEmpty = $state(false);
+  let preventOverlap = $state(false);
   let theme = $state<ThemeName>("default");
   const now = "11:23";
 
@@ -63,8 +68,9 @@
     pinnedItems.map((p, idx) => (colIds.includes(p.column) ? p : { ...p, column: colIds[idx % colIds.length] ?? p.column })),
   );
   let selectedId = $state<string | null>(null);
+  let selectedIds = $state.raw<readonly string[]>([]);
   let statusText = $state(
-    "Drag cards between the sticky Queue band and time slots, reorder inside a cell (Alt+ArrowUp/Down), resize edges, select ranges, or drop a chip.",
+    "Ctrl/Cmd+Click or Shift+Click to multi-select, drag selected cards together, reorder inside a cell (Alt+ArrowUp/Down), or drop a chip.",
   );
   let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
   let seq = 1;
@@ -74,9 +80,33 @@
     const count = density;
     items = makeBookings(ids, count, toMinutes(now));
     selectedId = null;
+    selectedIds = [];
   });
 
   const themeClass = $derived(theme === "default" ? "" : `et-theme-astryx-${theme}`);
+
+  function hasOverlap(changes: readonly ItemChangeEvent<TimetableItem>[]) {
+    if (!preventOverlap) return false;
+    const excluded = new Set(changes.map((c) => c.item.id));
+    return changes.some(
+      (change) =>
+        findOverlappingItems(
+          items,
+          { id: change.item.id, column: change.column, start: change.start, end: change.end },
+          { excludeIds: excluded },
+        ).length > 0,
+    );
+  }
+
+  function onSelectionChange(ids: readonly string[], ev: SelectionChangeEvent<TimetableItem>) {
+    selectedIds = ids;
+    if (ev.action !== "replace") statusText = `Selected ${ids.length} item(s) (${ev.action}, ${ev.via})`;
+  }
+
+  function clearSelection() {
+    selectedIds = [];
+    statusText = "Selection cleared";
+  }
 
   function onCollapsedRangeToggle(range: CollapsedRangeSummary, expanded: boolean) {
     statusText = `Collapsed range ${formatMinutes(range.start)}–${formatMinutes(range.end)} expanded=${expanded}`;
@@ -103,6 +133,11 @@
       it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
     );
     statusText = `Moved ${(event.item as Booking).title} to ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+  }
+
+  function onItemsMove(event: BatchItemMoveEvent<TimetableItem>) {
+    items = applyItemsMove(items, event) as Booking[];
+    statusText = `Moved ${event.changes.length} items (primary → ${event.primary.column} ${formatMinutes(event.primary.start)}–${formatMinutes(event.primary.end)}, ${event.via})`;
   }
 
   function onItemResize(event: ItemChangeEvent<TimetableItem>) {
@@ -255,6 +290,10 @@
       Collapse empty
     </label>
     <label>
+      <input type="checkbox" bind:checked={preventOverlap} />
+      Prevent overlap
+    </label>
+    <label>
       <input type="checkbox" bind:checked={showNow} />
       Now ({now})
     </label>
@@ -265,6 +304,11 @@
         <option value="line">Line</option>
       </select>
     </label>
+    {#if selectedIds.length > 0}
+      <button type="button" class="demo-btn" onclick={clearSelection}>
+        Clear selection ({selectedIds.length})
+      </button>
+    {/if}
     <button type="button" class="demo-btn" disabled={!showNow} onclick={scrollToNow}>Scroll to now</button>
   </div>
 
@@ -298,7 +342,11 @@
       {mode}
       now={showNow ? now : null}
       {nowIndicator}
+      {selectedIds}
+      {onSelectionChange}
       activeItemId={selectedId}
+      canDropItem={(e) => (hasOverlap([e]) ? "Overlap blocked" : true)}
+      canDropItems={(e) => (hasOverlap(e.changes) ? "Overlap blocked" : true)}
       resizeEdges="both"
       aria-label="Svelte studio bookings"
       {externalDropDuration}
@@ -306,6 +354,7 @@
       {onItemDoubleClick}
       {onHeaderClick}
       {onItemMove}
+      {onItemsMove}
       {onItemResize}
       {onItemReorder}
       {onItemMoveToPinnedTop}

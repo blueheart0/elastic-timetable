@@ -2,6 +2,7 @@
 // biome-ignore-all lint/a11y/useFocusableInteractive: row/columnheader/rowheader are static structure inside role="table" or role="grid"; in a grid, focus moves between the cells' buttons and cards (roving tabindex, see keyboard.ts), not onto rows or headers.
 import {
   type BackgroundRange,
+  type BatchItemMoveEvent,
   type CardPlacement,
   type CellInfo,
   type CollapsedRangeSummary,
@@ -40,6 +41,7 @@ import {
   resolveBackgroundRanges,
   type ScheduleFromPinnedTopEvent,
   type ScrollToOptions,
+  type SelectionChangeEvent,
   type TimeInput,
   type TimetableItem,
   type TimetableLayout,
@@ -54,6 +56,8 @@ import {
   computeColumnHeaderMeta,
   computeDragPreview,
   computeGuardedCanDrop,
+  computeGuardedCanDropBatch,
+  computeNextSelection,
   computeRowsToRender,
   defaultGetCellLabel,
   defaultGetItemText,
@@ -66,7 +70,9 @@ import {
   indexPlacements,
   isElementRtl,
   nextPosition,
+  normalizeSelectedIds,
   observeStickyHeaders,
+  orderedItemIds,
   PAGE_ROWS,
   parsePosition,
   positionKey,
@@ -109,6 +115,7 @@ import { useVirtualWindow } from "./useVirtualWindow.js";
 
 export type {
   BackgroundRange,
+  BatchItemMoveEvent,
   CellInfo,
   CollapsedRangeSummary,
   ElasticTimetableHandle,
@@ -118,6 +125,7 @@ export type {
   RenderItemContext,
   RenderPinnedTopItemContext,
   ScrollToOptions,
+  SelectionChangeEvent,
 };
 
 /** Layout options are passed straight to `computeLayout`, so their meaning is documented once, on `LayoutOptions`. */
@@ -125,6 +133,14 @@ export interface ElasticTimetableProps<T extends TimetableItem, P extends Pinned
   extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Controlled list or set of selected item ids. */
+  readonly selectedIds?: readonly string[] | ReadonlySet<string>;
+  /** Fired when selection changes via click, modifier click, range select, Ctrl/Cmd+A, Escape, or empty-cell click. */
+  readonly onSelectionChange?: (selectedIds: readonly string[], event: SelectionChangeEvent<T>) => void;
+  /** Fired when dragging multiple selected items (or any movable item when `onItemMove` is unset). */
+  readonly onItemsMove?: (event: BatchItemMoveEvent<T>) => void;
+  /** Return `false` or a refusal reason string to reject a batch move. */
+  readonly canDropItems?: (event: BatchItemMoveEvent<T>) => DropResult;
   /** Declarative business/break/blocked/custom background time bands. */
   readonly backgroundRanges?: readonly BackgroundRange[];
   /** Collapses contiguous empty rows (`true` = 2+, or a minimum run length) and full-width collapsible bands. */
@@ -226,6 +242,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   const {
     items,
     columns,
+    selectedIds,
+    onSelectionChange,
+    onItemsMove,
+    canDropItems,
     backgroundRanges,
     collapseEmptyRanges,
     renderCollapsedRange = defaultCollapsedRangeLabel,
@@ -305,6 +325,37 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       }),
     [items, columns, start, end, step, mode, minLines, maxBarLanes, nextDayColumn],
   );
+  const selectedIdList = useMemo(() => normalizeSelectedIds(selectedIds), [selectedIds]);
+  const selectedIdSet = useMemo(() => new Set(selectedIdList), [selectedIdList]);
+  const selectionEnabled = selectedIds !== undefined || onSelectionChange !== undefined;
+  const visualOrderIds = useMemo(() => orderedItemIds(layout), [layout]);
+  const selectionAnchorRef = useRef<string | null>(null);
+  const applySelection = useCallback(
+    (
+      action: "replace" | "toggle" | "range" | "clear" | "all",
+      targetId: string | undefined,
+      item: T | null,
+      placement: CardPlacement | null,
+      via: "pointer" | "keyboard",
+      additive = false,
+    ) => {
+      if (!onSelectionChange) return;
+      const result = computeNextSelection<T>({
+        currentIds: selectedIdList,
+        orderedIds: visualOrderIds,
+        action,
+        targetId,
+        anchorId: selectionAnchorRef.current,
+        additive,
+        item,
+        placement,
+        via,
+      });
+      selectionAnchorRef.current = result.nextAnchorId;
+      if (result.changed) onSelectionChange(result.selectedIds, result.event);
+    },
+    [onSelectionChange, selectedIdList, visualOrderIds],
+  );
   const hasPinnedTop = pinnedTopItems !== undefined;
   const pinnedTopGroup = useMemo(
     () => (pinnedTopItems ? groupPinnedTopItems(pinnedTopItems, layout.columns) : null),
@@ -373,7 +424,9 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     onItemClick !== undefined ||
     onItemDoubleClick !== undefined ||
     onItemContextMenu !== undefined ||
+    onSelectionChange !== undefined ||
     onItemMove !== undefined ||
+    onItemsMove !== undefined ||
     onItemResize !== undefined ||
     onItemReorder !== undefined ||
     (hasPinnedTop && onItemMoveToPinnedTop !== undefined);
@@ -394,6 +447,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       isCellDisabled: effectiveIsCellDisabled,
       getCellDisabledReason,
       canDropItem,
+      canDropItems,
     }),
     [
       columns,
@@ -407,11 +461,17 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       effectiveIsCellDisabled,
       getCellDisabledReason,
       canDropItem,
+      canDropItems,
     ],
   );
 
   const guardedCanDrop = useCallback(
     (event: ItemChangeEvent<T>): DropResult => computeGuardedCanDrop(event, layout, layoutOptions),
+    [layout, layoutOptions],
+  );
+  const guardedCanDropItems = useCallback(
+    (event: BatchItemMoveEvent<T>, outOfBounds: boolean): DropResult =>
+      computeGuardedCanDropBatch(event, outOfBounds, layout, layoutOptions),
     [layout, layoutOptions],
   );
 
@@ -421,7 +481,9 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     cardsByCell,
     rootRef,
     cornerRef,
+    selectedIds: selectedIdSet,
     onItemMove,
+    onItemsMove,
     onItemResize,
     onItemReorder,
     canReorderItem,
@@ -430,10 +492,11 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     canMoveToPinnedTop,
     resizeEdges,
     canDropItem: guardedCanDrop,
+    canDropItems: guardedCanDropItems,
     canDragItem,
     getDragMessage,
     getItemText,
-    hasItemClick: onItemClick !== undefined,
+    hasItemClick: onItemClick !== undefined || onSelectionChange !== undefined,
     onItemContextMenu,
     isRtl,
   });
@@ -578,6 +641,42 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       if (rangeSelect.onKeyDown(event)) return;
       edit.pendingFocus.current = null;
       pinnedEdit.pendingFocus.current = null;
+      if (onSelectionChange && !edit.session && !pinnedEdit.session && !rangeSelect.session) {
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a") {
+          event.preventDefault();
+          applySelection("all", undefined, null, null, "keyboard");
+          return;
+        }
+        if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key === "Escape" && selectedIdList.length > 0) {
+          event.preventDefault();
+          applySelection("clear", undefined, null, null, "keyboard");
+          return;
+        }
+        const focusedCard =
+          event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
+        if (focusedCard) {
+          const foundCard = edit.cardPlacement(focusedCard);
+          if (foundCard) {
+            if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === " ") {
+              event.preventDefault();
+              applySelection("toggle", foundCard.item.id, foundCard.item, foundCard.placement, "keyboard");
+              return;
+            }
+            if (event.shiftKey && !event.altKey && event.key === "Enter") {
+              event.preventDefault();
+              applySelection(
+                "range",
+                foundCard.item.id,
+                foundCard.item,
+                foundCard.placement,
+                "keyboard",
+                event.ctrlKey || event.metaKey,
+              );
+              return;
+            }
+          }
+        }
+      }
       if (onItemContextMenu && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
         const card = (event.target as HTMLElement).closest<HTMLElement>(".et-card[data-item]");
         const found = card && edit.cardPlacement(card);
@@ -600,7 +699,29 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       moveFocus.current = true;
       setFocusPos(to);
     },
-    [shape, edit, pinnedEdit, rangeSelect, onItemContextMenu, isRtl, collapsed.byStartRow],
+    [
+      shape,
+      edit,
+      pinnedEdit,
+      rangeSelect,
+      onSelectionChange,
+      selectedIdList.length,
+      applySelection,
+      onItemContextMenu,
+      isRtl,
+      collapsed.byStartRow,
+    ],
+  );
+  const onRootClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (!onSelectionChange || selectedIdList.length === 0) return;
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".et-cell") && !target.closest(".et-card")) {
+        applySelection("clear", undefined, null, null, event.detail === 0 ? "keyboard" : "pointer");
+      }
+    },
+    [onSelectionChange, selectedIdList.length, applySelection],
   );
   const onContextMenu = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
@@ -779,6 +900,63 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     onPinnedTopItemSchedule !== undefined ||
     onPinnedTopItemMove !== undefined;
 
+  const applySelectionRef = useRef(applySelection);
+  applySelectionRef.current = applySelection;
+  const handleCardSelect = useCallback(
+    (
+      action: "replace" | "toggle" | "range",
+      targetId: string,
+      item: T,
+      placement: CardPlacement,
+      via: "pointer" | "keyboard",
+      additive = false,
+    ) => applySelectionRef.current(action, targetId, item, placement, via, additive),
+    [],
+  );
+  const draggingIdSet = useMemo(
+    () =>
+      session
+        ? session.batchMembers && session.batchMembers.length > 1
+          ? new Set(session.batchMembers.map((m) => m.item.id))
+          : new Set([session.item.id])
+        : null,
+    [session],
+  );
+  const selectedRows = useMemo(() => {
+    if (selectedIdSet.size === 0) return null;
+    const map = new Map<number, Set<string>>();
+    for (const id of selectedIdSet) {
+      const rows = rowsByItem.get(id);
+      if (!rows) continue;
+      for (const rowIndex of rows) {
+        let set = map.get(rowIndex);
+        if (!set) {
+          set = new Set();
+          map.set(rowIndex, set);
+        }
+        set.add(id);
+      }
+    }
+    return map;
+  }, [selectedIdSet, rowsByItem]);
+  const draggingRows = useMemo(() => {
+    if (!draggingIdSet) return null;
+    const map = new Map<number, Set<string>>();
+    for (const id of draggingIdSet) {
+      const rows = rowsByItem.get(id);
+      if (!rows) continue;
+      for (const rowIndex of rows) {
+        let set = map.get(rowIndex);
+        if (!set) {
+          set = new Set();
+          map.set(rowIndex, set);
+        }
+        set.add(id);
+      }
+    }
+    return map;
+  }, [draggingIdSet, rowsByItem]);
+
   const activeItemRows = activeItemId ? rowsByItem.get(activeItemId) : undefined;
   const linkedItemRows = linkedItemId ? rowsByItem.get(linkedItemId) : undefined;
   const rowsToRender = computeRowsToRender(first, last, active?.row, pinned?.row);
@@ -857,18 +1035,23 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         renderTime={renderTime}
         onItemClick={onItemClick}
         onItemDoubleClick={onItemDoubleClick}
+        onCardSelect={onSelectionChange ? handleCardSelect : undefined}
+        selectionEnabled={selectionEnabled}
+        rowSelectedIds={selectedRows?.get(row.index)}
+        rowDraggingIds={draggingRows?.get(row.index)}
         onCellClick={onCellClick}
         onCellDoubleClick={onCellDoubleClick}
         getCellLabel={getCellLabel}
         interactive={interactive}
         cardsFocusable={itemTargets}
         cellTargets={cellTargets}
-        movable={onItemMove !== undefined || (hasPinnedTop && onItemMoveToPinnedTop !== undefined)}
+        movable={
+          onItemMove !== undefined || onItemsMove !== undefined || (hasPinnedTop && onItemMoveToPinnedTop !== undefined)
+        }
         resizable={onItemResize !== undefined}
         reorderable={onItemReorder !== undefined}
         resizeEdges={resizeEdges}
         canDragItem={canDragItem}
-        draggingItemId={session?.item.id}
         rowActiveItemId={activeItemId && activeItemRows?.has(row.index) ? activeItemId : undefined}
         rowLinkedItemId={linkedItemId && linkedItemRows?.has(row.index) ? linkedItemId : undefined}
         reorderPreview={
@@ -950,7 +1133,9 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         .join(" ")}
       style={gridStyle}
       role={interactive ? "grid" : "table"}
+      aria-multiselectable={interactive && onSelectionChange !== undefined ? "true" : undefined}
       aria-label={props["aria-label"] ?? "Timetable"}
+      onClick={onSelectionChange ? onRootClick : undefined}
       onKeyDown={interactive || pinnedEdit.editable ? onKeyDown : undefined}
       onKeyUp={
         anyEditable || onRangeSelect
@@ -1222,6 +1407,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
           "et-bar",
           linkedItemId === p.itemId && "et-bar--linked",
           activeItemId === p.itemId && "et-bar--active",
+          selectedIdSet.has(p.itemId) && "et-bar--selected",
           extra,
         ]
           .filter(Boolean)
@@ -1260,7 +1446,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
 
       {drag?.segments.map((seg, i) => (
         <div
-          key={`${seg.columnIndex}:${seg.carriedOver}`}
+          // biome-ignore lint/suspicious/noArrayIndexKey: batch drags can emit stateless preview rects with identical coordinates for different items.
+          key={`${seg.columnIndex}:${seg.rowStart}:${seg.rowEnd}:${seg.carriedOver}:${i}`}
           className={["et-drop", !drag.allowed && "et-drop--refused", seg.carriedOver && "et-drop--continued"]
             .filter(Boolean)
             .join(" ")}
@@ -1404,6 +1591,19 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly renderTime: (row: Row) => ReactNode;
   readonly onItemClick: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
   readonly onItemDoubleClick: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
+  readonly onCardSelect:
+    | ((
+        action: "replace" | "toggle" | "range",
+        targetId: string,
+        item: T,
+        placement: CardPlacement,
+        via: "pointer" | "keyboard",
+        additive?: boolean,
+      ) => void)
+    | undefined;
+  readonly selectionEnabled: boolean;
+  readonly rowSelectedIds: ReadonlySet<string> | undefined;
+  readonly rowDraggingIds: ReadonlySet<string> | undefined;
   readonly cardsFocusable: boolean;
   readonly cellTargets: boolean;
   readonly movable: boolean;
@@ -1411,7 +1611,6 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly reorderable: boolean;
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
-  readonly draggingItemId: string | undefined;
   readonly rowActiveItemId: string | undefined;
   readonly rowLinkedItemId: string | undefined;
   readonly reorderPreview: ReorderPreview | null;
@@ -1446,6 +1645,10 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     renderTime,
     onItemClick,
     onItemDoubleClick,
+    onCardSelect,
+    selectionEnabled,
+    rowSelectedIds,
+    rowDraggingIds,
     cardsFocusable,
     cellTargets,
     movable,
@@ -1453,7 +1656,6 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     reorderable,
     resizeEdges,
     canDragItem,
-    draggingItemId,
     rowActiveItemId,
     rowLinkedItemId,
     reorderPreview,
@@ -1556,11 +1758,13 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
         {cellCards.map((placement, line) => {
           const item = itemById.get(placement.itemId);
           if (!item) return null;
+          const isSelected = rowSelectedIds?.has(placement.itemId) ?? false;
           const classes = ["et-card"];
           if (!placement.isFirst) classes.push("et-card--continued");
           if (!placement.isLast) classes.push("et-card--continues");
           if (rowLinkedItemId === placement.itemId) classes.push("et-card--linked");
           if (rowActiveItemId === placement.itemId) classes.push("et-card--active");
+          if (isSelected) classes.push("et-card--selected");
           const extra = itemClassName?.(item);
           if (extra) classes.push(extra);
           const content = (
@@ -1580,28 +1784,42 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
             cellCards.length,
           );
           if (canResizeStart && canResizeEnd) classes.push("et-card--resize-both");
-          if (draggingItemId === placement.itemId) classes.push("et-card--dragging");
+          if (rowDraggingIds?.has(placement.itemId)) classes.push("et-card--dragging");
           const shared = {
             className: classes.join(" "),
             "data-item": placement.itemId,
             "data-line": placement.line,
+            "data-selected": isSelected ? "" : undefined,
           };
           return cardsFocusable ? (
             <button
               key={`${placement.itemId}:${placement.row}`}
               type="button"
               {...shared}
+              aria-pressed={selectionEnabled ? isSelected : undefined}
               data-et-draggable={canMove || canReorder ? "" : undefined}
               aria-describedby={canMove || canReorder || canResizeStart || canResizeEnd ? describedBy : undefined}
               tabIndex={tabIndexOf(cardOffset + line)}
               data-et-pos={positionKey(row.index, c, cardOffset + line)}
-              onClick={(event) =>
+              onClick={(event) => {
+                const via = event.detail === 0 ? "keyboard" : "pointer";
+                if (onCardSelect) {
+                  if (event.shiftKey) {
+                    onCardSelect("range", placement.itemId, item, placement, via, event.ctrlKey || event.metaKey);
+                    return;
+                  }
+                  if (event.ctrlKey || event.metaKey) {
+                    onCardSelect("toggle", placement.itemId, item, placement, via);
+                    return;
+                  }
+                  onCardSelect("replace", placement.itemId, item, placement, via);
+                }
                 onItemClick?.(item, placement, {
                   anchor: event.currentTarget,
                   point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-                  via: event.detail === 0 ? "keyboard" : "pointer",
-                })
-              }
+                  via,
+                });
+              }}
               onDoubleClick={
                 onItemDoubleClick
                   ? (event) => {

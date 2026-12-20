@@ -102,7 +102,7 @@ const en = {
     desc: {
       api: "Props, keyboard & a11y, move & resize, core API.",
       frameworks: "React 19, Vue 3.5+, and Svelte 5 setup, examples, and differences.",
-      behavior: "Numbered layout rules (R1–V12) backed by tests and stories.",
+      behavior: "Numbered layout rules (R1–V13) backed by tests and stories.",
       theming: "--et-* CSS variables, light/dark mode, Astryx themes.",
       customizing: "Public selectors, style recipes, @layer, Tailwind, CSS Modules.",
       performance: "CSS Grid benchmarks, 2D virtualization, and Ctrl+F.",
@@ -230,7 +230,7 @@ const ko: Strings = {
     desc: {
       api: "Props, 키보드·스크린리더, 이동·리사이즈, 코어 API",
       frameworks: "React 19 · Vue 3.5+ · Svelte 5 설치, 예제, 프레임워크별 차이점",
-      behavior: "테스트·스토리와 연결된 레이아웃 규칙 명세 (R1–V12)",
+      behavior: "테스트·스토리와 연결된 레이아웃 규칙 명세 (R1–V13)",
       theming: "--et-* CSS 변수, 라이트/다크 모드, Astryx 테마",
       customizing: "공개 선택자, 스타일 레시피, @layer·Tailwind·CSS Modules",
       performance: "CSS Grid 벤치마크와 2D 가상화·Ctrl+F 동작 원리",

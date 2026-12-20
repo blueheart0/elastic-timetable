@@ -136,3 +136,16 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       Then cell "0, 1" is disabled with reason "Maintenance"
       And collapsing with now at "11:45" hides only row 3 under summary "10:00–11:00"
       And computeNowIndicator places "11:45" at row 5 with offset 0.5
+
+  Rule: Overlap detection, multi-selection, and batch drag move (selection.ts)
+
+    Scenario: findOverlappingItems, computeNextSelection, buildBatchMove, applyItemsMove, and computeGuardedCanDropBatch work together
+      Given columns "a, b, c" from "09:00" to "11:00" step 30 with items "i1, i2, i3"
+      When finding items overlapping "09:00" to "09:45" in column "a" excluding "i1"
+      Then the overlapping item ids are "i3"
+      When toggling "i2" after selecting "i1" and requesting an additive range to "i3"
+      Then the selection contains "i1, i2, i3"
+      When moving selected items "i1, i2" by delta row 1 column 1 and guarding with overlap check
+      Then the batch move is allowed and applies updated times immutably
+      When guarding a batch move that falls out of bounds
+      Then computeGuardedCanDropBatch returns false

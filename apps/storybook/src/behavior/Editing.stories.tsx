@@ -1,7 +1,10 @@
 import {
   applyItemReorder,
+  applyItemsMove,
   applyPinnedTopMove,
+  type BatchItemMoveEvent,
   type ElasticTimetableHandle,
+  findOverlappingItems,
   formatMinutes,
   type ItemChangeEvent,
   type ItemReorderEvent,
@@ -481,4 +484,86 @@ function PinnedTopBandExample() {
 export const E10PinnedTopBand: Story = {
   name: "E10 · Pinned top band & bidirectional drag",
   render: () => <PinnedTopBandExample />,
+};
+
+function MultiSelectBatchMoveExample() {
+  const [items, setItems] = useState<TitledItem[]>([
+    item("m1", "A", "09:00", "09:30", "Kim · Consult"),
+    item("m2", "B", "09:30", "10:00", "Park · Follow-up"),
+    item("m3", "A", "10:00", "10:30", "Lee · Review"),
+    item("busy", "B", "09:00", "09:30", "Occupied slot"),
+  ]);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>(["m1", "m2"]);
+  const [preventOverlap, setPreventOverlap] = useState(true);
+  const [log, setLog] = useState("2 selected");
+
+  const hasOverlap = (changes: readonly ItemChangeEvent<TitledItem>[]) => {
+    if (!preventOverlap) return false;
+    const excluded = new Set(changes.map((c) => c.item.id));
+    return changes.some(
+      (change) =>
+        findOverlappingItems(
+          items,
+          { id: change.item.id, column: change.column, start: change.start, end: change.end },
+          { excludeIds: excluded },
+        ).length > 0,
+    );
+  };
+
+  return (
+    <div style={{ display: "grid", gap: "0.75rem" }}>
+      <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", fontSize: "0.875rem" }}>
+        <label style={{ display: "inline-flex", gap: "0.35rem", alignItems: "center" }}>
+          <input type="checkbox" checked={preventOverlap} onChange={(e) => setPreventOverlap(e.target.checked)} />
+          Prevent overlap (findOverlappingItems)
+        </label>
+        <span>Selected: {selectedIds.length}</span>
+        {selectedIds.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedIds([]);
+              setLog("selection cleared");
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
+      <Example<TitledItem>
+        note={{
+          en: "Ctrl/Cmd+Click toggles, Shift+Click selects a range, Ctrl/Cmd+A selects all, Escape clears. Drag any selected card (or press Space + arrows + Enter) to move the batch together while checking overlaps via findOverlappingItems.",
+          ko: "Ctrl/Cmd+클릭으로 토글, Shift+클릭으로 범위 선택, Ctrl/Cmd+A 전체 선택, Escape로 해제할 수 있습니다. 선택된 카드를 끌거나 Space + 방향키 + Enter로 묶어 옮기며 findOverlappingItems로 겹침을 거부할 수 있습니다.",
+        }}
+        columns={plainColumns("A", "B", "C")}
+        items={items}
+        start="09:00"
+        end="11:30"
+        step={30}
+        selectedIds={selectedIds}
+        onSelectionChange={(ids, ev) => {
+          setSelectedIds(ids);
+          setLog(`select (${ev.action}, ${ev.via}): [${ids.join(", ")}]`);
+        }}
+        onItemMove={(e) => {
+          setItems((list) => apply(list, e));
+          setLog(describe(e));
+        }}
+        onItemsMove={(e: BatchItemMoveEvent<TitledItem>) => {
+          setItems((list) => applyItemsMove(list, e));
+          setLog(
+            `batch move (${e.changes.length}, ${e.via}): primary → ${e.primary.column} ${formatMinutes(e.primary.start)}–${formatMinutes(e.primary.end)}`,
+          );
+        }}
+        canDropItem={(e) => (hasOverlap([e]) ? "Overlap blocked" : true)}
+        canDropItems={(e) => (hasOverlap(e.changes) ? "Overlap blocked" : true)}
+        footer={log}
+      />
+    </div>
+  );
+}
+
+export const E11MultiSelectAndBatchMove: Story = {
+  name: "E11 · Multi-select, batch drag move & overlap guard",
+  render: () => <MultiSelectBatchMoveExample />,
 };

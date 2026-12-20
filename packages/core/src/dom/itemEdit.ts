@@ -25,6 +25,13 @@ import {
 } from "../drag.js";
 import type { ResizeEdge } from "../edit.js";
 import { buildMoveToPinnedTop, type MoveToPinnedTopEvent } from "../pinned.js";
+import {
+  type BatchItemMoveEvent,
+  type BatchMoveMember,
+  buildBatchMove,
+  clampBatchTarget,
+  collectBatchMembers,
+} from "../selection.js";
 import { toMinutes } from "../time.js";
 import type { CardPlacement, TimetableItem, TimetableLayout } from "../types.js";
 import type { EditSession, ReorderPreview } from "../view.js";
@@ -61,7 +68,9 @@ export interface ItemEditOptions<T extends TimetableItem> {
   readonly cardsByCell: ReadonlyMap<string, readonly CardPlacement[]>;
   readonly getRoot: () => HTMLElement | null;
   readonly getCorner: () => HTMLElement | null;
+  readonly selectedIds?: ReadonlySet<string> | undefined;
   readonly onItemMove: ((event: ItemChangeEvent<T>) => void) | undefined;
+  readonly onItemsMove?: ((event: BatchItemMoveEvent<T>) => void) | undefined;
   readonly onItemResize: ((event: ItemChangeEvent<T>) => void) | undefined;
   readonly onItemReorder?: ((event: ItemReorderEvent<T>) => void) | undefined;
   readonly canReorderItem?: ((event: ItemReorderEvent<T>) => DropResult) | undefined;
@@ -71,6 +80,7 @@ export interface ItemEditOptions<T extends TimetableItem> {
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
+  readonly canDropItems?: ((event: BatchItemMoveEvent<T>, outOfBounds: boolean) => DropResult) | undefined;
   readonly getDragMessage: ((message: DragMessage<T>) => string) | undefined;
   readonly getItemText: (item: T) => string;
   /** The item has a click handler: then Enter clicks and only Space picks it up. */
@@ -95,6 +105,7 @@ interface PendingPress<T extends TimetableItem> {
   readonly edge?: ResizeEdge;
 }
 
+const EMPTY_SELECTED_IDS: ReadonlySet<string> = new Set();
 const EDGE = 40;
 /** Touch: how long to hold a card before it is picked up, and how far the finger may drift meanwhile. */
 const LONG_PRESS_MS = 400;
@@ -148,6 +159,7 @@ export function createItemEditController<T extends TimetableItem>(
 
   const isEditable = () =>
     opts.onItemMove !== undefined ||
+    opts.onItemsMove !== undefined ||
     opts.onItemResize !== undefined ||
     opts.onItemReorder !== undefined ||
     (opts.hasPinnedTop === true && opts.onItemMoveToPinnedTop !== undefined);
@@ -156,7 +168,16 @@ export function createItemEditController<T extends TimetableItem>(
     type: DragMessageType,
     s: Pick<
       EditSession<T>,
-      "kind" | "item" | "change" | "reorder" | "moveToPinnedTop" | "pinnedTopColumn" | "allowed" | "reason"
+      | "kind"
+      | "item"
+      | "change"
+      | "reorder"
+      | "moveToPinnedTop"
+      | "pinnedTopColumn"
+      | "batchMembers"
+      | "batchMove"
+      | "allowed"
+      | "reason"
     > & {
       target?: DragTarget;
     },
@@ -170,6 +191,8 @@ export function createItemEditController<T extends TimetableItem>(
       candidate: s.change,
       ...(s.reorder === undefined || s.moveToPinnedTop ? {} : { reorder: s.reorder }),
       ...(s.moveToPinnedTop === undefined ? {} : { moveToPinnedTop: s.moveToPinnedTop }),
+      ...(s.batchMove === undefined ? {} : { batchMove: s.batchMove }),
+      ...(s.batchMembers === undefined ? {} : { selectedCount: s.batchMembers.length }),
       allowed: s.allowed,
       ...(s.reason === undefined ? {} : { reason: s.reason }),
       column,
@@ -210,7 +233,7 @@ export function createItemEditController<T extends TimetableItem>(
   };
 
   const buildReorderState = (
-    base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement" | "reorderOnly">,
+    base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement" | "reorderOnly" | "batchMembers">,
     target: DragTarget,
     cellCards: readonly CardPlacement[],
     gap: number,
@@ -237,6 +260,7 @@ export function createItemEditController<T extends TimetableItem>(
       via: base.via,
       item: base.item,
       placement: base.placement,
+      ...(base.batchMembers !== undefined ? { batchMembers: base.batchMembers } : {}),
       ...(base.reorderOnly ? { reorderOnly: true } : {}),
       target,
       change: null,
@@ -251,7 +275,7 @@ export function createItemEditController<T extends TimetableItem>(
   };
 
   const buildPinnedTopState = (
-    base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement" | "target">,
+    base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement" | "target" | "batchMembers">,
     columnIndex: number,
   ): EditSession<T> => {
     const moveToPinnedTop = buildMoveToPinnedTop(opts.layout, base.item, base.placement, columnIndex, base.via);
@@ -262,6 +286,7 @@ export function createItemEditController<T extends TimetableItem>(
       via: base.via,
       item: base.item,
       placement: base.placement,
+      ...(base.batchMembers !== undefined ? { batchMembers: base.batchMembers } : {}),
       target: { row: base.target.row, column: columnIndex },
       change: null,
       reorder: null,
@@ -274,10 +299,54 @@ export function createItemEditController<T extends TimetableItem>(
     };
   };
 
+  const resolveBatchMembers = (primary: BatchMoveMember<T>): BatchMoveMember<T>[] => {
+    const collected = collectBatchMembers(
+      opts.layout,
+      opts.itemById,
+      primary,
+      opts.selectedIds ?? EMPTY_SELECTED_IDS,
+      opts.canDragItem,
+    );
+    if (collected.length > 1 && opts.onItemsMove === undefined) return [primary];
+    return collected;
+  };
+
   const evaluate = (
-    base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement">,
+    base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement" | "batchMembers">,
     target: DragTarget,
   ): EditSession<T> => {
+    const batchMembers = base.batchMembers;
+    const useBatch =
+      base.kind === "move" &&
+      batchMembers !== undefined &&
+      (batchMembers.length > 1 || (opts.onItemMove === undefined && opts.onItemsMove !== undefined));
+    if (useBatch && batchMembers) {
+      const built = buildBatchMove(
+        opts.layout,
+        { item: base.item, placement: base.placement },
+        batchMembers,
+        target,
+        base.via,
+      );
+      const res =
+        built === null ? { allowed: true } : normalizeDropResult(opts.canDropItems?.(built.event, built.outOfBounds));
+      return {
+        kind: base.kind,
+        via: base.via,
+        item: base.item,
+        placement: base.placement,
+        target,
+        change: built?.event.primary ?? null,
+        batchMembers,
+        batchMove: built?.event ?? null,
+        batchOutOfBounds: built?.outOfBounds ?? false,
+        pinnedTopColumn: null,
+        moveToPinnedTop: null,
+        allowed: res.allowed,
+        ...(res.reason === undefined ? {} : { reason: res.reason }),
+        outside: false,
+      };
+    }
     const edge = base.kind === "resize" ? (base.edge ?? "end") : undefined;
     const change = buildChange(opts.layout, base.item, base.placement, base.kind, target, base.via, edge);
     const res = change === null ? { allowed: true } : normalizeDropResult(opts.canDropItem?.(change));
@@ -323,10 +392,16 @@ export function createItemEditController<T extends TimetableItem>(
     cleanup = null;
     emit();
     if (!current) return;
-    const donePinned = commit && current.moveToPinnedTop != null && current.allowed && !current.outside;
-    const doneReorder = commit && current.reorder != null && current.allowed && !current.outside;
-    const doneChange = commit && current.change !== null && current.allowed && !current.outside;
-    if (donePinned && current.moveToPinnedTop) {
+    const doneBatch = commit && current.batchMove != null && current.allowed && !current.outside;
+    const donePinned = !doneBatch && commit && current.moveToPinnedTop != null && current.allowed && !current.outside;
+    const doneReorder = !doneBatch && commit && current.reorder != null && current.allowed && !current.outside;
+    const doneChange = !doneBatch && commit && current.change !== null && current.allowed && !current.outside;
+    if (doneBatch && current.batchMove) {
+      if (current.via === "keyboard") {
+        pendingFocus.current = { id: current.item.id, carriedOver: current.placement.carriedOver };
+      }
+      opts.onItemsMove?.(current.batchMove);
+    } else if (donePinned && current.moveToPinnedTop) {
       pendingFocus.current = null;
       opts.onItemMoveToPinnedTop?.(current.moveToPinnedTop);
     } else if (doneReorder && current.reorder) {
@@ -344,10 +419,11 @@ export function createItemEditController<T extends TimetableItem>(
       const noChange =
         commit &&
         current.change === null &&
+        current.batchMove == null &&
         current.reorder == null &&
         current.moveToPinnedTop == null &&
         !current.outside;
-      const type = donePinned || doneReorder || doneChange || noChange ? "drop" : "cancel";
+      const type = doneBatch || donePinned || doneReorder || doneChange || noChange ? "drop" : "cancel";
       announce(message(type, current));
     }
   };
@@ -411,8 +487,10 @@ export function createItemEditController<T extends TimetableItem>(
       }
       return;
     }
+    const isBatchMulti = (current.batchMembers?.length ?? 0) > 1;
     if (found.kind === "pinned-top") {
       const canPin =
+        !isBatchMulti &&
         current.kind === "move" &&
         !current.placement.carriedOver &&
         opts.hasPinnedTop === true &&
@@ -452,7 +530,8 @@ export function createItemEditController<T extends TimetableItem>(
     if (current.kind === "move") {
       const inOriginCell = target.row === current.placement.row && target.column === current.placement.columnIndex;
       const cellCards = opts.cardsByCell.get(`${current.placement.row}:${current.placement.columnIndex}`) ?? [];
-      const reorderEnabled = opts.onItemReorder !== undefined && !current.placement.carriedOver && cellCards.length > 1;
+      const reorderEnabled =
+        !isBatchMulti && opts.onItemReorder !== undefined && !current.placement.carriedOver && cellCards.length > 1;
       if (inOriginCell && reorderEnabled) {
         const cellEl = findCellElement(current.placement.row, current.placement.column);
         const midpoints = cellEl
@@ -481,7 +560,7 @@ export function createItemEditController<T extends TimetableItem>(
         }
         return;
       }
-      if (!inOriginCell && opts.onItemMove === undefined) {
+      if (!inOriginCell && opts.onItemMove === undefined && opts.onItemsMove === undefined) {
         if (!current.outside || current.reorderPreview || current.moveToPinnedTop != null || current.allowed) {
           const {
             reason: _reason,
@@ -521,12 +600,15 @@ export function createItemEditController<T extends TimetableItem>(
             column: press.placement.columnIndex,
           }
         : { row: press.placement.row, column: press.placement.columnIndex };
+    const batchMembers =
+      press.kind === "move" ? resolveBatchMembers({ item: press.item, placement: press.placement }) : undefined;
     const base = {
       kind: press.kind,
       ...(press.kind === "resize" && press.edge ? { edge: press.edge } : {}),
       via: "pointer" as const,
       item: press.item,
       placement: press.placement,
+      ...(batchMembers !== undefined ? { batchMembers } : {}),
     };
     session = evaluate(base, start);
     emit();
@@ -742,7 +824,7 @@ export function createItemEditController<T extends TimetableItem>(
       }
       if (current.pinnedTopColumn != null) {
         if (action.type === "move") {
-          if (action.rows > 0 && opts.onItemMove !== undefined) {
+          if (action.rows > 0 && (opts.onItemMove !== undefined || opts.onItemsMove !== undefined)) {
             const next = setTarget({ row: 0, column: current.pinnedTopColumn });
             if (next) announce(message("over", next));
           } else if (action.columns !== 0) {
@@ -760,7 +842,9 @@ export function createItemEditController<T extends TimetableItem>(
         return true;
       }
       if (action.type === "move") {
+        const isBatchMulti = (current.batchMembers?.length ?? 0) > 1;
         if (
+          !isBatchMulti &&
           action.rows === -1 &&
           current.target.row === 0 &&
           current.kind === "move" &&
@@ -774,17 +858,25 @@ export function createItemEditController<T extends TimetableItem>(
           announce(message("over", next));
           return true;
         }
-        const row = clampDragRow(
-          opts.layout,
-          current.item,
-          current.placement,
-          current.kind,
-          current.target.row + action.rows,
-          current.edge,
-        );
         const colDelta = action.columns !== 0 && opts.isRtl?.() ? -action.columns : action.columns;
-        const column = Math.min(opts.layout.columns.length - 1, Math.max(0, current.target.column + colDelta));
-        const next = setTarget({ row, column });
+        const target =
+          isBatchMulti && current.batchMembers
+            ? clampBatchTarget(opts.layout, current.batchMembers, current.placement, {
+                row: current.target.row + action.rows,
+                column: current.target.column + colDelta,
+              })
+            : {
+                row: clampDragRow(
+                  opts.layout,
+                  current.item,
+                  current.placement,
+                  current.kind,
+                  current.target.row + action.rows,
+                  current.edge,
+                ),
+                column: Math.min(opts.layout.columns.length - 1, Math.max(0, current.target.column + colDelta)),
+              };
+        const next = setTarget(target);
         if (next) announce(message("over", next));
       } else if (action.type === "commit") end(true, true);
       else if (action.type === "cancel") end(false, true);
@@ -893,9 +985,12 @@ export function createItemEditController<T extends TimetableItem>(
       opts.onItemResize !== undefined &&
       opts.canDragItem?.(found.item, "resize") !== false &&
       resizeTarget !== undefined;
-    const reorderOnlyMode = opts.onItemMove === undefined && opts.onItemReorder !== undefined;
+    const reorderOnlyMode =
+      opts.onItemMove === undefined && opts.onItemsMove === undefined && opts.onItemReorder !== undefined;
     const wantsResize =
-      event.shiftKey || (!movable && ((opts.onItemMove === undefined && !reorderOnlyMode) || canResize));
+      event.shiftKey ||
+      (!movable &&
+        ((opts.onItemMove === undefined && opts.onItemsMove === undefined && !reorderOnlyMode) || canResize));
     const kind: EditKind = wantsResize ? "resize" : "move";
     const placement = kind === "resize" ? resizeTarget : found.placement;
     const base = { kind, ...(kind === "resize" ? { edge } : {}), via: "keyboard" as const, item: found.item };
@@ -940,7 +1035,8 @@ export function createItemEditController<T extends TimetableItem>(
             column: placement.columnIndex,
           }
         : { row: placement.row, column: placement.columnIndex };
-    const first = evaluate({ ...base, placement }, start);
+    const batchMembers = kind === "move" ? resolveBatchMembers({ item: found.item, placement }) : undefined;
+    const first = evaluate({ ...base, placement, ...(batchMembers !== undefined ? { batchMembers } : {}) }, start);
     session = first;
     emit();
     announce(message("pickup", first));
@@ -981,8 +1077,20 @@ export function createItemEditController<T extends TimetableItem>(
       current.kind === "resize"
         ? opts.onItemResize !== undefined
         : opts.onItemMove !== undefined ||
+          opts.onItemsMove !== undefined ||
           opts.onItemReorder !== undefined ||
           (opts.hasPinnedTop === true && opts.onItemMoveToPinnedTop !== undefined);
+    const batchChanged =
+      current.batchMembers?.some((member) => {
+        const next = opts.itemById.get(member.item.id);
+        return (
+          !next ||
+          next.column !== member.item.column ||
+          toMinutes(next.start) !== toMinutes(member.item.start) ||
+          toMinutes(next.end) !== toMinutes(member.item.end) ||
+          next.order !== member.item.order
+        );
+      }) ?? false;
     if (
       !latest ||
       latest.column !== current.item.column ||
@@ -990,7 +1098,8 @@ export function createItemEditController<T extends TimetableItem>(
       toMinutes(latest.end) !== toMinutes(current.item.end) ||
       latest.order !== current.item.order ||
       !placed ||
-      !active
+      !active ||
+      batchChanged
     ) {
       end(false, false);
     }

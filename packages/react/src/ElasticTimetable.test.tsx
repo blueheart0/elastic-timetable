@@ -362,4 +362,28 @@ describe("ElasticTimetable", () => {
     expect(html).toContain('aria-current="time"');
     expect(html).toContain("0px");
   });
+
+  it("renders multi-selection attributes cleanly in SSR for read-only and interactive modes", () => {
+    const busy = [
+      { id: "s1", column: "a", start: "09:00", end: "09:40", title: "One" },
+      { id: "s2", column: "b", start: "09:00", end: "09:20", title: "Two" },
+    ];
+    const readOnly = render({ items: busy, selectedIds: ["s1"] });
+    expect(readOnly).toContain('role="table"');
+    expect(readOnly).not.toContain("aria-multiselectable");
+    expect(readOnly).not.toContain("aria-pressed");
+    expect(readOnly).toContain("et-card--selected");
+    expect(readOnly).toContain('data-selected=""');
+    expect(readOnly).toContain("et-bar--selected");
+
+    const interactiveHtml = render({
+      items: busy,
+      selectedIds: ["s1"],
+      onSelectionChange: () => {},
+    });
+    expect(interactiveHtml).toContain('role="grid"');
+    expect(interactiveHtml).toContain('aria-multiselectable="true"');
+    expect(interactiveHtml).toMatch(/<button type="button"[^>]*data-item="s1"[^>]*aria-pressed="true"/);
+    expect(interactiveHtml).toMatch(/<button type="button"[^>]*data-item="s2"[^>]*aria-pressed="false"/);
+  });
 });

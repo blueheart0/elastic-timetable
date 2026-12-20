@@ -267,4 +267,10 @@ import {
 } from "@blueheart0/elastic-timetable/dom";
 ```
 
+## 다중 선택·일괄 드래그 동등성
+
+React 19·Vue 3.5+·Svelte 5 공식 어댑터 모두 제어형 다중 선택(`selectedIds`, `onSelectionChange`)과 일괄 드래그 이동(`onItemsMove`, `canDropItems`)을 동일한 단축키(`Ctrl/Cmd+A`, `Ctrl/Cmd+Space`, `Shift+Enter`, `Escape`), 수정키 클릭(`Ctrl/Cmd+클릭`, `Shift+클릭`, `Ctrl/Cmd+Shift+클릭`), 빈 셀 클릭 해제, ARIA 속성(`role="grid"`의 `aria-multiselectable="true"`, 상호작용 카드의 `aria-pressed`), CSS 클래스(`.et-card--selected`, `.et-bar--selected`, `[data-selected]`)로 지원합니다. 겹침 방지는 `canDropItems` + `findOverlappingItems`, 상태 반영은 `applyItemsMove`를 조합하세요.
+
+Vue 3.5+에서는 `:selected-ids="selectedIds"`와 `@selection-change`, `@items-move`를, Svelte 5에서는 `{selectedIds}`, `{onSelectionChange}`, `{onItemsMove}`를 전달합니다.
+
 각 옵션·콜백·키보드 단축키·명령형 메서드의 상세 명세는 [컴포넌트 API](./api.ko.md)를 참고하세요.

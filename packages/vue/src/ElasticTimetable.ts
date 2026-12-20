@@ -1,5 +1,6 @@
 import {
   type BackgroundRange,
+  type BatchItemMoveEvent,
   type CardPlacement,
   type CellInfo,
   type CollapsedRangeSummary,
@@ -38,6 +39,7 @@ import {
   resolveBackgroundRanges,
   type ScheduleFromPinnedTopEvent,
   type ScrollToOptions,
+  type SelectionChangeEvent,
   type SpanMode,
   type TimeInput,
   type TimetableItem,
@@ -52,6 +54,8 @@ import {
   computeColumnHeaderMeta,
   computeDragPreview,
   computeGuardedCanDrop,
+  computeGuardedCanDropBatch,
+  computeNextSelection,
   computeRowsToRender,
   createItemEditController,
   createPinnedEditController,
@@ -69,7 +73,9 @@ import {
   indexPlacements,
   isElementRtl,
   nextPosition,
+  normalizeSelectedIds,
   observeStickyHeaders,
+  orderedItemIds,
   PAGE_ROWS,
   type PinnedEditSession,
   parsePosition,
@@ -110,6 +116,14 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Controlled list or set of selected item ids. */
+  readonly selectedIds?: readonly string[] | ReadonlySet<string>;
+  /** Fired when selection changes via click, modifier click, range select, Ctrl/Cmd+A, Escape, or empty-cell click. */
+  readonly onSelectionChange?: (selectedIds: readonly string[], event: SelectionChangeEvent<T>) => void;
+  /** Fired when dragging multiple selected items (or any movable item when `onItemMove` is unset). */
+  readonly onItemsMove?: (event: BatchItemMoveEvent<T>) => void;
+  /** Return `false` or a refusal reason string to reject a batch move. */
+  readonly canDropItems?: (event: BatchItemMoveEvent<T>) => DropResult;
   /** Declarative business/break/blocked/custom background time bands. */
   readonly backgroundRanges?: readonly BackgroundRange[];
   /** Collapses contiguous empty rows (`true` = 2+, or a minimum run length) and full-width collapsible bands. */
@@ -219,6 +233,19 @@ const ElasticTimetableImpl = defineComponent({
   props: {
     items: { type: Array as PropType<readonly TimetableItem[]>, required: true },
     columns: { type: Array as PropType<readonly ColumnDef[]>, required: true },
+    selectedIds: { type: [Array, Set] as PropType<readonly string[] | ReadonlySet<string>>, default: undefined },
+    onSelectionChange: {
+      type: Function as PropType<(selectedIds: readonly string[], event: SelectionChangeEvent<TimetableItem>) => void>,
+      default: undefined,
+    },
+    onItemsMove: {
+      type: Function as PropType<(event: BatchItemMoveEvent<TimetableItem>) => void>,
+      default: undefined,
+    },
+    canDropItems: {
+      type: Function as PropType<(event: BatchItemMoveEvent<TimetableItem>) => DropResult>,
+      default: undefined,
+    },
     backgroundRanges: { type: Array as PropType<readonly BackgroundRange[]>, default: undefined },
     collapseEmptyRanges: { type: [Boolean, Number] as PropType<boolean | number>, default: undefined },
     renderCollapsedRange: {
@@ -421,6 +448,35 @@ const ElasticTimetableImpl = defineComponent({
       }),
     );
 
+    const selectedIdList = computed(() => normalizeSelectedIds(props.selectedIds));
+    const selectedIdSet = computed(() => new Set(selectedIdList.value));
+    const selectionEnabled = computed(() => props.selectedIds !== undefined || props.onSelectionChange !== undefined);
+    const visualOrderIds = computed(() => orderedItemIds(layout.value));
+    let selectionAnchorId: string | null = null;
+    const applySelection = (
+      action: "replace" | "toggle" | "range" | "clear" | "all",
+      targetId: string | undefined,
+      item: TimetableItem | null,
+      placement: CardPlacement | null,
+      via: "pointer" | "keyboard",
+      additive = false,
+    ) => {
+      if (!props.onSelectionChange) return;
+      const result = computeNextSelection<TimetableItem>({
+        currentIds: selectedIdList.value,
+        orderedIds: visualOrderIds.value,
+        action,
+        targetId,
+        anchorId: selectionAnchorId,
+        additive,
+        item,
+        placement,
+        via,
+      });
+      selectionAnchorId = result.nextAnchorId;
+      if (result.changed) props.onSelectionChange(result.selectedIds, result.event);
+    };
+
     const layoutOptions = computed(() => ({
       columns: props.columns,
       start: props.start,
@@ -433,6 +489,7 @@ const ElasticTimetableImpl = defineComponent({
       isCellDisabled: disabledComposition.value.isCellDisabled,
       getCellDisabledReason: disabledComposition.value.getCellDisabledReason,
       canDropItem: props.canDropItem,
+      canDropItems: props.canDropItems,
     }));
 
     const placements = computed(() => indexPlacements(layout.value));
@@ -492,6 +549,8 @@ const ElasticTimetableImpl = defineComponent({
 
     const guardedCanDrop = (event: ItemChangeEvent<TimetableItem>): DropResult =>
       computeGuardedCanDrop(event, layout.value, layoutOptions.value);
+    const guardedCanDropItems = (event: BatchItemMoveEvent<TimetableItem>, outOfBounds: boolean): DropResult =>
+      computeGuardedCanDropBatch(event, outOfBounds, layout.value, layoutOptions.value);
 
     const buildEditOptions = () => ({
       layout: layout.value,
@@ -499,7 +558,9 @@ const ElasticTimetableImpl = defineComponent({
       cardsByCell: placements.value.cardsByCell,
       getRoot: () => rootRef.value,
       getCorner: () => cornerRef.value,
+      selectedIds: selectedIdSet.value,
       onItemMove: props.onItemMove,
+      onItemsMove: props.onItemsMove,
       onItemResize: props.onItemResize,
       onItemReorder: props.onItemReorder,
       canReorderItem: props.canReorderItem,
@@ -509,9 +570,10 @@ const ElasticTimetableImpl = defineComponent({
       resizeEdges: props.resizeEdges,
       canDragItem: props.canDragItem,
       canDropItem: guardedCanDrop,
+      canDropItems: guardedCanDropItems,
       getDragMessage: props.getDragMessage,
       getItemText: props.getItemText,
-      hasItemClick: props.onItemClick !== undefined,
+      hasItemClick: props.onItemClick !== undefined || props.onSelectionChange !== undefined,
       onItemContextMenu: props.onItemContextMenu,
       isRtl,
     });
@@ -564,7 +626,9 @@ const ElasticTimetableImpl = defineComponent({
         props.onItemClick !== undefined ||
         props.onItemDoubleClick !== undefined ||
         props.onItemContextMenu !== undefined ||
+        props.onSelectionChange !== undefined ||
         props.onItemMove !== undefined ||
+        props.onItemsMove !== undefined ||
         props.onItemResize !== undefined ||
         props.onItemReorder !== undefined ||
         (hasPinnedTop.value && props.onItemMoveToPinnedTop !== undefined),
@@ -795,6 +859,48 @@ const ElasticTimetableImpl = defineComponent({
       if (rangeController.onKeyDown(event)) return;
       editController.pendingFocus.current = null;
       pinnedController.pendingFocus.current = null;
+      if (props.onSelectionChange && !editSession.value && !pinnedSession.value && !rangeSession.value) {
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a") {
+          event.preventDefault();
+          applySelection("all", undefined, null, null, "keyboard");
+          return;
+        }
+        if (
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey &&
+          event.key === "Escape" &&
+          selectedIdList.value.length > 0
+        ) {
+          event.preventDefault();
+          applySelection("clear", undefined, null, null, "keyboard");
+          return;
+        }
+        const focusedCard =
+          event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
+        if (focusedCard) {
+          const foundCard = editController.cardPlacement(focusedCard);
+          if (foundCard) {
+            if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key === " ") {
+              event.preventDefault();
+              applySelection("toggle", foundCard.item.id, foundCard.item, foundCard.placement, "keyboard");
+              return;
+            }
+            if (event.shiftKey && !event.altKey && event.key === "Enter") {
+              event.preventDefault();
+              applySelection(
+                "range",
+                foundCard.item.id,
+                foundCard.item,
+                foundCard.placement,
+                "keyboard",
+                event.ctrlKey || event.metaKey,
+              );
+              return;
+            }
+          }
+        }
+      }
       if (props.onItemContextMenu && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
         const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
         const found = card && editController.cardPlacement(card);
@@ -826,6 +932,15 @@ const ElasticTimetableImpl = defineComponent({
       moveFocus = true;
       focusPos.value = to;
       void nextTick(focusActiveTarget);
+    };
+
+    const onRootClick = (event: MouseEvent) => {
+      if (!props.onSelectionChange || selectedIdList.value.length === 0) return;
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".et-cell") && !target.closest(".et-card")) {
+        applySelection("clear", undefined, null, null, event.detail === 0 ? "keyboard" : "pointer");
+      }
     };
 
     const onContextmenu = (event: MouseEvent) => {
@@ -1006,11 +1121,20 @@ const ElasticTimetableImpl = defineComponent({
       const { cardsByCell, cardsByRow, bars } = placements.value;
       const itemsMap = itemById.value;
       const movable =
-        props.onItemMove !== undefined || (hasPinnedTop.value && props.onItemMoveToPinnedTop !== undefined);
+        props.onItemMove !== undefined ||
+        props.onItemsMove !== undefined ||
+        (hasPinnedTop.value && props.onItemMoveToPinnedTop !== undefined);
       const resizable = props.onItemResize !== undefined;
       const reorderable = props.onItemReorder !== undefined;
       const cardsFocusable = itemTargets.value;
       const isInteractive = interactive.value;
+      const currentSelectedSet = selectedIdSet.value;
+      const isSelectionEnabled = selectionEnabled.value;
+      const draggingIds = session
+        ? session.batchMembers && session.batchMembers.length > 1
+          ? new Set(session.batchMembers.map((m) => m.item.id))
+          : new Set([session.item.id])
+        : new Set<string>();
       const pinnedCardsFocusable =
         props.onPinnedTopItemClick !== undefined ||
         props.onPinnedTopItemDoubleClick !== undefined ||
@@ -1161,11 +1285,13 @@ const ElasticTimetableImpl = defineComponent({
             if (!placement) continue;
             const item = itemsMap.get(placement.itemId);
             if (!item) continue;
+            const isSelected = currentSelectedSet.has(placement.itemId);
             const classes = ["et-card"];
             if (!placement.isFirst) classes.push("et-card--continued");
             if (!placement.isLast) classes.push("et-card--continues");
             if (currentLinked === placement.itemId) classes.push("et-card--linked");
             if (currentActiveId === placement.itemId) classes.push("et-card--active");
+            if (isSelected) classes.push("et-card--selected");
             const extra = props.itemClassName?.(item);
             if (extra) classes.push(extra);
             const { canMove, canReorder, canResizeStart, canResizeEnd } = computeCardCapabilities(
@@ -1179,7 +1305,7 @@ const ElasticTimetableImpl = defineComponent({
               cellCards.length,
             );
             if (canResizeStart && canResizeEnd) classes.push("et-card--resize-both");
-            if (session?.item.id === placement.itemId) classes.push("et-card--dragging");
+            if (draggingIds.has(placement.itemId)) classes.push("et-card--dragging");
 
             const content: VNodeChild[] = [
               h("span", { class: "et-sr-only" }, `${timeRange(item)} `),
@@ -1216,17 +1342,38 @@ const ElasticTimetableImpl = defineComponent({
                     class: classes.join(" "),
                     "data-item": placement.itemId,
                     "data-line": placement.line,
+                    "data-selected": isSelected ? "" : undefined,
+                    "aria-pressed": isSelectionEnabled ? (isSelected ? "true" : "false") : undefined,
                     "data-et-draggable": canMove || canReorder ? "" : undefined,
                     "aria-describedby":
                       canMove || canReorder || canResizeStart || canResizeEnd ? describedById : undefined,
                     tabindex: tabIndexOf(cardOffset + line),
                     "data-et-pos": positionKey(row.index, c, cardOffset + line),
                     onClick: (event: MouseEvent) => {
+                      const via = event.detail === 0 ? "keyboard" : "pointer";
+                      if (props.onSelectionChange) {
+                        if (event.shiftKey) {
+                          applySelection(
+                            "range",
+                            placement.itemId,
+                            item,
+                            placement,
+                            via,
+                            event.ctrlKey || event.metaKey,
+                          );
+                          return;
+                        }
+                        if (event.ctrlKey || event.metaKey) {
+                          applySelection("toggle", placement.itemId, item, placement, via);
+                          return;
+                        }
+                        applySelection("replace", placement.itemId, item, placement, via);
+                      }
                       const target = event.currentTarget as HTMLElement;
                       props.onItemClick?.(item, placement, {
                         anchor: target,
                         point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-                        via: event.detail === 0 ? "keyboard" : "pointer",
+                        via,
                       });
                     },
                     onDblclick: props.onItemDoubleClick
@@ -1253,6 +1400,7 @@ const ElasticTimetableImpl = defineComponent({
                     class: classes.join(" "),
                     "data-item": placement.itemId,
                     "data-line": placement.line,
+                    "data-selected": isSelected ? "" : undefined,
                   },
                   content,
                 ),
@@ -1345,6 +1493,7 @@ const ElasticTimetableImpl = defineComponent({
             "et-bar",
             barLinked === p.itemId && "et-bar--linked",
             barActive === p.itemId && "et-bar--active",
+            currentSelectedSet.has(p.itemId) && "et-bar--selected",
             extra,
           ]
             .filter(Boolean)
@@ -1368,7 +1517,7 @@ const ElasticTimetableImpl = defineComponent({
             h(
               "div",
               {
-                key: `${seg.columnIndex}:${seg.carriedOver}`,
+                key: `${seg.columnIndex}:${seg.rowStart}:${seg.rowEnd}:${seg.carriedOver}:${i}`,
                 class: ["et-drop", !drag.allowed && "et-drop--refused", seg.carriedOver && "et-drop--continued"]
                   .filter(Boolean)
                   .join(" "),
@@ -1738,9 +1887,11 @@ const ElasticTimetableImpl = defineComponent({
           class: rootClasses,
           style: [attrStyle, gridStyle],
           role: isInteractive ? "grid" : "table",
+          "aria-multiselectable": isInteractive && props.onSelectionChange !== undefined ? "true" : undefined,
           "aria-label": typeof ariaLabel === "string" ? ariaLabel : "Timetable",
           "aria-rowcount": topRows + rowCount,
           "aria-colcount": columnCount + 1,
+          onClick: props.onSelectionChange ? onRootClick : undefined,
           onKeydown: isInteractive || pinnedEditable ? onKeydown : undefined,
           onKeyup:
             anyEditable || props.onRangeSelect

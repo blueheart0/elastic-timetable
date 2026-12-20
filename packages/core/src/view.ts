@@ -9,6 +9,7 @@ import {
   type ItemActionInfo,
   type ItemChangeEvent,
   type ItemReorderEvent,
+  normalizeDropResult,
   type PreviewSegment,
   previewSegments,
   type ResizeEdges,
@@ -16,6 +17,7 @@ import {
 import type { ResizeEdge } from "./edit.js";
 import { computeLayout } from "./layout.js";
 import type { MoveToPinnedTopEvent } from "./pinned.js";
+import type { BatchItemMoveEvent, BatchMoveMember } from "./selection.js";
 import { formatMinutes, toMinutes } from "./time.js";
 import type {
   BarPlacement,
@@ -148,6 +150,9 @@ export interface EditSession<T extends TimetableItem> {
   readonly reorderOnly?: boolean;
   readonly pinnedTopColumn?: number | null;
   readonly moveToPinnedTop?: MoveToPinnedTopEvent<T> | null;
+  readonly batchMembers?: readonly BatchMoveMember<T>[] | undefined;
+  readonly batchMove?: BatchItemMoveEvent<T> | null | undefined;
+  readonly batchOutOfBounds?: boolean | undefined;
   readonly allowed: boolean;
   readonly reason?: string;
   /** The pointer is outside the table's body: letting go here cancels, so there is no target to show. */
@@ -191,6 +196,7 @@ export interface GuardedDropOptions<T extends TimetableItem> extends LayoutOptio
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
   readonly getCellDisabledReason?: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
+  readonly canDropItems?: ((event: BatchItemMoveEvent<T>) => DropResult) | undefined;
 }
 
 /** Rows that PageUp / PageDown move focus by. */
@@ -428,11 +434,46 @@ export function computeGuardedCanDrop<T extends TimetableItem>(
   return options.canDropItem?.(event) ?? true;
 }
 
+/** Guards a batch move by checking bounds, each member's drop constraints, and `options.canDropItems`. */
+export function computeGuardedCanDropBatch<T extends TimetableItem>(
+  batch: BatchItemMoveEvent<T>,
+  outOfBounds: boolean,
+  layout: TimetableLayout,
+  options: GuardedDropOptions<T>,
+): DropResult {
+  if (outOfBounds) return false;
+  for (const change of batch.changes) {
+    const res = computeGuardedCanDrop(change, layout, options);
+    if (!normalizeDropResult(res).allowed) return res;
+  }
+  return options.canDropItems?.(batch) ?? true;
+}
+
 export function computeDragPreview<T extends TimetableItem>(
   session: EditSession<T> | null,
   options: GuardedDropOptions<T>,
 ): DragPreview | null {
   if (!session?.change || session.outside) return null;
+  if (session.batchMove && session.batchMove.changes.length > 1) {
+    const primary = session.batchMove.primary;
+    const ordered = [primary, ...session.batchMove.changes.filter((c) => c.item.id !== primary.item.id)];
+    const segments: PreviewSegment[] = [];
+    for (const change of ordered) {
+      const preview = layoutOfCandidate(change.item, change, options);
+      segments.push(...previewSegments(preview.placements));
+    }
+    const labelIndex = Math.max(
+      0,
+      segments.findIndex((seg) => seg.carriedOver === session.placement.carriedOver),
+    );
+    return {
+      segments,
+      labelIndex,
+      allowed: session.allowed,
+      ...(session.reason === undefined ? {} : { reason: session.reason }),
+      label: `${formatMinutes(primary.start)}–${formatMinutes(primary.end)} (${session.batchMove.changes.length} items)`,
+    };
+  }
   const preview = layoutOfCandidate(session.item, session.change, options);
   const segments = previewSegments(preview.placements);
   const labelIndex = Math.max(

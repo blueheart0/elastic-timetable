@@ -94,29 +94,33 @@ const columns = [
 
 ### 상호작용과 편집
 
-| Prop                   | 타입                                         | 기본값  | 설명                                                         |
-| ---------------------- | -------------------------------------------- | ------- | ------------------------------------------------------------ |
-| `onItemClick`          | `(item, placement, info) => void`            | —       | 카드를 버튼으로 전환 (`info`: `anchor`, `point`, `via`)      |
-| `onItemDoubleClick`    | `(item, placement, info) => void`            | —       | 카드 더블클릭 콜백 (리사이즈 핸들 무시)                      |
-| `onItemContextMenu`    | `(item, placement, info) => void`            | —       | 우클릭, `ContextMenu` 키, `Shift+F10` 처리                   |
-| `onItemHover`          | `(item \| null, placement \| null) => void`  | —       | 카드·기간 막대 포인터 호버 변경 콜백 (터치 무시)             |
-| `onItemMove`           | `(event) => void`                            | —       | 포인터·키보드 이동 콜백 (제어 컴포넌트)                      |
-| `onItemResize`         | `(event) => void`                            | —       | 핸들·키보드 리사이즈 콜백 (`ItemChangeEvent`)                |
-| `onItemReorder`        | `(event: ItemReorderEvent<T>) => void`       | —       | 같은 셀 드래그·`Alt+ArrowUp/Down` 쌓임 `order` 변경 콜백     |
-| `canReorderItem`       | `(event: ItemReorderEvent<T>) => DropResult` | —       | `false` 또는 거부 사유 문자열 반환 시 삽입 위치 거부         |
-| `resizeEdges`          | `"end" \| "start" \| "both"`                 | `"end"` | 리사이즈 핸들을 표시할 카드 가장자리                         |
-| `canDropItem`          | `(event) => DropResult`                      | —       | `false` 또는 거부 사유 문자열 반환 시 이동 거부              |
-| `canDragItem`          | `(item, kind) => boolean`                    | —       | `false` 반환 시 해당 일정 잠금                               |
-| `isCellDisabled`       | `(cell, column) => boolean`                  | —       | 빈 셀 클릭 차단 및 드롭·범위 선택 거부                       |
-| `onRangeSelect`        | `(event: RangeSelectEvent) => void`          | —       | 빈 셀 드래그·`Shift+방향키` 범위 선택 콜백                   |
-| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`    | —       | `false` 또는 거부 사유 문자열 반환 시 선택 거부              |
-| `onExternalDrop`       | `(event: ExternalDropEvent) => void`         | —       | 외부 HTML5 `DragEvent` 드롭 처리                             |
-| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult`   | —       | 외부 드래그 호버 중 `false` 또는 거부 사유 반환              |
-| `externalDropDuration` | `number \| ((dt) => number)`                 | `step`  | 외부 드래그 미리보기·드롭 길이(분)                           |
-| `onCellClick`          | `(cell) => void`                             | —       | 빈 셀을 버튼으로 전환 (`{ column, row, start, end }`)        |
-| `onCellDoubleClick`    | `(cell) => void`                             | —       | 빈 셀 버튼 더블클릭 콜백 (비활성 셀 무시)                    |
-| `onHeaderClick`        | `(cell, info: HeaderActionInfo) => void`     | —       | 열 헤더 버튼 클릭 (`meta` 포함, 단독 시 `role="table"` 유지) |
-| `ref`                  | `Ref<ElasticTimetableHandle>`                | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn` |
+| Prop                   | 타입                                            | 기본값  | 설명                                                                 |
+| ---------------------- | ----------------------------------------------- | ------- | -------------------------------------------------------------------- |
+| `onItemClick`          | `(item, placement, info) => void`               | —       | 카드를 버튼으로 전환 (`info`: `anchor`, `point`, `via`)              |
+| `onItemDoubleClick`    | `(item, placement, info) => void`               | —       | 카드 더블클릭 콜백 (리사이즈 핸들 무시)                              |
+| `onItemContextMenu`    | `(item, placement, info) => void`               | —       | 우클릭, `ContextMenu` 키, `Shift+F10` 처리                           |
+| `onItemHover`          | `(item \| null, placement \| null) => void`     | —       | 카드·기간 막대 포인터 호버 변경 콜백 (터치 무시)                     |
+| `onItemMove`           | `(event) => void`                               | —       | 포인터·키보드 이동 콜백 (제어 컴포넌트)                              |
+| `selectedIds`          | `readonly string[] \| ReadonlySet<string>`      | —       | 제어형 선택 일정 ID 목록/Set (`.et-card--selected`, `data-selected`) |
+| `onSelectionChange`    | `(ids, event: SelectionChangeEvent<T>) => void` | —       | 다중 선택 및 `role="grid"`의 `aria-multiselectable="true"` 활성      |
+| `onItemsMove`          | `(event: BatchItemMoveEvent<T>) => void`        | —       | 일괄 이동 콜백 (`onItemMove` 미지정 시 단일 이동도 처리)             |
+| `canDropItems`         | `(event: BatchItemMoveEvent<T>) => DropResult`  | —       | 일괄 드롭 가드 (`findOverlappingItems` 겹침 방지 등)                 |
+| `onItemResize`         | `(event) => void`                               | —       | 핸들·키보드 리사이즈 콜백 (`ItemChangeEvent`)                        |
+| `onItemReorder`        | `(event: ItemReorderEvent<T>) => void`          | —       | 같은 셀 드래그·`Alt+ArrowUp/Down` 쌓임 `order` 변경 콜백             |
+| `canReorderItem`       | `(event: ItemReorderEvent<T>) => DropResult`    | —       | `false` 또는 거부 사유 문자열 반환 시 삽입 위치 거부                 |
+| `resizeEdges`          | `"end" \| "start" \| "both"`                    | `"end"` | 리사이즈 핸들을 표시할 카드 가장자리                                 |
+| `canDropItem`          | `(event) => DropResult`                         | —       | `false` 또는 거부 사유 문자열 반환 시 이동 거부                      |
+| `canDragItem`          | `(item, kind) => boolean`                       | —       | `false` 반환 시 해당 일정 잠금                                       |
+| `isCellDisabled`       | `(cell, column) => boolean`                     | —       | 빈 셀 클릭 차단 및 드롭·범위 선택 거부                               |
+| `onRangeSelect`        | `(event: RangeSelectEvent) => void`             | —       | 빈 셀 드래그·`Shift+방향키` 범위 선택 콜백                           |
+| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`       | —       | `false` 또는 거부 사유 문자열 반환 시 선택 거부                      |
+| `onExternalDrop`       | `(event: ExternalDropEvent) => void`            | —       | 외부 HTML5 `DragEvent` 드롭 처리                                     |
+| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult`      | —       | 외부 드래그 호버 중 `false` 또는 거부 사유 반환                      |
+| `externalDropDuration` | `number \| ((dt) => number)`                    | `step`  | 외부 드래그 미리보기·드롭 길이(분)                                   |
+| `onCellClick`          | `(cell) => void`                                | —       | 빈 셀을 버튼으로 전환 (`{ column, row, start, end }`)                |
+| `onCellDoubleClick`    | `(cell) => void`                                | —       | 빈 셀 버튼 더블클릭 콜백 (비활성 셀 무시)                            |
+| `onHeaderClick`        | `(cell, info: HeaderActionInfo) => void`        | —       | 열 헤더 버튼 클릭 (`meta` 포함, 단독 시 `role="table"` 유지)         |
+| `ref`                  | `Ref<ElasticTimetableHandle>`                   | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`         |
 
 ### 가상화와 접근성
 
@@ -150,7 +154,10 @@ const columns = [
 | `Alt+Shift+Space`               | 시작 가장자리 리사이즈 (`"start"`/`"both"`) | —                                       |
 | `Alt+ArrowUp` / `ArrowDown`     | 같은 셀 안에서 카드 순서 재정렬             | —                                       |
 | `Shift+ArrowUp` / `ArrowDown`   | 빈 셀에서 범위 선택 확장                    | —                                       |
-| `Escape`                        | —                                           | 이동·리사이즈·범위 선택 취소            |
+| `Ctrl`/`Cmd`+`A`                | 전체 일정 선택 (`onSelectionChange`)        | —                                       |
+| `Ctrl`/`Cmd`+`Space`            | 포커스 카드 선택 토글                       | —                                       |
+| `Shift+Enter`                   | 포커스 카드까지 시각 순서 범위 선택         | —                                       |
+| `Escape`                        | 선택 해제 (대기 상태일 때)                  | 이동·리사이즈·범위 선택 취소            |
 | `ContextMenu` / `Shift+F10`     | `onItemContextMenu` 호출                    | —                                       |
 
 ### ARIA 및 RTL 동작
@@ -321,6 +328,7 @@ for (const p of layout.placements) {
 
 ### 내보내는 TypeScript 타입
 
-- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`.
+- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`.
+- **선택·일괄 이동·겹침 탐지 헬퍼 (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.
 - **범위·접기·현재선 헬퍼 (`@blueheart0/elastic-timetable`)**: `collapsedRangeKey`, `resolveBackgroundRanges`, `composeCellDisabled`, `computeCollapsedRanges`, `defaultCollapsedRangeLabel`, `computeNowIndicator`.
 - **React (`@blueheart0/elastic-timetable-react`)**: `ElasticTimetableProps`, `ElasticTimetableHandle`, `ScrollToOptions`, `ItemChangeEvent`, `ResizeEdges` (`"end" | "start" | "both"`), `DropResult` (`boolean | string`), `DragMessage`, `RangeSelectEvent`, `ExternalDropEvent`, `CellInfo`, `RenderItemContext`, `ItemActionInfo`.
