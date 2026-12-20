@@ -54,13 +54,13 @@ ESM only, with bundled TypeScript types. See the [Framework guide](./docs/framew
 
 ## Key features
 
-Built for front-desk scheduling screens at clinics, studios, and salons. Every rule carries an ID (`R1`–`V8`) in the [layout behavior specification](./docs/behavior.md) paired with tests and Storybook stories.
+Built for front-desk scheduling screens at clinics, studios, and salons. Every rule carries an ID (`R1`–`V12`) in the [layout behavior specification](./docs/behavior.md) paired with tests and Storybook stories.
 
 - **Elastic row height:** Busy rows grow across every column so empty rooms stay aligned horizontally.
 - **Full-width stacking:** Cards in the same cell stack by `order` (then input order) without narrowing or overlapping.
 - **Row snapping and multi-row modes:** `09:07` snaps to `09:00`, endings at `09:10` do not occupy `09:10`, and long items render as `"start"` (card + `maxBarLanes`-capped bar) or `"repeat"` (card in every covered row).
 - **Nested columns, widths, and past-midnight axes:** Nest days × rooms, set leaf `width`/`minWidth`, run axes like `22:00–02:00`, and carry overnight items into the next day's column.
-- **Editing (v0.3.0+):** Pointer, touch long-press, and keyboard move (`onItemMove`) and start/end edge resize (`onItemResize`, `resizeEdges`), string refusal reasons (`.et-drop-reason`), `isCellDisabled`, empty-cell range selection (`onRangeSelect`), HTML5 external drops (`onExternalDrop`), and imperative `ref` scrolling.
+- **Editing and booking UX (v0.3.0–v0.5.0):** Pointer, touch long-press, and keyboard move (`onItemMove`), start/end edge resize (`onItemResize`, `resizeEdges`), same-cell `order` drag/keyboard reorder (`onItemReorder`), linked card↔bar highlight (`activeItemId`) and fine-grained callbacks, sticky pinned top band (`pinnedTopItems`) with bidirectional drag, declarative `backgroundRanges`, `collapseEmptyRanges`, `nowIndicator="line"`, refusal reasons (`.et-drop-reason`), `isCellDisabled`, empty-cell range selection (`onRangeSelect`), HTML5 external drops (`onExternalDrop`), and imperative `ref` scrolling.
 - **Accessibility, RTL, print, and large tables:** `role="grid"` roving tabindex, `aria-current="time"`, `dir="rtl"` mirroring, and `@media print` styling verified with `axe-core`, plus automatic 2D CSS Grid virtualization and `hidden="until-found"` `Ctrl+F` search from 1,500 cells upward.
 - **Strict validation:** Malformed times, duplicate IDs, and `NaN` `order` throw instead of silently drawing bad schedules.
 
@@ -99,7 +99,7 @@ All four packages publish together on npm ([react](https://www.npmjs.com/package
 | ---------------------------------------------------- | ---------------------------------------------------------------- |
 | [React component API](./docs/api.md)                 | Props, keyboard & a11y, move & resize, core API                  |
 | [Framework guide](./docs/frameworks.md)              | React 19 · Vue 3.5+ · Svelte 5 install, examples, differences    |
-| [Layout behavior specification](./docs/behavior.md)  | Numbered layout rules (`R1`–`V8`) backed by tests and stories    |
+| [Layout behavior specification](./docs/behavior.md)  | Numbered layout rules (`R1`–`V12`) backed by tests and stories   |
 | [Theming and dark mode](./docs/theming.md)           | `--et-*` CSS variables, light/dark mode, Astryx themes           |
 | [Customizing styles](./docs/customizing.md)          | Public selectors, style recipes, `@layer`, Tailwind, CSS Modules |
 | [Rendering performance](./docs/performance.md)       | CSS Grid benchmarks, 2D virtualization, and `Ctrl+F`             |
@@ -139,10 +139,11 @@ CI also runs real-browser Storybook checks (every story renders, virtualization,
 - [x] Layout engine with elastic rows, stacking order, and two span modes
 - [x] React, Vue, and Svelte renderers with nested columns, now-row highlight, accessible clicks, and `role="grid"` navigation
 - [x] Bilingual documentation site with visual diagrams and captures
-- [x] npm releases (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`; `0.4.0` ready for Vue/Svelte launch)
+- [x] npm releases (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`, `0.4.0`; `0.5.0` ready for release)
 - [x] Pointer, touch, and keyboard move, 2-edge resize, refusal reasons, range selection, external drop
 - [x] Duration-bar lane cap (`maxBarLanes`), RTL, and print styles
 - [x] Official Vue 3.5+ (`@blueheart0/elastic-timetable-vue`) and Svelte 5 (`@blueheart0/elastic-timetable-svelte`) packages and demos
+- [x] Same-cell `order` reordering, linked highlight & header badges, sticky `pinnedTopItems` band, `backgroundRanges`, `collapseEmptyRanges`, and `nowIndicator="line"`
 
 ## License
 

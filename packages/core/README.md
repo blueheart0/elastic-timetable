@@ -53,7 +53,7 @@ Feed the output into React 18, Angular, Solid, plain DOM/Canvas, or any other re
 - **`mode`:** `"start"` places one card plus a vertical duration bar; `"repeat"` repeats the card in every covered row.
 - **Nested columns and widths:** use `children` for multi-level headers (e.g. days × rooms) and optional leaf `width`/`minWidth`.
 
-See the [layout behavior specification](https://blueheart0.github.io/elastic-timetable/docs/behavior) for every numbered rule (`R1`–`V8`).
+See the [layout behavior specification](https://blueheart0.github.io/elastic-timetable/docs/behavior) for every numbered rule (`R1`–`V12`).
 
 ## Links
 
