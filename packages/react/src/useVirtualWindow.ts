@@ -30,6 +30,7 @@ export function useVirtualWindow(
   rows: readonly Row[],
   columnCount: number,
   hasCustomColumnWidths = false,
+  pinnedTopKey = 0,
 ): VirtualWindow {
   const controllerRef = useRef<ReturnType<typeof createVirtualWindowController> | null>(null);
   const [, setVersion] = useState(0);
@@ -63,12 +64,13 @@ export function useVirtualWindow(
 
   useIsomorphicLayoutEffect(() => {
     if (!enabled) return;
+    void pinnedTopKey;
     controller.recomputeWindow({
       root: refs.root.current,
       probe: refs.probe.current,
       corner: refs.corner.current,
     });
-  }, [enabled, rows, columnCount, hasCustomColumnWidths, refs, controller]);
+  }, [enabled, rows, columnCount, hasCustomColumnWidths, pinnedTopKey, refs, controller]);
 
   const rowBox = useCallback((rowIndex: number) => controller.rowBox(rowIndex), [controller]);
   const snapshot: VirtualWindowSnapshot = controller.getSnapshot();

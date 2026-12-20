@@ -603,4 +603,265 @@ describe("Svelte 5 ElasticTimetable in Chromium", () => {
     expect(document.querySelector('.et-header[data-column="a"] .svelte-meta')?.textContent).toBe("Room A:3:2");
     expect(document.querySelector('.et-header[data-column="d1"] .svelte-meta')?.textContent).toBe("Day 1:4:2");
   });
+
+  it("supports pinnedTopItems bidirectional pointer/keyboard drag, refusal reasons, and axe-core", async () => {
+    render(TestHarness, { mode: "pinned" });
+    await tick();
+
+    expect(document.querySelector(".et")?.getAttribute("role")).toBe("grid");
+    expect(
+      (
+        await axe.run(document.querySelector(".et") as HTMLElement, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+
+    const pinnedIds = (col: string) =>
+      [...document.querySelectorAll<HTMLElement>(`.et-pinned-cell[data-pinned-column="${col}"] .et-pinned-card`)].map(
+        (el) => el.dataset.pinnedItem,
+      );
+
+    // Refused pointer reorder: dragging q2 above q1 renders .et-drop-line--refused with reason.
+    const q1 = document.querySelector('.et-pinned-card[data-pinned-item="q1"]') as HTMLElement;
+    const q2 = document.querySelector('.et-pinned-card[data-pinned-item="q2"]') as HTMLElement;
+    const q1Rect = q1.getBoundingClientRect();
+    const q2Rect = q2.getBoundingClientRect();
+    await pointerDrag(
+      q1,
+      { x: q1Rect.left + q1Rect.width / 2, y: q1Rect.top + q1Rect.height / 2 },
+      { x: q1Rect.left + q1Rect.width / 2, y: q2Rect.bottom - 1 },
+    );
+    await tick();
+    expect(pinnedIds("a")).toEqual(["q2", "q1"]);
+
+    // Drag q1 (now index 1) above q2 to trigger refused .et-drop-line--refused with "VIP pinned".
+    const q1After = document.querySelector('.et-pinned-card[data-pinned-item="q1"]') as HTMLElement;
+    const q2After = document.querySelector('.et-pinned-card[data-pinned-item="q2"]') as HTMLElement;
+    const q1ARect = q1After.getBoundingClientRect();
+    const q2ARect = q2After.getBoundingClientRect();
+    q1After.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: q1ARect.left + q1ARect.width / 2,
+        clientY: q1ARect.top + q1ARect.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: q2ARect.left + q2ARect.width / 2,
+        clientY: q2ARect.top + 1,
+      }),
+    );
+    await tick();
+    expect(document.querySelector(".et-drop-line--refused")).not.toBeNull();
+    expect(document.querySelector(".et-drop-line .et-drop-reason")?.textContent).toContain("VIP pinned");
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        pointerType: "mouse",
+        clientX: q2ARect.left + q2ARect.width / 2,
+        clientY: q2ARect.top + 1,
+      }),
+    );
+    await tick();
+    expect(pinnedIds("a")).toEqual(["q2", "q1"]);
+
+    // Alt+ArrowUp on q2 (already index 0) reports no change; Alt+ArrowUp on q1 (index 1) is refused with reason.
+    const q2Focus = document.querySelector('.et-pinned-card[data-pinned-item="q2"]') as HTMLElement;
+    q2Focus.focus();
+    await tick();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await tick();
+    expect(pinnedIds("a")).toEqual(["q2", "q1"]);
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("no change");
+
+    const q1Focus = document.querySelector('.et-pinned-card[data-pinned-item="q1"]') as HTMLElement;
+    q1Focus.focus();
+    await tick();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await tick();
+    expect(pinnedIds("a")).toEqual(["q2", "q1"]);
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("VIP pinned");
+
+    // Keyboard pickup from pinned top q1 -> ArrowDown to body -> ArrowRight to b -> Enter to schedule.
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{Enter}");
+    await tick();
+    expect(document.querySelector('.et-cell[data-column="b"] .et-card[data-item="q1"]')).not.toBeNull();
+
+    // Pointer drag b1 from body -> refused pinned top cell a ("Band full") -> pinned top cell b.
+    const b1 = cardCenter("b1");
+    const cellA = document.querySelector('.et-pinned-cell[data-pinned-column="a"]') as HTMLElement;
+    const cellARect = cellA.getBoundingClientRect();
+    const cellB = document.querySelector('.et-pinned-cell[data-pinned-column="b"]') as HTMLElement;
+    const cellBRect = cellB.getBoundingClientRect();
+    b1.el.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: b1.x,
+        clientY: b1.y,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: cellARect.left + cellARect.width / 2,
+        clientY: cellARect.top + cellARect.height / 2,
+      }),
+    );
+    await tick();
+    expect(cellA.classList.contains("et-pinned-cell--drop-refused")).toBe(true);
+    expect(cellA.querySelector(".et-drop-reason")?.textContent).toContain("Band full");
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: cellBRect.left + cellBRect.width / 2,
+        clientY: cellBRect.top + cellBRect.height / 2,
+      }),
+    );
+    await tick();
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        pointerType: "mouse",
+        clientX: cellBRect.left + cellBRect.width / 2,
+        clientY: cellBRect.top + cellBRect.height / 2,
+      }),
+    );
+    await tick();
+    expect(document.querySelector('.et-pinned-cell[data-pinned-column="b"] [data-pinned-item="b1"]')).not.toBeNull();
+    expect(document.querySelector('.et-card[data-item="b1"]')).toBeNull();
+
+    // Pointer drag q1 from body to refused pinned cell is rejected with reason? Instead test q3 -> refused body cell (b, row 2).
+    const q3 = document.querySelector('.et-pinned-card[data-pinned-item="q3"]') as HTMLElement;
+    const q3Rect = q3.getBoundingClientRect();
+    const refused = cellCenter("b", 2);
+    q3.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: q3Rect.left + q3Rect.width / 2,
+        clientY: q3Rect.top + q3Rect.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: refused.x,
+        clientY: refused.y,
+      }),
+    );
+    await tick();
+    expect(document.querySelector(".et-drop-reason")?.textContent).toContain("Lunch");
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        pointerType: "mouse",
+        clientX: refused.x,
+        clientY: refused.y,
+      }),
+    );
+    await tick();
+    expect(pinnedIds("b")).toContain("q3");
+  });
+
+  it("renders custom Svelte pinnedTopItem snippet and keeps role='table' when read-only", async () => {
+    const onItemClick = vi.fn();
+    const onCellClick = vi.fn();
+    render(TestHarness, { mode: "pinned-slot", onItemClick, onCellClick });
+    await tick();
+    expect(document.querySelector(".et")?.getAttribute("role")).toBe("table");
+    expect(document.querySelector('.et-pinned-cell[data-pinned-column="a"] .svelte-pinned')?.textContent).toBe(
+      "Queue 1#0",
+    );
+    const card = document.querySelector('.et-pinned-cell[data-pinned-column="a"] .et-pinned-card') as HTMLElement;
+    expect(card.classList.contains("et-card--active")).toBe(true);
+    card.click();
+    card.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, detail: 2 }));
+    (document.querySelector('.et-pinned-cell[data-pinned-column="b"] .et-cell-hit') as HTMLElement).click();
+    expect(onItemClick).toHaveBeenCalledTimes(2);
+    expect(onCellClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders read-only pinned top div cards with default text and snippet when no callbacks are set", async () => {
+    render(TestHarness, { mode: "pinned-readonly" });
+    await tick();
+    expect(document.querySelector(".et")?.getAttribute("role")).toBe("table");
+    const cards = [...document.querySelectorAll(".et-pinned-card")];
+    expect(cards.every((el) => el.tagName === "DIV")).toBe(true);
+    expect(cards[0]?.textContent).toBe("Static");
+    await cleanup();
+
+    render(ElasticTimetable, {
+      items: [{ id: "b1", column: "a", start: "09:00", end: "09:20" }],
+      columns,
+      pinnedTopItems: [{ id: "r1", column: "a" }],
+      start: "09:00",
+      end: "10:00",
+      step: 10,
+    });
+    await tick();
+    expect(document.querySelector(".et-pinned-card")?.tagName).toBe("DIV");
+    expect(document.querySelector(".et-pinned-card")?.textContent).toBe("r1");
+  });
 });

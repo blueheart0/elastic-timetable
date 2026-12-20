@@ -1,10 +1,15 @@
 import {
   applyItemReorder,
+  applyPinnedTopMove,
   type ElasticTimetableHandle,
   formatMinutes,
   type ItemChangeEvent,
   type ItemReorderEvent,
+  type MoveToPinnedTopEvent,
   minutesToDate,
+  type PinnedTopItem,
+  type PinnedTopMoveEvent,
+  type ScheduleFromPinnedTopEvent,
 } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import dayjs, { type Dayjs } from "dayjs";
@@ -410,4 +415,70 @@ function SameCellReorderExample() {
 export const E9SameCellReorder: Story = {
   name: "E9 · Same-cell drag & keyboard reordering",
   render: () => <SameCellReorderExample />,
+};
+
+interface QueueItem extends PinnedTopItem {
+  readonly title: string;
+}
+
+function PinnedTopBandExample() {
+  const [items, setItems] = useState<TitledItem[]>([
+    item("t1", "A", "09:00", "09:30", "Kim · Consult"),
+    item("t2", "B", "09:30", "10:00", "Park · Review"),
+  ]);
+  const [pinned, setPinned] = useState<QueueItem[]>([
+    { id: "q1", column: "A", order: 0, duration: 30, title: "All-day VIP hold" },
+    { id: "q2", column: "A", order: 1, duration: 30, title: "Unscheduled intake" },
+    { id: "q3", column: "B", order: 0, duration: 30, title: "Equipment check" },
+  ]);
+  const [log, setLog] = useState("—");
+
+  return (
+    <Example<TitledItem, QueueItem>
+      note={{
+        en: "Drag cards between the sticky top Queue band and timed body slots (or use Space + ArrowUp/Down + Enter). Reorder items inside the pinned band with Alt+ArrowUp/Down or drag across columns.",
+        ko: "상단 고정 Queue 밴드와 본문 시간 슬롯 사이에서 양방향으로 카드를 끌어 옮기거나(Space + ArrowUp/Down + Enter), 상단 밴드 안에서 Alt+ArrowUp/Down으로 순서를 바꾸고 다른 열로 옮겨 보세요.",
+      }}
+      columns={plainColumns("A", "B")}
+      items={items}
+      pinnedTopItems={pinned}
+      pinnedTopLabel="Queue"
+      start="09:00"
+      end="11:00"
+      step={30}
+      onItemMove={(e) => {
+        setItems((list) => apply(list, e));
+        setLog(describe(e));
+      }}
+      onItemMoveToPinnedTop={(e: MoveToPinnedTopEvent<TitledItem>) => {
+        setItems((list) => list.filter((x) => x.id !== e.item.id));
+        setPinned((list) => [
+          ...list,
+          {
+            id: e.item.id,
+            column: e.column,
+            duration: Math.max(30, e.previous.end - e.previous.start),
+            title: e.item.title,
+          },
+        ]);
+        setLog(`pinned: ${e.item.title} → ${e.column} (${e.via})`);
+      }}
+      onPinnedTopItemSchedule={(e: ScheduleFromPinnedTopEvent<QueueItem>) => {
+        setPinned((list) => list.filter((x) => x.id !== e.item.id));
+        setItems((list) => [...list, item(e.item.id, e.column, e.start, e.end, e.item.title)]);
+        setLog(`scheduled: ${e.item.title} → ${e.column} ${formatMinutes(e.start)}–${formatMinutes(e.end)} (${e.via})`);
+      }}
+      canScheduleFromPinnedTop={(e) => (e.column === "B" && e.row === 2 ? "Room B closed" : true)}
+      onPinnedTopItemMove={(e: PinnedTopMoveEvent<QueueItem>) => {
+        setPinned((list) => applyPinnedTopMove(list, e));
+        setLog(`pinned move: ${e.item.title} → ${e.column} #${e.toIndex + 1} (${e.via})`);
+      }}
+      footer={log}
+    />
+  );
+}
+
+export const E10PinnedTopBand: Story = {
+  name: "E10 · Pinned top band & bidirectional drag",
+  render: () => <PinnedTopBandExample />,
 };

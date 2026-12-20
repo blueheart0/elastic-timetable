@@ -83,6 +83,14 @@ export {
 } from "./itemEdit.js";
 export { type HoveredItemTarget, resolveItemTarget, sameHoveredTarget } from "./itemHover.js";
 export {
+  createPinnedEditController,
+  type PinnedEditController,
+  type PinnedEditOptions,
+  type PinnedEditSession,
+  type PinnedEditSnapshot,
+  type PinnedReorderPreview,
+} from "./pinnedEdit.js";
+export {
   createRangeSelectController,
   type RangeSelectController,
   type RangeSelectOptions,
@@ -94,6 +102,7 @@ export {
   scrollKeyboardDragPreviewIntoView,
   scrollToColumn,
   scrollToRow,
+  stickyTopHeight,
 } from "./scroll.js";
 export {
   createVirtualWindowController,

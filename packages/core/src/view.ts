@@ -15,6 +15,7 @@ import {
 } from "./drag.js";
 import type { ResizeEdge } from "./edit.js";
 import { computeLayout } from "./layout.js";
+import type { MoveToPinnedTopEvent } from "./pinned.js";
 import { formatMinutes, toMinutes } from "./time.js";
 import type {
   BarPlacement,
@@ -145,6 +146,8 @@ export interface EditSession<T extends TimetableItem> {
   readonly reorder?: ItemReorderEvent<T> | null;
   readonly reorderPreview?: ReorderPreview | null;
   readonly reorderOnly?: boolean;
+  readonly pinnedTopColumn?: number | null;
+  readonly moveToPinnedTop?: MoveToPinnedTopEvent<T> | null;
   readonly allowed: boolean;
   readonly reason?: string;
   /** The pointer is outside the table's body: letting go here cancels, so there is no target to show. */
@@ -192,7 +195,7 @@ export interface GuardedDropOptions<T extends TimetableItem> extends LayoutOptio
 /** Rows that PageUp / PageDown move focus by. */
 export const PAGE_ROWS = 10;
 
-export const defaultGetItemText = (item: TimetableItem): string => {
+export const defaultGetItemText = (item: { readonly id: string }): string => {
   const label = (item as { title?: unknown }).title;
   return typeof label === "string" ? label : item.id;
 };
@@ -452,6 +455,7 @@ export function buildFindRowEntries<T extends TimetableItem>(
   cardsByRow: ReadonlyMap<number, readonly CardPlacement[]>,
   itemById: ReadonlyMap<string, T>,
   getItemText: (item: T) => string,
+  rowOffset = 0,
 ): FindRowEntry[] {
   const entries: FindRowEntry[] = [];
   const columnCount = layout.columns.length;
@@ -471,7 +475,7 @@ export function buildFindRowEntries<T extends TimetableItem>(
     if (rendered && byColumn.size === 0) continue;
     entries.push({
       row,
-      gridRow: layout.headerRowCount + row.index + 1,
+      gridRow: layout.headerRowCount + rowOffset + row.index + 1,
       rendered,
       byColumn: [...byColumn].map(([col, texts]) => [col, texts.join("\n")] as const),
     });

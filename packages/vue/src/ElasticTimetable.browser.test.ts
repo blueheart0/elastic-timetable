@@ -1,12 +1,16 @@
 import {
   applyItemReorder,
+  applyPinnedTopMove,
   type CardPlacement,
   type ColumnDef,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
   type ItemChangeEvent,
   type ItemReorderEvent,
+  type PinnedTopItem,
+  type PinnedTopMoveEvent,
   type RangeSelectEvent,
+  type RenderPinnedTopItemContext,
   type TimetableItem,
 } from "@blueheart0/elastic-timetable";
 import axe from "axe-core";
@@ -876,5 +880,350 @@ describe("Vue ElasticTimetable in Chromium", () => {
     await nextTick();
     expect(document.querySelector('.et-header[data-column="a"] .vue-meta')?.textContent).toBe("Room A:2:1");
     expect(document.querySelector('.et-header[data-column="b"] .vue-meta')?.textContent).toBe("Room B:0:0");
+  });
+
+  it("supports pinnedTopItems bidirectional pointer/keyboard drag, refusal reasons, and axe-core", async () => {
+    const bodyItems = ref<Booking[]>([{ id: "b1", column: "a", start: "09:00", end: "09:20", title: "Booked" }]);
+    const pinned = ref<QueueItem[]>([
+      { id: "q1", column: "a", order: 0, duration: 20, title: "Queue 1" },
+      { id: "q2", column: "a", order: 1, duration: 20, title: "Queue 2" },
+      { id: "q3", column: "b", order: 0, duration: 20, title: "Queue B" },
+    ]);
+    interface QueueItem extends PinnedTopItem {
+      readonly title: string;
+    }
+    const pinnedIds = (col: string) =>
+      [...document.querySelectorAll<HTMLElement>(`.et-pinned-cell[data-pinned-column="${col}"] .et-pinned-card`)].map(
+        (el) => el.dataset.pinnedItem,
+      );
+
+    render(
+      defineComponent({
+        setup: () => () =>
+          h(ElasticTimetable, {
+            items: bodyItems.value,
+            columns,
+            pinnedTopItems: pinned.value,
+            pinnedTopLabel: "Queue",
+            start: "09:00",
+            end: "10:00",
+            step: 10,
+            onItemMove: (e: ItemChangeEvent<TimetableItem>) => {
+              bodyItems.value = bodyItems.value.map((it) =>
+                it.id === e.item.id ? { ...it, column: e.column, start: e.start, end: e.end } : it,
+              );
+            },
+            onItemMoveToPinnedTop: (e) => {
+              const moved = e.item as Booking;
+              bodyItems.value = bodyItems.value.filter((it) => it.id !== moved.id);
+              pinned.value = [...pinned.value, { id: moved.id, column: e.column, title: moved.title, duration: 20 }];
+            },
+            canMoveToPinnedTop: (e) => (e.column === "a" ? "Band full" : true),
+            onPinnedTopItemSchedule: (e) => {
+              const scheduled = e.item as QueueItem;
+              pinned.value = pinned.value.filter((it) => it.id !== scheduled.id);
+              bodyItems.value = [
+                ...bodyItems.value,
+                { id: scheduled.id, column: e.column, start: e.start, end: e.end, title: scheduled.title },
+              ];
+            },
+            canScheduleFromPinnedTop: (e) => (e.column === "b" && e.row === 2 ? "Lunch" : true),
+            onPinnedTopItemMove: (e: PinnedTopMoveEvent<PinnedTopItem>) => {
+              pinned.value = applyPinnedTopMove(pinned.value, e) as QueueItem[];
+            },
+            canMovePinnedTopItem: (e) =>
+              e.item.id === "q1" && e.toIndex === 0 && e.column === "a" ? "VIP pinned" : true,
+          }),
+      }),
+    );
+    await nextTick();
+
+    expect(document.querySelector(".et")?.getAttribute("role")).toBe("grid");
+    expect(
+      (
+        await axe.run(document.querySelector(".et") as HTMLElement, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+
+    // Same-column pointer reorder q1 -> below q2.
+    const q1 = document.querySelector('.et-pinned-card[data-pinned-item="q1"]') as HTMLElement;
+    const q2 = document.querySelector('.et-pinned-card[data-pinned-item="q2"]') as HTMLElement;
+    const q1Rect = q1.getBoundingClientRect();
+    const q2Rect = q2.getBoundingClientRect();
+    q1.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: q1Rect.left + q1Rect.width / 2,
+        clientY: q1Rect.top + q1Rect.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: q1Rect.left + q1Rect.width / 2,
+        clientY: q2Rect.bottom - 1,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et-drop-line")).not.toBeNull();
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        pointerType: "mouse",
+        clientX: q1Rect.left + q1Rect.width / 2,
+        clientY: q2Rect.bottom - 1,
+      }),
+    );
+    await nextTick();
+    expect(pinnedIds("a")).toEqual(["q2", "q1"]);
+
+    // Drag q1 (now index 1) above q2 to render .et-drop-line--refused with "VIP pinned".
+    const q1After = document.querySelector('.et-pinned-card[data-pinned-item="q1"]') as HTMLElement;
+    const q2After = document.querySelector('.et-pinned-card[data-pinned-item="q2"]') as HTMLElement;
+    const q1ARect = q1After.getBoundingClientRect();
+    const q2ARect = q2After.getBoundingClientRect();
+    q1After.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: q1ARect.left + q1ARect.width / 2,
+        clientY: q1ARect.top + q1ARect.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: q2ARect.left + q2ARect.width / 2,
+        clientY: q2ARect.top + 1,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et-drop-line--refused")).not.toBeNull();
+    expect(document.querySelector(".et-drop-line .et-drop-reason")?.textContent).toContain("VIP pinned");
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        pointerType: "mouse",
+        clientX: q2ARect.left + q2ARect.width / 2,
+        clientY: q2ARect.top + 1,
+      }),
+    );
+    await nextTick();
+    expect(pinnedIds("a")).toEqual(["q2", "q1"]);
+
+    // Alt+ArrowUp on q2 (already index 0) reports no change; Alt+ArrowUp on q1 (index 1) is refused with reason.
+    const q2Focus = document.querySelector('.et-pinned-card[data-pinned-item="q2"]') as HTMLElement;
+    q2Focus.focus();
+    await nextTick();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await nextTick();
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("no change");
+
+    const q1Focus = document.querySelector('.et-pinned-card[data-pinned-item="q1"]') as HTMLElement;
+    q1Focus.focus();
+    await nextTick();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await nextTick();
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("VIP pinned");
+
+    // Keyboard pickup from pinned top q1 -> ArrowDown to body -> ArrowRight to b -> Enter to schedule.
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(document.querySelector('.et-cell[data-column="b"] .et-card[data-item="q1"]')).not.toBeNull();
+
+    // Pointer drag b1 from body -> refused pinned top cell a ("Band full") -> pinned top cell b.
+    const b1 = cardCenter("b1");
+    const cellA = document.querySelector('.et-pinned-cell[data-pinned-column="a"]') as HTMLElement;
+    const cellARect = cellA.getBoundingClientRect();
+    const cellB = document.querySelector('.et-pinned-cell[data-pinned-column="b"]') as HTMLElement;
+    const cellBRect = cellB.getBoundingClientRect();
+    b1.el.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: b1.x,
+        clientY: b1.y,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: cellARect.left + cellARect.width / 2,
+        clientY: cellARect.top + cellARect.height / 2,
+      }),
+    );
+    await nextTick();
+    expect(cellA.classList.contains("et-pinned-cell--drop-refused")).toBe(true);
+    expect(cellA.querySelector(".et-drop-reason")?.textContent).toContain("Band full");
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: cellBRect.left + cellBRect.width / 2,
+        clientY: cellBRect.top + cellBRect.height / 2,
+      }),
+    );
+    await nextTick();
+    expect(cellB.classList.contains("et-pinned-cell--drop")).toBe(true);
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        pointerType: "mouse",
+        clientX: cellBRect.left + cellBRect.width / 2,
+        clientY: cellBRect.top + cellBRect.height / 2,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector('.et-pinned-cell[data-pinned-column="b"] [data-pinned-item="b1"]')).not.toBeNull();
+
+    // Drag q3 onto refused body cell (b, row 2) shows reason and keeps q3 in pinned band.
+    const q3 = document.querySelector('.et-pinned-card[data-pinned-item="q3"]') as HTMLElement;
+    const q3Rect = q3.getBoundingClientRect();
+    const refused = cellCenter("b", 2);
+    q3.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: q3Rect.left + q3Rect.width / 2,
+        clientY: q3Rect.top + q3Rect.height / 2,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        pointerType: "mouse",
+        clientX: refused.x,
+        clientY: refused.y,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et-drop-reason")?.textContent).toContain("Lunch");
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        pointerType: "mouse",
+        clientX: refused.x,
+        clientY: refused.y,
+      }),
+    );
+    await nextTick();
+    expect(pinnedIds("b")).toContain("q3");
+  });
+
+  it("renders Vue #pinned-top-item scoped slot and keeps role='table' when read-only", async () => {
+    const bodyItems: Booking[] = [{ id: "b1", column: "a", start: "09:00", end: "09:20", title: "Booked" }];
+    const pinned: (PinnedTopItem & { readonly title: string })[] = [
+      { id: "q1", column: "a", order: 0, title: "All day" },
+    ];
+    render(
+      defineComponent({
+        setup: () => () =>
+          h(
+            ElasticTimetable,
+            {
+              items: bodyItems,
+              columns,
+              pinnedTopItems: pinned,
+              activeItemId: "q1",
+              start: "09:00",
+              end: "10:00",
+              step: 10,
+            },
+            {
+              "pinned-top-item": (ctx: RenderPinnedTopItemContext<PinnedTopItem>) => [
+                h(
+                  "span",
+                  { class: "vue-pinned" },
+                  `${(ctx.item as PinnedTopItem & { title: string }).title}#${ctx.index}`,
+                ),
+              ],
+            },
+          ),
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et")?.getAttribute("role")).toBe("table");
+    expect(document.querySelector('.et-pinned-cell[data-pinned-column="a"] .vue-pinned')?.textContent).toBe(
+      "All day#0",
+    );
+    expect(
+      document
+        .querySelector('.et-pinned-cell[data-pinned-column="a"] .et-pinned-card')
+        ?.classList.contains("et-card--active"),
+    ).toBe(true);
   });
 });

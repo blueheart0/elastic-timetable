@@ -3,6 +3,7 @@ import {
   computeLayout,
   ElasticTimetable,
   type ElasticTimetableProps,
+  type PinnedTopItem,
   type TimetableItem,
 } from "@blueheart0/elastic-timetable-react";
 import type { ReactNode } from "react";
@@ -25,7 +26,8 @@ export const item = (
   order?: number,
 ): TitledItem => ({ id, column, start, end, title, ...(order === undefined ? {} : { order }) });
 
-export interface ExampleProps<T extends TimetableItem> extends ElasticTimetableProps<T> {
+export interface ExampleProps<T extends TimetableItem, P extends PinnedTopItem = PinnedTopItem>
+  extends ElasticTimetableProps<T, P> {
   /** One or two sentences on what to look at. */
   readonly note?: L;
   /** Height of the scrolling box around the table. Omit to let the page scroll. */
@@ -37,14 +39,14 @@ export interface ExampleProps<T extends TimetableItem> extends ElasticTimetableP
 }
 
 /** A timetable in a scrolling frame, with an optional note above and the skipped items below. */
-export function Example<T extends TimetableItem>({
+export function Example<T extends TimetableItem, P extends PinnedTopItem = PinnedTopItem>({
   note,
   frameHeight,
   showSkipped,
   footer,
   ...props
-}: ExampleProps<T>) {
-  const table = <ElasticTimetable<T> {...props} />;
+}: ExampleProps<T, P>) {
+  const table = <ElasticTimetable<T, P> {...props} />;
   let skipped: string | null = null;
   if (showSkipped) {
     const { start, end, step, mode, minLines, nextDayColumn } = props;

@@ -114,3 +114,17 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       And group "d1" has barLanes 2 hiddenBars 2 itemCount 4
       And rowsByItem for "i1" contains row 0
       And defaultHiddenBarsLabel formats singular and plural counts
+
+  Rule: Pinned top band grouping and bidirectional move helpers (pinned.ts)
+
+    Scenario: groupPinnedTopItems, buildMoveToPinnedTop, buildScheduleFromPinnedTop, and applyPinnedTopMove behave consistently
+      Given leaf columns "a, b" and pinned top items with mixed order and an unknown column
+      When grouping pinned top items
+      Then column "a" is ordered "p1, p2" with maxLines 2 and "miss" is skipped
+      When moving body item "b1" into column "b" of the pinned top band
+      Then the moveToPinnedTop event targets column "b" with previous start 540
+      When scheduling pinned item "p1" with duration 25 into row 1 of column "b"
+      Then the schedule event spans 550 to 580
+      When moving pinned item "p1" to index 0 of column "b" and applying the move
+      Then column "b" order places "p1" at 0 and existing "q1" at 1
+

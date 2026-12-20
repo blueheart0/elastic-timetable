@@ -26,6 +26,142 @@ export const timetableArgTypes = {
     type: { name: "other", value: "ColumnDef[]", required: true },
     control: "object",
   },
+  pinnedTopItems: {
+    description: bi(
+      "Items shown in a sticky band above the timed body rows (e.g. all-day events or an unscheduled queue). Pass `[]` to keep an empty drop band visible.",
+      "시간 본문 행 위에 고정되는 상단 밴드에 표시할 항목입니다(예: 종일 일정, 미배정 대기열). 빈 드롭 밴드를 유지하려면 `[]`를 전달하세요.",
+    ),
+    table: { category: "Pinned top", type: { summary: "readonly PinnedTopItem[]" } },
+    type: { name: "other", value: "PinnedTopItem[]" },
+    control: "object",
+  },
+  pinnedTopLabel: {
+    description: bi(
+      'Row header label for the pinned top band. Defaults to `"All day"`.',
+      '상단 고정 밴드 행 머리글 라벨입니다. 기본값은 `"All day"`입니다.',
+    ),
+    type: { name: "string" },
+    table: { category: "Pinned top", type: { summary: "string" }, defaultValue: { summary: '"All day"' } },
+    control: "text",
+  },
+  pinnedTopDropDuration: {
+    description: bi(
+      "Default duration in minutes (or resolver function) when scheduling a pinned top item without `duration`. Defaults to `step`.",
+      "`duration`이 없는 상단 고정 항목을 시간 슬롯에 배정할 때 쓸 기본 길이(분 또는 함수)입니다. 기본값은 `step`입니다.",
+    ),
+    table: {
+      category: "Pinned top",
+      type: { summary: "number | ((item: P) => number)" },
+      defaultValue: { summary: "step" },
+    },
+    control: "number",
+  },
+  pinnedTopItemClassName: {
+    description: bi(
+      "Extra class names on a pinned top item card.",
+      "상단 고정 항목 카드에 붙일 추가 클래스 이름입니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(item: P) => string | undefined" } },
+    control: false,
+  },
+  getPinnedTopItemText: {
+    description: bi(
+      "Text used for screen-reader labels on pinned top items (defaults to `item.title` or `item.id`).",
+      "상단 고정 항목의 스크린 리더 안내에 쓸 텍스트입니다(기본값은 `item.title` 또는 `item.id`).",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(item: P) => string" } },
+    control: false,
+  },
+  renderPinnedTopItem: {
+    description: bi("Custom content renderer for pinned top item cards.", "상단 고정 항목 카드의 커스텀 렌더러입니다."),
+    type: { name: "function" },
+    table: {
+      category: "Pinned top",
+      type: { summary: "({ item, column, index }) => ReactNode" },
+      defaultValue: { summary: "item.title or item.id" },
+    },
+    control: false,
+  },
+  onPinnedTopItemClick: {
+    description: bi(
+      "Makes pinned top cards buttons. Called with `(item, { anchor, point, via })`.",
+      "상단 고정 카드를 버튼으로 만듭니다. `(item, { anchor, point, via })`로 호출됩니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(item: P, info: ItemActionInfo) => void" } },
+    control: false,
+  },
+  onPinnedTopItemDoubleClick: {
+    description: bi("Double click handler for pinned top item cards.", "상단 고정 항목 카드의 더블클릭 핸들러입니다."),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(item: P, info: ItemActionInfo) => void" } },
+    control: false,
+  },
+  onPinnedTopCellClick: {
+    description: bi(
+      "Makes the empty space of each pinned top cell clickable. Called with the leaf `column`.",
+      "상단 고정 셀의 빈 영역을 클릭 가능하게 만듭니다. 리프 `column`을 받아 호출됩니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(column: LeafColumn) => void" } },
+    control: false,
+  },
+  onItemMoveToPinnedTop: {
+    description: bi(
+      "Enables dragging timed body cards up into the sticky pinned top band (and ArrowUp from row 0 during keyboard drag).",
+      "본문 시간 카드를 상단 고정 밴드로 끌어 올릴 수 있게 합니다(키보드 이동 중 0번 행에서 ArrowUp 포함).",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(event: MoveToPinnedTopEvent<T>) => void" } },
+    control: false,
+  },
+  canMoveToPinnedTop: {
+    description: bi(
+      "Checked when hovering a body card over a pinned top cell. Return `false` or a refusal reason string.",
+      "본문 카드를 상단 고정 셀 위로 올릴 때 검사합니다. `false`나 거부 사유 문자열을 반환할 수 있습니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(event: MoveToPinnedTopEvent<T>) => DropResult" } },
+    control: false,
+  },
+  onPinnedTopItemSchedule: {
+    description: bi(
+      "Enables dragging pinned top items down into timed body slots to schedule them (Space + ArrowDown + Enter).",
+      "상단 고정 항목을 본문 시간 슬롯으로 끌어 배정할 수 있게 합니다(Space + ArrowDown + Enter).",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(event: ScheduleFromPinnedTopEvent<P>) => void" } },
+    control: false,
+  },
+  canScheduleFromPinnedTop: {
+    description: bi(
+      "Checked while dragging a pinned top item over body slots. Return `false` or a refusal reason string.",
+      "상단 고정 항목을 본문 셀 위로 끌 때 검사합니다. `false`나 거부 사유 문자열을 반환할 수 있습니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(event: ScheduleFromPinnedTopEvent<P>) => DropResult" } },
+    control: false,
+  },
+  onPinnedTopItemMove: {
+    description: bi(
+      "Enables reordering within a pinned top cell (Alt+ArrowUp/Down) and moving across columns inside the pinned top band.",
+      "상단 고정 셀 내부 순서 변경(Alt+ArrowUp/Down)과 상단 밴드 내 열 간 이동을 켭니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(event: PinnedTopMoveEvent<P>) => void" } },
+    control: false,
+  },
+  canMovePinnedTopItem: {
+    description: bi(
+      "Checked while reordering or moving items inside the pinned top band. Return `false` or a refusal reason string.",
+      "상단 고정 밴드 안에서 재정렬하거나 열을 옮길 때 검사합니다. `false`나 거부 사유 문자열을 반환할 수 있습니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Pinned top", type: { summary: "(event: PinnedTopMoveEvent<P>) => DropResult" } },
+    control: false,
+  },
   start: {
     description: bi(
       'Start of the visible axis (inclusive). `"HH:mm"`, minutes since 00:00, ISO strings, `Date`, or `{ hour, minute }` objects such as `Temporal.PlainTime`; only the time of day is used.',

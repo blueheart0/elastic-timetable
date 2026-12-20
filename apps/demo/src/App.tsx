@@ -1,9 +1,15 @@
 import {
   applyItemReorder,
+  applyPinnedTopMove,
   type ColumnDef,
   ElasticTimetable,
   formatMinutes,
+  type ItemChangeEvent,
   type ItemReorderEvent,
+  type MoveToPinnedTopEvent,
+  type PinnedTopItem,
+  type PinnedTopMoveEvent,
+  type ScheduleFromPinnedTopEvent,
   type SpanMode,
   toMinutes,
 } from "@blueheart0/elastic-timetable-react";
@@ -11,6 +17,10 @@ import { useMemo, useState } from "react";
 import { type Booking, dayRoomColumns, makeBookings, roomColumns } from "./data";
 
 type ColumnLayout = "rooms" | "days";
+
+interface QueueItem extends PinnedTopItem {
+  readonly title: string;
+}
 
 function leafIds(defs: readonly ColumnDef[]): string[] {
   return defs.flatMap((d) => (d.children && d.children.length > 0 ? leafIds(d.children) : [d.id]));
@@ -29,20 +39,43 @@ export function App() {
   const [showNow, setShowNow] = useState(true);
   const [selected, setSelected] = useState<Booking | null>(null);
   const [orderMap, setOrderMap] = useState<Record<string, number>>({});
+  const [edits, setEdits] = useState<Record<string, { column: string; start: number; end: number }>>({});
+  const [unscheduledIds, setUnscheduledIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [scheduledFromQueue, setScheduledFromQueue] = useState<Booking[]>([]);
+  const [pinnedItems, setPinnedItems] = useState<QueueItem[]>(() => [
+    { id: "queue-1", column: "room-a", order: 0, duration: 20, title: "All-day VIP hold" },
+    { id: "queue-2", column: "room-a", order: 1, duration: 30, title: "Walk-in consult" },
+    { id: "queue-3", column: "room-b", order: 0, duration: 20, title: "Equipment check" },
+  ]);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
   // A fixed "now" keeps the demo stable; 11:23 sits inside the busiest part of the day.
   const now = "11:23";
   const columns = useMemo(() => (columnLayout === "rooms" ? roomColumns() : dayRoomColumns()), [columnLayout]);
-  const baseItems = useMemo(() => makeBookings(leafIds(columns), density, toMinutes(now)), [columns, density]);
+  const colIds = useMemo(() => leafIds(columns), [columns]);
+  const baseItems = useMemo(() => makeBookings(colIds, density, toMinutes(now)), [colIds, density]);
   const items = useMemo(
     () =>
-      baseItems.map((b) => {
-        const order = orderMap[b.id];
-        return order === undefined ? b : { ...b, order };
-      }),
-    [baseItems, orderMap],
+      [...baseItems, ...scheduledFromQueue]
+        .filter((b) => !unscheduledIds.has(b.id))
+        .map((b) => {
+          const order = orderMap[b.id];
+          const edit = edits[b.id];
+          return { ...b, ...(edit ?? {}), ...(order === undefined ? {} : { order }) };
+        }),
+    [baseItems, scheduledFromQueue, unscheduledIds, orderMap, edits],
   );
+  const visiblePinned = useMemo(
+    () =>
+      pinnedItems.map((p, idx) =>
+        colIds.includes(p.column) ? p : { ...p, column: colIds[idx % colIds.length] ?? p.column },
+      ),
+    [pinnedItems, colIds],
+  );
+  const handleMove = (e: ItemChangeEvent<Booking>) => {
+    setEdits((prev) => ({ ...prev, [e.item.id]: { column: e.column, start: e.start, end: e.end } }));
+    setStatusNote(`Moved ${e.item.title} to ${e.column} ${formatMinutes(e.start)}–${formatMinutes(e.end)} (${e.via}).`);
+  };
   const handleReorder = (e: ItemReorderEvent<Booking>) => {
     const updated = applyItemReorder(items, e);
     setOrderMap((prev) => {
@@ -53,6 +86,44 @@ export function App() {
       return next;
     });
     setStatusNote(`Reordered ${e.item.title} to #${e.toIndex + 1} (${e.via}).`);
+  };
+  const handleMoveToPinnedTop = (e: MoveToPinnedTopEvent<Booking>) => {
+    setUnscheduledIds((prev) => new Set([...prev, e.item.id]));
+    setScheduledFromQueue((prev) => prev.filter((b) => b.id !== e.item.id));
+    setPinnedItems((prev) => [
+      ...prev.filter((p) => p.id !== e.item.id),
+      {
+        id: e.item.id,
+        column: e.column,
+        duration: Math.max(step, e.previous.end - e.previous.start),
+        title: e.item.title,
+      },
+    ]);
+    setStatusNote(`Moved ${e.item.title} to pinned top (${e.column}, ${e.via}).`);
+  };
+  const handleScheduleFromPinnedTop = (e: ScheduleFromPinnedTopEvent<QueueItem>) => {
+    setPinnedItems((prev) => prev.filter((p) => p.id !== e.item.id));
+    setUnscheduledIds((prev) => {
+      if (!prev.has(e.item.id)) return prev;
+      const next = new Set(prev);
+      next.delete(e.item.id);
+      return next;
+    });
+    const baseMatch = baseItems.find((b) => b.id === e.item.id);
+    if (!baseMatch) {
+      setScheduledFromQueue((prev) => [
+        ...prev.filter((b) => b.id !== e.item.id),
+        { id: e.item.id, column: e.column, start: e.start, end: e.end, title: e.item.title, status: "booked" },
+      ]);
+    }
+    setEdits((prev) => ({ ...prev, [e.item.id]: { column: e.column, start: e.start, end: e.end } }));
+    setStatusNote(
+      `Scheduled ${e.item.title} at ${e.column} ${formatMinutes(e.start)}–${formatMinutes(e.end)} (${e.via}).`,
+    );
+  };
+  const handlePinnedTopMove = (e: PinnedTopMoveEvent<QueueItem>) => {
+    setPinnedItems((prev) => applyPinnedTopMove(prev, e));
+    setStatusNote(`Pinned top: moved ${e.item.title} to ${e.column} #${e.toIndex + 1} (${e.via}).`);
   };
 
   return (
@@ -120,13 +191,15 @@ export function App() {
         {statusNote ??
           (selected
             ? `${selected.title} — ${formatMinutes(toMinutes(selected.start))}–${formatMinutes(toMinutes(selected.end))} (${selected.status})`
-            : "Click a booking to select it, or drag cards vertically inside a slot (Alt+ArrowUp/Down) to reorder.")}
+            : "Drag cards between the sticky top Queue band and time slots, or reorder inside a slot (Alt+ArrowUp/Down).")}
       </p>
 
       <div className="demo-scroll">
-        <ElasticTimetable<Booking>
+        <ElasticTimetable<Booking, QueueItem>
           items={items}
           columns={columns}
+          pinnedTopItems={visiblePinned}
+          pinnedTopLabel="Queue"
           start="09:00"
           end="18:00"
           step={step}
@@ -147,7 +220,11 @@ export function App() {
           onHeaderClick={(cell, info) =>
             setStatusNote(`${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.hiddenBars} hidden bars.`)
           }
+          onItemMove={handleMove}
           onItemReorder={handleReorder}
+          onItemMoveToPinnedTop={handleMoveToPinnedTop}
+          onPinnedTopItemSchedule={handleScheduleFromPinnedTop}
+          onPinnedTopItemMove={handlePinnedTopMove}
           renderItem={({ item }) => (
             <span className={`booking booking--${item.status}`}>
               <span className="booking-dot" aria-hidden="true" />

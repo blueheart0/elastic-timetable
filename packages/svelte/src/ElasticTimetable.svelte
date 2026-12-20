@@ -7,8 +7,10 @@
     DEFAULT_VIRTUALIZE_THRESHOLD,
     type DropResult,
     formatMinutes,
+    groupPinnedTopItems,
     type HeaderCell,
     type ItemChangeEvent,
+    type PinnedTopItem,
     type TimetableItem,
   } from "@blueheart0/elastic-timetable";
   import {
@@ -21,6 +23,7 @@
     computeGuardedCanDrop,
     computeRowsToRender,
     createItemEditController,
+    createPinnedEditController,
     createRangeSelectController,
     createVirtualWindowController,
     defaultGetCellLabel,
@@ -38,6 +41,7 @@
     observeStickyHeaders,
     PAGE_ROWS,
     parsePosition,
+    type PinnedEditSession,
     positionKey,
     type RangeSelectSession,
     resolveExternalDrag,
@@ -57,10 +61,26 @@
 
   const describedById = $props.id();
   const EMPTY_HEADER_META: ColumnHeaderMeta = { barLanes: 0, hiddenBars: 0, itemCount: 0 };
+  const EMPTY_PINNED_MAP = new Map<string, readonly PinnedTopItem[]>();
 
   let {
     items,
     columns,
+    pinnedTopItems,
+    pinnedTopLabel = "All day",
+    pinnedTopDropDuration,
+    pinnedTopItemClassName,
+    getPinnedTopItemText = defaultGetItemText,
+    pinnedTopItem: pinnedTopItemSnippet,
+    onPinnedTopItemClick,
+    onPinnedTopItemDoubleClick,
+    onPinnedTopCellClick,
+    onItemMoveToPinnedTop,
+    canMoveToPinnedTop,
+    onPinnedTopItemSchedule,
+    canScheduleFromPinnedTop,
+    onPinnedTopItemMove,
+    canMovePinnedTopItem,
     start,
     end,
     step,
@@ -107,7 +127,7 @@
     dir,
     class: className,
     style: styleProp,
-  }: ElasticTimetableProps<TimetableItem> = $props();
+  }: ElasticTimetableProps<TimetableItem, PinnedTopItem> = $props();
 
   let rootEl = $state.raw<HTMLDivElement | null>(null);
   let probeEl = $state.raw<HTMLDivElement | null>(null);
@@ -116,6 +136,7 @@
 
   let virtualTick = $state.raw(0);
   let editSession = $state.raw<EditSession<TimetableItem> | null>(null);
+  let pinnedSession = $state.raw<PinnedEditSession<PinnedTopItem> | null>(null);
   let liveText = $state.raw("");
   let rangeSession = $state.raw<RangeSelectSession | null>(null);
   let externalDrag = $state.raw<ExternalDragState | null>(null);
@@ -151,6 +172,9 @@
     }),
   );
 
+  const hasPinnedTop = $derived(pinnedTopItems !== undefined);
+  const pinnedTopGroup = $derived(pinnedTopItems ? groupPinnedTopItems(pinnedTopItems, layout.columns) : null);
+  const pinnedItemById = $derived(new Map((pinnedTopItems ?? []).map((entry) => [entry.id, entry])));
   const itemById = $derived(new Map(items.map((entry) => [entry.id, entry])));
   const nowRow = $derived(now === null || now === undefined ? -1 : findRowForTime(layout.rows, now));
   const indexed = $derived(indexPlacements(layout));
@@ -190,6 +214,9 @@
     onItemResize,
     onItemReorder,
     canReorderItem,
+    hasPinnedTop,
+    onItemMoveToPinnedTop,
+    canMoveToPinnedTop,
     resizeEdges,
     canDragItem,
     canDropItem: guardedCanDrop,
@@ -202,6 +229,28 @@
 
   const editController = createItemEditController(buildEditOptions(), (snapshot) => {
     editSession = snapshot.session;
+    liveText = snapshot.liveText;
+  });
+
+  const buildPinnedOptions = () => ({
+    layout,
+    itemsByColumn: pinnedTopGroup?.itemsByColumn ?? EMPTY_PINNED_MAP,
+    itemById: pinnedItemById,
+    getRoot: () => rootEl,
+    getCorner: () => cornerEl,
+    isCellDisabled,
+    pinnedTopDropDuration,
+    onPinnedTopItemSchedule,
+    canScheduleFromPinnedTop,
+    onPinnedTopItemMove,
+    canMovePinnedTopItem,
+    getPinnedTopItemText,
+    hasPinnedTopItemClick: onPinnedTopItemClick !== undefined,
+    isRtl,
+  });
+
+  const pinnedController = createPinnedEditController(buildPinnedOptions(), (snapshot) => {
+    pinnedSession = snapshot.session;
     liveText = snapshot.liveText;
   });
 
@@ -234,11 +283,25 @@
       onItemContextMenu !== undefined ||
       onItemMove !== undefined ||
       onItemResize !== undefined ||
-      onItemReorder !== undefined,
+      onItemReorder !== undefined ||
+      (hasPinnedTop && onItemMoveToPinnedTop !== undefined),
   );
   const cellTargets = $derived(onCellClick !== undefined || onCellDoubleClick !== undefined);
   const interactive = $derived(cellTargets || onRangeSelect !== undefined || itemTargets);
-  const editable = $derived(onItemMove !== undefined || onItemResize !== undefined || onItemReorder !== undefined);
+  const editable = $derived(
+    onItemMove !== undefined ||
+      onItemResize !== undefined ||
+      onItemReorder !== undefined ||
+      (hasPinnedTop && onItemMoveToPinnedTop !== undefined),
+  );
+  const pinnedEditable = $derived(onPinnedTopItemSchedule !== undefined || onPinnedTopItemMove !== undefined);
+  const anyEditable = $derived(editable || pinnedEditable);
+  const pinnedCardsFocusable = $derived(
+    onPinnedTopItemClick !== undefined ||
+      onPinnedTopItemDoubleClick !== undefined ||
+      onPinnedTopItemSchedule !== undefined ||
+      onPinnedTopItemMove !== undefined,
+  );
   const instructions = $derived.by(() => {
     editController.updateOptions(buildEditOptions());
     return editController.getInstructions();
@@ -274,6 +337,8 @@
   const pinned = $derived(editSession ? editSession.placement : null);
   const rowsToRender = $derived(computeRowsToRender(first, last, active?.row, pinned?.row));
   const headerRows = $derived(layout.headerRowCount);
+  const topBandRows = $derived(hasPinnedTop ? 1 : 0);
+  const topRows = $derived(headerRows + topBandRows);
   const headerByRow = $derived(
     Array.from({ length: headerRows }, (_, level) => layout.header.filter((h) => h.headerRow === level)),
   );
@@ -284,7 +349,18 @@
   );
   const findEntries = $derived(
     isVirtual && findInPage && findReady
-      ? buildFindRowEntries(layout, first, last, firstColumn, lastColumn, allCards, indexed.cardsByRow, itemById, getItemText)
+      ? buildFindRowEntries(
+          layout,
+          first,
+          last,
+          firstColumn,
+          lastColumn,
+          allCards,
+          indexed.cardsByRow,
+          itemById,
+          getItemText,
+          topBandRows,
+        )
       : [],
   );
 
@@ -293,13 +369,15 @@
       "et",
       `et--${mode}`,
       isVirtual && "et--virtual",
-      editable && "et--editable",
-      editSession && "et--dragging",
+      anyEditable && "et--editable",
+      (editSession || pinnedSession) && "et--dragging",
       editSession && `et--${editSession.kind}`,
+      pinnedSession && "et--move",
       editSession?.kind === "resize" && (editSession.edge === "start" ? "et--resize-start" : "et--resize-end"),
       rangeSession && "et--selecting",
       externalDrag && "et--external-dragging",
       ((editSession && (!editSession.allowed || editSession.outside)) ||
+        (pinnedSession && (!pinnedSession.allowed || pinnedSession.outside)) ||
         (rangeSession && (!rangeSession.allowed || rangeSession.outside)) ||
         (externalDrag && !externalDrag.allowed)) &&
         "et--drop-refused",
@@ -313,14 +391,14 @@
     const colStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths);
     const gridCss = serializeStyleObject({
       ...colStyles,
-      "grid-template-rows": `repeat(${headerRows}, auto) ${isVirtual ? virtualSnap.tracks : `repeat(${layout.rows.length}, auto)`}`,
+      "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? virtualSnap.tracks : `repeat(${layout.rows.length}, auto)`}`,
     });
     const userCss = typeof styleProp === "string" ? styleProp : styleProp ? serializeStyleObject(styleProp) : "";
     return userCss ? `${userCss}; ${gridCss}` : gridCss;
   });
 
   function bodyRow(rowIndex: number): number {
-    return headerRows + rowIndex + 1;
+    return topRows + rowIndex + 1;
   }
 
   function bodyColumn(columnIndex: number): number {
@@ -469,7 +547,7 @@
         const caps = computeCardCapabilities(
           placement,
           item,
-          onItemMove !== undefined,
+          onItemMove !== undefined || (hasPinnedTop && onItemMoveToPinnedTop !== undefined),
           onItemResize !== undefined,
           resizeEdges,
           canDragItem,
@@ -531,11 +609,13 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
+    if (pinnedController.onKeyDown(event)) return;
     if (editController.onKeyDown(event)) return;
     if (rangeController.onKeyDown(event)) return;
     editController.pendingFocus.current = null;
+    pinnedController.pendingFocus.current = null;
     if (onItemContextMenu && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
-      const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card") : null;
+      const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
       const found = card && editController.cardPlacement(card);
       if (card && found) {
         event.preventDefault();
@@ -558,6 +638,7 @@
 
   function handleKeyup(event: KeyboardEvent) {
     editController.onKeyUp(event);
+    pinnedController.onKeyUp(event);
     rangeController.onKeyUp(event);
   }
 
@@ -574,8 +655,9 @@
   }
 
   function handleFocusout(event: FocusEvent) {
-    if (rootEl && (editable || onRangeSelect)) {
+    if (rootEl && (anyEditable || onRangeSelect)) {
       editController.onBlur(event.target, event.relatedTarget, rootEl);
+      pinnedController.onBlur(event.target, event.relatedTarget, rootEl);
       rangeController.onBlur(event.target, event.relatedTarget);
     }
     const related = event.relatedTarget;
@@ -602,19 +684,24 @@
   }
 
   function handlePointerdown(event: PointerEvent) {
+    pinnedController.onPointerDown(event);
     editController.onPointerDown(event);
     rangeController.onPointerDown(event);
   }
 
   function handleClickCapture(event: MouseEvent) {
-    if (editController.shouldSuppressClick() || rangeController.shouldSuppressClick()) {
+    if (
+      editController.shouldSuppressClick() ||
+      pinnedController.shouldSuppressClick() ||
+      rangeController.shouldSuppressClick()
+    ) {
       event.stopPropagation();
       event.preventDefault();
     }
   }
 
   function handleContextmenu(event: MouseEvent) {
-    const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card") : null;
+    const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
     if (!card) return;
     if (editController.touchPress.current) {
       event.preventDefault();
@@ -706,13 +793,16 @@
 
   $effect(() => {
     editController.updateOptions(buildEditOptions());
+    pinnedController.updateOptions(buildPinnedOptions());
     rangeController.updateOptions(buildRangeOptions());
     editController.reconcile();
+    pinnedController.reconcile();
   });
 
   $effect(() => {
     return () => {
       editController.destroy();
+      pinnedController.destroy();
       rangeController.destroy();
     };
   });
@@ -734,6 +824,7 @@
     void layout.rows;
     void layout.columns.length;
     void hasCustomColumnWidths;
+    void (hasPinnedTop ? (pinnedTopGroup?.maxLines ?? 1) : 0);
     if (!isVirtual || !rootEl) return;
     virtualController.recomputeWindow(getRefs());
   });
@@ -741,9 +832,10 @@
   $effect(() => {
     const root = rootEl;
     const count = headerRows;
+    const pinnedTop = hasPinnedTop;
     void layout.header;
     if (!root) return;
-    return observeStickyHeaders(root, count);
+    return observeStickyHeaders(root, count, pinnedTop);
   });
 
   $effect(() => {
@@ -758,7 +850,12 @@
   });
 
   $effect(() => {
-    const scrollKey = editSession?.via === "keyboard" ? `${editSession.target.row}:${editSession.target.column}` : "";
+    const scrollKey =
+      editSession?.via === "keyboard"
+        ? `b:${editSession.pinnedTopColumn ?? editSession.target.row}:${editSession.target.column}`
+        : pinnedSession?.via === "keyboard" && pinnedSession.schedule
+          ? `p:${pinnedSession.schedule.row}:${pinnedSession.schedule.columnIndex}`
+          : "";
     if (!scrollKey) return;
     scrollKeyboardDragPreviewIntoView(rootEl, cornerEl, dropAnchorEl);
   });
@@ -781,6 +878,18 @@
     focusPos = { row: prev.row, column: prev.columnIndex, index: (cellTargets ? 1 : 0) + line };
     void tick().then(focusActiveTarget);
   });
+
+  $effect(() => {
+    void pinnedTopGroup;
+    const pendingId = pinnedController.pendingFocus.current;
+    if (!pendingId) return;
+    const escaped = typeof CSS !== "undefined" ? CSS.escape(pendingId) : pendingId;
+    const el = rootEl?.querySelector<HTMLElement>(`.et-pinned-card[data-pinned-item="${escaped}"]`);
+    if (el) {
+      pinnedController.pendingFocus.current = null;
+      el.focus();
+    }
+  });
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -791,19 +900,19 @@
   {dir}
   role={interactive ? "grid" : "table"}
   aria-label={ariaLabelProp ?? ariaLabel ?? "Timetable"}
-  aria-rowcount={headerRows + layout.rows.length}
+  aria-rowcount={topRows + layout.rows.length}
   aria-colcount={layout.columns.length + 1}
-  onkeydown={interactive ? handleKeydown : undefined}
-  onkeyup={editable || onRangeSelect ? handleKeyup : undefined}
+  onkeydown={interactive || pinnedEditable ? handleKeydown : undefined}
+  onkeyup={anyEditable || onRangeSelect ? handleKeyup : undefined}
   onfocusin={interactive ? handleFocusin : undefined}
-  onfocusout={interactive || editable || onRangeSelect ? handleFocusout : undefined}
+  onfocusout={interactive || anyEditable || onRangeSelect ? handleFocusout : undefined}
   onpointerover={handlePointerover}
   onpointerout={handlePointerout}
   onpointerleave={handlePointerleave}
-  onpointerdown={editable || onItemContextMenu || onRangeSelect ? handlePointerdown : undefined}
-  onclickcapture={editable || onItemContextMenu || onRangeSelect ? handleClickCapture : undefined}
+  onpointerdown={anyEditable || onItemContextMenu || onRangeSelect ? handlePointerdown : undefined}
+  onclickcapture={anyEditable || onItemContextMenu || onRangeSelect ? handleClickCapture : undefined}
   oncontextmenu={onItemContextMenu || editable ? handleContextmenu : undefined}
-  ondragstart={editable ? handleDragstart : undefined}
+  ondragstart={anyEditable ? handleDragstart : undefined}
   ondragover={onExternalDrop ? handleDragover : undefined}
   ondragleave={onExternalDrop ? handleDragleave : undefined}
   ondrop={onExternalDrop ? handleDrop : undefined}
@@ -864,6 +973,119 @@
       {/each}
     </div>
   {/each}
+
+  {#if hasPinnedTop}
+    <div role="row" class="et-row et-row--pinned-top" aria-rowindex={headerRows + 1}>
+      <div
+        role="rowheader"
+        class="et-pinned-label"
+        aria-colindex={isVirtual ? 1 : undefined}
+        style="grid-row: {headerRows + 1}; grid-column: 1"
+      >
+        {pinnedTopLabel}
+      </div>
+      {#each layout.columns as col (col.id)}
+        {@const colItems = pinnedTopGroup?.itemsByColumn.get(col.id) ?? []}
+        {@const bodyDrop = Boolean(editSession && !editSession.outside && editSession.pinnedTopColumn === col.index)}
+        {@const pinnedDrop = Boolean(pinnedSession && !pinnedSession.outside && pinnedSession.targetPinnedColumn === col.index)}
+        {@const isDropTarget = bodyDrop || pinnedDrop}
+        {@const dropAllowed = bodyDrop ? Boolean(editSession?.allowed) : pinnedDrop ? Boolean(pinnedSession?.allowed) : true}
+        {@const dropReason = bodyDrop ? editSession?.reason : pinnedDrop ? pinnedSession?.reason : undefined}
+        {@const pReorder =
+          pinnedSession && !pinnedSession.outside && pinnedSession.pinnedReorderPreview?.columnIndex === col.index
+            ? pinnedSession.pinnedReorderPreview
+            : null}
+        <div
+          role={interactive ? "gridcell" : "cell"}
+          class={[
+            "et-pinned-cell",
+            isDropTarget && (dropAllowed ? "et-pinned-cell--drop" : "et-pinned-cell--drop-refused"),
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          data-pinned-column={col.id}
+          aria-colindex={isVirtual ? bodyColumn(col.index) : undefined}
+          style="grid-row: {headerRows + 1}; grid-column: {bodyColumn(col.index)}"
+        >
+          {#if onPinnedTopCellClick}
+            <button
+              type="button"
+              class="et-cell-hit"
+              aria-label="{pinnedTopLabel}, {col.label}"
+              onclick={() => onPinnedTopCellClick(col)}
+            ></button>
+          {/if}
+          {#each colItems as pItem, idx (pItem.id)}
+            {@const extra = pinnedTopItemClassName?.(pItem)}
+            {@const pClasses = [
+              "et-card",
+              "et-pinned-card",
+              activeItemId === pItem.id && "et-card--active",
+              pinnedSession?.item.id === pItem.id && "et-card--dragging",
+              extra,
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            {#if pinnedCardsFocusable}
+              <button
+                type="button"
+                class={pClasses}
+                data-pinned-item={pItem.id}
+                data-et-pinned-draggable={pinnedEditable ? "" : undefined}
+                onclick={onPinnedTopItemClick
+                  ? (e) =>
+                      onPinnedTopItemClick(pItem, {
+                        anchor: e.currentTarget,
+                        point: e.detail === 0 ? null : { x: e.clientX, y: e.clientY },
+                        via: e.detail === 0 ? "keyboard" : "pointer",
+                      })
+                  : undefined}
+                ondblclick={onPinnedTopItemDoubleClick
+                  ? (e) =>
+                      onPinnedTopItemDoubleClick(pItem, {
+                        anchor: e.currentTarget,
+                        point: e.detail === 0 ? null : { x: e.clientX, y: e.clientY },
+                        via: e.detail === 0 ? "keyboard" : "pointer",
+                      })
+                  : undefined}
+              >
+                {#if pinnedTopItemSnippet}
+                  {@render pinnedTopItemSnippet({ item: pItem, column: col, index: idx })}
+                {:else}
+                  {defaultGetItemText(pItem)}
+                {/if}
+              </button>
+            {:else}
+              <div class={pClasses} data-pinned-item={pItem.id}>
+                {#if pinnedTopItemSnippet}
+                  {@render pinnedTopItemSnippet({ item: pItem, column: col, index: idx })}
+                {:else}
+                  {defaultGetItemText(pItem)}
+                {/if}
+              </div>
+            {/if}
+          {/each}
+          {#if isDropTarget && !dropAllowed && dropReason}
+            <span class="et-pinned-drop-label"><span class="et-drop-reason">{dropReason}</span></span>
+          {/if}
+          {#if pReorder}
+            <div
+              class={["et-drop-line", !pReorder.allowed && "et-drop-line--refused"].filter(Boolean).join(" ")}
+              aria-hidden="true"
+              data-gap={pReorder.gap}
+              style="--et-drop-line-index: {pReorder.gap}{pReorder.top === undefined ? '' : `; --et-drop-line-top: ${pReorder.top}px`}"
+            >
+              {#if !pReorder.allowed && pReorder.reason}
+                <span class="et-drop-line-label">
+                  <span class="et-drop-reason">{pReorder.reason}</span>
+                </span>
+              {/if}
+            </div>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/if}
 
   {#each rowsToRender as r (`r${r}`)}
     {@const row = layout.rows[r]}
@@ -1016,6 +1238,19 @@
         {/if}
       </div>
     {/each}
+  {:else if pinnedSession && !pinnedSession.outside && pinnedSession.schedule && pinnedSession.scheduleRowEnd !== null}
+    <div
+      class={["et-drop", !pinnedSession.allowed && "et-drop--refused"].filter(Boolean).join(" ")}
+      aria-hidden="true"
+      style="grid-row: {bodyRow(pinnedSession.schedule.row)} / {bodyRow(pinnedSession.scheduleRowEnd) + 1}; grid-column: {bodyColumn(pinnedSession.schedule.columnIndex)}"
+    >
+      <span bind:this={dropAnchorEl} class="et-drop-label">
+        {formatMinutes(pinnedSession.schedule.start)}–{formatMinutes(pinnedSession.schedule.end)}
+        {#if !pinnedSession.allowed && pinnedSession.reason}
+          <span class="et-drop-reason"> · {pinnedSession.reason}</span>
+        {/if}
+      </span>
+    </div>
   {:else if externalDrag}
     <div
       class={["et-drop", !externalDrag.allowed && "et-drop--refused"].filter(Boolean).join(" ")}
@@ -1062,9 +1297,11 @@
   {/if}
 </div>
 
-{#if editable}
+{#if anyEditable}
   <div class="et-sr-only">
     <div role="status" aria-live="polite" aria-atomic="true">{liveText}</div>
-    <div id={describedById}>{instructions}</div>
+    {#if editable}
+      <div id={describedById}>{instructions}</div>
+    {/if}
   </div>
 {/if}

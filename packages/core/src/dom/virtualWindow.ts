@@ -18,7 +18,7 @@ import {
   visibleColumns,
   visibleRows,
 } from "../virtual.js";
-import { clippingAncestors } from "./scroll.js";
+import { clippingAncestors, stickyTopHeight } from "./scroll.js";
 
 /** Rendered rows `[first, last)` and columns `[firstColumn, lastColumn)`. */
 export type VirtualRange = readonly [first: number, last: number, firstColumn: number, lastColumn: number];
@@ -151,7 +151,7 @@ export function createVirtualWindowController(
       right = Math.min(right, r.left + el.clientLeft + el.clientWidth);
     }
     const box = root.getBoundingClientRect();
-    const bodyTop = box.top + root.clientTop + (refs.corner?.offsetHeight ?? 0);
+    const bodyTop = box.top + root.clientTop + stickyTopHeight(root, refs.corner);
     if (getComputedStyle(root).direction === "rtl") {
       const borderRight = box.width - root.clientWidth - root.clientLeft;
       const bodyStart = box.right - borderRight - metrics.timeWidth;

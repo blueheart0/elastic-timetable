@@ -18,6 +18,14 @@ import {
 } from "../drag.js";
 import { type CardPlacement, computeLayout, type Row, type TimetableItem, type TimetableLayout } from "../index.js";
 import { clampPosition, type GridShape, nextPosition, parsePosition } from "../keyboard.js";
+import {
+  applyPinnedTopMove,
+  buildMoveToPinnedTop,
+  buildPinnedTopMove,
+  buildScheduleFromPinnedTop,
+  groupPinnedTopItems,
+  type PinnedTopItem,
+} from "../pinned.js";
 import { computeColumnHeaderMeta, defaultHiddenBarsLabel, indexPlacements } from "../view.js";
 import {
   bodyRowTracks,
@@ -518,6 +526,73 @@ describeFeature(feature, ({ Rule }) => {
         And("defaultHiddenBarsLabel formats singular and plural counts", () => {
           expect(defaultHiddenBarsLabel(1)).toBe("+1 hidden duration bar");
           expect(defaultHiddenBarsLabel(2)).toBe("+2 hidden duration bars");
+        });
+      },
+    );
+  });
+
+  Rule("Pinned top band grouping and bidirectional move helpers (pinned.ts)", ({ RuleScenario }) => {
+    RuleScenario(
+      "groupPinnedTopItems, buildMoveToPinnedTop, buildScheduleFromPinnedTop, and applyPinnedTopMove behave consistently",
+      ({ Given, When, Then }) => {
+        let layout: TimetableLayout;
+        let pinned: (PinnedTopItem & { title: string })[];
+        let grouped: ReturnType<typeof groupPinnedTopItems<PinnedTopItem & { title: string }>>;
+        let moveToTop: ReturnType<typeof buildMoveToPinnedTop<TimetableItem>>;
+        let scheduled: ReturnType<typeof buildScheduleFromPinnedTop<PinnedTopItem & { title: string }>>;
+        let applied: (PinnedTopItem & { title: string })[];
+
+        Given('leaf columns "a, b" and pinned top items with mixed order and an unknown column', () => {
+          layout = computeLayout(
+            [{ id: "b1", column: "a", start: "09:00", end: "09:20" }],
+            [{ id: "a" }, { id: "b" }],
+            {
+              start: "09:00",
+              end: "10:00",
+              step: 10,
+            },
+          );
+          pinned = [
+            { id: "p2", column: "a", order: 2, title: "Second" },
+            { id: "p1", column: "a", order: 1, duration: 25, title: "First" },
+            { id: "q1", column: "b", order: 0, title: "Queued" },
+            { id: "miss", column: "unknown", title: "Skipped" },
+          ];
+        });
+        When("grouping pinned top items", () => {
+          grouped = groupPinnedTopItems(pinned, layout.columns);
+        });
+        Then('column "a" is ordered "p1, p2" with maxLines 2 and "miss" is skipped', () => {
+          expect(grouped.itemsByColumn.get("a")?.map((x) => x.id)).toEqual(["p1", "p2"]);
+          expect(grouped.maxLines).toBe(2);
+          expect(grouped.skipped).toEqual([{ itemId: "miss", reason: "unknown-column" }]);
+        });
+        When('moving body item "b1" into column "b" of the pinned top band', () => {
+          const card = layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === "b1");
+          moveToTop = card
+            ? buildMoveToPinnedTop(layout, { id: "b1", column: "a", start: "09:00", end: "09:20" }, card, 1, "pointer")
+            : null;
+        });
+        Then('the moveToPinnedTop event targets column "b" with previous start 540', () => {
+          expect(moveToTop?.column).toBe("b");
+          expect(moveToTop?.previous.start).toBe(540);
+        });
+        When('scheduling pinned item "p1" with duration 25 into row 1 of column "b"', () => {
+          const p1 = pinned[1];
+          scheduled = p1 ? buildScheduleFromPinnedTop(layout, p1, 1, 1, "pointer") : null;
+        });
+        Then("the schedule event spans 550 to 580", () => {
+          expect(scheduled?.start).toBe(550);
+          expect(scheduled?.end).toBe(580);
+        });
+        When('moving pinned item "p1" to index 0 of column "b" and applying the move', () => {
+          const p1 = pinned[1];
+          const ev = p1 ? buildPinnedTopMove(layout.columns, grouped.itemsByColumn, p1, 1, 0, "keyboard") : null;
+          applied = ev ? applyPinnedTopMove(pinned, ev) : [];
+        });
+        Then('column "b" order places "p1" at 0 and existing "q1" at 1', () => {
+          expect(applied.find((x) => x.id === "p1")).toMatchObject({ column: "b", order: 0 });
+          expect(applied.find((x) => x.id === "q1")).toMatchObject({ column: "b", order: 1 });
         });
       },
     );

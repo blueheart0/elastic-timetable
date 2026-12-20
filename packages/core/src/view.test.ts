@@ -311,6 +311,21 @@ describe("view helpers", () => {
     expect(entries[0]?.rendered).toBe(true);
     expect(entries[0]?.byColumn).toEqual([[1, "Beta"]]);
     expect(entries[1]?.rendered).toBe(false);
+    expect(entries[1]?.gridRow).toBe(3);
+
+    const offsetEntries = buildFindRowEntries(
+      layout,
+      0,
+      1,
+      0,
+      1,
+      false,
+      indexed.cardsByRow,
+      itemById,
+      defaultGetItemText,
+      1,
+    );
+    expect(offsetEntries[1]?.gridRow).toBe(4);
 
     const s1 = { columnIndex: 0, rowStart: 0, rowEnd: 1, start: 540, end: 560, allowed: true };
     expect(sameExternalDragState(null, null)).toBe(true);

@@ -13,6 +13,20 @@ export type {
 export { applyItemReorder, defaultDragMessage } from "./drag.js";
 export { type ItemSpan, type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
 export { computeLayout, rowRange } from "./layout.js";
+export {
+  applyPinnedTopMove,
+  buildMoveToPinnedTop,
+  buildPinnedTopMove,
+  buildScheduleFromPinnedTop,
+  groupPinnedTopItems,
+  type MoveToPinnedTopEvent,
+  type PinnedTopGroup,
+  type PinnedTopItem,
+  type PinnedTopMoveEvent,
+  type RenderPinnedTopItemContext,
+  resolvePinnedTopDuration,
+  type ScheduleFromPinnedTopEvent,
+} from "./pinned.js";
 export { formatMinutes, minutesToDate, splitMinutes, toMinutes } from "./time.js";
 export type {
   BarPlacement,
