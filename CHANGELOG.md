@@ -15,6 +15,7 @@ changes; they are listed under **Breaking**.
 ### Added
 
 - Same-cell card `order` drag and keyboard reordering (`onItemReorder`, `canReorderItem`, `ItemReorderEvent`, `applyItemReorder`) with `.et-drop-line` insertion indicators across React 19, Vue 3.5+ (`@item-reorder`), and Svelte 5, `Alt+ArrowUp`/`Alt+ArrowDown` shortcuts, reorder-only pickup mode, Storybook `E9SameCellReorder`, and behavior rule `V9`.
+- Card ↔ duration bar / overnight carry-over hover & focus highlight sync (`activeItemId`, `.et-card--linked`, `.et-card--active`, `.et-bar--linked`, `.et-bar--active`, `--et-active-border`, `--et-active-bg`), `ColumnHeaderMeta` (`{ barLanes, hiddenBars, itemCount }`) + default `+N` `.et-header-badge` for capped bars, and `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, and `onItemHover` across React 19, Vue 3.5+, and Svelte 5 (behavior rule `V10`, Storybook `V10LinkedHighlightAndCallbacks`).
 
 ### Changed
 

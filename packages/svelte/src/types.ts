@@ -2,11 +2,13 @@ import type {
   CardPlacement,
   CellInfo,
   ColumnDef,
+  ColumnHeaderMeta,
   DragMessage,
   DropResult,
   EditKind,
   ElasticTimetableHandle,
   ExternalDropEvent,
+  HeaderActionInfo,
   HeaderCell,
   ItemActionInfo,
   ItemChangeEvent,
@@ -28,18 +30,22 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem> 
   readonly columns: readonly ColumnDef[];
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
+  /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
+  readonly activeItemId?: string | null;
   readonly virtualize?: VirtualizeOption;
   readonly virtualizeThreshold?: number;
   readonly findInPage?: boolean;
   readonly getItemText?: (item: T) => string;
   readonly item?: Snippet<[RenderItemContext<T>]>;
   readonly time?: Snippet<[Row]>;
-  readonly columnHeader?: Snippet<[HeaderCell]>;
+  readonly columnHeader?: Snippet<[HeaderCell, ColumnHeaderMeta]>;
   readonly itemClassName?: (item: T) => string | undefined;
   readonly cellClassName?: (cell: CellInfo, column: LeafColumn) => string | undefined;
   readonly isCellDisabled?: (cell: CellInfo, column: LeafColumn) => boolean;
   readonly onItemClick?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
+  readonly onItemDoubleClick?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
   readonly onItemContextMenu?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
+  readonly onItemHover?: (item: T | null, placement: CardPlacement | null) => void;
   readonly onItemMove?: (event: ItemChangeEvent<T>) => void;
   readonly onItemResize?: (event: ItemChangeEvent<T>) => void;
   readonly onItemReorder?: (event: ItemReorderEvent<T>) => void;
@@ -49,6 +55,8 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem> 
   readonly canDragItem?: (item: T, kind: EditKind) => boolean;
   readonly getDragMessage?: (message: DragMessage<T>) => string;
   readonly onCellClick?: (cell: CellInfo) => void;
+  readonly onCellDoubleClick?: (cell: CellInfo) => void;
+  readonly onHeaderClick?: (cell: HeaderCell, info: HeaderActionInfo) => void;
   readonly onRangeSelect?: (event: RangeSelectEvent) => void;
   readonly canSelectRange?: (event: RangeSelectEvent) => DropResult;
   readonly onExternalDrop?: (event: ExternalDropEvent) => void;

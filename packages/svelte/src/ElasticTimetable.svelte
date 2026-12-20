@@ -2,10 +2,12 @@
   import {
     type CardPlacement,
     type CellInfo,
+    type ColumnHeaderMeta,
     computeLayout,
     DEFAULT_VIRTUALIZE_THRESHOLD,
     type DropResult,
     formatMinutes,
+    type HeaderCell,
     type ItemChangeEvent,
     type TimetableItem,
   } from "@blueheart0/elastic-timetable";
@@ -14,6 +16,7 @@
     buildGridColumnStyles,
     clampPosition,
     computeCardCapabilities,
+    computeColumnHeaderMeta,
     computeDragPreview,
     computeGuardedCanDrop,
     computeRowsToRender,
@@ -22,11 +25,13 @@
     createVirtualWindowController,
     defaultGetCellLabel,
     defaultGetItemText,
+    defaultHiddenBarsLabel,
     type EditSession,
     type ExternalDragState,
     findRowForTime,
     type GridPosition,
     type GridShape,
+    type HoveredItemTarget,
     indexPlacements,
     isElementRtl,
     nextPosition,
@@ -36,7 +41,9 @@
     positionKey,
     type RangeSelectSession,
     resolveExternalDrag,
+    resolveItemTarget,
     sameExternalDragState,
+    sameHoveredTarget,
     scrollKeyboardDragPreviewIntoView,
     scrollToColumn as scrollToColumnDom,
     scrollToRow as scrollToRowDom,
@@ -49,6 +56,7 @@
   import type { ElasticTimetableProps } from "./types.js";
 
   const describedById = $props.id();
+  const EMPTY_HEADER_META: ColumnHeaderMeta = { barLanes: 0, hiddenBars: 0, itemCount: 0 };
 
   let {
     items,
@@ -61,6 +69,7 @@
     maxBarLanes,
     nextDayColumn,
     now,
+    activeItemId,
     virtualize = "auto",
     virtualizeThreshold = DEFAULT_VIRTUALIZE_THRESHOLD,
     findInPage = true,
@@ -72,7 +81,9 @@
     cellClassName,
     isCellDisabled,
     onItemClick,
+    onItemDoubleClick,
     onItemContextMenu,
+    onItemHover,
     onItemMove,
     onItemResize,
     onItemReorder,
@@ -82,6 +93,8 @@
     canDragItem,
     getDragMessage,
     onCellClick,
+    onCellDoubleClick,
+    onHeaderClick,
     onRangeSelect,
     canSelectRange,
     onExternalDrop,
@@ -107,7 +120,10 @@
   let rangeSession = $state.raw<RangeSelectSession | null>(null);
   let externalDrag = $state.raw<ExternalDragState | null>(null);
   let focusPos = $state.raw<GridPosition | null>(null);
+  let hoveredItemId = $state.raw<string | null>(null);
+  let focusedItemId = $state.raw<string | null>(null);
   let findReady = $state.raw(false);
+  let lastHover: HoveredItemTarget<TimetableItem> | null = null;
   let moveFocus = false;
 
   const layoutOptions = $derived({
@@ -138,6 +154,8 @@
   const itemById = $derived(new Map(items.map((entry) => [entry.id, entry])));
   const nowRow = $derived(now === null || now === undefined ? -1 : findRowForTime(layout.rows, now));
   const indexed = $derived(indexPlacements(layout));
+  const headerMeta = $derived(computeColumnHeaderMeta(layout));
+  const linkedItemId = $derived(hoveredItemId ?? focusedItemId);
   const hasCustomColumnWidths = $derived(
     layout.columns.some((c) => c.width !== undefined || c.minWidth !== undefined),
   );
@@ -145,6 +163,19 @@
 
   const getRefs = () => ({ root: rootEl, probe: probeEl, corner: cornerEl });
   const isRtl = () => isElementRtl(rootEl);
+
+  function setHoverTarget(next: HoveredItemTarget<TimetableItem> | null) {
+    if (sameHoveredTarget(lastHover, next)) return;
+    lastHover = next;
+    hoveredItemId = next ? next.item.id : null;
+    onItemHover?.(next ? next.item : null, next ? next.placement : null);
+  }
+
+  $effect(() => {
+    const map = itemById;
+    if (hoveredItemId !== null && !map.has(hoveredItemId)) setHoverTarget(null);
+    if (focusedItemId !== null && !map.has(focusedItemId)) focusedItemId = null;
+  });
 
   const guardedCanDrop = (event: ItemChangeEvent<TimetableItem>): DropResult =>
     computeGuardedCanDrop(event, layout, layoutOptions);
@@ -199,12 +230,14 @@
 
   const itemTargets = $derived(
     onItemClick !== undefined ||
+      onItemDoubleClick !== undefined ||
       onItemContextMenu !== undefined ||
       onItemMove !== undefined ||
       onItemResize !== undefined ||
       onItemReorder !== undefined,
   );
-  const interactive = $derived(onCellClick !== undefined || onRangeSelect !== undefined || itemTargets);
+  const cellTargets = $derived(onCellClick !== undefined || onCellDoubleClick !== undefined);
+  const interactive = $derived(cellTargets || onRangeSelect !== undefined || itemTargets);
   const editable = $derived(onItemMove !== undefined || onItemResize !== undefined || onItemReorder !== undefined);
   const instructions = $derived.by(() => {
     editController.updateOptions(buildEditOptions());
@@ -216,7 +249,7 @@
     columnCount: layout.columns.length,
     pageSize: PAGE_ROWS,
     targets: (row, column) =>
-      targetCount(indexed.cardsByCell.get(`${row}:${column}`)?.length ?? 0, onCellClick !== undefined, itemTargets),
+      targetCount(indexed.cardsByCell.get(`${row}:${column}`)?.length ?? 0, cellTargets, itemTargets),
   });
 
   const active = $derived(
@@ -265,6 +298,7 @@
       editSession && `et--${editSession.kind}`,
       editSession?.kind === "resize" && (editSession.edge === "start" ? "et--resize-start" : "et--resize-end"),
       rangeSession && "et--selecting",
+      externalDrag && "et--external-dragging",
       ((editSession && (!editSession.allowed || editSession.outside)) ||
         (rangeSession && (!rangeSession.allowed || rangeSession.outside)) ||
         (externalDrag && !externalDrag.allowed)) &&
@@ -314,7 +348,7 @@
     if (!card) return false;
     const line = indexed.cardsByCell.get(`${card.row}:${card.columnIndex}`)?.indexOf(card) ?? 0;
     moveFocus = true;
-    focusPos = { row: card.row, column: card.columnIndex, index: (onCellClick ? 1 : 0) + line };
+    focusPos = { row: card.row, column: card.columnIndex, index: (cellTargets ? 1 : 0) + line };
     void tick().then(focusActiveTarget);
     return true;
   }
@@ -406,8 +440,8 @@
       nextColumn = column.index + 1;
       const isActiveCell = c === activeColumn;
       const tabIndexOf = (index: number) => (isActiveCell && index === activeIndex ? 0 : -1);
-      const focusSelf = interactive && targetCount(cellCards.length, onCellClick !== undefined, itemTargets) === 0;
-      const cardOffset = onCellClick ? 1 : 0;
+      const focusSelf = interactive && targetCount(cellCards.length, cellTargets, itemTargets) === 0;
+      const cardOffset = cellTargets ? 1 : 0;
 
       const cards: Array<{
         placement: CardPlacement;
@@ -428,6 +462,8 @@
         const cls = ["et-card"];
         if (!placement.isFirst) cls.push("et-card--continued");
         if (!placement.isLast) cls.push("et-card--continues");
+        if (linkedItemId === placement.itemId) cls.push("et-card--linked");
+        if (activeItemId === placement.itemId) cls.push("et-card--active");
         const extra = itemClassName?.(item);
         if (extra) cls.push(extra);
         const caps = computeCardCapabilities(
@@ -477,7 +513,14 @@
   function barClass(itemId: string): string {
     const item = itemClassName && itemById.get(itemId);
     const extra = item ? itemClassName(item) : undefined;
-    return extra ? `et-bar ${extra}` : "et-bar";
+    return [
+      "et-bar",
+      linkedItemId === itemId && "et-bar--linked",
+      activeItemId === itemId && "et-bar--active",
+      extra,
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   function armFind(el: HTMLDivElement) {
@@ -519,7 +562,10 @@
   }
 
   function handleFocusin(event: FocusEvent) {
-    const posEl = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-et-pos]") : null;
+    const target = event.target instanceof Element ? event.target : null;
+    const card = target?.closest<HTMLElement>(".et-card[data-item]");
+    focusedItemId = card?.dataset.item ?? null;
+    const posEl = target?.closest<HTMLElement>("[data-et-pos]") ?? null;
     const pos = parsePosition(posEl?.dataset.etPos);
     if (!pos) return;
     if (!focusPos || positionKey(focusPos.row, focusPos.column, focusPos.index) !== positionKey(pos.row, pos.column, pos.index)) {
@@ -528,8 +574,31 @@
   }
 
   function handleFocusout(event: FocusEvent) {
-    if (rootEl) editController.onBlur(event.target, event.relatedTarget, rootEl);
-    rangeController.onBlur(event.target, event.relatedTarget);
+    if (rootEl && (editable || onRangeSelect)) {
+      editController.onBlur(event.target, event.relatedTarget, rootEl);
+      rangeController.onBlur(event.target, event.relatedTarget);
+    }
+    const related = event.relatedTarget;
+    if (!(rootEl && related instanceof Node && rootEl.contains(related))) focusedItemId = null;
+  }
+
+  function handlePointerover(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    setHoverTarget(resolveItemTarget(rootEl, event.target, layout, itemById, indexed.cardsByCell));
+  }
+
+  function handlePointerout(event: PointerEvent) {
+    if (event.pointerType === "touch" || lastHover === null) return;
+    const related = event.relatedTarget;
+    if (rootEl && related instanceof Node && rootEl.contains(related)) {
+      if (resolveItemTarget(rootEl, related, layout, itemById, indexed.cardsByCell)) return;
+    }
+    setHoverTarget(null);
+  }
+
+  function handlePointerleave(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    setHoverTarget(null);
   }
 
   function handlePointerdown(event: PointerEvent) {
@@ -615,6 +684,26 @@
     });
   }
 
+  function handleItemDoubleClick(event: MouseEvent, item: TimetableItem, placement: CardPlacement) {
+    if (!onItemDoubleClick) return;
+    if (event.target instanceof Element && event.target.closest("[data-et-resize]")) return;
+    const target = event.currentTarget as HTMLElement;
+    onItemDoubleClick(item, placement, {
+      anchor: target,
+      point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+      via: event.detail === 0 ? "keyboard" : "pointer",
+    });
+  }
+
+  function handleHeaderClick(event: MouseEvent, cell: HeaderCell, meta: ColumnHeaderMeta) {
+    onHeaderClick?.(cell, {
+      anchor: event.currentTarget as HTMLElement,
+      point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+      via: event.detail === 0 ? "keyboard" : "pointer",
+      meta,
+    });
+  }
+
   $effect(() => {
     editController.updateOptions(buildEditOptions());
     rangeController.updateOptions(buildRangeOptions());
@@ -689,7 +778,7 @@
     const line = currentCells.get(`${prev.row}:${prev.columnIndex}`)?.indexOf(prev) ?? 0;
     editController.pendingFocus.current = null;
     moveFocus = true;
-    focusPos = { row: prev.row, column: prev.columnIndex, index: (onCellClick ? 1 : 0) + line };
+    focusPos = { row: prev.row, column: prev.columnIndex, index: (cellTargets ? 1 : 0) + line };
     void tick().then(focusActiveTarget);
   });
 </script>
@@ -707,7 +796,10 @@
   onkeydown={interactive ? handleKeydown : undefined}
   onkeyup={editable || onRangeSelect ? handleKeyup : undefined}
   onfocusin={interactive ? handleFocusin : undefined}
-  onfocusout={editable || onRangeSelect ? handleFocusout : undefined}
+  onfocusout={interactive || editable || onRangeSelect ? handleFocusout : undefined}
+  onpointerover={handlePointerover}
+  onpointerout={handlePointerout}
+  onpointerleave={handlePointerleave}
   onpointerdown={editable || onItemContextMenu || onRangeSelect ? handlePointerdown : undefined}
   onclickcapture={editable || onItemContextMenu || onRangeSelect ? handleClickCapture : undefined}
   oncontextmenu={onItemContextMenu || editable ? handleContextmenu : undefined}
@@ -731,9 +823,16 @@
         </div>
       {/if}
       {#each cells as cell (cell.id)}
+        {@const meta = headerMeta.get(cell.id) ?? EMPTY_HEADER_META}
         <div
           role="columnheader"
-          class={cell.isLeaf ? "et-header et-header--leaf" : "et-header et-header--group"}
+          class={[
+            "et-header",
+            cell.isLeaf ? "et-header--leaf" : "et-header--group",
+            onHeaderClick && "et-header--clickable",
+          ]
+            .filter(Boolean)
+            .join(" ")}
           data-column={cell.id}
           data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
           data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
@@ -742,8 +841,22 @@
           aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
           style="grid-row: {cell.headerRow + 1} / span {cell.rowSpan}; grid-column: {bodyColumn(cell.columnStart)} / span {cell.columnSpan}{cell.headerRow > 0 ? `; top: var(--_et-header-top-${cell.headerRow}, 0px)` : ''}"
         >
-          {#if columnHeaderSnippet}
-            {@render columnHeaderSnippet(cell)}
+          {#if onHeaderClick}
+            <button type="button" class="et-header-button" onclick={(e) => handleHeaderClick(e, cell, meta)}>
+              {#if columnHeaderSnippet}
+                {@render columnHeaderSnippet(cell, meta)}
+              {:else if cell.isLeaf && meta.hiddenBars > 0}
+                {@const badgeLabel = defaultHiddenBarsLabel(meta.hiddenBars)}
+                {cell.label}<span class="et-header-badge" data-hidden-bars={meta.hiddenBars} title={badgeLabel}><span aria-hidden="true">+{meta.hiddenBars}</span><span class="et-sr-only"> ({badgeLabel})</span></span>
+              {:else}
+                {cell.label}
+              {/if}
+            </button>
+          {:else if columnHeaderSnippet}
+            {@render columnHeaderSnippet(cell, meta)}
+          {:else if cell.isLeaf && meta.hiddenBars > 0}
+            {@const badgeLabel = defaultHiddenBarsLabel(meta.hiddenBars)}
+            {cell.label}<span class="et-header-badge" data-hidden-bars={meta.hiddenBars} title={badgeLabel}><span aria-hidden="true">+{meta.hiddenBars}</span><span class="et-sr-only"> ({badgeLabel})</span></span>
           {:else}
             {cell.label}
           {/if}
@@ -797,7 +910,7 @@
               aria-colindex={isVirtual ? entry.column.index + 2 : undefined}
               style="grid-row: {gRow}; grid-column: {entry.column.index + 2}; --et-lines: {row.lines}; --et-bar-lanes: {entry.lanes}"
             >
-              {#if onCellClick}
+              {#if cellTargets}
                 <button
                   type="button"
                   class="et-cell-hit"
@@ -806,8 +919,13 @@
                   tabindex={entry.hitTabIndex}
                   data-et-pos={entry.hitPos}
                   onclick={() => {
-                    if (!entry.disabled) onCellClick(entry.info);
+                    if (!entry.disabled) onCellClick?.(entry.info);
                   }}
+                  ondblclick={onCellDoubleClick
+                    ? () => {
+                        if (!entry.disabled) onCellDoubleClick(entry.info);
+                      }
+                    : undefined}
                 ></button>
               {/if}
 
@@ -823,6 +941,7 @@
                     tabindex={card.tabIndex}
                     data-et-pos={card.pos}
                     onclick={(e) => handleItemClick(e, card.item, card.placement)}
+                    ondblclick={onItemDoubleClick ? (e) => handleItemDoubleClick(e, card.item, card.placement) : undefined}
                   >
                     {#if card.canResizeStart}
                       <span class="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true"></span>
@@ -875,6 +994,7 @@
       class={barClass(bar.itemId)}
       aria-hidden="true"
       data-item={bar.itemId}
+      data-carried-over={bar.carriedOver ? "" : undefined}
       style="grid-row: {bodyRow(bar.rowStart)} / {bodyRow(bar.rowEnd) + 1}; grid-column: {bodyColumn(bar.columnIndex)}; --et-bar-lane: {bar.lane}"
     ></div>
   {/each}

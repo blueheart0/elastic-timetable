@@ -100,6 +100,8 @@
 | `--et-now-accent`        | `#cf7300`         | `#f08c00` | `now` 행 강조선                                               |
 | `--et-now-fg`            | `#a35200`         | `#f08c00` | 현재 시각 라벨 글자색                                         |
 | `--et-focus`             | `#0969da`         | `#4493f8` | 포커스 외곽선                                                 |
+| `--et-active-border`     | `--et-focus`      | 동일      | 호버·포커스·활성 일정의 테두리 및 막대 강조색                 |
+| `--et-active-bg`         | `--et-focus` 14%  | 동일      | 제어형 `activeItemId` 카드 배경 혼합색                        |
 | `--et-hover`             | `--et-focus`의 6% | 동일      | 클릭 가능한 빈 셀 hover                                       |
 | `--et-disabled-bg`       | `--et-fg`의 5%    | 동일      | `isCellDisabled` 비활성화 셀 배경                             |
 | `--et-drop`              | `--et-focus`      | 동일      | 드롭 미리보기 테두리                                          |

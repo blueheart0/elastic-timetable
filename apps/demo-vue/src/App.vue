@@ -30,14 +30,16 @@ const now = "11:23";
 
 const columns = computed(() => (columnLayout.value === "rooms" ? roomColumns() : dayRoomColumns()));
 const items = ref<Booking[]>(makeBookings(leafIds(columns.value), density.value, toMinutes(now)));
+const selectedId = ref<string | null>(null);
 const statusText = ref(
-  "Drag cards to move or reorder inside a cell (Alt+ArrowUp/Down), drag edges to resize, select ranges, or drop a chip.",
+  "Drag cards to move or reorder inside a cell (Alt+ArrowUp/Down), drag edges to resize, select ranges, click headers, or drop a chip.",
 );
 const tableRef = useTemplateRef<ElasticTimetableHandle>("table");
 let seq = 1;
 
 watch([columnLayout, density], () => {
   items.value = makeBookings(leafIds(columns.value), density.value, toMinutes(now));
+  selectedId.value = null;
 });
 
 const themeClass = computed(() => (theme.value === "default" ? "" : `et-theme-astryx-${theme.value}`));
@@ -59,7 +61,18 @@ function canDropExternal(event: ExternalDropEvent) {
 
 function onItemClick(item: TimetableItem) {
   const b = item as Booking;
+  selectedId.value = b.id;
   statusText.value = `Clicked: ${b.title} — ${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))} (${b.status})`;
+}
+
+function onItemDoubleClick(item: TimetableItem) {
+  const b = item as Booking;
+  selectedId.value = b.id;
+  statusText.value = `Double-clicked: ${b.title} (${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))})`;
+}
+
+function onHeaderClick(cell: { readonly label: string }, info: { readonly meta: { readonly itemCount: number; readonly hiddenBars: number } }) {
+  statusText.value = `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.hiddenBars} hidden bars`;
 }
 
 function onItemMove(event: ItemChangeEvent<TimetableItem>) {
@@ -219,6 +232,7 @@ function scrollToNow() {
         :step="step"
         :mode="mode"
         :now="showNow ? now : null"
+        :active-item-id="selectedId"
         resize-edges="both"
         aria-label="Vue studio bookings"
         :is-cell-disabled="isCellDisabled"
@@ -227,6 +241,8 @@ function scrollToNow() {
         :can-drop-external="canDropExternal"
         :external-drop-duration="externalDropDuration"
         @item-click="onItemClick"
+        @item-double-click="onItemDoubleClick"
+        @header-click="onHeaderClick"
         @item-move="onItemMove"
         @item-resize="onItemResize"
         @item-reorder="onItemReorder"

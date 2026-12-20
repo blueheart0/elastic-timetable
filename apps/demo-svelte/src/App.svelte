@@ -29,8 +29,9 @@
 
   const columns = $derived(columnLayout === "rooms" ? roomColumns() : dayRoomColumns());
   let items = $state.raw<Booking[]>(makeBookings(leafIds(roomColumns()), 14, toMinutes(now)));
+  let selectedId = $state<string | null>(null);
   let statusText = $state(
-    "Drag cards to move or reorder inside a cell (Alt+ArrowUp/Down), drag edges to resize, select ranges, or drop a chip.",
+    "Drag cards to move or reorder inside a cell (Alt+ArrowUp/Down), drag edges to resize, select ranges, click headers, or drop a chip.",
   );
   let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
   let seq = 1;
@@ -39,6 +40,7 @@
     const colIds = leafIds(columns);
     const count = density;
     items = makeBookings(colIds, count, toMinutes(now));
+    selectedId = null;
   });
 
   const themeClass = $derived(theme === "default" ? "" : `et-theme-astryx-${theme}`);
@@ -59,7 +61,18 @@
 
   function onItemClick(item: TimetableItem) {
     const b = item as Booking;
+    selectedId = b.id;
     statusText = `Clicked: ${b.title} — ${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))} (${b.status})`;
+  }
+
+  function onItemDoubleClick(item: TimetableItem) {
+    const b = item as Booking;
+    selectedId = b.id;
+    statusText = `Double-clicked: ${b.title} (${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))})`;
+  }
+
+  function onHeaderClick(cell: { readonly label: string }, info: { readonly meta: { readonly itemCount: number; readonly hiddenBars: number } }) {
+    statusText = `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.hiddenBars} hidden bars`;
   }
 
   function onItemMove(event: ItemChangeEvent<TimetableItem>) {
@@ -220,6 +233,7 @@
       {step}
       {mode}
       now={showNow ? now : null}
+      activeItemId={selectedId}
       resizeEdges="both"
       aria-label="Svelte studio bookings"
       {isCellDisabled}
@@ -228,6 +242,8 @@
       {canDropExternal}
       {externalDropDuration}
       {onItemClick}
+      {onItemDoubleClick}
+      {onHeaderClick}
       {onItemMove}
       {onItemResize}
       {onItemReorder}

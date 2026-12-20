@@ -104,3 +104,13 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       Then visible column range is 1 to 3
       When formatting bodyRowTracks for rendered rows 2 to 4
       Then tracks string equals "calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) calc(2 * var(--_et-line-height) + 1 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px) repeat(2, auto) repeat(2, calc(1 * var(--_et-line-height) + 0 * var(--_et-line-gap) + 2 * var(--_et-cell-padding) + 1px))"
+
+  Rule: Header metadata and item row indexing (view.ts)
+
+    Scenario: computeColumnHeaderMeta aggregates lanes, hidden bars, and distinct items across nested headers
+      Given a nested layout with maxBarLanes 1 and overlapping items in day 1 rooms
+      When indexing placements and computing header metadata
+      Then leaf "a" has barLanes 1 hiddenBars 2 itemCount 3
+      And group "d1" has barLanes 2 hiddenBars 2 itemCount 4
+      And rowsByItem for "i1" contains row 0
+      And defaultHiddenBarsLabel formats singular and plural counts

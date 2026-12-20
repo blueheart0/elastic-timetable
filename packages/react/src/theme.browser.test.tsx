@@ -3,7 +3,8 @@
 import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
 import axe from "axe-core";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { ElasticTimetable } from "./ElasticTimetable.js";
 
@@ -28,6 +29,14 @@ const bg = (el: Element) => getComputedStyle(el).backgroundColor;
 async function show(ui: ReactNode, parentStyle?: CSSProperties) {
   await render(<div style={parentStyle}>{ui}</div>);
 }
+
+beforeAll(async () => {
+  const corner = document.createElement("div");
+  corner.style.cssText = "position:fixed;top:0;left:0;width:4px;height:4px;";
+  document.body.append(corner);
+  await userEvent.hover(corner);
+  corner.remove();
+});
 
 afterEach(() => cleanup());
 

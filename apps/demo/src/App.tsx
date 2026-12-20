@@ -132,11 +132,21 @@ export function App() {
           step={step}
           mode={mode}
           now={showNow ? now : null}
+          activeItemId={selected?.id ?? null}
           aria-label="Studio bookings"
           onItemClick={(item) => {
             setStatusNote(null);
             setSelected(item);
           }}
+          onItemDoubleClick={(item) => {
+            setSelected(item);
+            setStatusNote(
+              `Double-clicked ${item.title} (${formatMinutes(toMinutes(item.start))}–${formatMinutes(toMinutes(item.end))}).`,
+            );
+          }}
+          onHeaderClick={(cell, info) =>
+            setStatusNote(`${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.hiddenBars} hidden bars.`)
+          }
           onItemReorder={handleReorder}
           renderItem={({ item }) => (
             <span className={`booking booking--${item.status}`}>

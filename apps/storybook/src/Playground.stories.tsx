@@ -64,6 +64,7 @@ function PlaygroundView(args: Args) {
     {},
   );
   const [added, setAdded] = useState<TitledItem[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [log, setLog] = useState("—");
 
   const items = useMemo(
@@ -94,8 +95,8 @@ function PlaygroundView(args: Args) {
     <div className={args.wrap ? "sb-wrap" : undefined}>
       <Example<TitledItem>
         note={{
-          en: "Try layout options together, drag or resize cards, reorder stacked cards in the same cell (Alt+ArrowUp/Down), click a card, or click an empty cell to add a booking.",
-          ko: "레이아웃 옵션을 함께 시험하고, 카드를 끌어 옮기거나 길이를 바꾸고, 같은 셀 카드 순서를 바꾸고(Alt+ArrowUp/Down), 카드나 빈 셀을 클릭해 보세요.",
+          en: "Try layout options together, drag or resize cards, reorder stacked cards in the same cell (Alt+ArrowUp/Down), click a card to highlight its duration bar, click a column header, or double-click an empty cell to add a booking.",
+          ko: "레이아웃 옵션을 함께 시험하고, 카드를 끌어 옮기거나 길이를 바꾸고, 같은 셀 카드 순서를 바꾸고(Alt+ArrowUp/Down), 카드를 클릭해 기간 막대를 강조하거나 열 헤더 클릭·빈 셀 클릭을 해 보세요.",
         }}
         columns={columns}
         items={items}
@@ -107,12 +108,20 @@ function PlaygroundView(args: Args) {
         virtualize={args.virtualize === "auto" ? "auto" : args.virtualize === "on"}
         findInPage={args.findInPage}
         now="11:23"
+        activeItemId={selectedId}
         frameHeight={560}
+        onHeaderClick={(cell, info) =>
+          setLog(`header: ${cell.label} (items=${info.meta.itemCount}, hiddenBars=${info.meta.hiddenBars})`)
+        }
         {...(args.editable ? { onItemMove: applyChange, onItemResize: applyChange, onItemReorder: applyReorder } : {})}
         {...(args.clickable
           ? {
-              onItemClick: (it: TitledItem, _p: unknown, info: { via: string }) =>
-                setLog(`click: ${it.title} (${info.via})`),
+              onItemClick: (it: TitledItem, _p: unknown, info: { via: string }) => {
+                setSelectedId(it.id);
+                setLog(`click: ${it.title} (${info.via})`);
+              },
+              onItemDoubleClick: (it: TitledItem, _p: unknown, info: { via: string }) =>
+                setLog(`double-click: ${it.title} (${info.via})`),
               onCellClick: (cell: { column: string; start: number; end: number }) => {
                 const n = added.length + 1;
                 const entry: TitledItem = {

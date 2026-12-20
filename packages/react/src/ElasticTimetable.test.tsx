@@ -254,4 +254,33 @@ describe("ElasticTimetable", () => {
       "--_et-table-min-width:calc(var(--_et-time-width) + 220px + 10rem + 160px + var(--_et-column-min-width) + 15rem + 140px + 1px)",
     );
   });
+
+  it("renders activeItemId, hiddenBars header badges, clickable headers, and double-click targets", () => {
+    const busy = [
+      { id: "1", column: "a", start: "09:00", end: "09:40", title: "One" },
+      { id: "2", column: "a", start: "09:00", end: "09:40", title: "Two" },
+      { id: "3", column: "a", start: "09:10", end: "09:40", title: "Three" },
+    ];
+    const uncapped = render({ items: busy, activeItemId: "1" });
+    expect(uncapped).toContain("et-card--active");
+    expect(uncapped).toContain("et-bar--active");
+    expect(uncapped).not.toContain("et-header-badge");
+
+    const capped = render({ items: busy, maxBarLanes: 1 });
+    expect(capped).toContain('class="et-header-badge" data-hidden-bars="2"');
+    expect(capped).toContain("+2");
+
+    const hdrOnly = render({ onHeaderClick: () => {} });
+    expect(hdrOnly).toContain('role="table"');
+    expect(hdrOnly).toContain("et-header--clickable");
+    expect(hdrOnly).toContain('class="et-header-button"');
+
+    const cellDblOnly = render({ onCellDoubleClick: () => {} });
+    expect(cellDblOnly).toContain('role="grid"');
+    expect(cellDblOnly).toContain("et-cell-hit");
+
+    const itemDblOnly = render({ onItemDoubleClick: () => {} });
+    expect(itemDblOnly).toContain('role="grid"');
+    expect(itemDblOnly).toMatch(/<button type="button" class="et-card"[^>]*data-item="a1"/);
+  });
 });

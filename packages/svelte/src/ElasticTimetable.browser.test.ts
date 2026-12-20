@@ -516,4 +516,91 @@ describe("Svelte 5 ElasticTimetable in Chromium", () => {
     expect(cardIds()).toEqual(["r2", "r1", "r3"]);
     expect((document.activeElement as HTMLElement)?.dataset.item).toBe("r3");
   });
+
+  it("supports highlight sync, bar hover, activeItemId, hiddenBars header meta/badge, and fine-grained callbacks", async () => {
+    const hover = vi.fn();
+    const itemDbl = vi.fn();
+    const cellDbl = vi.fn();
+    const hdrClick = vi.fn();
+    render(TestHarness, {
+      mode: "a2",
+      onItemHover: hover,
+      onItemDoubleClick: itemDbl,
+      onCellDoubleClick: cellDbl,
+      onHeaderClick: hdrClick,
+    });
+    await tick();
+
+    expect(document.querySelector('.et-card[data-item="1"]')?.classList.contains("et-card--active")).toBe(true);
+    expect(document.querySelector('.et-bar[data-item="1"]')?.classList.contains("et-bar--active")).toBe(true);
+    expect(
+      document.querySelector('.et-header[data-column="a"] .et-header-badge')?.getAttribute("data-hidden-bars"),
+    ).toBe("2");
+    expect((await axe.run(document.querySelector(".et") as HTMLElement)).violations).toEqual([]);
+
+    const root = document.querySelector(".et") as HTMLElement;
+    const bar = document.querySelector('.et-bar[data-item="1"]') as HTMLElement;
+    const card = document.querySelector('.et-card[data-item="1"]') as HTMLElement;
+
+    bar.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "touch" }));
+    expect(hover).not.toHaveBeenCalled();
+
+    bar.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await tick();
+    expect(document.querySelector('.et-card[data-item="1"]')?.classList.contains("et-card--linked")).toBe(true);
+    expect(hover).toHaveBeenCalledTimes(1);
+    expect(hover.mock.calls[0]?.[0]?.id).toBe("1");
+
+    bar.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse", relatedTarget: card }));
+    card.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await tick();
+    expect(hover).toHaveBeenCalledTimes(1);
+
+    root.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false, pointerType: "touch" }));
+    expect(hover).toHaveBeenCalledTimes(1);
+    root.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false, pointerType: "mouse" }));
+    await tick();
+    expect(hover).toHaveBeenLastCalledWith(null, null);
+
+    card.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await tick();
+    bar.dispatchEvent(
+      new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse", relatedTarget: document.body }),
+    );
+    await tick();
+    expect(hover).toHaveBeenLastCalledWith(null, null);
+
+    card.focus();
+    await tick();
+    expect(document.querySelector('.et-bar[data-item="1"]')?.classList.contains("et-bar--linked")).toBe(true);
+    (card.querySelector("[data-et-resize]") as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    expect(itemDbl).not.toHaveBeenCalled();
+    card.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, detail: 2 }));
+    expect(itemDbl).toHaveBeenCalledTimes(1);
+
+    card.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }));
+    await tick();
+    expect(document.querySelector('.et-bar[data-item="1"]')?.classList.contains("et-bar--linked")).toBe(false);
+
+    (document.querySelector('.et-cell[data-column="b"][data-row="2"] .et-cell-hit') as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    (document.querySelector('.et-cell[data-column="b"][data-row="3"] .et-cell-hit') as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    expect(cellDbl).toHaveBeenCalledTimes(1);
+
+    (document.querySelector('.et-header[data-column="d1"] .et-header-button') as HTMLElement).click();
+    expect(hdrClick).toHaveBeenCalledTimes(1);
+    expect(hdrClick.mock.calls[0]?.[1].meta).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
+  });
+
+  it("passes meta to Svelte columnHeader snippet", async () => {
+    render(TestHarness, { mode: "a2-slot" });
+    await tick();
+    expect(document.querySelector('.et-header[data-column="a"] .svelte-meta')?.textContent).toBe("Room A:3:2");
+    expect(document.querySelector('.et-header[data-column="d1"] .svelte-meta')?.textContent).toBe("Day 1:4:2");
+  });
 });

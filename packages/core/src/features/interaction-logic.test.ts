@@ -18,6 +18,7 @@ import {
 } from "../drag.js";
 import { type CardPlacement, computeLayout, type Row, type TimetableItem, type TimetableLayout } from "../index.js";
 import { clampPosition, type GridShape, nextPosition, parsePosition } from "../keyboard.js";
+import { computeColumnHeaderMeta, defaultHiddenBarsLabel, indexPlacements } from "../view.js";
 import {
   bodyRowTracks,
   DEFAULT_METRICS,
@@ -468,6 +469,56 @@ describeFeature(feature, ({ Rule }) => {
             );
           },
         );
+      },
+    );
+  });
+
+  Rule("Header metadata and item row indexing (view.ts)", ({ RuleScenario }) => {
+    RuleScenario(
+      "computeColumnHeaderMeta aggregates lanes, hidden bars, and distinct items across nested headers",
+      ({ Given, When, Then, And }) => {
+        let layout: TimetableLayout;
+        let indexed: ReturnType<typeof indexPlacements>;
+        let meta: ReturnType<typeof computeColumnHeaderMeta>;
+
+        Given("a nested layout with maxBarLanes 1 and overlapping items in day 1 rooms", () => {
+          layout = computeLayout(
+            [
+              { id: "i1", column: "a", start: "09:00", end: "10:00" },
+              { id: "i2", column: "a", start: "09:00", end: "10:00" },
+              { id: "i3", column: "a", start: "09:10", end: "10:00" },
+              { id: "i4", column: "b", start: "09:00", end: "09:30" },
+            ],
+            [
+              {
+                id: "d1",
+                label: "Day 1",
+                children: [
+                  { id: "a", label: "Room A" },
+                  { id: "b", label: "Room B" },
+                ],
+              },
+            ],
+            { start: "09:00", end: "11:00", step: 10, maxBarLanes: 1 },
+          );
+        });
+        When("indexing placements and computing header metadata", () => {
+          indexed = indexPlacements(layout);
+          meta = computeColumnHeaderMeta(layout);
+        });
+        Then('leaf "a" has barLanes 1 hiddenBars 2 itemCount 3', () => {
+          expect(meta.get("a")).toEqual({ barLanes: 1, hiddenBars: 2, itemCount: 3 });
+        });
+        And('group "d1" has barLanes 2 hiddenBars 2 itemCount 4', () => {
+          expect(meta.get("d1")).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
+        });
+        And('rowsByItem for "i1" contains row 0', () => {
+          expect([...(indexed.rowsByItem.get("i1") ?? [])]).toEqual([0]);
+        });
+        And("defaultHiddenBarsLabel formats singular and plural counts", () => {
+          expect(defaultHiddenBarsLabel(1)).toBe("+1 hidden duration bar");
+          expect(defaultHiddenBarsLabel(2)).toBe("+2 hidden duration bars");
+        });
       },
     );
   });

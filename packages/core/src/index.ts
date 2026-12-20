@@ -32,8 +32,10 @@ export type {
 } from "./types.js";
 export type {
   CellInfo,
+  ColumnHeaderMeta,
   ElasticTimetableHandle,
   ExternalDropEvent,
+  HeaderActionInfo,
   RangeSelectEvent,
   RenderItemContext,
   ScrollToOptions,

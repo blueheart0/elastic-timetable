@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Example, item, plainColumns, type TitledItem } from "../helpers";
 import { bi } from "../i18n";
 
-/** React rendering — docs/behavior.md V1–V3. */
+/** React rendering — docs/behavior.md V1–V10. */
 const meta: Meta = {
   title: "Behavior/V - React rendering",
   tags: ["autodocs"],
@@ -12,8 +12,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "Every column in a row gets the row's line count, so times stay aligned. Table roles are always used; buttons only appear with click handlers, and then the arrow keys move between them. Rules V1–V8 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#react-rendering-contract-v1-v8).",
-          "한 행의 모든 열이 같은 줄 수를 공유해 시각선이 맞습니다. 표 역할(role)은 항상 유지하고, 버튼은 클릭 핸들러가 있을 때만 생성되며 방향키로 이동합니다. 규칙 V1–V8은 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#react-렌더링-계약-v1-v8)에 있습니다.",
+          "Every column in a row gets the row's line count, so times stay aligned. Table roles are always used; buttons only appear with click handlers, and then the arrow keys move between them. Rules V1–V10 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#rendering-contract-v1-v10).",
+          "한 행의 모든 열이 같은 줄 수를 공유해 시각선이 맞습니다. 표 역할(role)은 항상 유지하고, 버튼은 클릭 핸들러가 있을 때만 생성되며 방향키로 이동합니다. 규칙 V1–V10은 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#렌더링-계약-v1-v10)에 있습니다.",
         ),
       },
     },
@@ -124,4 +124,59 @@ function KeyboardGrid() {
 export const V3Keyboard: Story = {
   name: "V3 · Keyboard navigation",
   render: () => <KeyboardGrid />,
+};
+
+function LinkedHighlightDemo() {
+  const [activeId, setActiveId] = useState<string | null>("l1");
+  const [log, setLog] = useState(
+    "Hover a card or duration bar, double-click a card or cell, or click a column header.",
+  );
+  const demoItems: TitledItem[] = [
+    item("l1", "A", "09:00", "09:40", "Kim (40m)"),
+    item("l2", "A", "09:00", "09:40", "Lee (40m)"),
+    item("l3", "A", "09:10", "09:40", "Park (30m)"),
+    item("l4", "B", "09:00", "09:30", "Choi (30m)"),
+  ];
+  return (
+    <Example<TitledItem>
+      note={{
+        en: "Hovering or focusing a card highlights its duration bars (and vice versa). maxBarLanes={1} draws a +2 badge on Room A's header, and onHeaderClick receives { barLanes, hiddenBars, itemCount }.",
+        ko: "카드에 마우스를 올리거나 포커스하면 기간 막대도 함께 강조되며(반대도 동일), maxBarLanes={1}에서 Room A 헤더에 +2 배지가 표시됩니다. onHeaderClick은 { barLanes, hiddenBars, itemCount } 메타를 받습니다.",
+      }}
+      columns={[
+        {
+          id: "d1",
+          label: "Day 1",
+          children: [
+            { id: "A", label: "Room A" },
+            { id: "B", label: "Room B" },
+          ],
+        },
+      ]}
+      items={demoItems}
+      start="09:00"
+      end="10:00"
+      step={10}
+      maxBarLanes={1}
+      activeItemId={activeId}
+      onItemClick={(it) => {
+        setActiveId(it.id);
+        setLog(`active: ${it.title}`);
+      }}
+      onItemDoubleClick={(it) => setLog(`double-click item: ${it.title}`)}
+      onCellDoubleClick={(cell) => setLog(`double-click cell: ${cell.column} ${formatMinutes(cell.start)}`)}
+      onHeaderClick={(cell, info) =>
+        setLog(`header: ${cell.label} (items=${info.meta.itemCount}, hiddenBars=${info.meta.hiddenBars})`)
+      }
+      onItemHover={(it) => {
+        if (it) setLog(`hover: ${it.title}`);
+      }}
+      footer={log}
+    />
+  );
+}
+
+export const V10LinkedHighlightAndCallbacks: Story = {
+  name: "V10 · Linked highlight, hiddenBars badge & callbacks",
+  render: () => <LinkedHighlightDemo />,
 };

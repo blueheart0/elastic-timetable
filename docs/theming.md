@@ -100,6 +100,8 @@ Row heights equal `lines × --et-line-height` plus gaps and padding, computed di
 | `--et-now-accent`        | `#cf7300`          | `#f08c00` | Accent line of the `now` row                                       |
 | `--et-now-fg`            | `#a35200`          | `#f08c00` | Current time label text                                            |
 | `--et-focus`             | `#0969da`          | `#4493f8` | Focus outline                                                      |
+| `--et-active-border`     | `--et-focus`       | same      | Border and bar accent for hovered/focused/active items             |
+| `--et-active-bg`         | `--et-focus` 14%   | same      | Card background mix for controlled `activeItemId` items            |
 | `--et-hover`             | `--et-focus` at 6% | same      | Hover tint on clickable empty cells                                |
 | `--et-disabled-bg`       | `--et-fg` at 5%    | same      | Background of cells disabled by `isCellDisabled`                   |
 | `--et-drop`              | `--et-focus`       | same      | Drop preview border                                                |

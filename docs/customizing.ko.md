@@ -49,33 +49,36 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 
 ### 기본 구조 선택자
 
-| 선택자                                       | 대상 요소                                                              |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| `.et`                                        | 루트 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual` 포함 |
-| `.et--light`, `.et--dark`                    | 라이트 / 다크 색상 모드 고정                                           |
-| `.et-corner`                                 | 시간 열 좌상단 코너 헤더                                               |
-| `.et-header`                                 | 열 헤더 (`.et-header--leaf` 또는 중첩 그룹 `.et-header--group`)        |
-| `.et-time`                                   | 왼쪽 시간 축 라벨 (현재 시각 행: `.et-time--now`)                      |
-| `.et-cell`                                   | 본문 셀 (현재 행: `.et-cell--now`, 비활성 셀: `.et-cell--disabled`)    |
-| `.et-cell-hit`                               | `onCellClick` 사용 시 카드 뒤 빈 영역 클릭 버튼                        |
-| `.et-card`                                   | 일정 카드 (`onItemClick` 등 상호작용 시 `<button>`)                    |
-| `.et-card--continues`, `.et-card--continued` | `mode="repeat"`에서 다음 행으로 이어짐 / 위 행에서 이어짐              |
-| `.et-bar`                                    | 기간 막대 (`mode="start"`, 여러 행 일정)                               |
+| 선택자                                          | 대상 요소                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------ |
+| `.et`                                           | 루트 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual` 포함   |
+| `.et--light`, `.et--dark`                       | 라이트 / 다크 색상 모드 고정                                             |
+| `.et-corner`                                    | 시간 열 좌상단 코너 헤더                                                 |
+| `.et-header`                                    | 열 헤더 (`.et-header--leaf` 또는 중첩 그룹 `.et-header--group`)          |
+| `.et-header--clickable`, `.et-header-button`    | `onHeaderClick` 사용 시 헤더 셀 및 내부 클릭 버튼                        |
+| `.et-header-badge`                              | `maxBarLanes`로 숨겨진 기간 막대 수(`+N`)를 표시하는 기본 리프 헤더 배지 |
+| `.et-time`                                      | 왼쪽 시간 축 라벨 (현재 시각 행: `.et-time--now`)                        |
+| `.et-cell`                                      | 본문 셀 (현재 행: `.et-cell--now`, 비활성 셀: `.et-cell--disabled`)      |
+| `.et-cell-hit`                                  | `onCellClick` / `onCellDoubleClick` 사용 시 카드 뒤 빈 영역 클릭 버튼    |
+| `.et-card`                                      | 일정 카드 (`onItemClick` 등 상호작용 시 `<button>`)                      |
+| `.et-card--linked`, `.et-card--active`          | 호버·포커스 연동 강조 및 제어형 `activeItemId` 강조 카드                 |
+| `.et-card--continues`, `.et-card--continued`    | `mode="repeat"`에서 다음 행으로 이어짐 / 위 행에서 이어짐                |
+| `.et-bar`, `.et-bar--linked`, `.et-bar--active` | 기간 막대 (`mode="start"`, 여러 행 일정) 및 연동·활성 강조               |
 
 ### 편집·드래그·범위 선택 선택자
 
-| 선택자                                                           | 대상 요소 및 상태                                                     |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `.et--editable`, `.et--dragging`, `.et--selecting`               | 표 상태: 편집 가능, 드래그 중, 범위 선택 중                           |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`            | 표 상태: 리사이즈 중 (전체 및 활성 가장자리)                          |
-| `.et--drop-refused`                                              | 표 상태: 현재 드롭 대상이 거부된 상태                                 |
-| `.et-card--dragging`, `.et-card--armed`                          | 드래그 중인 카드, 터치 길게 누르기로 집힌 카드                        |
-| `.et-card--resize-both`                                          | 시작·끝 양쪽 리사이즈 핸들을 모두 표시하는 카드                       |
-| `.et-resize-handle`, `--start`, `--end`                          | 리사이즈 핸들 및 가장자리 변형 (`.et-resize-handle--start` / `--end`) |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`           | 이동·리사이즈·외부 드롭 미리보기, 거부 상태, 자정 뒤 이월             |
-| `.et-drop-label`, `.et-drop-reason`                              | 드롭 미리보기 시간 라벨, 거부 사유 텍스트                             |
-| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label` | 같은 셀 순서 재정렬 삽입선, 거부 상태, 거부 사유 라벨                 |
-| `.et-select`, `.et-select--refused`, `.et-select-label`          | 범위 선택(`onRangeSelect`) 미리보기, 거부 상태, 선택 시간·사유 라벨   |
+| 선택자                                                                       | 대상 요소 및 상태                                                     |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`, `.et--external-dragging` | 표 상태: 편집 가능, 드래그 중, 범위 선택 중, 외부 드래그 호버 중      |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`                        | 표 상태: 리사이즈 중 (전체 및 활성 가장자리)                          |
+| `.et--drop-refused`                                                          | 표 상태: 현재 드롭 대상이 거부된 상태                                 |
+| `.et-card--dragging`, `.et-card--armed`                                      | 드래그 중인 카드, 터치 길게 누르기로 집힌 카드                        |
+| `.et-card--resize-both`                                                      | 시작·끝 양쪽 리사이즈 핸들을 모두 표시하는 카드                       |
+| `.et-resize-handle`, `--start`, `--end`                                      | 리사이즈 핸들 및 가장자리 변형 (`.et-resize-handle--start` / `--end`) |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`                       | 이동·리사이즈·외부 드롭 미리보기, 거부 상태, 자정 뒤 이월             |
+| `.et-drop-label`, `.et-drop-reason`                                          | 드롭 미리보기 시간 라벨, 거부 사유 텍스트                             |
+| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label`             | 같은 셀 순서 재정렬 삽입선, 거부 상태, 거부 사유 라벨                 |
+| `.et-select`, `.et-select--refused`, `.et-select-label`                      | 범위 선택(`onRangeSelect`) 미리보기, 거부 상태, 선택 시간·사유 라벨   |
 
 ### 데이터 및 접근성 속성
 

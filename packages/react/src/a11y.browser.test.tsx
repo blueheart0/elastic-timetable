@@ -251,4 +251,46 @@ describe("table structure screen readers read", () => {
       ),
     ).toEqual([]);
   });
+
+  it("passes axe-core with activeItemId, hiddenBars badge, clickable headers, and double-click callbacks in light and dark mode", async () => {
+    const busy = [
+      { id: "1", column: "a", start: "09:00", end: "09:50", title: "One" },
+      { id: "2", column: "a", start: "09:00", end: "09:50", title: "Two" },
+      { id: "3", column: "a", start: "09:10", end: "09:50", title: "Three" },
+    ];
+    expect(
+      await violations(
+        <ElasticTimetable
+          items={busy}
+          columns={nested}
+          start="09:00"
+          end="10:00"
+          step={10}
+          maxBarLanes={1}
+          activeItemId="1"
+          onHeaderClick={() => {}}
+          onCellDoubleClick={() => {}}
+          onItemDoubleClick={() => {}}
+        />,
+      ),
+    ).toEqual([]);
+    await cleanup();
+    expect(
+      await violations(
+        <ElasticTimetable
+          items={busy}
+          columns={nested}
+          start="09:00"
+          end="10:00"
+          step={10}
+          maxBarLanes={1}
+          activeItemId="1"
+          className="et--dark"
+          onHeaderClick={() => {}}
+          onCellDoubleClick={() => {}}
+          onItemDoubleClick={() => {}}
+        />,
+      ),
+    ).toEqual([]);
+  });
 });
