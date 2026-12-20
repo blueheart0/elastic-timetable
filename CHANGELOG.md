@@ -12,6 +12,8 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
 ### Added
 
 - Same-cell card `order` drag and keyboard reordering (`onItemReorder`, `canReorderItem`, `ItemReorderEvent`, `applyItemReorder`) with `.et-drop-line` insertion indicators across React 19, Vue 3.5+ (`@item-reorder`), and Svelte 5, `Alt+ArrowUp`/`Alt+ArrowDown` shortcuts, reorder-only pickup mode, Storybook `E9SameCellReorder`, and behavior rule `V9`.
@@ -159,6 +161,7 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.5.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.5.0
 [0.4.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.4.0
 [0.3.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.3.0
 [0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1

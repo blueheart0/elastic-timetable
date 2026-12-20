@@ -64,7 +64,7 @@ const en = {
       ],
       [
         "Editing & guard rails",
-        "Move items, resize start or end edges, select ranges, drop external items, and enforce `isCellDisabled` with refusal reasons.",
+        "Move, resize both edges, reorder within a cell, use sticky pinned queues, draw background bands, collapse empty ranges, show a proportional now line, select ranges, drop external items, and enforce `isCellDisabled` with refusal reasons.",
       ],
       [
         "Accessible, RTL & print-ready",
@@ -102,7 +102,7 @@ const en = {
     desc: {
       api: "Props, keyboard & a11y, move & resize, core API.",
       frameworks: "React 19, Vue 3.5+, and Svelte 5 setup, examples, and differences.",
-      behavior: "Numbered layout rules (R1–V8) backed by tests and stories.",
+      behavior: "Numbered layout rules (R1–V12) backed by tests and stories.",
       theming: "--et-* CSS variables, light/dark mode, Astryx themes.",
       customizing: "Public selectors, style recipes, @layer, Tailwind, CSS Modules.",
       performance: "CSS Grid benchmarks, 2D virtualization, and Ctrl+F.",
@@ -191,8 +191,8 @@ const ko: Strings = {
         "5분 단위 일주일(12,000셀 이상)은 화면 근처만 그립니다. CSS Grid 배치·Ctrl+F·명령형 스크롤을 그대로 유지합니다.",
       ],
       [
-        "이동·양쪽 리사이즈·범위 선택",
-        "드래그·키보드 이동, 시작·끝 리사이즈, 거부 사유, `isCellDisabled`, 범위 선택, 외부 드롭을 모두 지원합니다.",
+        "이동·양쪽 리사이즈·재정렬·접기",
+        "드래그·키보드 이동, 시작·끝 리사이즈, 같은 셀 재정렬, 상단 고정 대기열, 배경 시간대, 빈 구간 접기, 현재 시각 선, 범위 선택, 외부 드롭, `isCellDisabled` 거부 사유를 지원합니다.",
       ],
       [
         "접근성·RTL·인쇄 기본 지원",
@@ -230,7 +230,7 @@ const ko: Strings = {
     desc: {
       api: "Props, 키보드·스크린리더, 이동·리사이즈, 코어 API",
       frameworks: "React 19 · Vue 3.5+ · Svelte 5 설치, 예제, 프레임워크별 차이점",
-      behavior: "테스트·스토리와 연결된 레이아웃 규칙 명세 (R1–V8)",
+      behavior: "테스트·스토리와 연결된 레이아웃 규칙 명세 (R1–V12)",
       theming: "--et-* CSS 변수, 라이트/다크 모드, Astryx 테마",
       customizing: "공개 선택자, 스타일 레시피, @layer·Tailwind·CSS Modules",
       performance: "CSS Grid 벤치마크와 2D 가상화·Ctrl+F 동작 원리",

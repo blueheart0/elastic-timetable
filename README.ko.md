@@ -54,13 +54,13 @@ ESM 전용이며 TypeScript 타입이 포함되어 있습니다. Vue 3.5+와 Sve
 
 ## 핵심 기능
 
-병원·스튜디오·미용실처럼 같은 자원에 짧은 예약이 몰리는 접수 화면의 요구사항을 처리합니다. 각 동작은 [레이아웃 동작 명세](./docs/behavior.ko.md)에 번호 붙은 규칙(`R1`–`V8`)과 테스트·스토리로 연결되어 있습니다.
+병원·스튜디오·미용실처럼 같은 자원에 짧은 예약이 몰리는 접수 화면의 요구사항을 처리합니다. 각 동작은 [레이아웃 동작 명세](./docs/behavior.ko.md)에 번호 붙은 규칙(`R1`–`V12`)과 테스트·스토리로 연결되어 있습니다.
 
 - **탄력적 행 높이:** 바쁜 행은 모든 열에서 함께 늘어나 빈 방도 시각선이 맞습니다.
 - **전폭 스택과 순서 제어:** 같은 셀의 카드는 겹치거나 좁아지지 않고 `order` 순(동률 시 입력 순)으로 쌓입니다.
 - **행 단위 배치와 다행 모드:** `09:07`은 `09:00` 행에 들어가고 `09:10` 종료는 다음 행을 차지하지 않습니다. 긴 일정은 `mode="start"`(카드 + `maxBarLanes` 제한 막대) 또는 `mode="repeat"`(행마다 카드 반복)로 표시합니다.
 - **중첩 열·열 너비·자정 넘김:** 날짜 × 방 중첩 열, 열별 `width`/`minWidth`, `22:00–02:00` 야간 시간축과 다음 날 열 이월을 지원합니다.
-- **편집 인터랙션(v0.3.0+):** 포인터·터치 길게 누르기·키보드 이동(`onItemMove`) 및 시작/끝 양쪽 리사이즈(`onItemResize`, `resizeEdges`), 거부 사유 문자열(`.et-drop-reason`), `isCellDisabled`, 빈 셀 범위 선택(`onRangeSelect`), HTML5 외부 드롭(`onExternalDrop`), `ref` 명령형 스크롤을 제공합니다.
+- **편집 인터랙션과 예약판 UX(v0.3.0–v0.5.0):** 포인터·터치 길게 누르기·키보드 이동(`onItemMove`), 시작/끝 양쪽 리사이즈(`onItemResize`, `resizeEdges`), 같은 셀 `order` 드래그·키보드 재정렬(`onItemReorder`), 카드↔막대 연동 강조(`activeItemId`)·세부 콜백, 상단 고정 대기열 밴드(`pinnedTopItems`)·양방향 드래그, 선언적 `backgroundRanges`, `collapseEmptyRanges`, `nowIndicator="line"`, 거부 사유(`.et-drop-reason`), `isCellDisabled`, 빈 셀 범위 선택(`onRangeSelect`), HTML5 외부 드롭(`onExternalDrop`), `ref` 명령형 스크롤을 제공합니다.
 - **접근성·RTL·인쇄·대규모 표:** `role="grid"` roving tabindex, `aria-current="time"`, `dir="rtl"` 반전, `@media print` 스타일을 `axe-core`로 검증하며, 1,500셀 이상에서는 2D CSS Grid 가상화와 `hidden="until-found"` `Ctrl+F` 찾기를 자동 적용합니다.
 - **엄격한 입력 검증:** 잘못된 시각, 중복 `id`, `NaN` `order`는 오류를 던져 잘못된 시간표 렌더링을 막습니다.
 
@@ -99,7 +99,7 @@ ESM 전용이며 TypeScript 타입이 포함되어 있습니다. Vue 3.5+와 Sve
 | ----------------------------------------------- | --------------------------------------------------------- |
 | [React 컴포넌트 API](./docs/api.ko.md)          | Props, 키보드·스크린리더, 이동·리사이즈, 코어 API         |
 | [프레임워크 가이드](./docs/frameworks.ko.md)    | React 19 · Vue 3.5+ · Svelte 5 설치·예제·차이점           |
-| [레이아웃 동작 명세](./docs/behavior.ko.md)     | 테스트·스토리와 연결된 레이아웃 규칙 명세 (`R1`–`V8`)     |
+| [레이아웃 동작 명세](./docs/behavior.ko.md)     | 테스트·스토리와 연결된 레이아웃 규칙 명세 (`R1`–`V12`)    |
 | [테마와 다크 모드](./docs/theming.ko.md)        | `--et-*` CSS 변수, 라이트/다크 모드, Astryx 테마          |
 | [스타일 커스터마이징](./docs/customizing.ko.md) | 공개 선택자, 스타일 레시피, `@layer`·Tailwind·CSS Modules |
 | [렌더링 성능](./docs/performance.ko.md)         | CSS Grid 벤치마크와 2D 가상화·`Ctrl+F` 동작 원리          |
@@ -139,10 +139,11 @@ CI는 Storybook 실제 브라우저 검사(전체 스토리 렌더링, 가상화
 - [x] 탄력적 행 높이, 쌓기 순서, 두 가지 다행 모드를 갖춘 레이아웃 엔진
 - [x] 중첩 열, 현재 시각 강조, 접근 가능한 클릭·키보드 이동(`role="grid"`)을 갖춘 React · Vue · Svelte 렌더러
 - [x] 문서 사이트(한·영) 및 시각 자료
-- [x] npm 배포 (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`; `0.4.0` Vue/Svelte 런칭 준비 완료)
+- [x] npm 배포 (`0.1.0`, `0.2.0`, `0.2.1`, `0.3.0`, `0.4.0`; `0.5.0` 배포 준비 완료)
 - [x] 포인터·터치·키보드 이동, 양쪽 가장자리 리사이즈, 거부 사유, 범위 선택, 외부 드롭
 - [x] 진행 막대 레인 수 제한(`maxBarLanes`), RTL, 인쇄 스타일
 - [x] 공식 Vue 3.5+(`@blueheart0/elastic-timetable-vue`) 및 Svelte 5(`@blueheart0/elastic-timetable-svelte`) 패키지·데모
+- [x] 같은 셀 `order` 재정렬, 카드↔막대 연동 강조·헤더 배지, 상단 고정 `pinnedTopItems` 밴드, `backgroundRanges`, `collapseEmptyRanges`, `nowIndicator="line"`
 
 ## 라이선스
 

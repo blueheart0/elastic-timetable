@@ -11,6 +11,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
 ### Added
 
 - React 19·Vue 3.5+(`@item-reorder`)·Svelte 5 공통으로 같은 셀 카드 `order` 드래그·키보드 재정렬(`onItemReorder`, `canReorderItem`, `ItemReorderEvent`, `applyItemReorder`), `.et-drop-line` 삽입선, `Alt+ArrowUp`/`Alt+ArrowDown` 단축키, 재정렬 전용 픽업 모드, Storybook `E9SameCellReorder` 스토리 및 동작 명세 `V9`를 추가했습니다.
@@ -157,6 +159,7 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.5.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.5.0
 [0.4.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.4.0
 [0.3.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.3.0
 [0.2.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.2.1

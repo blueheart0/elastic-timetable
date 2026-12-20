@@ -2,7 +2,7 @@
 
 [English](./storybook.md)
 
-`apps/storybook`은 `elastic-timetable`의 소개 가이드, 전체 props 컨트롤, [레이아웃 동작 명세](./behavior.ko.md)의 모든 규칙(`R1`–`V8`), 편집 인터랙션, 큰 표 가상화·페이지 내 찾기를 실제 브라우저에서 확인하는 환경입니다.
+`apps/storybook`은 `elastic-timetable`의 소개 가이드, 전체 props 컨트롤, [레이아웃 동작 명세](./behavior.ko.md)의 모든 규칙(`R1`–`V12`), 편집 인터랙션, 큰 표 가상화·페이지 내 찾기를 실제 브라우저에서 확인하는 환경입니다.
 
 ```sh
 pnpm install
@@ -29,8 +29,8 @@ pnpm build-storybook    # 정적 빌드: apps/storybook/storybook-static
 | `Behavior/M - Items that cover several rows` | `M1–M4` (막대 레인 및 `maxBarLanes` 상한 포함)                                                                                    |
 | `Behavior/C - Columns`                       | `C1–C5` (중첩 열 및 열별 `width`/`minWidth`)                                                                                      |
 | `Behavior/T, I - Time input and validation`  | `T1–T3, I1–I2` (오류 메시지 표시)                                                                                                 |
-| `Behavior/V - React rendering`               | `V1–V8`                                                                                                                           |
-| `Behavior/E - Moving and resizing`           | 이동, 양끝 리사이즈, 거부 사유, 비활성 셀, 범위 선택, 외부 드롭                                                                   |
+| `Behavior/V - React rendering`               | `V1–V12` (연동 강조, 헤더 배지, 배경 시간대, 접기, 현재선)                                                                        |
+| `Behavior/E - Moving and resizing`           | 이동, 양끝 리사이즈, 같은 셀 재정렬, 상단 고정 밴드, 거부 사유, 비활성 셀, 범위 선택, 외부 드롭                                   |
 | `Large tables/Virtualization`                | 1,500셀 자동 전환, 행·열 가상화, 줄바꿈 카드, 페이지 스크롤                                                                       |
 | `Large tables/Find in page`                  | 미렌더링 일정 `Ctrl+F`/`Cmd+F`, `getItemText`, `findInPage={false}`                                                               |
 | `Playground`                                 | 모든 옵션 조합 테스트                                                                                                             |

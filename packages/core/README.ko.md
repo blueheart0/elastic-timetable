@@ -53,7 +53,7 @@ layout.skipped; // 범위 밖이거나 존재하지 않는 열의 일정
 - **`mode`:** `"start"`는 시작 행 카드와 걸친 행의 기간 막대를, `"repeat"`는 걸친 모든 행의 카드를 배치합니다.
 - **중첩 열 및 열 너비:** `children`으로 다단 열(예: 날짜 × 방)을 구성하고 리프 열마다 `width`/`minWidth`를 지정할 수 있습니다.
 
-정확한 규칙(`R1`–`V8`)은 [레이아웃 동작 명세](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior)를 참고하세요.
+정확한 규칙(`R1`–`V12`)은 [레이아웃 동작 명세](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior)를 참고하세요.
 
 ## 링크
 
