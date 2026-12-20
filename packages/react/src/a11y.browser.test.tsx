@@ -358,4 +358,33 @@ describe("table structure screen readers read", () => {
       ),
     ).toEqual([]);
   });
+
+  it("passes axe-core with backgroundRanges, collapseEmptyRanges, and nowIndicator line (light and dark)", async () => {
+    const backgroundRanges = [
+      { id: "biz", start: "09:00", end: "12:00", kind: "business" as const, label: "Open" },
+      { id: "lunch", start: "10:00", end: "11:00", kind: "break" as const, label: "Lunch", collapsible: true },
+      { column: "b", start: "09:30", end: "10:00", kind: "blocked" as const, label: "Blocked", reason: "Maintenance" },
+    ];
+    for (const cls of [undefined, "et--dark"]) {
+      expect(
+        await violations(
+          <ElasticTimetable
+            items={items}
+            columns={nested}
+            start="09:00"
+            end="12:00"
+            step={30}
+            now="11:45"
+            nowIndicator="line"
+            collapseEmptyRanges
+            backgroundRanges={backgroundRanges}
+            {...(cls ? { className: cls } : {})}
+            onCellClick={() => {}}
+            onItemClick={() => {}}
+          />,
+        ),
+      ).toEqual([]);
+      await cleanup();
+    }
+  });
 });

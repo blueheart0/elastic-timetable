@@ -3,17 +3,24 @@
     type CardPlacement,
     type CellInfo,
     type ColumnHeaderMeta,
+    collapsedRangeKey,
+    composeCellDisabled,
+    computeCollapsedRanges,
     computeLayout,
+    computeNowIndicator,
     DEFAULT_VIRTUALIZE_THRESHOLD,
     type DropResult,
+    defaultCollapsedRangeLabel,
     formatMinutes,
     groupPinnedTopItems,
     type HeaderCell,
     type ItemChangeEvent,
     type PinnedTopItem,
+    resolveBackgroundRanges,
     type TimetableItem,
   } from "@blueheart0/elastic-timetable";
   import {
+    bodyRowTracks,
     buildFindRowEntries,
     buildGridColumnStyles,
     clampPosition,
@@ -62,10 +69,15 @@
   const describedById = $props.id();
   const EMPTY_HEADER_META: ColumnHeaderMeta = { barLanes: 0, hiddenBars: 0, itemCount: 0 };
   const EMPTY_PINNED_MAP = new Map<string, readonly PinnedTopItem[]>();
+  const EMPTY_EXPANDED_KEYS = new Set<string>();
 
   let {
     items,
     columns,
+    backgroundRanges,
+    collapseEmptyRanges,
+    collapsedRange: collapsedRangeSnippet,
+    onCollapsedRangeToggle,
     pinnedTopItems,
     pinnedTopLabel = "All day",
     pinnedTopDropDuration,
@@ -89,6 +101,7 @@
     maxBarLanes,
     nextDayColumn,
     now,
+    nowIndicator = "row",
     activeItemId,
     virtualize = "auto",
     virtualizeThreshold = DEFAULT_VIRTUALIZE_THRESHOLD,
@@ -144,21 +157,10 @@
   let hoveredItemId = $state.raw<string | null>(null);
   let focusedItemId = $state.raw<string | null>(null);
   let findReady = $state.raw(false);
+  let expandedKeys = $state.raw<ReadonlySet<string>>(EMPTY_EXPANDED_KEYS);
   let lastHover: HoveredItemTarget<TimetableItem> | null = null;
   let moveFocus = false;
-
-  const layoutOptions = $derived({
-    columns,
-    start,
-    end,
-    step,
-    mode,
-    minLines,
-    ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
-    ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
-    isCellDisabled,
-    canDropItem,
-  });
+  let prevCollapseEnabled = false;
 
   const layout = $derived(
     computeLayout(items, columns, {
@@ -176,7 +178,44 @@
   const pinnedTopGroup = $derived(pinnedTopItems ? groupPinnedTopItems(pinnedTopItems, layout.columns) : null);
   const pinnedItemById = $derived(new Map((pinnedTopItems ?? []).map((entry) => [entry.id, entry])));
   const itemById = $derived(new Map(items.map((entry) => [entry.id, entry])));
-  const nowRow = $derived(now === null || now === undefined ? -1 : findRowForTime(layout.rows, now));
+  const nowInfo = $derived(computeNowIndicator(layout.rows, now));
+  const nowRow = $derived(nowInfo?.row ?? -1);
+  const resolvedRanges = $derived(resolveBackgroundRanges(backgroundRanges, layout));
+  const disabledComposition = $derived(composeCellDisabled(isCellDisabled, resolvedRanges.disabledCellReasons));
+  const effectiveIsCellDisabled = $derived(disabledComposition.isCellDisabled);
+  const getCellDisabledReason = $derived(disabledComposition.getCellDisabledReason);
+  const collapseEnabled = $derived(Boolean(collapseEmptyRanges));
+  const collapsed = $derived(
+    computeCollapsedRanges(layout, {
+      collapseEmptyRanges,
+      backgroundRanges: resolvedRanges.bands,
+      nowRow,
+      expandedKeys,
+    }),
+  );
+
+  $effect(() => {
+    const enabled = collapseEnabled;
+    if (!prevCollapseEnabled && enabled && expandedKeys.size > 0) {
+      expandedKeys = EMPTY_EXPANDED_KEYS;
+    }
+    prevCollapseEnabled = enabled;
+  });
+
+  const layoutOptions = $derived({
+    columns,
+    start,
+    end,
+    step,
+    mode,
+    minLines,
+    ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
+    ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+    isCellDisabled: effectiveIsCellDisabled,
+    getCellDisabledReason,
+    canDropItem,
+  });
+
   const indexed = $derived(indexPlacements(layout));
   const headerMeta = $derived(computeColumnHeaderMeta(layout));
   const linkedItemId = $derived(hoveredItemId ?? focusedItemId);
@@ -238,7 +277,8 @@
     itemById: pinnedItemById,
     getRoot: () => rootEl,
     getCorner: () => cornerEl,
-    isCellDisabled,
+    isCellDisabled: effectiveIsCellDisabled,
+    getCellDisabledReason,
     pinnedTopDropDuration,
     onPinnedTopItemSchedule,
     canScheduleFromPinnedTop,
@@ -258,7 +298,8 @@
     layout,
     getRoot: () => rootEl,
     getCorner: () => cornerEl,
-    isCellDisabled,
+    isCellDisabled: effectiveIsCellDisabled,
+    getCellDisabledReason,
     onRangeSelect,
     canSelectRange,
   });
@@ -311,8 +352,11 @@
     rowCount: layout.rows.length,
     columnCount: layout.columns.length,
     pageSize: PAGE_ROWS,
+    isHiddenRow: collapsed.hiddenRows.size > 0 ? (row) => collapsed.hiddenRows.has(row) : undefined,
     targets: (row, column) =>
-      targetCount(indexed.cardsByCell.get(`${row}:${column}`)?.length ?? 0, cellTargets, itemTargets),
+      collapsed.byStartRow.has(row)
+        ? 1
+        : targetCount(indexed.cardsByCell.get(`${row}:${column}`)?.length ?? 0, cellTargets, itemTargets),
   });
 
   const active = $derived(
@@ -321,7 +365,7 @@
 
   const virtualSnap = $derived.by(() => {
     void virtualTick;
-    virtualController.syncData(layout.rows, layout.columns.length, hasCustomColumnWidths);
+    virtualController.syncData(layout.rows, layout.columns.length, hasCustomColumnWidths, collapsed.hiddenRows);
     return virtualController.getSnapshot();
   });
 
@@ -347,6 +391,23 @@
       (p) => p.rowEnd >= first && p.rowStart < last && p.columnIndex >= firstColumn && p.columnIndex < lastColumn,
     ),
   );
+  const visibleBgBands = $derived(
+    resolvedRanges.bands.filter((band) => {
+      if (
+        !(
+          band.rowEnd >= first &&
+          band.rowStart < last &&
+          band.columnIndex >= firstColumn &&
+          band.columnIndex < lastColumn
+        )
+      ) {
+        return false;
+      }
+      const owner = collapsed.ownerByRow.get(band.rowStart);
+      return !(owner !== undefined && collapsed.ownerByRow.get(band.rowEnd) === owner);
+    }),
+  );
+  const showNowHighlight = $derived(nowIndicator === "row");
   const findEntries = $derived(
     isVirtual && findInPage && findReady
       ? buildFindRowEntries(
@@ -389,9 +450,13 @@
 
   const rootStyle = $derived.by(() => {
     const colStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths);
+    const nonVirtualTracks =
+      collapsed.hiddenRows.size > 0
+        ? bodyRowTracks(layout.rows, 0, layout.rows.length, undefined, collapsed.hiddenRows)
+        : `repeat(${layout.rows.length}, auto)`;
     const gridCss = serializeStyleObject({
       ...colStyles,
-      "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? virtualSnap.tracks : `repeat(${layout.rows.length}, auto)`}`,
+      "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? virtualSnap.tracks : nonVirtualTracks}`,
     });
     const userCss = typeof styleProp === "string" ? styleProp : styleProp ? serializeStyleObject(styleProp) : "";
     return userCss ? `${userCss}; ${gridCss}` : gridCss;
@@ -408,9 +473,10 @@
   function focusActiveTarget() {
     if (!moveFocus || !active) return;
     moveFocus = false;
-    rootEl
-      ?.querySelector<HTMLElement>(`[data-et-pos="${positionKey(active.row, active.column, active.index)}"]`)
-      ?.focus();
+    const targetKey = collapsed.byStartRow.has(active.row)
+      ? positionKey(active.row, 0, 0)
+      : positionKey(active.row, active.column, active.index);
+    rootEl?.querySelector<HTMLElement>(`[data-et-pos="${targetKey}"]`)?.focus();
   }
 
   function scrollToRow(rowIndex: number, options?: { readonly block?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
@@ -432,7 +498,8 @@
   }
 
   export function scrollToTime(time: TimetableItem["start"], options?: { readonly block?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
-    return scrollToRow(findRowForTime(layout.rows, time), options);
+    const rawRow = findRowForTime(layout.rows, time);
+    return rawRow >= 0 ? scrollToRow(collapsed.ownerByRow.get(rawRow) ?? rawRow, options) : false;
   }
 
   export function scrollToNow(options?: { readonly block?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
@@ -441,6 +508,14 @@
 
   export function scrollToColumn(columnId: string, options?: { readonly inline?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
     return scrollToColumnDom(rootEl, cornerEl, columnId, options);
+  }
+
+  function expandRange(summary: { readonly rowStart: number; readonly rowEnd: number; readonly start: number; readonly end: number; readonly rowCount: number; readonly label?: string }) {
+    const rangeKey = collapsedRangeKey(summary.rowStart, summary.rowEnd);
+    const next = new Set(expandedKeys);
+    next.add(rangeKey);
+    expandedKeys = next;
+    onCollapsedRangeToggle?.(summary, true);
   }
 
   function buildRowCells(rowIndex: number, row: (typeof layout.rows)[number], isNow: boolean) {
@@ -495,9 +570,14 @@
       if ((c < firstColumn || c >= lastColumn) && !found && c !== activeColumn && c !== pinColumn) continue;
       const cellCards = found ?? [];
       const info: CellInfo = { column: column.id, row: rowIndex, start: row.start, end: row.end };
-      const disabled = isCellDisabled?.(info, column) ?? false;
+      const disabled = effectiveIsCellDisabled?.(info, column) ?? false;
       const extraCellClass = cellClassName?.(info, column);
-      const cellClass = ["et-cell", isNow && "et-cell--now", disabled && "et-cell--disabled", extraCellClass]
+      const cellClass = [
+        "et-cell",
+        isNow && showNowHighlight && "et-cell--now",
+        disabled && "et-cell--disabled",
+        extraCellClass,
+      ]
         .filter(Boolean)
         .join(" ");
       const cellReorderPreview =
@@ -626,6 +706,9 @@
     }
     const posEl = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-et-pos]") : null;
     const from = parsePosition(posEl?.dataset.etPos);
+    if (from && collapsed.byStartRow.has(from.row) && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+      return;
+    }
     const to =
       from &&
       nextPosition(from, { key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, rtl: isRtl() }, shape);
@@ -729,7 +812,8 @@
     const computedDrag = resolveExternalDrag(rootEl, event.target, event.dataTransfer, {
       layout,
       externalDropDuration,
-      isCellDisabled,
+      isCellDisabled: effectiveIsCellDisabled,
+      getCellDisabledReason,
       canDropExternal,
     });
     if (!computedDrag) {
@@ -753,7 +837,8 @@
     const computedDrag = resolveExternalDrag(rootEl, event.target, event.dataTransfer, {
       layout,
       externalDropDuration,
-      isCellDisabled,
+      isCellDisabled: effectiveIsCellDisabled,
+      getCellDisabledReason,
       canDropExternal,
     });
     externalDrag = null;
@@ -825,6 +910,7 @@
     void layout.columns.length;
     void hasCustomColumnWidths;
     void (hasPinnedTop ? (pinnedTopGroup?.maxLines ?? 1) : 0);
+    void collapsed.hiddenRows;
     if (!isVirtual || !rootEl) return;
     virtualController.recomputeWindow(getRefs());
   });
@@ -1087,127 +1173,183 @@
     </div>
   {/if}
 
+  {#each visibleBgBands as band (`bg:${band.key}`)}
+    <div
+      class={["et-bg-range", `et-bg-range--${band.kind}`, band.className].filter(Boolean).join(" ")}
+      aria-hidden="true"
+      data-range-kind={band.kind}
+      data-range-id={band.id}
+      style="grid-row: {bodyRow(band.rowStart)} / {bodyRow(band.rowEnd) + 1}; grid-column: {bodyColumn(band.columnIndex)}"
+    >
+      {#if band.label}
+        <span class="et-bg-range-label">{band.label}</span>
+      {/if}
+    </div>
+  {/each}
+
   {#each rowsToRender as r (`r${r}`)}
-    {@const row = layout.rows[r]}
-    {#if row}
-      {@const isNow = row.index === nowRow}
-      {@const gRow = bodyRow(row.index)}
-      <div role="row" class="et-row" aria-rowindex={gRow}>
-        <div
-          role="rowheader"
-          class={isNow ? "et-time et-time--now" : "et-time"}
-          aria-current={isNow ? "time" : undefined}
-          data-row={row.index}
-          aria-colindex={isVirtual ? 1 : undefined}
-          style="grid-row: {gRow}; grid-column: 1"
-        >
-          {#if timeSnippet}
-            {@render timeSnippet(row)}
-          {:else}
-            {formatMinutes(row.start)}
-          {/if}
-        </div>
-
-        {#each buildRowCells(row.index, row, isNow) as entry (entry.kind === "gap" ? entry.key : entry.column.id)}
-          {#if entry.kind === "gap"}
+    {#if !collapsed.hiddenRows.has(r)}
+      {@const row = layout.rows[r]}
+      {#if row}
+        {@const summary = collapsed.byStartRow.get(row.index)}
+        {@const gRow = bodyRow(row.index)}
+        {#if summary}
+          {@const rangeKey = collapsedRangeKey(summary.rowStart, summary.rowEnd)}
+          {@const isActiveRow = active?.row === row.index}
+          <div role="row" class="et-row et-row--collapsed" aria-rowindex={gRow}>
             <div
-              role={interactive ? "gridcell" : "cell"}
-              class="et-gap"
-              aria-colindex={bodyColumn(entry.colIndex)}
-              aria-colspan={entry.colSpan}
-              style="grid-row: {gRow}; grid-column: {bodyColumn(entry.colIndex)} / span {entry.colSpan}"
-            ></div>
-          {:else}
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-            <div
-              role={interactive ? "gridcell" : "cell"}
-              class={entry.cellClass}
-              aria-current={isNow ? "time" : undefined}
-              aria-disabled={entry.disabled ? "true" : undefined}
-              tabindex={entry.cellTabIndex}
-              data-et-pos={entry.cellPos}
-              data-column={entry.column.id}
+              role="rowheader"
+              class="et-time et-time--collapsed"
               data-row={row.index}
-              data-disabled={entry.disabled ? "" : undefined}
-              aria-colindex={isVirtual ? entry.column.index + 2 : undefined}
-              style="grid-row: {gRow}; grid-column: {entry.column.index + 2}; --et-lines: {row.lines}; --et-bar-lanes: {entry.lanes}"
+              aria-colindex={isVirtual ? 1 : undefined}
+              style="grid-row: {gRow}; grid-column: 1"
             >
-              {#if cellTargets}
-                <button
-                  type="button"
-                  class="et-cell-hit"
-                  aria-label={getCellLabel(entry.info, entry.column)}
-                  aria-disabled={entry.disabled ? "true" : undefined}
-                  tabindex={entry.hitTabIndex}
-                  data-et-pos={entry.hitPos}
-                  onclick={() => {
-                    if (!entry.disabled) onCellClick?.(entry.info);
-                  }}
-                  ondblclick={onCellDoubleClick
-                    ? () => {
-                        if (!entry.disabled) onCellDoubleClick(entry.info);
-                      }
-                    : undefined}
-                ></button>
-              {/if}
-
-              {#each entry.cards as card (`${card.placement.itemId}:${card.placement.row}`)}
-                {#if itemTargets}
-                  <button
-                    type="button"
-                    class={card.classes}
-                    data-item={card.placement.itemId}
-                    data-line={card.placement.line}
-                    data-et-draggable={card.canMove || card.canReorder ? "" : undefined}
-                    aria-describedby={card.canMove || card.canReorder || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
-                    tabindex={card.tabIndex}
-                    data-et-pos={card.pos}
-                    onclick={(e) => handleItemClick(e, card.item, card.placement)}
-                    ondblclick={onItemDoubleClick ? (e) => handleItemDoubleClick(e, card.item, card.placement) : undefined}
-                  >
-                    {#if card.canResizeStart}
-                      <span class="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true"></span>
-                    {/if}
-                    <span class="et-sr-only">{timeRange(card.item)} </span>
-                    {#if itemSnippet}
-                      {@render itemSnippet({ item: card.item, placement: card.placement })}
-                    {:else}
-                      {defaultGetItemText(card.item)}
-                    {/if}
-                    {#if card.canResizeEnd}
-                      <span class="et-resize-handle et-resize-handle--end" data-et-resize="end" aria-hidden="true"></span>
-                    {/if}
-                  </button>
+              {formatMinutes(summary.start)}–{formatMinutes(summary.end)}
+            </div>
+            <div
+              role={interactive ? "gridcell" : "cell"}
+              class="et-collapsed-cell"
+              data-collapsed-range={rangeKey}
+              aria-colindex={isVirtual ? 2 : undefined}
+              aria-colspan={layout.columns.length}
+              style="grid-row: {gRow}; grid-column: 2 / -1"
+            >
+              <button
+                type="button"
+                class="et-collapsed-toggle"
+                aria-expanded="false"
+                tabindex={interactive ? (isActiveRow ? 0 : -1) : undefined}
+                data-et-pos={interactive ? positionKey(row.index, 0, 0) : undefined}
+                onclick={() => expandRange(summary)}
+              >
+                {#if collapsedRangeSnippet}
+                  {@render collapsedRangeSnippet(summary)}
                 {:else}
-                  <div class={card.classes} data-item={card.placement.itemId} data-line={card.placement.line}>
-                    <span class="et-sr-only">{timeRange(card.item)} </span>
-                    {#if itemSnippet}
-                      {@render itemSnippet({ item: card.item, placement: card.placement })}
-                    {:else}
-                      {defaultGetItemText(card.item)}
-                    {/if}
-                  </div>
+                  {defaultCollapsedRangeLabel(summary)}
                 {/if}
-              {/each}
+              </button>
+            </div>
+          </div>
+        {:else}
+          {@const isNow = row.index === nowRow}
+          <div role="row" class="et-row" aria-rowindex={gRow}>
+            <div
+              role="rowheader"
+              class={isNow ? "et-time et-time--now" : "et-time"}
+              aria-current={isNow ? "time" : undefined}
+              data-row={row.index}
+              aria-colindex={isVirtual ? 1 : undefined}
+              style="grid-row: {gRow}; grid-column: 1"
+            >
+              {#if timeSnippet}
+                {@render timeSnippet(row)}
+              {:else}
+                {formatMinutes(row.start)}
+              {/if}
+            </div>
 
-              {#if entry.reorderPreview}
+            {#each buildRowCells(row.index, row, isNow) as entry (entry.kind === "gap" ? entry.key : entry.column.id)}
+              {#if entry.kind === "gap"}
                 <div
-                  class={["et-drop-line", !entry.reorderPreview.allowed && "et-drop-line--refused"].filter(Boolean).join(" ")}
-                  aria-hidden="true"
-                  data-gap={entry.reorderPreview.gap}
-                  style="--et-drop-line-index: {entry.reorderPreview.gap}{entry.reorderPreview.top === undefined ? '' : `; --et-drop-line-top: ${entry.reorderPreview.top}px`}"
+                  role={interactive ? "gridcell" : "cell"}
+                  class="et-gap"
+                  aria-colindex={bodyColumn(entry.colIndex)}
+                  aria-colspan={entry.colSpan}
+                  style="grid-row: {gRow}; grid-column: {bodyColumn(entry.colIndex)} / span {entry.colSpan}"
+                ></div>
+              {:else}
+                <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                <div
+                  role={interactive ? "gridcell" : "cell"}
+                  class={entry.cellClass}
+                  aria-current={isNow ? "time" : undefined}
+                  aria-disabled={entry.disabled ? "true" : undefined}
+                  tabindex={entry.cellTabIndex}
+                  data-et-pos={entry.cellPos}
+                  data-column={entry.column.id}
+                  data-row={row.index}
+                  data-disabled={entry.disabled ? "" : undefined}
+                  aria-colindex={isVirtual ? entry.column.index + 2 : undefined}
+                  style="grid-row: {gRow}; grid-column: {entry.column.index + 2}; --et-lines: {row.lines}; --et-bar-lanes: {entry.lanes}"
                 >
-                  {#if !entry.reorderPreview.allowed && entry.reorderPreview.reason}
-                    <span class="et-drop-line-label">
-                      <span class="et-drop-reason">{entry.reorderPreview.reason}</span>
-                    </span>
+                  {#if cellTargets}
+                    <button
+                      type="button"
+                      class="et-cell-hit"
+                      aria-label={getCellLabel(entry.info, entry.column)}
+                      aria-disabled={entry.disabled ? "true" : undefined}
+                      tabindex={entry.hitTabIndex}
+                      data-et-pos={entry.hitPos}
+                      onclick={() => {
+                        if (!entry.disabled) onCellClick?.(entry.info);
+                      }}
+                      ondblclick={onCellDoubleClick
+                        ? () => {
+                            if (!entry.disabled) onCellDoubleClick(entry.info);
+                          }
+                        : undefined}
+                    ></button>
+                  {/if}
+
+                  {#each entry.cards as card (`${card.placement.itemId}:${card.placement.row}`)}
+                    {#if itemTargets}
+                      <button
+                        type="button"
+                        class={card.classes}
+                        data-item={card.placement.itemId}
+                        data-line={card.placement.line}
+                        data-et-draggable={card.canMove || card.canReorder ? "" : undefined}
+                        aria-describedby={card.canMove || card.canReorder || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
+                        tabindex={card.tabIndex}
+                        data-et-pos={card.pos}
+                        onclick={(e) => handleItemClick(e, card.item, card.placement)}
+                        ondblclick={onItemDoubleClick ? (e) => handleItemDoubleClick(e, card.item, card.placement) : undefined}
+                      >
+                        {#if card.canResizeStart}
+                          <span class="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true"></span>
+                        {/if}
+                        <span class="et-sr-only">{timeRange(card.item)} </span>
+                        {#if itemSnippet}
+                          {@render itemSnippet({ item: card.item, placement: card.placement })}
+                        {:else}
+                          {defaultGetItemText(card.item)}
+                        {/if}
+                        {#if card.canResizeEnd}
+                          <span class="et-resize-handle et-resize-handle--end" data-et-resize="end" aria-hidden="true"></span>
+                        {/if}
+                      </button>
+                    {:else}
+                      <div class={card.classes} data-item={card.placement.itemId} data-line={card.placement.line}>
+                        <span class="et-sr-only">{timeRange(card.item)} </span>
+                        {#if itemSnippet}
+                          {@render itemSnippet({ item: card.item, placement: card.placement })}
+                        {:else}
+                          {defaultGetItemText(card.item)}
+                        {/if}
+                      </div>
+                    {/if}
+                  {/each}
+
+                  {#if entry.reorderPreview}
+                    <div
+                      class={["et-drop-line", !entry.reorderPreview.allowed && "et-drop-line--refused"].filter(Boolean).join(" ")}
+                      aria-hidden="true"
+                      data-gap={entry.reorderPreview.gap}
+                      style="--et-drop-line-index: {entry.reorderPreview.gap}{entry.reorderPreview.top === undefined ? '' : `; --et-drop-line-top: ${entry.reorderPreview.top}px`}"
+                    >
+                      {#if !entry.reorderPreview.allowed && entry.reorderPreview.reason}
+                        <span class="et-drop-line-label">
+                          <span class="et-drop-reason">{entry.reorderPreview.reason}</span>
+                        </span>
+                      {/if}
+                    </div>
                   {/if}
                 </div>
               {/if}
-            </div>
-          {/if}
-        {/each}
-      </div>
+            {/each}
+          </div>
+        {/if}
+      {/if}
     {/if}
   {/each}
 
@@ -1220,6 +1362,15 @@
       style="grid-row: {bodyRow(bar.rowStart)} / {bodyRow(bar.rowEnd) + 1}; grid-column: {bodyColumn(bar.columnIndex)}; --et-bar-lane: {bar.lane}"
     ></div>
   {/each}
+
+  {#if nowIndicator === "line" && nowInfo !== null && rowsToRender.includes(nowInfo.row)}
+    <div
+      class="et-now-line"
+      aria-hidden="true"
+      data-now-row={nowInfo.row}
+      style="grid-row: {bodyRow(nowInfo.row)}; --et-now-offset: {(nowInfo.offset * 100).toFixed(4)}%"
+    ></div>
+  {/if}
 
   {#if drag}
     {#each drag.segments as seg, i (`${seg.columnIndex}:${seg.carriedOver}`)}

@@ -2,7 +2,8 @@
   import {
     applyItemReorder,
     applyPinnedTopMove,
-    type CellInfo,
+    type BackgroundRange,
+    type CollapsedRangeSummary,
     ElasticTimetable,
     type ElasticTimetableHandle,
     type ExternalDropEvent,
@@ -10,6 +11,7 @@
     type ItemChangeEvent,
     type ItemReorderEvent,
     type MoveToPinnedTopEvent,
+    type NowIndicatorMode,
     type PinnedTopItem,
     type PinnedTopMoveEvent,
     type RangeSelectEvent,
@@ -32,11 +34,25 @@
   let step = $state(10);
   let density = $state(14);
   let showNow = $state(true);
+  let nowIndicator = $state<NowIndicatorMode>("line");
+  let collapseEmpty = $state(false);
   let theme = $state<ThemeName>("default");
   const now = "11:23";
 
   const columns = $derived(columnLayout === "rooms" ? roomColumns() : dayRoomColumns());
   const colIds = $derived(leafIds(columns));
+  const backgroundRanges: BackgroundRange[] = [
+    { id: "open", start: "09:30", end: "17:30", kind: "business", label: "Business hours" },
+    {
+      id: "lunch",
+      start: "12:00",
+      end: "12:30",
+      kind: "blocked",
+      label: "Lunch break",
+      reason: "Lunch break",
+      collapsible: true,
+    },
+  ];
   let items = $state.raw<Booking[]>(makeBookings(leafIds(roomColumns()), 14, toMinutes(now)));
   let pinnedItems = $state.raw<QueueItem[]>([
     { id: "queue-1", column: leafIds(roomColumns())[0] ?? "room-a", order: 0, duration: 20, title: "All-day VIP hold" },
@@ -61,19 +77,9 @@
   });
 
   const themeClass = $derived(theme === "default" ? "" : `et-theme-astryx-${theme}`);
-  const isLunch = (s: number, e: number) => s < 12 * 60 + 30 && e > 12 * 60;
-  const isCellDisabled = (cell: CellInfo) => isLunch(cell.start, cell.end);
 
-  function canDropItem(event: ItemChangeEvent<TimetableItem>) {
-    return isLunch(event.start, event.end) ? "Lunch break" : true;
-  }
-
-  function canSelectRange(event: RangeSelectEvent) {
-    return isLunch(event.start, event.end) ? "Lunch break" : true;
-  }
-
-  function canDropExternal(event: ExternalDropEvent) {
-    return isLunch(event.start, event.end) ? "Lunch break" : true;
+  function onCollapsedRangeToggle(range: CollapsedRangeSummary, expanded: boolean) {
+    statusText = `Collapsed range ${formatMinutes(range.start)}–${formatMinutes(range.end)} expanded=${expanded}`;
   }
 
   function onItemClick(item: TimetableItem) {
@@ -245,8 +251,19 @@
       <input type="range" bind:value={density} min={2} max={30} />
     </label>
     <label>
+      <input type="checkbox" bind:checked={collapseEmpty} />
+      Collapse empty
+    </label>
+    <label>
       <input type="checkbox" bind:checked={showNow} />
       Now ({now})
+    </label>
+    <label>
+      Now style
+      <select bind:value={nowIndicator} disabled={!showNow}>
+        <option value="row">Row</option>
+        <option value="line">Line</option>
+      </select>
     </label>
     <button type="button" class="demo-btn" disabled={!showNow} onclick={scrollToNow}>Scroll to now</button>
   </div>
@@ -270,6 +287,9 @@
       bind:this={tableRef}
       {items}
       {columns}
+      {backgroundRanges}
+      collapseEmptyRanges={collapseEmpty}
+      {onCollapsedRangeToggle}
       pinnedTopItems={visiblePinned}
       pinnedTopLabel="Queue"
       start="09:00"
@@ -277,13 +297,10 @@
       {step}
       {mode}
       now={showNow ? now : null}
+      {nowIndicator}
       activeItemId={selectedId}
       resizeEdges="both"
       aria-label="Svelte studio bookings"
-      {isCellDisabled}
-      {canDropItem}
-      {canSelectRange}
-      {canDropExternal}
       {externalDropDuration}
       {onItemClick}
       {onItemDoubleClick}

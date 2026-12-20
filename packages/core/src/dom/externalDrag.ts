@@ -6,6 +6,7 @@ export interface ExternalDragOptions {
   readonly layout: TimetableLayout;
   readonly externalDropDuration: number | ((dataTransfer: DataTransfer) => number) | undefined;
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
+  readonly getCellDisabledReason?: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly canDropExternal: ((event: ExternalDropEvent) => DropResult) | undefined;
 }
 
@@ -18,7 +19,7 @@ export function resolveExternalDrag(
   if (!root || !dataTransfer || !(target instanceof Element)) return null;
   const cell = target.closest<HTMLElement>(".et-cell");
   if (!cell || !root.contains(cell)) return null;
-  const { layout, externalDropDuration, isCellDisabled, canDropExternal } = options;
+  const { layout, externalDropDuration, isCellDisabled, getCellDisabledReason, canDropExternal } = options;
   const col = layout.columns.find((c) => c.id === cell.dataset.column);
   const row = Number(cell.dataset.row);
   if (!col || !Number.isInteger(row) || row < 0 || row >= layout.rows.length) return null;
@@ -40,16 +41,22 @@ export function resolveExternalDrag(
     dataTransfer,
   };
   let blocked = false;
+  let disabledReason: string | undefined;
   if (isCellDisabled) {
     for (let r = row; r <= rowEnd; r++) {
       const rowObj = layout.rows[r];
-      if (rowObj && isCellDisabled({ column: col.id, row: r, start: rowObj.start, end: rowObj.end }, col)) {
+      if (!rowObj) continue;
+      const cellInfo: CellInfo = { column: col.id, row: r, start: rowObj.start, end: rowObj.end };
+      if (isCellDisabled(cellInfo, col)) {
         blocked = true;
+        disabledReason = getCellDisabledReason?.(cellInfo, col);
         break;
       }
     }
   }
-  const res = blocked ? { allowed: false } : normalizeDropResult(canDropExternal?.(payload));
+  const res = blocked
+    ? { allowed: false, ...(disabledReason === undefined ? {} : { reason: disabledReason }) }
+    : normalizeDropResult(canDropExternal?.(payload));
   return {
     payload,
     state: {

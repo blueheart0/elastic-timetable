@@ -189,6 +189,7 @@ export interface PlacementIndex {
 export interface GuardedDropOptions<T extends TimetableItem> extends LayoutOptions {
   readonly columns: readonly ColumnDef[];
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
+  readonly getCellDisabledReason?: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
 }
 
@@ -416,8 +417,10 @@ export function computeGuardedCanDrop<T extends TimetableItem>(
       const lastRow = p.row + (mode === "repeat" ? 0 : p.rowSpan - 1);
       for (let r = p.row; r <= lastRow; r++) {
         const row = layout.rows[r];
-        if (row && options.isCellDisabled({ column: col.id, row: r, start: row.start, end: row.end }, col)) {
-          return false;
+        if (!row) continue;
+        const cellInfo: CellInfo = { column: col.id, row: r, start: row.start, end: row.end };
+        if (options.isCellDisabled(cellInfo, col)) {
+          return options.getCellDisabledReason?.(cellInfo, col) ?? false;
         }
       }
     }

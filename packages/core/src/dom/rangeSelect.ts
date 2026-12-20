@@ -12,6 +12,7 @@ export interface RangeSelectOptions {
   readonly getRoot: () => HTMLElement | null;
   readonly getCorner: () => HTMLElement | null;
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
+  readonly getCellDisabledReason?: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly onRangeSelect: ((event: RangeSelectEvent) => void) | undefined;
   readonly canSelectRange: ((event: RangeSelectEvent) => DropResult) | undefined;
 }
@@ -62,11 +63,15 @@ export function createRangeSelectController(
     const start = opts.layout.rows[startRow]?.start ?? 0;
     const end = opts.layout.rows[endRow]?.end ?? start;
     let blocked = false;
+    let disabledReason: string | undefined;
     if (opts.isCellDisabled) {
       for (let r = startRow; r <= endRow; r++) {
         const row = opts.layout.rows[r];
-        if (row && opts.isCellDisabled({ column: col.id, row: r, start: row.start, end: row.end }, col)) {
+        if (!row) continue;
+        const cellInfo: CellInfo = { column: col.id, row: r, start: row.start, end: row.end };
+        if (opts.isCellDisabled(cellInfo, col)) {
           blocked = true;
+          disabledReason = opts.getCellDisabledReason?.(cellInfo, col);
           break;
         }
       }
@@ -80,7 +85,9 @@ export function createRangeSelectController(
       end,
       via,
     };
-    const res = blocked ? { allowed: false } : normalizeDropResult(opts.canSelectRange?.(event));
+    const res = blocked
+      ? { allowed: false, ...(disabledReason === undefined ? {} : { reason: disabledReason }) }
+      : normalizeDropResult(opts.canSelectRange?.(event));
     return {
       via,
       columnIndex,

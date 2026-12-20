@@ -328,4 +328,38 @@ describe("ElasticTimetable", () => {
       /<button type="button" class="et-card et-pinned-card"[^>]*data-pinned-item="pt1"/,
     );
   });
+
+  it("renders backgroundRanges, collapsed summary rows, and nowIndicator line in SSR", () => {
+    const html = renderToStaticMarkup(
+      <ElasticTimetable
+        items={[{ id: "m1", column: "a", start: "09:00", end: "09:30", title: "Morning" }]}
+        columns={[
+          { id: "a", label: "Room A" },
+          { id: "b", label: "Room B" },
+        ]}
+        start="09:00"
+        end="12:00"
+        step={30}
+        now="11:45"
+        nowIndicator="line"
+        collapseEmptyRanges
+        backgroundRanges={[
+          { id: "biz", start: "09:00", end: "12:00", kind: "business", label: "Open" },
+          { id: "lunch", start: "10:00", end: "11:00", kind: "break", label: "Lunch", collapsible: true },
+          { column: "b", start: "09:00", end: "09:30", kind: "blocked", reason: "Maintenance" },
+        ]}
+      />,
+    );
+    expect(html).toContain('class="et-bg-range et-bg-range--business"');
+    expect(html).toContain('data-range-kind="blocked"');
+    expect(html).toContain("et-row--collapsed");
+    expect(html).toContain('data-collapsed-range="2:3"');
+    expect(html).toContain("10:00–11:00 · Lunch");
+    expect(html).toContain('class="et-now-line"');
+    expect(html).toContain('data-now-row="5"');
+    expect(html).toContain("--et-now-offset:50.0000%");
+    expect(html).not.toContain("et-cell--now");
+    expect(html).toContain('aria-current="time"');
+    expect(html).toContain("0px");
+  });
 });

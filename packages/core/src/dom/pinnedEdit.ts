@@ -54,6 +54,7 @@ export interface PinnedEditOptions<P extends PinnedTopItem> {
   readonly getRoot: () => HTMLElement | null;
   readonly getCorner: () => HTMLElement | null;
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
+  readonly getCellDisabledReason?: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly pinnedTopDropDuration: number | ((item: P) => number) | undefined;
   readonly onPinnedTopItemSchedule: ((event: ScheduleFromPinnedTopEvent<P>) => void) | undefined;
   readonly canScheduleFromPinnedTop: ((event: ScheduleFromPinnedTopEvent<P>) => DropResult) | undefined;
@@ -181,16 +182,22 @@ export function createPinnedEditController<P extends PinnedTopItem>(
     const rowEnd = Math.min(opts.layout.rows.length - 1, row + rowSpan - 1);
     const col = opts.layout.columns[columnIndex];
     let blocked = false;
+    let disabledReason: string | undefined;
     if (col && opts.isCellDisabled) {
       for (let r = row; r <= rowEnd; r++) {
         const rowObj = opts.layout.rows[r];
-        if (rowObj && opts.isCellDisabled({ column: col.id, row: r, start: rowObj.start, end: rowObj.end }, col)) {
+        if (!rowObj) continue;
+        const cellInfo: CellInfo = { column: col.id, row: r, start: rowObj.start, end: rowObj.end };
+        if (opts.isCellDisabled(cellInfo, col)) {
           blocked = true;
+          disabledReason = opts.getCellDisabledReason?.(cellInfo, col);
           break;
         }
       }
     }
-    const res = blocked ? { allowed: false } : normalizeDropResult(opts.canScheduleFromPinnedTop?.(schedule));
+    const res = blocked
+      ? { allowed: false, ...(disabledReason === undefined ? {} : { reason: disabledReason }) }
+      : normalizeDropResult(opts.canScheduleFromPinnedTop?.(schedule));
     return {
       ...base,
       targetPinnedColumn: null,

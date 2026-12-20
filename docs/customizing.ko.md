@@ -81,18 +81,26 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 | `.et-select`, `.et-select--refused`, `.et-select-label`                           | 범위 선택(`onRangeSelect`) 미리보기, 거부 상태, 선택 시간·사유 라벨   |
 | `.et-pinned-label`, `.et-pinned-cell`, `.et-pinned-card`                          | 상단 고정 밴드 행 머리글, 리프 셀, 항목 카드                          |
 | `.et-pinned-cell--drop`, `.et-pinned-cell--drop-refused`, `.et-pinned-drop-label` | 상단 고정 밴드 드롭 강조, 거부 상태, 거부 사유 라벨                   |
+| `.et-bg-range`, `.et-bg-range--business`, `--break`, `--blocked`, `--custom`      | 선언적 배경 시간대 및 종류 변형 클래스 (`aria-hidden="true"`)         |
+| `.et-bg-range-label`                                                              | 선언적 배경 시간대 내부 라벨                                          |
+| `.et-time--collapsed`, `.et-collapsed-cell`, `.et-collapsed-toggle`               | 접힌 빈 구간·휴식 요약 행 시간 라벨, 병합 셀, 펼침 토글 버튼          |
+| `.et-now-line`                                                                    | 비례 위치 현재 시각 가로선 (`nowIndicator="line"`)                    |
 
 ### 데이터 및 접근성 속성
 
-| 속성                          | 부여 위치                                                       |
-| ----------------------------- | --------------------------------------------------------------- |
-| `[data-column="<id>"]`        | 열 헤더와 본문 셀의 열 ID                                       |
-| `[data-row="<index>"]`        | 시간 라벨과 본문 셀의 행 번호                                   |
-| `[data-item="<id>"]`          | 카드와 기간 막대의 일정 ID                                      |
-| `[data-pinned-column="<id>"]` | 상단 고정 셀의 열 ID                                            |
-| `[data-pinned-item="<id>"]`   | 상단 고정 카드의 항목 ID (본문 `[data-item]`과 분리)            |
-| `[data-disabled]`             | `isCellDisabled` 비활성화 셀 (`aria-disabled="true"` 동시 부여) |
-| `[aria-current="time"]`       | 현재 시각 행의 시간 라벨과 본문 셀                              |
+| 속성                             | 부여 위치                                                       |
+| -------------------------------- | --------------------------------------------------------------- |
+| `[data-column="<id>"]`           | 열 헤더와 본문 셀의 열 ID                                       |
+| `[data-row="<index>"]`           | 시간 라벨과 본문 셀의 행 번호                                   |
+| `[data-item="<id>"]`             | 카드와 기간 막대의 일정 ID                                      |
+| `[data-pinned-column="<id>"]`    | 상단 고정 셀의 열 ID                                            |
+| `[data-pinned-item="<id>"]`      | 상단 고정 카드의 항목 ID (본문 `[data-item]`과 분리)            |
+| `[data-range-kind="<kind>"]`     | 배경 시간대 종류 (`business`, `break`, `blocked`, `custom`)     |
+| `[data-range-id="<id>"]`         | 배경 시간대 선택적 `id`                                         |
+| `[data-collapsed-range="<s:e>"]` | 요약 행 셀의 접힌 행 범위 키 (`rowStart:rowEnd`)                |
+| `[data-now-row="<index>"]`       | `.et-now-line`이 위치한 행 번호                                 |
+| `[data-disabled]`                | `isCellDisabled` 비활성화 셀 (`aria-disabled="true"` 동시 부여) |
+| `[aria-current="time"]`          | 현재 시각 행의 시간 라벨과 본문 셀                              |
 
 내부 전용 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 예고 없이 바뀔 수 있으므로 선택자로 사용하지 마세요.
 

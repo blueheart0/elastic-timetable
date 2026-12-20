@@ -2,7 +2,8 @@
 import {
   applyItemReorder,
   applyPinnedTopMove,
-  type CellInfo,
+  type BackgroundRange,
+  type CollapsedRangeSummary,
   ElasticTimetable,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
@@ -10,6 +11,7 @@ import {
   type ItemChangeEvent,
   type ItemReorderEvent,
   type MoveToPinnedTopEvent,
+  type NowIndicatorMode,
   type PinnedTopItem,
   type PinnedTopMoveEvent,
   type RangeSelectEvent,
@@ -33,11 +35,25 @@ const columnLayout = ref<ColumnLayout>(params.get("columns") === "days" ? "days"
 const step = ref(10);
 const density = ref(14);
 const showNow = ref(true);
+const nowIndicator = ref<NowIndicatorMode>("line");
+const collapseEmpty = ref(false);
 const theme = ref<ThemeName>("default");
 const now = "11:23";
 
 const columns = computed(() => (columnLayout.value === "rooms" ? roomColumns() : dayRoomColumns()));
 const colIds = computed(() => leafIds(columns.value));
+const backgroundRanges = computed<BackgroundRange[]>(() => [
+  { id: "open", start: "09:30", end: "17:30", kind: "business", label: "Business hours" },
+  {
+    id: "lunch",
+    start: "12:00",
+    end: "12:30",
+    kind: "blocked",
+    label: "Lunch break",
+    reason: "Lunch break",
+    collapsible: true,
+  },
+]);
 const items = ref<Booking[]>(makeBookings(colIds.value, density.value, toMinutes(now)));
 const pinnedItems = ref<QueueItem[]>([
   { id: "queue-1", column: colIds.value[0] ?? "room-a", order: 0, duration: 20, title: "All-day VIP hold" },
@@ -63,19 +79,8 @@ watch([columnLayout, density], () => {
 
 const themeClass = computed(() => (theme.value === "default" ? "" : `et-theme-astryx-${theme.value}`));
 
-const isLunch = (start: number, end: number) => start < 12 * 60 + 30 && end > 12 * 60;
-const isCellDisabled = (cell: CellInfo) => isLunch(cell.start, cell.end);
-
-function canDropItem(event: ItemChangeEvent<TimetableItem>) {
-  return isLunch(event.start, event.end) ? "Lunch break" : true;
-}
-
-function canSelectRange(event: RangeSelectEvent) {
-  return isLunch(event.start, event.end) ? "Lunch break" : true;
-}
-
-function canDropExternal(event: ExternalDropEvent) {
-  return isLunch(event.start, event.end) ? "Lunch break" : true;
+function onCollapsedRangeToggle(range: CollapsedRangeSummary, expanded: boolean) {
+  statusText.value = `Collapsed range ${formatMinutes(range.start)}–${formatMinutes(range.end)} expanded=${expanded}`;
 }
 
 function onItemClick(item: TimetableItem) {
@@ -248,8 +253,19 @@ function scrollToNow() {
         <input v-model.number="density" type="range" min="2" max="30" />
       </label>
       <label>
+        <input v-model="collapseEmpty" type="checkbox" />
+        Collapse empty
+      </label>
+      <label>
         <input v-model="showNow" type="checkbox" />
         Now ({{ now }})
+      </label>
+      <label>
+        Now style
+        <select v-model="nowIndicator" :disabled="!showNow">
+          <option value="row">Row</option>
+          <option value="line">Line</option>
+        </select>
       </label>
       <button type="button" class="demo-btn" :disabled="!showNow" @click="scrollToNow">Scroll to now</button>
     </div>
@@ -271,6 +287,8 @@ function scrollToNow() {
         ref="table"
         :items="items"
         :columns="columns"
+        :background-ranges="backgroundRanges"
+        :collapse-empty-ranges="collapseEmpty"
         :pinned-top-items="visiblePinned"
         pinned-top-label="Queue"
         start="09:00"
@@ -278,14 +296,12 @@ function scrollToNow() {
         :step="step"
         :mode="mode"
         :now="showNow ? now : null"
+        :now-indicator="nowIndicator"
         :active-item-id="selectedId"
         resize-edges="both"
         aria-label="Vue studio bookings"
-        :is-cell-disabled="isCellDisabled"
-        :can-drop-item="canDropItem"
-        :can-select-range="canSelectRange"
-        :can-drop-external="canDropExternal"
         :external-drop-duration="externalDropDuration"
+        @collapsed-range-toggle="onCollapsedRangeToggle"
         @item-click="onItemClick"
         @item-double-click="onItemDoubleClick"
         @header-click="onHeaderClick"

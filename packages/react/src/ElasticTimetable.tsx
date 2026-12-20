@@ -1,14 +1,21 @@
 // biome-ignore-all lint/a11y/useSemanticElements: the layout needs CSS Grid (rows that size to their tallest cell, bars spanning rows), which native <table> elements cannot provide, so ARIA table roles carry the semantics instead.
 // biome-ignore-all lint/a11y/useFocusableInteractive: row/columnheader/rowheader are static structure inside role="table" or role="grid"; in a grid, focus moves between the cells' buttons and cards (roving tabindex, see keyboard.ts), not onto rows or headers.
 import {
+  type BackgroundRange,
   type CardPlacement,
   type CellInfo,
+  type CollapsedRangeSummary,
   type ColumnDef,
   type ColumnHeaderMeta,
+  collapsedRangeKey,
+  composeCellDisabled,
+  computeCollapsedRanges,
   computeLayout,
+  computeNowIndicator,
   DEFAULT_VIRTUALIZE_THRESHOLD,
   type DragMessage,
   type DropResult,
+  defaultCollapsedRangeLabel,
   type EditKind,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
@@ -22,6 +29,7 @@ import {
   type LayoutOptions,
   type LeafColumn,
   type MoveToPinnedTopEvent,
+  type NowIndicatorMode,
   type PinnedTopItem,
   type PinnedTopMoveEvent,
   type RangeSelectEvent,
@@ -29,6 +37,7 @@ import {
   type RenderPinnedTopItemContext,
   type ResizeEdges,
   type Row,
+  resolveBackgroundRanges,
   type ScheduleFromPinnedTopEvent,
   type ScrollToOptions,
   type TimeInput,
@@ -37,6 +46,7 @@ import {
   type VirtualizeOption,
 } from "@blueheart0/elastic-timetable";
 import {
+  bodyRowTracks,
   buildFindRowEntries,
   buildGridColumnStyles,
   clampPosition,
@@ -98,9 +108,12 @@ import { useRangeSelect } from "./useRangeSelect.js";
 import { useVirtualWindow } from "./useVirtualWindow.js";
 
 export type {
+  BackgroundRange,
   CellInfo,
+  CollapsedRangeSummary,
   ElasticTimetableHandle,
   ExternalDropEvent,
+  NowIndicatorMode,
   PinnedTopItem,
   RenderItemContext,
   RenderPinnedTopItemContext,
@@ -112,6 +125,14 @@ export interface ElasticTimetableProps<T extends TimetableItem, P extends Pinned
   extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Declarative business/break/blocked/custom background time bands. */
+  readonly backgroundRanges?: readonly BackgroundRange[];
+  /** Collapses contiguous empty rows (`true` = 2+, or a minimum run length) and full-width collapsible bands. */
+  readonly collapseEmptyRanges?: boolean | number;
+  /** Custom label content for a collapsed range toggle button. */
+  readonly renderCollapsedRange?: (range: CollapsedRangeSummary) => ReactNode;
+  /** Fired when the user toggles a collapsed range open. */
+  readonly onCollapsedRangeToggle?: (range: CollapsedRangeSummary, expanded: boolean) => void;
   /** Items pinned in a sticky band above the timed body rows (e.g. all-day or unscheduled queue). Pass `[]` for an empty drop band. */
   readonly pinnedTopItems?: readonly P[];
   /** Label shown in the pinned top band's row header. Defaults to `"All day"`. */
@@ -134,6 +155,8 @@ export interface ElasticTimetableProps<T extends TimetableItem, P extends Pinned
   readonly ref?: Ref<ElasticTimetableHandle>;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
+  /** Visual style of `now`: highlight the row background (`"row"`, default) or draw a proportional line (`"line"`). */
+  readonly nowIndicator?: NowIndicatorMode;
   /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
   readonly activeItemId?: string | null;
   readonly virtualize?: VirtualizeOption;
@@ -192,6 +215,7 @@ const defaultRenderColumnHeader = (cell: HeaderCell, meta: ColumnHeaderMeta): Re
   );
 };
 const EMPTY_HEADER_META: ColumnHeaderMeta = { barLanes: 0, hiddenBars: 0, itemCount: 0 };
+const EMPTY_EXPANDED_KEYS = new Set<string>();
 
 // useLayoutEffect warns during server rendering; sticky header measurements only run in the browser.
 const useIsomorphicLayoutEffect = typeof document === "undefined" ? () => {} : useLayoutEffect;
@@ -202,6 +226,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   const {
     items,
     columns,
+    backgroundRanges,
+    collapseEmptyRanges,
+    renderCollapsedRange = defaultCollapsedRangeLabel,
+    onCollapsedRangeToggle,
     pinnedTopItems,
     pinnedTopLabel = "All day",
     pinnedTopDropDuration,
@@ -225,6 +253,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     maxBarLanes,
     nextDayColumn,
     now,
+    nowIndicator = "row",
     activeItemId,
     virtualize = "auto",
     virtualizeThreshold = DEFAULT_VIRTUALIZE_THRESHOLD,
@@ -286,9 +315,31 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     [pinnedTopItems],
   );
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const nowRow = useMemo(
-    () => (now === null || now === undefined ? -1 : findRowForTime(layout.rows, now)),
-    [now, layout.rows],
+  const nowInfo = useMemo(() => computeNowIndicator(layout.rows, now), [layout.rows, now]);
+  const nowRow = nowInfo?.row ?? -1;
+  const resolvedRanges = useMemo(() => resolveBackgroundRanges(backgroundRanges, layout), [backgroundRanges, layout]);
+  const { isCellDisabled: effectiveIsCellDisabled, getCellDisabledReason } = useMemo(
+    () => composeCellDisabled(isCellDisabled, resolvedRanges.disabledCellReasons),
+    [isCellDisabled, resolvedRanges.disabledCellReasons],
+  );
+  const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(EMPTY_EXPANDED_KEYS);
+  const collapseEnabled = Boolean(collapseEmptyRanges);
+  const prevCollapseEnabledRef = useRef(collapseEnabled);
+  useEffect(() => {
+    if (!prevCollapseEnabledRef.current && collapseEnabled) {
+      setExpandedKeys((prev) => (prev.size === 0 ? prev : EMPTY_EXPANDED_KEYS));
+    }
+    prevCollapseEnabledRef.current = collapseEnabled;
+  }, [collapseEnabled]);
+  const collapsed = useMemo(
+    () =>
+      computeCollapsedRanges(layout, {
+        collapseEmptyRanges,
+        backgroundRanges: resolvedRanges.bands,
+        nowRow,
+        expandedKeys,
+      }),
+    [layout, collapseEmptyRanges, resolvedRanges.bands, nowRow, expandedKeys],
   );
   const { cardsByCell, cardsByRow, rowsByItem, bars } = useMemo(() => indexPlacements(layout), [layout]);
   const headerMeta = useMemo(() => computeColumnHeaderMeta(layout), [layout]);
@@ -306,7 +357,15 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     [layout.columns],
   );
   const pinnedTopKey = hasPinnedTop ? (pinnedTopGroup?.maxLines ?? 1) : 0;
-  const visible = useVirtualWindow(virtual, refs, layout.rows, columnCount, hasCustomColumnWidths, pinnedTopKey);
+  const visible = useVirtualWindow(
+    virtual,
+    refs,
+    layout.rows,
+    columnCount,
+    hasCustomColumnWidths,
+    pinnedTopKey,
+    collapsed.hiddenRows,
+  );
   const [first, last, firstColumn, lastColumn] = virtual ? visible.range : [0, rowCount, 0, columnCount];
   const allCards = virtual && visible.contentVaries;
 
@@ -332,10 +391,23 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       minLines,
       ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
       ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
-      isCellDisabled,
+      isCellDisabled: effectiveIsCellDisabled,
+      getCellDisabledReason,
       canDropItem,
     }),
-    [columns, start, end, step, mode, minLines, maxBarLanes, nextDayColumn, isCellDisabled, canDropItem],
+    [
+      columns,
+      start,
+      end,
+      step,
+      mode,
+      minLines,
+      maxBarLanes,
+      nextDayColumn,
+      effectiveIsCellDisabled,
+      getCellDisabledReason,
+      canDropItem,
+    ],
   );
 
   const guardedCanDrop = useCallback(
@@ -372,7 +444,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     itemById: pinnedItemById,
     rootRef,
     cornerRef,
-    isCellDisabled,
+    isCellDisabled: effectiveIsCellDisabled,
+    getCellDisabledReason,
     pinnedTopDropDuration,
     onPinnedTopItemSchedule,
     canScheduleFromPinnedTop,
@@ -386,7 +459,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     layout,
     rootRef,
     cornerRef,
-    isCellDisabled,
+    isCellDisabled: effectiveIsCellDisabled,
+    getCellDisabledReason,
     onRangeSelect,
     canSelectRange,
   });
@@ -397,10 +471,11 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       resolveExternalDrag(rootRef.current, event.target, event.dataTransfer, {
         layout,
         externalDropDuration,
-        isCellDisabled,
+        isCellDisabled: effectiveIsCellDisabled,
+        getCellDisabledReason,
         canDropExternal,
       }),
-    [layout, externalDropDuration, isCellDisabled, canDropExternal],
+    [layout, externalDropDuration, effectiveIsCellDisabled, getCellDisabledReason, canDropExternal],
   );
   const onDragOver = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
@@ -437,9 +512,13 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       rowCount,
       columnCount,
       pageSize: PAGE_ROWS,
-      targets: (row, column) => targetCount(cardsByCell.get(`${row}:${column}`)?.length ?? 0, cellTargets, itemTargets),
+      isHiddenRow: collapsed.hiddenRows.size > 0 ? (row) => collapsed.hiddenRows.has(row) : undefined,
+      targets: (row, column) =>
+        collapsed.byStartRow.has(row)
+          ? 1
+          : targetCount(cardsByCell.get(`${row}:${column}`)?.length ?? 0, cellTargets, itemTargets),
     }),
-    [rowCount, columnCount, cardsByCell, cellTargets, itemTargets],
+    [rowCount, columnCount, cardsByCell, cellTargets, itemTargets, collapsed.hiddenRows, collapsed.byStartRow],
   );
   const [, setFocusRequest] = useState(0);
   const [focusPos, setFocusPos] = useState<GridPosition | null>(null);
@@ -510,6 +589,9 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         }
       }
       const from = parsePosition((event.target as HTMLElement).closest<HTMLElement>("[data-et-pos]")?.dataset.etPos);
+      if (from && collapsed.byStartRow.has(from.row) && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        return;
+      }
       const to =
         from &&
         nextPosition(from, { key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, rtl: isRtl() }, shape);
@@ -518,7 +600,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       moveFocus.current = true;
       setFocusPos(to);
     },
-    [shape, edit, pinnedEdit, rangeSelect, onItemContextMenu, isRtl],
+    [shape, edit, pinnedEdit, rangeSelect, onItemContextMenu, isRtl, collapsed.byStartRow],
   );
   const onContextMenu = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
@@ -577,9 +659,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   useLayoutEffect(() => {
     if (!moveFocus.current || !active) return;
     moveFocus.current = false;
-    rootRef.current
-      ?.querySelector<HTMLElement>(`[data-et-pos="${positionKey(active.row, active.column, active.index)}"]`)
-      ?.focus();
+    const targetKey = collapsed.byStartRow.has(active.row)
+      ? positionKey(active.row, 0, 0)
+      : positionKey(active.row, active.column, active.index);
+    rootRef.current?.querySelector<HTMLElement>(`[data-et-pos="${targetKey}"]`)?.focus();
   });
 
   useLayoutEffect(() => {
@@ -631,11 +714,14 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         setFocusRequest((n) => n + 1);
         return true;
       },
-      scrollToTime: (time, options) => scrollToRow(findRowForTime(layout.rows, time), options),
+      scrollToTime: (time, options) => {
+        const rawRow = findRowForTime(layout.rows, time);
+        return rawRow >= 0 ? scrollToRow(collapsed.ownerByRow.get(rawRow) ?? rawRow, options) : false;
+      },
       scrollToNow: (options) => (nowRow >= 0 ? scrollToRow(nowRow, options) : false),
       scrollToColumn: (columnId, options) => scrollToColumnDom(rootRef.current, cornerRef.current, columnId, options),
     }),
-    [itemTargets, layout, cardsByCell, cellTargets, scrollToRow, nowRow],
+    [itemTargets, layout, cardsByCell, cellTargets, scrollToRow, nowRow, collapsed.ownerByRow],
   );
 
   const dropAnchorRef = useRef<HTMLSpanElement>(null);
@@ -665,6 +751,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   );
 
   const columnStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths);
+  const nonVirtualTracks =
+    collapsed.hiddenRows.size > 0
+      ? bodyRowTracks(layout.rows, 0, layout.rows.length, undefined, collapsed.hiddenRows)
+      : `repeat(${rowCount}, auto)`;
   const gridStyle: CSSProperties = {
     ...style,
     ...({
@@ -674,7 +764,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         : {}),
       gridTemplateColumns: columnStyles["grid-template-columns"],
     } as CSSProperties),
-    gridTemplateRows: `repeat(${topRows}, auto) ${virtual ? visible.tracks : `repeat(${rowCount}, auto)`}`,
+    gridTemplateRows: `repeat(${topRows}, auto) ${virtual ? visible.tracks : nonVirtualTracks}`,
   };
   const bodyRow = (rowIndex: number) => topRows + rowIndex + 1;
   const bodyColumn = (columnIndex: number) => columnIndex + 2;
@@ -692,17 +782,66 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   const activeItemRows = activeItemId ? rowsByItem.get(activeItemId) : undefined;
   const linkedItemRows = linkedItemId ? rowsByItem.get(linkedItemId) : undefined;
   const rowsToRender = computeRowsToRender(first, last, active?.row, pinned?.row);
+  const showNowHighlight = nowIndicator === "row";
   const bodyRows: ReactNode[] = [];
   for (const r of rowsToRender) {
+    if (collapsed.hiddenRows.has(r)) continue;
     const row = layout.rows[r];
     if (!row) continue;
+    const summary = collapsed.byStartRow.get(row.index);
     const isActiveRow = active?.row === row.index;
+    if (summary) {
+      const rangeKey = collapsedRangeKey(summary.rowStart, summary.rowEnd);
+      const gRow = bodyRow(row.index);
+      bodyRows.push(
+        <div role="row" className="et-row et-row--collapsed" key={`c${row.index}`} aria-rowindex={gRow}>
+          <div
+            role="rowheader"
+            className="et-time et-time--collapsed"
+            data-row={row.index}
+            aria-colindex={virtual ? 1 : undefined}
+            style={{ gridRow: gRow, gridColumn: 1 }}
+          >
+            {`${formatMinutes(summary.start)}–${formatMinutes(summary.end)}`}
+          </div>
+          {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-colindex and aria-colspan are supported by both "cell" and "gridcell"; the rule cannot see the role through the expression. */}
+          <div
+            role={interactive ? "gridcell" : "cell"}
+            className="et-collapsed-cell"
+            data-collapsed-range={rangeKey}
+            aria-colindex={virtual ? 2 : undefined}
+            aria-colspan={columnCount}
+            style={{ gridRow: gRow, gridColumn: "2 / -1" }}
+          >
+            <button
+              type="button"
+              className="et-collapsed-toggle"
+              aria-expanded={false}
+              tabIndex={interactive ? (isActiveRow ? 0 : -1) : undefined}
+              data-et-pos={interactive ? positionKey(row.index, 0, 0) : undefined}
+              onClick={() => {
+                setExpandedKeys((prev) => {
+                  const next = new Set(prev);
+                  next.add(rangeKey);
+                  return next;
+                });
+                onCollapsedRangeToggle?.(summary, true);
+              }}
+            >
+              {renderCollapsedRange(summary)}
+            </button>
+          </div>
+        </div>,
+      );
+      continue;
+    }
     bodyRows.push(
       <BodyRow<T>
         key={`r${row.index}`}
         row={row}
         gridRow={bodyRow(row.index)}
         isNow={row.index === nowRow}
+        showNowHighlight={showNowHighlight}
         columns={layout.columns}
         firstColumn={firstColumn}
         lastColumn={lastColumn}
@@ -714,7 +853,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         renderItem={renderItem}
         itemClassName={itemClassName}
         cellClassName={cellClassName}
-        isCellDisabled={isCellDisabled}
+        isCellDisabled={effectiveIsCellDisabled}
         renderTime={renderTime}
         onItemClick={onItemClick}
         onItemDoubleClick={onItemDoubleClick}
@@ -1038,6 +1177,39 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         </div>
       )}
 
+      {resolvedRanges.bands.map((band) => {
+        if (
+          !(
+            band.rowEnd >= first &&
+            band.rowStart < last &&
+            band.columnIndex >= firstColumn &&
+            band.columnIndex < lastColumn
+          )
+        ) {
+          return null;
+        }
+        const owner = collapsed.ownerByRow.get(band.rowStart);
+        if (owner !== undefined && collapsed.ownerByRow.get(band.rowEnd) === owner) {
+          return null;
+        }
+        const bandClasses = ["et-bg-range", `et-bg-range--${band.kind}`, band.className].filter(Boolean).join(" ");
+        return (
+          <div
+            key={`bg:${band.key}`}
+            className={bandClasses}
+            aria-hidden="true"
+            data-range-kind={band.kind}
+            data-range-id={band.id}
+            style={{
+              gridRow: `${bodyRow(band.rowStart)} / ${bodyRow(band.rowEnd) + 1}`,
+              gridColumn: bodyColumn(band.columnIndex),
+            }}
+          >
+            {band.label && <span className="et-bg-range-label">{band.label}</span>}
+          </div>
+        );
+      })}
+
       {bodyRows}
 
       {bars.map((p) => {
@@ -1071,6 +1243,20 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
           />
         );
       })}
+
+      {nowIndicator === "line" && nowInfo !== null && rowsToRender.includes(nowInfo.row) && (
+        <div
+          className="et-now-line"
+          aria-hidden="true"
+          data-now-row={nowInfo.row}
+          style={
+            {
+              gridRow: bodyRow(nowInfo.row),
+              "--et-now-offset": `${(nowInfo.offset * 100).toFixed(4)}%`,
+            } as CSSProperties
+          }
+        />
+      )}
 
       {drag?.segments.map((seg, i) => (
         <div
@@ -1202,6 +1388,7 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly row: Row;
   readonly gridRow: number;
   readonly isNow: boolean;
+  readonly showNowHighlight: boolean;
   readonly columns: TimetableLayout["columns"];
   readonly firstColumn: number;
   readonly lastColumn: number;
@@ -1243,6 +1430,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     row,
     gridRow,
     isNow,
+    showNowHighlight,
     columns,
     firstColumn,
     lastColumn,
@@ -1307,7 +1495,12 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     const info: CellInfo = { column: column.id, row: row.index, start: row.start, end: row.end };
     const disabled = isCellDisabled?.(info, column) ?? false;
     const extraCellClass = cellClassName?.(info, column);
-    const cellClasses = ["et-cell", isNow && "et-cell--now", disabled && "et-cell--disabled", extraCellClass]
+    const cellClasses = [
+      "et-cell",
+      isNow && showNowHighlight && "et-cell--now",
+      disabled && "et-cell--disabled",
+      extraCellClass,
+    ]
       .filter(Boolean)
       .join(" ");
     const cellReorderPreview = reorderPreview && reorderPreview.columnIndex === column.index ? reorderPreview : null;

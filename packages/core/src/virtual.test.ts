@@ -87,4 +87,14 @@ describe("virtualization math", () => {
     );
     expect(bodyRowTracks(rows([1, 1]), 0, 2, () => "10px")).toBe("repeat(2, auto)");
   });
+
+  it("collapses hiddenRows to 0px and excludes them from measured height ratios", () => {
+    const hidden = new Set([1, 2]);
+    const measured = new Float64Array([66, 999, 999, Number.NaN]);
+    const sized = rowSizes(rows([1, 1, 1, 1]), DEFAULT_METRICS, measured, hidden);
+    expect(sized.ratio).toBe(2);
+    expect([...sized.sizes]).toEqual([66, 0, 0, 66]);
+    expect([...sized.offsets]).toEqual([0, 66, 66, 66, 132]);
+    expect(bodyRowTracks(rows([1, 1, 1, 1]), 0, 4, undefined, hidden)).toBe("auto repeat(2, 0px) auto");
+  });
 });

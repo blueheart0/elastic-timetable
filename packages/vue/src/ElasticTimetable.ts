@@ -1,12 +1,19 @@
 import {
+  type BackgroundRange,
   type CardPlacement,
   type CellInfo,
+  type CollapsedRangeSummary,
   type ColumnDef,
   type ColumnHeaderMeta,
+  collapsedRangeKey,
+  composeCellDisabled,
+  computeCollapsedRanges,
   computeLayout,
+  computeNowIndicator,
   DEFAULT_VIRTUALIZE_THRESHOLD,
   type DragMessage,
   type DropResult,
+  defaultCollapsedRangeLabel,
   type EditKind,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
@@ -20,6 +27,7 @@ import {
   type LayoutOptions,
   type LeafColumn,
   type MoveToPinnedTopEvent,
+  type NowIndicatorMode,
   type PinnedTopItem,
   type PinnedTopMoveEvent,
   type RangeSelectEvent,
@@ -27,6 +35,7 @@ import {
   type RenderPinnedTopItemContext,
   type ResizeEdges,
   type Row,
+  resolveBackgroundRanges,
   type ScheduleFromPinnedTopEvent,
   type ScrollToOptions,
   type SpanMode,
@@ -35,6 +44,7 @@ import {
   type VirtualizeOption,
 } from "@blueheart0/elastic-timetable";
 import {
+  bodyRowTracks,
   buildFindRowEntries,
   buildGridColumnStyles,
   clampPosition,
@@ -100,6 +110,14 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Declarative business/break/blocked/custom background time bands. */
+  readonly backgroundRanges?: readonly BackgroundRange[];
+  /** Collapses contiguous empty rows (`true` = 2+, or a minimum run length) and full-width collapsible bands. */
+  readonly collapseEmptyRanges?: boolean | number;
+  /** Custom label content for a collapsed range toggle button. */
+  readonly renderCollapsedRange?: (range: CollapsedRangeSummary) => VNodeChild;
+  /** Fired when the user toggles a collapsed range open. */
+  readonly onCollapsedRangeToggle?: (range: CollapsedRangeSummary, expanded: boolean) => void;
   readonly pinnedTopItems?: readonly P[];
   readonly pinnedTopLabel?: string;
   readonly pinnedTopDropDuration?: number | ((item: P) => number);
@@ -117,6 +135,8 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly canMovePinnedTopItem?: (event: PinnedTopMoveEvent<P>) => DropResult;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
+  /** Visual style of `now`: highlight the row background (`"row"`, default) or draw a proportional line (`"line"`). */
+  readonly nowIndicator?: NowIndicatorMode;
   /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
   readonly activeItemId?: string | null;
   readonly virtualize?: VirtualizeOption;
@@ -163,6 +183,8 @@ export interface ElasticTimetableSlots<
   time?: (ctx: { readonly row: Row }) => VNode[];
   "column-header"?: (ctx: { readonly cell: HeaderCell; readonly meta: ColumnHeaderMeta }) => VNode[];
   columnHeader?: (ctx: { readonly cell: HeaderCell; readonly meta: ColumnHeaderMeta }) => VNode[];
+  "collapsed-range"?: (ctx: { readonly range: CollapsedRangeSummary }) => VNode[];
+  collapsedRange?: (ctx: { readonly range: CollapsedRangeSummary }) => VNode[];
 }
 
 const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<T>): VNodeChild =>
@@ -182,6 +204,7 @@ const defaultRenderColumnHeader = (cell: HeaderCell, meta: ColumnHeaderMeta): VN
   ];
 };
 const EMPTY_HEADER_META: ColumnHeaderMeta = { barLanes: 0, hiddenBars: 0, itemCount: 0 };
+const EMPTY_EXPANDED_KEYS = new Set<string>();
 
 const armFind = (el: unknown) => {
   if (el instanceof HTMLDivElement && !("armed" in el.dataset)) {
@@ -196,6 +219,16 @@ const ElasticTimetableImpl = defineComponent({
   props: {
     items: { type: Array as PropType<readonly TimetableItem[]>, required: true },
     columns: { type: Array as PropType<readonly ColumnDef[]>, required: true },
+    backgroundRanges: { type: Array as PropType<readonly BackgroundRange[]>, default: undefined },
+    collapseEmptyRanges: { type: [Boolean, Number] as PropType<boolean | number>, default: undefined },
+    renderCollapsedRange: {
+      type: Function as PropType<(range: CollapsedRangeSummary) => VNodeChild>,
+      default: defaultCollapsedRangeLabel,
+    },
+    onCollapsedRangeToggle: {
+      type: Function as PropType<(range: CollapsedRangeSummary, expanded: boolean) => void>,
+      default: undefined,
+    },
     start: { type: [String, Number, Date] as PropType<TimeInput>, required: true },
     end: { type: [String, Number, Date] as PropType<TimeInput>, required: true },
     step: { type: Number, required: true },
@@ -207,6 +240,7 @@ const ElasticTimetableImpl = defineComponent({
       default: undefined,
     },
     now: { type: [String, Number, Date, Object] as PropType<TimeInput | null>, default: undefined },
+    nowIndicator: { type: String as PropType<NowIndicatorMode>, default: "row" },
     activeItemId: { type: String as PropType<string | null>, default: undefined },
     virtualize: { type: [Boolean, String] as PropType<VirtualizeOption>, default: "auto" },
     virtualizeThreshold: { type: Number, default: DEFAULT_VIRTUALIZE_THRESHOLD },
@@ -345,19 +379,6 @@ const ElasticTimetableImpl = defineComponent({
     const cornerRef = shallowRef<HTMLDivElement | null>(null);
     const dropAnchorRef = shallowRef<HTMLSpanElement | null>(null);
 
-    const layoutOptions = computed(() => ({
-      columns: props.columns,
-      start: props.start,
-      end: props.end,
-      step: props.step,
-      mode: props.mode,
-      minLines: props.minLines,
-      ...(props.maxBarLanes === undefined ? {} : { maxBarLanes: props.maxBarLanes }),
-      ...(props.nextDayColumn === undefined ? {} : { nextDayColumn: props.nextDayColumn }),
-      isCellDisabled: props.isCellDisabled,
-      canDropItem: props.canDropItem,
-    }));
-
     const layout = computed(() =>
       computeLayout(props.items, props.columns, {
         start: props.start,
@@ -376,9 +397,44 @@ const ElasticTimetableImpl = defineComponent({
     );
     const pinnedItemById = computed(() => new Map((props.pinnedTopItems ?? []).map((item) => [item.id, item])));
     const itemById = computed(() => new Map(props.items.map((item) => [item.id, item])));
-    const nowRow = computed(() =>
-      props.now === null || props.now === undefined ? -1 : findRowForTime(layout.value.rows, props.now),
+    const nowInfo = computed(() => computeNowIndicator(layout.value.rows, props.now));
+    const nowRow = computed(() => nowInfo.value?.row ?? -1);
+    const resolvedRanges = computed(() => resolveBackgroundRanges(props.backgroundRanges, layout.value));
+    const disabledComposition = computed(() =>
+      composeCellDisabled(props.isCellDisabled, resolvedRanges.value.disabledCellReasons),
     );
+    const expandedKeys = shallowRef<ReadonlySet<string>>(EMPTY_EXPANDED_KEYS);
+    watch(
+      () => Boolean(props.collapseEmptyRanges),
+      (enabled, prev) => {
+        if (!prev && enabled && expandedKeys.value.size > 0) {
+          expandedKeys.value = EMPTY_EXPANDED_KEYS;
+        }
+      },
+    );
+    const collapsed = computed(() =>
+      computeCollapsedRanges(layout.value, {
+        collapseEmptyRanges: props.collapseEmptyRanges,
+        backgroundRanges: resolvedRanges.value.bands,
+        nowRow: nowRow.value,
+        expandedKeys: expandedKeys.value,
+      }),
+    );
+
+    const layoutOptions = computed(() => ({
+      columns: props.columns,
+      start: props.start,
+      end: props.end,
+      step: props.step,
+      mode: props.mode,
+      minLines: props.minLines,
+      ...(props.maxBarLanes === undefined ? {} : { maxBarLanes: props.maxBarLanes }),
+      ...(props.nextDayColumn === undefined ? {} : { nextDayColumn: props.nextDayColumn }),
+      isCellDisabled: disabledComposition.value.isCellDisabled,
+      getCellDisabledReason: disabledComposition.value.getCellDisabledReason,
+      canDropItem: props.canDropItem,
+    }));
+
     const placements = computed(() => indexPlacements(layout.value));
     const headerMeta = computed(() => computeColumnHeaderMeta(layout.value));
     const hasCustomColumnWidths = computed(() =>
@@ -472,7 +528,8 @@ const ElasticTimetableImpl = defineComponent({
       itemById: pinnedItemById.value,
       getRoot: () => rootRef.value,
       getCorner: () => cornerRef.value,
-      isCellDisabled: props.isCellDisabled,
+      isCellDisabled: disabledComposition.value.isCellDisabled,
+      getCellDisabledReason: disabledComposition.value.getCellDisabledReason,
       pinnedTopDropDuration: props.pinnedTopDropDuration,
       onPinnedTopItemSchedule: props.onPinnedTopItemSchedule,
       canScheduleFromPinnedTop: props.canScheduleFromPinnedTop,
@@ -492,7 +549,8 @@ const ElasticTimetableImpl = defineComponent({
       layout: layout.value,
       getRoot: () => rootRef.value,
       getCorner: () => cornerRef.value,
-      isCellDisabled: props.isCellDisabled,
+      isCellDisabled: disabledComposition.value.isCellDisabled,
+      getCellDisabledReason: disabledComposition.value.getCellDisabledReason,
       onRangeSelect: props.onRangeSelect,
       canSelectRange: props.canSelectRange,
     });
@@ -517,12 +575,15 @@ const ElasticTimetableImpl = defineComponent({
       rowCount: layout.value.rows.length,
       columnCount: layout.value.columns.length,
       pageSize: PAGE_ROWS,
+      isHiddenRow: collapsed.value.hiddenRows.size > 0 ? (row) => collapsed.value.hiddenRows.has(row) : undefined,
       targets: (row, column) =>
-        targetCount(
-          placements.value.cardsByCell.get(`${row}:${column}`)?.length ?? 0,
-          cellTargets.value,
-          itemTargets.value,
-        ),
+        collapsed.value.byStartRow.has(row)
+          ? 1
+          : targetCount(
+              placements.value.cardsByCell.get(`${row}:${column}`)?.length ?? 0,
+              cellTargets.value,
+              itemTargets.value,
+            ),
     }));
     const active = computed(() =>
       interactive.value
@@ -533,11 +594,10 @@ const ElasticTimetableImpl = defineComponent({
     const focusActiveTarget = () => {
       if (!moveFocus || !active.value) return;
       moveFocus = false;
-      rootRef.value
-        ?.querySelector<HTMLElement>(
-          `[data-et-pos="${positionKey(active.value.row, active.value.column, active.value.index)}"]`,
-        )
-        ?.focus();
+      const targetKey = collapsed.value.byStartRow.has(active.value.row)
+        ? positionKey(active.value.row, 0, 0)
+        : positionKey(active.value.row, active.value.column, active.value.index);
+      rootRef.value?.querySelector<HTMLElement>(`[data-et-pos="${targetKey}"]`)?.focus();
     };
 
     const scheduleFindReady = () => {
@@ -664,9 +724,10 @@ const ElasticTimetableImpl = defineComponent({
           layout.value.columns.length,
           hasCustomColumnWidths.value,
           hasPinnedTop.value ? (pinnedTopGroup.value?.maxLines ?? 1) : 0,
+          collapsed.value.hiddenRows,
         ] as const,
-      ([isVirtual, rows, colCount, customWidths]) => {
-        virtualController.syncData(rows, colCount, customWidths);
+      ([isVirtual, rows, colCount, customWidths, , hiddenRows]) => {
+        virtualController.syncData(rows, colCount, customWidths, hiddenRows);
         if (isVirtual && rootRef.value) {
           void nextTick(() => virtualController.recomputeWindow(getRefs()));
         }
@@ -718,7 +779,10 @@ const ElasticTimetableImpl = defineComponent({
         });
         return true;
       },
-      scrollToTime: (time, options) => scrollToRow(findRowForTime(layout.value.rows, time), options),
+      scrollToTime: (time, options) => {
+        const rawRow = findRowForTime(layout.value.rows, time);
+        return rawRow >= 0 ? scrollToRow(collapsed.value.ownerByRow.get(rawRow) ?? rawRow, options) : false;
+      },
       scrollToNow: (options) => (nowRow.value >= 0 ? scrollToRow(nowRow.value, options) : false),
       scrollToColumn: (columnId, options) => scrollToColumnDom(rootRef.value, cornerRef.value, columnId, options),
     };
@@ -743,6 +807,13 @@ const ElasticTimetableImpl = defineComponent({
       }
       const posEl = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-et-pos]") : null;
       const from = parsePosition(posEl?.dataset.etPos);
+      if (
+        from &&
+        collapsed.value.byStartRow.has(from.row) &&
+        (event.key === "ArrowLeft" || event.key === "ArrowRight")
+      ) {
+        return;
+      }
       const to =
         from &&
         nextPosition(
@@ -837,7 +908,8 @@ const ElasticTimetableImpl = defineComponent({
       const computedDrag = resolveExternalDrag(rootRef.value, event.target, event.dataTransfer, {
         layout: layout.value,
         externalDropDuration: props.externalDropDuration,
-        isCellDisabled: props.isCellDisabled,
+        isCellDisabled: disabledComposition.value.isCellDisabled,
+        getCellDisabledReason: disabledComposition.value.getCellDisabledReason,
         canDropExternal: props.canDropExternal,
       });
       if (!computedDrag) {
@@ -861,7 +933,8 @@ const ElasticTimetableImpl = defineComponent({
       const computedDrag = resolveExternalDrag(rootRef.value, event.target, event.dataTransfer, {
         layout: layout.value,
         externalDropDuration: props.externalDropDuration,
-        isCellDisabled: props.isCellDisabled,
+        isCellDisabled: disabledComposition.value.isCellDisabled,
+        getCellDisabledReason: disabledComposition.value.getCellDisabledReason,
         canDropExternal: props.canDropExternal,
       });
       externalDrag.value = null;
@@ -878,10 +951,19 @@ const ElasticTimetableImpl = defineComponent({
       rangeController.updateOptions(buildRangeOptions());
 
       const currentLayout = layout.value;
+      const currentCollapsed = collapsed.value;
+      const currentDisabled = disabledComposition.value.isCellDisabled;
+      const currentNowInfo = nowInfo.value;
+      const showNowHighlight = props.nowIndicator === "row";
       const rowCount = currentLayout.rows.length;
       const columnCount = currentLayout.columns.length;
       const isVirtual = virtual.value;
-      virtualController.syncData(currentLayout.rows, columnCount, hasCustomColumnWidths.value);
+      virtualController.syncData(
+        currentLayout.rows,
+        columnCount,
+        hasCustomColumnWidths.value,
+        currentCollapsed.hiddenRows,
+      );
       void virtualTick.value;
       const snap = virtualController.getSnapshot();
       const [first, last, firstColumn, lastColumn] = isVirtual ? snap.range : [0, rowCount, 0, columnCount];
@@ -912,6 +994,9 @@ const ElasticTimetableImpl = defineComponent({
       const pinnedSlot = slots["pinned-top-item"] ?? slots.pinnedTopItem;
       const renderPinnedCard = (ctx: RenderPinnedTopItemContext<PinnedTopItem>) =>
         pinnedSlot ? pinnedSlot(ctx) : props.renderPinnedTopItem(ctx);
+      const collapsedSlot = slots["collapsed-range"] ?? slots.collapsedRange;
+      const renderCollapsed = (summary: CollapsedRangeSummary) =>
+        collapsedSlot ? collapsedSlot({ range: summary }) : props.renderCollapsedRange(summary);
       const renderRowTime = (row: Row) => (slots.time ? slots.time({ row }) : props.renderTime(row));
       const renderCardItem = (ctx: RenderItemContext<TimetableItem>) =>
         slots.item ? slots.item(ctx) : props.renderItem(ctx);
@@ -933,11 +1018,63 @@ const ElasticTimetableImpl = defineComponent({
         props.onPinnedTopItemMove !== undefined;
 
       const bodyRows = rowsToRender.map((r) => {
+        if (currentCollapsed.hiddenRows.has(r)) return null;
         const row = currentLayout.rows[r];
         if (!row) return null;
+        const summary = currentCollapsed.byStartRow.get(row.index);
         const gridRow = bodyRow(row.index);
-        const isNow = row.index === nowRow.value;
         const isActiveRow = currentActive?.row === row.index;
+        if (summary) {
+          const rangeKey = collapsedRangeKey(summary.rowStart, summary.rowEnd);
+          return h(
+            "div",
+            { role: "row", class: "et-row et-row--collapsed", key: `c${row.index}`, "aria-rowindex": gridRow },
+            [
+              h(
+                "div",
+                {
+                  role: "rowheader",
+                  class: "et-time et-time--collapsed",
+                  "data-row": row.index,
+                  "aria-colindex": isVirtual ? 1 : undefined,
+                  style: { gridRow, gridColumn: 1 },
+                },
+                `${formatMinutes(summary.start)}–${formatMinutes(summary.end)}`,
+              ),
+              h(
+                "div",
+                {
+                  role: isInteractive ? "gridcell" : "cell",
+                  class: "et-collapsed-cell",
+                  "data-collapsed-range": rangeKey,
+                  "aria-colindex": isVirtual ? 2 : undefined,
+                  "aria-colspan": columnCount,
+                  style: { gridRow, gridColumn: "2 / -1" },
+                },
+                [
+                  h(
+                    "button",
+                    {
+                      type: "button",
+                      class: "et-collapsed-toggle",
+                      "aria-expanded": "false",
+                      tabindex: isInteractive ? (isActiveRow ? 0 : -1) : undefined,
+                      "data-et-pos": isInteractive ? positionKey(row.index, 0, 0) : undefined,
+                      onClick: () => {
+                        const next = new Set(expandedKeys.value);
+                        next.add(rangeKey);
+                        expandedKeys.value = next;
+                        props.onCollapsedRangeToggle?.(summary, true);
+                      },
+                    },
+                    [renderCollapsed(summary)],
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
+        const isNow = row.index === nowRow.value;
         const activeColumn = isActiveRow && currentActive ? currentActive.column : -1;
         const activeIndex = isActiveRow && currentActive ? currentActive.index : -1;
         const pinColumn = pinned?.row === row.index ? pinned.columnIndex : -1;
@@ -954,9 +1091,14 @@ const ElasticTimetableImpl = defineComponent({
           const cellCards = found ?? [];
           const lanes = currentLayout.barLanes[column.id] ?? 0;
           const info: CellInfo = { column: column.id, row: row.index, start: row.start, end: row.end };
-          const disabled = props.isCellDisabled?.(info, column) ?? false;
+          const disabled = currentDisabled?.(info, column) ?? false;
           const extraCellClass = props.cellClassName?.(info, column);
-          const cellClasses = ["et-cell", isNow && "et-cell--now", disabled && "et-cell--disabled", extraCellClass]
+          const cellClasses = [
+            "et-cell",
+            isNow && showNowHighlight && "et-cell--now",
+            disabled && "et-cell--disabled",
+            extraCellClass,
+          ]
             .filter(Boolean)
             .join(" ");
           const cellReorderPreview =
@@ -1508,10 +1650,63 @@ const ElasticTimetableImpl = defineComponent({
           ]
         : [];
 
+      const bgRangeNodes = resolvedRanges.value.bands
+        .filter((band) => {
+          if (
+            !(
+              band.rowEnd >= first &&
+              band.rowStart < last &&
+              band.columnIndex >= firstColumn &&
+              band.columnIndex < lastColumn
+            )
+          ) {
+            return false;
+          }
+          const owner = currentCollapsed.ownerByRow.get(band.rowStart);
+          return !(owner !== undefined && currentCollapsed.ownerByRow.get(band.rowEnd) === owner);
+        })
+        .map((band) =>
+          h(
+            "div",
+            {
+              key: `bg:${band.key}`,
+              class: ["et-bg-range", `et-bg-range--${band.kind}`, band.className].filter(Boolean).join(" "),
+              "aria-hidden": "true",
+              "data-range-kind": band.kind,
+              "data-range-id": band.id,
+              style: {
+                gridRow: `${bodyRow(band.rowStart)} / ${bodyRow(band.rowEnd) + 1}`,
+                gridColumn: bodyColumn(band.columnIndex),
+              },
+            },
+            band.label ? [h("span", { class: "et-bg-range-label" }, band.label)] : [],
+          ),
+        );
+
+      const nowLineNode =
+        props.nowIndicator === "line" && currentNowInfo !== null && rowsToRender.includes(currentNowInfo.row)
+          ? [
+              h("div", {
+                key: "now-line",
+                class: "et-now-line",
+                "aria-hidden": "true",
+                "data-now-row": currentNowInfo.row,
+                style: {
+                  gridRow: bodyRow(currentNowInfo.row),
+                  "--et-now-offset": `${(currentNowInfo.offset * 100).toFixed(4)}%`,
+                },
+              }),
+            ]
+          : [];
+
       const colStyles = buildGridColumnStyles(currentLayout.columns, hasCustomColumnWidths.value);
+      const nonVirtualTracks =
+        currentCollapsed.hiddenRows.size > 0
+          ? bodyRowTracks(currentLayout.rows, 0, rowCount, undefined, currentCollapsed.hiddenRows)
+          : `repeat(${rowCount}, auto)`;
       const gridStyle = {
         ...colStyles,
-        "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? snap.tracks : `repeat(${rowCount}, auto)`}`,
+        "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? snap.tracks : nonVirtualTracks}`,
       };
 
       const { class: attrClass, style: attrStyle, "aria-label": ariaLabel, ...restAttrs } = attrs;
@@ -1645,8 +1840,10 @@ const ElasticTimetableImpl = defineComponent({
             ]),
           ),
           ...pinnedTopRowNode,
+          ...bgRangeNodes,
           ...bodyRows,
           ...barNodes,
+          ...nowLineNode,
           ...dragNodes,
           ...pinnedScheduleNode,
           ...externalNode,

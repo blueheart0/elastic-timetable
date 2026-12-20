@@ -26,6 +26,13 @@ import {
   groupPinnedTopItems,
   type PinnedTopItem,
 } from "../pinned.js";
+import {
+  composeCellDisabled,
+  computeCollapsedRanges,
+  computeNowIndicator,
+  defaultCollapsedRangeLabel,
+  resolveBackgroundRanges,
+} from "../ranges.js";
 import { computeColumnHeaderMeta, defaultHiddenBarsLabel, indexPlacements } from "../view.js";
 import {
   bodyRowTracks,
@@ -593,6 +600,59 @@ describeFeature(feature, ({ Rule }) => {
         Then('column "b" order places "p1" at 0 and existing "q1" at 1', () => {
           expect(applied.find((x) => x.id === "p1")).toMatchObject({ column: "b", order: 0 });
           expect(applied.find((x) => x.id === "q1")).toMatchObject({ column: "b", order: 1 });
+        });
+      },
+    );
+  });
+
+  Rule("Background ranges, collapsed empty ranges, and proportional now indicator (ranges.ts)", ({ RuleScenario }) => {
+    RuleScenario(
+      "resolveBackgroundRanges, composeCellDisabled, computeCollapsedRanges, and computeNowIndicator work together",
+      ({ Given, When, Then, And }) => {
+        let layout: TimetableLayout;
+        let resolved: ReturnType<typeof resolveBackgroundRanges>;
+        let collapsed: ReturnType<typeof computeCollapsedRanges>;
+
+        Given('columns "a, b" from "09:00" to "12:00" step 30 with an item at "09:00" to "09:30"', () => {
+          layout = computeLayout(
+            [{ id: "m1", column: "a", start: "09:00", end: "09:30" }],
+            [{ id: "a" }, { id: "b" }],
+            { start: "09:00", end: "12:00", step: 30 },
+          );
+        });
+        When("resolving business, collapsible lunch break, and blocked maintenance ranges", () => {
+          resolved = resolveBackgroundRanges(
+            [
+              { start: "09:00", end: "12:00", kind: "business", label: "Open" },
+              { start: "10:00", end: "11:00", kind: "break", label: "Lunch", collapsible: true },
+              { column: "b", start: "09:00", end: "09:30", kind: "blocked", reason: "Maintenance" },
+            ],
+            layout,
+          );
+        });
+        Then('cell "0, 1" is disabled with reason "Maintenance"', () => {
+          const composed = composeCellDisabled(undefined, resolved.disabledCellReasons);
+          const colB = layout.columns[1];
+          expect(colB).toBeDefined();
+          if (!colB) return;
+          expect(composed.isCellDisabled?.({ column: "b", row: 0, start: 540, end: 570 }, colB)).toBe(true);
+          expect(composed.getCellDisabledReason?.({ column: "b", row: 0, start: 540, end: 570 }, colB)).toBe(
+            "Maintenance",
+          );
+        });
+        And('collapsing with now at "11:45" hides only row 3 under summary "10:00–11:00"', () => {
+          const nowPos = computeNowIndicator(layout.rows, "11:45");
+          collapsed = computeCollapsedRanges(layout, {
+            backgroundRanges: resolved.bands,
+            nowRow: nowPos?.row,
+          });
+          expect([...collapsed.hiddenRows]).toEqual([3]);
+          const firstRange = collapsed.ranges[0];
+          expect(firstRange).toBeDefined();
+          if (firstRange) expect(defaultCollapsedRangeLabel(firstRange)).toBe("10:00–11:00 · Lunch");
+        });
+        And('computeNowIndicator places "11:45" at row 5 with offset 0.5', () => {
+          expect(computeNowIndicator(layout.rows, "11:45")).toEqual({ row: 5, offset: 0.5, minutes: 705 });
         });
       },
     );

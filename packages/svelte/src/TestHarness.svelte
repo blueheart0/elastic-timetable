@@ -2,8 +2,10 @@
   import {
     applyItemReorder,
     applyPinnedTopMove,
+    type BackgroundRange,
     type CardPlacement,
     type CellInfo,
+    type CollapsedRangeSummary,
     type ColumnDef,
     type ColumnHeaderMeta,
     type ElasticTimetableHandle,
@@ -44,6 +46,7 @@
     onCellDoubleClick,
     onHeaderClick,
     onItemContextMenu,
+    onCollapsedRangeToggle,
   }: {
     mode?:
       | "slots"
@@ -57,7 +60,8 @@
       | "a2-slot"
       | "pinned"
       | "pinned-slot"
-      | "pinned-readonly";
+      | "pinned-readonly"
+      | "ranges";
     onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
     onRangeSelect?: (event: RangeSelectEvent) => void;
     onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -68,6 +72,7 @@
     onCellDoubleClick?: (cell: CellInfo) => void;
     onHeaderClick?: (cell: HeaderCell, info: HeaderActionInfo) => void;
     onItemContextMenu?: () => void;
+    onCollapsedRangeToggle?: (range: CollapsedRangeSummary, expanded: boolean) => void;
   } = $props();
 
   let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
@@ -322,6 +327,32 @@
   >
     {#snippet pinnedTopItem(ctx: RenderPinnedTopItemContext<PinnedTopItem>)}
       <span>{(ctx.item as QueueItem).title}</span>
+    {/snippet}
+  </ElasticTimetable>
+{:else if mode === "ranges"}
+  {@const bg: BackgroundRange[] = [
+    { id: "biz", start: "09:00", end: "12:00", kind: "business", label: "Open" },
+    { id: "lunch", start: "10:00", end: "11:00", kind: "break", label: "Lunch", collapsible: true },
+    { column: "b", start: "09:30", end: "10:00", kind: "blocked", reason: "Maintenance" },
+  ]}
+  <ElasticTimetable
+    items={[
+      { id: "m1", column: "a", start: "09:00", end: "09:30", title: "Morning" },
+      { id: "a1", column: "b", start: "11:30", end: "12:00", title: "Afternoon" },
+    ]}
+    {columns}
+    start="09:00"
+    end="12:00"
+    step={30}
+    now="11:45"
+    nowIndicator="line"
+    collapseEmptyRanges
+    backgroundRanges={bg}
+    onCellClick={() => onCellClick?.()}
+    onCollapsedRangeToggle={(range, expanded) => onCollapsedRangeToggle?.(range, expanded)}
+  >
+    {#snippet collapsedRange(summary: CollapsedRangeSummary)}
+      <span class="svelte-collapsed">{summary.label} ({summary.rowCount})</span>
     {/snippet}
   </ElasticTimetable>
 {:else if mode === "overnight"}

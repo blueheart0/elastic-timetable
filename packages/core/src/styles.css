@@ -57,6 +57,17 @@
   --_et-pinned-top-bg: var(--et-pinned-top-bg, var(--_et-header-bg));
   --_et-pinned-top-border: var(--et-pinned-top-border, var(--_et-border));
   --_et-pinned-top-max-height: var(--et-pinned-top-max-height, 8rem);
+  --_et-range-business-bg: var(--et-range-business-bg, color-mix(in srgb, var(--_et-focus) 5%, transparent));
+  --_et-range-break-bg: var(--et-range-break-bg, color-mix(in srgb, var(--_et-now-accent) 9%, transparent));
+  --_et-range-blocked-bg: var(
+    --et-range-blocked-bg,
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--_et-fg) 6%, transparent) 0 6px, transparent 6px 12px)
+  );
+  --_et-range-custom-bg: var(--et-range-custom-bg, color-mix(in srgb, var(--_et-fg) 5%, transparent));
+  --_et-range-label-fg: var(--et-range-label-fg, color-mix(in srgb, var(--_et-fg) 78%, var(--_et-bg)));
+  --_et-collapsed-bg: var(--et-collapsed-bg, var(--_et-header-bg));
+  --_et-collapsed-fg: var(--et-collapsed-fg, color-mix(in srgb, var(--_et-fg) 80%, var(--_et-header-bg)));
+  --_et-now-line: var(--et-now-line, var(--_et-now-accent));
 
   color-scheme: var(--et-color-scheme, light dark);
 
@@ -704,6 +715,115 @@ button.et-card {
   -webkit-touch-callout: none;
 }
 
+.et-bg-range {
+  pointer-events: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  padding: var(--_et-cell-padding) 0.375rem;
+}
+
+.et-bg-range--business {
+  background: var(--_et-range-business-bg);
+}
+
+.et-bg-range--break {
+  background: var(--_et-range-break-bg);
+}
+
+.et-bg-range--blocked {
+  background: var(--_et-range-blocked-bg);
+}
+
+.et-bg-range--custom {
+  background: var(--_et-range-custom-bg);
+}
+
+.et-bg-range-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--_et-range-label-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.et-time--collapsed {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.et-collapsed-cell {
+  position: relative;
+  z-index: 1;
+  background: var(--_et-collapsed-bg);
+  border-inline-end: 1px solid var(--_et-border);
+  border-block-end: 1px solid var(--_et-border);
+  padding: 0;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.et-collapsed-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: 100%;
+  height: 100%;
+  min-height: calc(var(--_et-line-height) + 2 * var(--_et-cell-padding));
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--_et-collapsed-fg);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.et-collapsed-toggle:hover {
+  background: var(--_et-hover);
+}
+
+.et-collapsed-toggle:focus-visible {
+  outline: 2px solid var(--_et-focus);
+  outline-offset: -2px;
+}
+
+.et-now-line {
+  position: relative;
+  z-index: 1;
+  grid-column: 2 / -1;
+  align-self: stretch;
+  pointer-events: none;
+}
+
+.et-now-line::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: var(--et-now-offset, 0%);
+  height: 2px;
+  background: var(--_et-now-line);
+  transform: translateY(-50%);
+}
+
+.et-now-line::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -4px;
+  top: var(--et-now-offset, 0%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--_et-now-line);
+  transform: translateY(-50%);
+}
+
 /* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so
    give cards, bars and the current row real borders in system colours. */
 @media (forced-colors: active) {
@@ -741,6 +861,19 @@ button.et-card {
   .et-pinned-cell--drop-refused {
     outline: 2px dashed GrayText;
   }
+  .et-bg-range--blocked {
+    outline: 1px dashed GrayText;
+    outline-offset: -1px;
+  }
+  .et-collapsed-toggle {
+    color: ButtonText;
+    border: 1px solid ButtonBorder;
+  }
+  .et-now-line::after,
+  .et-now-line::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
   .et-drop,
   .et-select {
     border-color: Highlight;
@@ -771,6 +904,7 @@ button.et-card {
   }
   .et-header-button:focus-visible,
   .et-cell-hit:focus-visible,
+  .et-collapsed-toggle:focus-visible,
   .et-card:focus-visible,
   .et-cell:focus-visible {
     outline: 2px solid Highlight;
@@ -799,6 +933,7 @@ button.et-card {
   }
   .et-cell,
   .et-pinned-cell,
+  .et-collapsed-cell,
   .et-card {
     break-inside: avoid;
   }
@@ -807,7 +942,8 @@ button.et-card {
   .et-drop-line,
   .et-pinned-drop-label,
   .et-select,
-  .et-cell-hit {
+  .et-cell-hit,
+  .et-now-line {
     display: none;
   }
 }
