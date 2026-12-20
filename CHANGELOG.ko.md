@@ -11,6 +11,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `docs/comparison.md` / `docs/comparison.ko.md`에 `v0.4.0` 실측 패키지 크기와 2026년 하반기 경쟁 라이브러리 현황(FullCalendar v7.1 순수 React/`temporal-polyfill`, Bryntum Calendar 8.0, Syncfusion 35 순수 React)을 반영했습니다.
+
+### Fixed
+
+- `computeLayout`에서 `barLanes`와 `hiddenBars`를 `Map`으로 누적한 뒤 `Object.fromEntries`로 생성하도록 수정해 `__proto__`, `constructor`, `toString` 같은 열 ID에서도 프로토타입 충돌 및 `Object.prototype` 오염이 발생하지 않습니다.
+- `.github/workflows/release.yml`의 배포 스텝 이름 표현식을 수정해 실제 배포(`publish=true`) 시 `(dry run)` 문구가 표시되지 않도록 했습니다.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

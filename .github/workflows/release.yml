@@ -62,7 +62,7 @@ jobs:
       - run: node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/core/dist/dom/index.js'); await import('./packages/react/dist/index.js'); await import('./packages/vue/dist/index.js'); const fs=await import('node:fs'); const {compile}=await import('svelte/compiler'); compile(fs.readFileSync('./packages/svelte/dist/ElasticTimetable.svelte','utf8'), {generate:'client',runes:true}); compile(fs.readFileSync('./packages/svelte/dist/ElasticTimetable.svelte','utf8'), {generate:'server',runes:true});"
       - run: pnpm check:packages
 
-      - name: Publish to npm${{ inputs.publish && '' || ' (dry run)' }}
+      - name: ${{ inputs.publish && 'Publish to npm' || 'Publish to npm (dry run)' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           PUBLISH: ${{ inputs.publish }}

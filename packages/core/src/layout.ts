@@ -195,8 +195,8 @@ export function computeLayout(
     });
   }
 
-  const barLanes: Record<string, number> = Object.fromEntries(leaves.map((c) => [c.id, 0]));
-  const hiddenBars: Record<string, number> = Object.fromEntries(leaves.map((c) => [c.id, 0]));
+  const barLanesMap = new Map<string, number>(leaves.map((c) => [c.id, 0]));
+  const hiddenBarsMap = new Map<string, number>(leaves.map((c) => [c.id, 0]));
   if (mode === "start") {
     // Greedy interval colouring per column: each bar takes the lowest lane free at its start row.
     const byColumn = new Map<number, Span[]>();
@@ -213,7 +213,7 @@ export function computeLayout(
         let lane = laneFreeFrom.findIndex((freeFrom) => freeFrom <= span.rowStart);
         if (lane === -1) lane = laneFreeFrom.length;
         if (maxBarLanes !== undefined && lane >= maxBarLanes) {
-          hiddenBars[span.columnId] = (hiddenBars[span.columnId] ?? 0) + 1;
+          hiddenBarsMap.set(span.columnId, (hiddenBarsMap.get(span.columnId) ?? 0) + 1);
           continue;
         }
         laneFreeFrom[lane] = span.rowEnd + 1;
@@ -230,9 +230,11 @@ export function computeLayout(
         placements.push(bar);
       }
       const columnId = list[0]?.columnId;
-      if (columnId !== undefined) barLanes[columnId] = laneFreeFrom.length;
+      if (columnId !== undefined) barLanesMap.set(columnId, laneFreeFrom.length);
     }
   }
+  const barLanes: Record<string, number> = Object.fromEntries(barLanesMap);
+  const hiddenBars: Record<string, number> = Object.fromEntries(hiddenBarsMap);
 
   return {
     mode,

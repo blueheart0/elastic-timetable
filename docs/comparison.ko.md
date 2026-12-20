@@ -18,17 +18,17 @@
 
 ## 주요 라이브러리 비교
 
-| 라이브러리             | 리소스 열             | 겹침 처리               | 드래그·리사이즈                    | 큰 표 · `Ctrl+F`          | 라이선스 / 크기                |
-| ---------------------- | --------------------- | ----------------------- | ---------------------------------- | ------------------------- | ------------------------------ |
-| `elastic-timetable`    | MIT (다단·열 너비)    | 행 확장 + `order` 스택  | MIT (이동·양끝 리사이즈·범위·외부) | 2D 가상화 + `until-found` | MIT (코어 5.9KB, React 21.3KB) |
-| FullCalendar v6/v7     | Premium               | 고정축 + 분할 / `+more` | 표준 MIT / 리소스 유료             | 스크롤만 (찾기 없음)      | MIT / `$480/년`~               |
-| Schedule-X v4          | 유료 (Resource)       | 고정축 + 가로 분할      | 유료 (v4 전환)                     | 무한 스크롤 (유료)        | MIT / `€479/년` (`€999` 영구)  |
-| `react-big-calendar`   | MIT (`resources`)     | 고정축 + 가로 분할      | MIT (`withDragAndDrop`)            | 가상화 없음               | MIT (localizer·SASS 필요)      |
-| MUI X Scheduler v9     | 유료 확장             | 고정축 + 가로 분할      | Community MIT                      | 지연 로딩 (유료)          | MIT / `$599/dev/년` (beta)     |
-| `@event-calendar/core` | MIT (`Resource`)      | 고정축 + 가로 분할      | MIT (`Interaction`)                | 경량 CSS Grid DOM         | MIT (~39KB Brotli)             |
-| DayPilot / Bryntum     | 유료 Pro (Lite: ASL2) | 고정축 위주             | 매우 풍부 (대기열·양끝·검증)       | 유료 티어 제공            | 개발자·프로젝트당 유료         |
+| 라이브러리                           | 리소스 열             | 겹침 처리               | 드래그·리사이즈                    | 큰 표 · `Ctrl+F`          | 라이선스 / 크기                                         |
+| ------------------------------------ | --------------------- | ----------------------- | ---------------------------------- | ------------------------- | ------------------------------------------------------- |
+| `elastic-timetable`                  | MIT (다단·열 너비)    | 행 확장 + `order` 스택  | MIT (이동·양끝 리사이즈·범위·외부) | 2D 가상화 + `until-found` | MIT (코어 15.4KB, React 9.4KB, Vue 8.2KB, Svelte 7.6KB) |
+| FullCalendar v7.1                    | Premium               | 고정축 + 분할 / `+more` | 표준 MIT / 리소스 유료             | 스크롤만 (찾기 없음)      | MIT (순수 React / `temporal-polyfill`) / `$480/년`~     |
+| Schedule-X v4                        | 유료 (Resource)       | 고정축 + 가로 분할      | 유료 (v4 전환)                     | 무한 스크롤 (유료)        | MIT / `€479/년` (`€999` 영구)                           |
+| `react-big-calendar`                 | MIT (`resources`)     | 고정축 + 가로 분할      | MIT (`withDragAndDrop`)            | 가상화 없음               | MIT (localizer·SASS 필요)                               |
+| MUI X Scheduler v9                   | 유료 확장             | 고정축 + 가로 분할      | Community MIT                      | 지연 로딩 (유료)          | MIT / `$599/dev/년` (beta)                              |
+| `@event-calendar/core`               | MIT (`Resource`)      | 고정축 + 가로 분할      | MIT (`Interaction`)                | 경량 CSS Grid DOM         | MIT (~39KB Brotli)                                      |
+| Bryntum 8 / DayPilot / Syncfusion 35 | 유료 Pro (Lite: ASL2) | 고정축 위주             | 매우 풍부 (대기열·양끝·검증)       | 유료 티어 제공            | 상용 (Bryntum 8.0, Syncfusion 35 순수 React 지원)       |
 
-> `0.4.0`부터 React 19(`@blueheart0/elastic-timetable-react`), Vue 3.5+(`@blueheart0/elastic-timetable-vue`), Svelte 5(`@blueheart0/elastic-timetable-svelte`) 공식 패키지가 모두 동일한 기능과 스타일시트를 공유합니다. 모든 패키지는 런타임 외부 의존성이 없으며, `maxBarLanes`, 거부 사유, `isCellDisabled`, 명령형 스크롤, RTL, 인쇄 스타일을 기본 포함합니다.
+> v0.4.0 비압축 `tsc` 산출물 기준 실측 크기: `@blueheart0/elastic-timetable` `44.6 KB` raw / `15.4 KB` gzip (`./dom` 포함 `98.3 KB` raw / `29.6 KB` gzip), `styles.css` `14.6 KB` raw / `4.2 KB` gzip, `@blueheart0/elastic-timetable-react` `35.7 KB` raw / `9.4 KB` gzip, `@blueheart0/elastic-timetable-vue` `41.8 KB` raw / `8.2 KB` gzip, `@blueheart0/elastic-timetable-svelte` `32.2 KB` raw / `7.6 KB` gzip. 앱 번들러에서 추가 트리셰이킹·축소되며, 네 패키지 모두 외부 런타임 의존성이 0이고 동일한 기능(`maxBarLanes`, 거부 사유, `isCellDisabled`, 명령형 스크롤, RTL, 인쇄 스타일)을 공유합니다.
 
 ## 지원 프레임워크 및 직접 연동
 
