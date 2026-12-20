@@ -44,6 +44,7 @@ export function App() {
   const [nowIndicator, setNowIndicator] = useState<NowIndicatorMode>("line");
   const [collapseEmpty, setCollapseEmpty] = useState(false);
   const [preventOverlap, setPreventOverlap] = useState(false);
+  const [pinFirstColumn, setPinFirstColumn] = useState(false);
   const [selected, setSelected] = useState<Booking | null>(null);
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [orderMap, setOrderMap] = useState<Record<string, number>>({});
@@ -59,7 +60,10 @@ export function App() {
 
   // A fixed "now" keeps the demo stable; 11:23 sits inside the busiest part of the day.
   const now = "11:23";
-  const columns = useMemo(() => (columnLayout === "rooms" ? roomColumns() : dayRoomColumns()), [columnLayout]);
+  const columns = useMemo(() => {
+    const base = columnLayout === "rooms" ? roomColumns() : dayRoomColumns();
+    return pinFirstColumn && base[0] ? [{ ...base[0], pinned: "start" as const }, ...base.slice(1)] : base;
+  }, [columnLayout, pinFirstColumn]);
   const colIds = useMemo(() => leafIds(columns), [columns]);
   const backgroundRanges = useMemo<BackgroundRange[]>(
     () => [
@@ -242,6 +246,10 @@ export function App() {
           Prevent overlap
         </label>
         <label>
+          <input type="checkbox" checked={pinFirstColumn} onChange={(e) => setPinFirstColumn(e.target.checked)} />
+          Pin first column
+        </label>
+        <label>
           <input type="checkbox" checked={showNow} onChange={(e) => setShowNow(e.target.checked)} />
           Now ({now})
         </label>
@@ -313,8 +321,16 @@ export function App() {
             );
           }}
           onHeaderClick={(cell, info) =>
-            setStatusNote(`${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.hiddenBars} hidden bars.`)
+            setStatusNote(
+              `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.totalMinutes}m, ${Math.round(info.meta.occupancy * 100)}%, ${info.meta.hiddenBars} hidden bars.`,
+            )
           }
+          columnFooterLabel="Summary"
+          renderColumnFooter={(_col, meta) => (
+            <span>
+              {meta.itemCount} · {meta.totalMinutes}m · {Math.round(meta.occupancy * 100)}%
+            </span>
+          )}
           onItemMove={handleMove}
           onItemsMove={handleItemsMove}
           canDropItem={(e) => (hasOverlap([e]) ? "Overlap blocked" : true)}

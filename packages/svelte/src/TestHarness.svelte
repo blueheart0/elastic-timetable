@@ -68,7 +68,8 @@
       | "pinned-slot"
       | "pinned-readonly"
       | "ranges"
-      | "selection";
+      | "selection"
+      | "pinned-columns";
     onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
     onRangeSelect?: (event: RangeSelectEvent) => void;
     onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -108,6 +109,17 @@
     { id: "d2", label: "Day 2" },
   ];
   const bigCols: ColumnDef[] = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, label: `Col ${i}` }));
+  const pinnedCols: ColumnDef[] = [
+    { id: "c0", label: "Pinned Start", pinned: "start", width: 140 },
+    { id: "c1", label: "Room 1", width: 160 },
+    { id: "c2", label: "Room 2", width: 160 },
+    { id: "c3", label: "Room 3", width: 160 },
+    { id: "c4", label: "Pinned End", pinned: "end", width: 140 },
+  ];
+  const pinnedColItems: Booking[] = [
+    { id: "s1", column: "c0", start: "09:00", end: "10:00", title: "Start Span" },
+    { id: "e1", column: "c4", start: "09:00", end: "09:30", title: "End Span" },
+  ];
 
   let items = $state.raw<Booking[]>([
     { id: "1", column: "a", start: "09:10", end: "09:20", title: "Alpha" },
@@ -424,6 +436,24 @@
     onItemMove={() => {}}
     onItemResize={() => {}}
   />
+{:else if mode === "pinned-columns"}
+  <div class="scroller" style="width: 480px; height: 320px; overflow: auto">
+    <ElasticTimetable
+      bind:this={tableRef}
+      items={pinnedColItems}
+      columns={pinnedCols}
+      start="09:00"
+      end="11:00"
+      step={30}
+      columnFooterLabel="Total"
+    >
+      {#snippet columnFooter(col: ColumnDef, meta: ColumnHeaderMeta)}
+        <span data-footer-summary={col.id}>
+          {meta.itemCount}/{meta.totalMinutes}m/{Math.round(meta.occupancy * 100)}%
+        </span>
+      {/snippet}
+    </ElasticTimetable>
+  </div>
 {:else if mode === "virtual"}
   <div style="width: 600px; height: 400px; overflow: auto">
     <ElasticTimetable

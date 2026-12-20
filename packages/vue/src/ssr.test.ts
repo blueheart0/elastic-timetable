@@ -34,4 +34,32 @@ describe("Vue ElasticTimetable SSR", () => {
     expect(html).toContain("09:00");
     expect(html).toContain("et-time--now");
   });
+
+  it("renders pinned column attributes and column footer on the server", async () => {
+    const columns: ColumnDef[] = [
+      { id: "s", label: "Pinned Start", pinned: "start" },
+      { id: "m", label: "Middle" },
+      { id: "e", label: "Pinned End", pinned: "end" },
+    ];
+    const items: (TimetableItem & { title: string })[] = [
+      { id: "1", column: "s", start: "09:00", end: "09:30", title: "Start Item" },
+    ];
+    const app = createSSRApp({
+      render: () =>
+        h(ElasticTimetable, {
+          items,
+          columns,
+          start: "09:00",
+          end: "10:00",
+          step: 30,
+          columnFooterLabel: "Summary",
+          renderColumnFooter: (col, meta) => `${col.id}:${meta.totalMinutes}m`,
+        }),
+    });
+    const html = await renderToString(app);
+    expect(html).toContain('data-pinned="start"');
+    expect(html).toContain('data-pinned="end"');
+    expect(html).toContain("et-row--footer");
+    expect(html).toContain("s:30m");
+  });
 });

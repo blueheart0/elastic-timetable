@@ -41,10 +41,14 @@
   let nowIndicator = $state<NowIndicatorMode>("line");
   let collapseEmpty = $state(false);
   let preventOverlap = $state(false);
+  let pinFirstColumn = $state(false);
   let theme = $state<ThemeName>("default");
   const now = "11:23";
 
-  const columns = $derived(columnLayout === "rooms" ? roomColumns() : dayRoomColumns());
+  const columns = $derived.by(() => {
+    const base = columnLayout === "rooms" ? roomColumns() : dayRoomColumns();
+    return pinFirstColumn && base[0] ? [{ ...base[0], pinned: "start" as const }, ...base.slice(1)] : base;
+  });
   const colIds = $derived(leafIds(columns));
   const backgroundRanges: BackgroundRange[] = [
     { id: "open", start: "09:30", end: "17:30", kind: "business", label: "Business hours" },
@@ -124,8 +128,18 @@
     statusText = `Double-clicked: ${b.title} (${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))})`;
   }
 
-  function onHeaderClick(cell: { readonly label: string }, info: { readonly meta: { readonly itemCount: number; readonly hiddenBars: number } }) {
-    statusText = `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.hiddenBars} hidden bars`;
+  function onHeaderClick(
+    cell: { readonly label: string },
+    info: {
+      readonly meta: {
+        readonly itemCount: number;
+        readonly totalMinutes: number;
+        readonly occupancy: number;
+        readonly hiddenBars: number;
+      };
+    },
+  ) {
+    statusText = `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.totalMinutes}m, ${Math.round(info.meta.occupancy * 100)}%, ${info.meta.hiddenBars} hidden bars`;
   }
 
   function onItemMove(event: ItemChangeEvent<TimetableItem>) {
@@ -294,6 +308,10 @@
       Prevent overlap
     </label>
     <label>
+      <input type="checkbox" bind:checked={pinFirstColumn} />
+      Pin first column
+    </label>
+    <label>
       <input type="checkbox" bind:checked={showNow} />
       Now ({now})
     </label>
@@ -347,6 +365,7 @@
       activeItemId={selectedId}
       canDropItem={(e) => (hasOverlap([e]) ? "Overlap blocked" : true)}
       canDropItems={(e) => (hasOverlap(e.changes) ? "Overlap blocked" : true)}
+      columnFooterLabel="Summary"
       resizeEdges="both"
       aria-label="Svelte studio bookings"
       {externalDropDuration}
@@ -370,6 +389,9 @@
           <span class="booking-time">{formatMinutes(toMinutes(b.start))}</span>
           <span class="booking-title">{b.title}</span>
         </span>
+      {/snippet}
+      {#snippet columnFooter(_col, meta)}
+        <span>{meta.itemCount} · {meta.totalMinutes}m · {Math.round(meta.occupancy * 100)}%</span>
       {/snippet}
     </ElasticTimetable>
   </div>

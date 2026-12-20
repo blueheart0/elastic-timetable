@@ -6,6 +6,7 @@ import {
   type CollapsedRangeSummary,
   type ColumnDef,
   type ColumnHeaderMeta,
+  type ColumnPin,
   collapsedRangeKey,
   composeCellDisabled,
   computeCollapsedRanges,
@@ -56,6 +57,7 @@ import {
   computeGuardedCanDrop,
   computeGuardedCanDropBatch,
   computeNextSelection,
+  computePinnedColumnEdges,
   computeRowsToRender,
   createItemEditController,
   createPinnedEditController,
@@ -74,11 +76,13 @@ import {
   isElementRtl,
   nextPosition,
   normalizeSelectedIds,
+  observeStickyColumns,
   observeStickyHeaders,
   orderedItemIds,
   PAGE_ROWS,
   type PinnedEditSession,
   parsePosition,
+  pinnedColumnClassNames,
   positionKey,
   type RangeSelectSession,
   resolveExternalDrag,
@@ -163,6 +167,10 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly isCellDisabled?: (cell: CellInfo, column: LeafColumn) => boolean;
   readonly renderTime?: (row: Row) => VNodeChild;
   readonly renderColumnHeader?: (cell: HeaderCell, meta: ColumnHeaderMeta) => VNodeChild;
+  /** Renders a sticky summary footer cell for each leaf column. */
+  readonly renderColumnFooter?: (column: LeafColumn, meta: ColumnHeaderMeta) => VNodeChild;
+  /** Row header text for the summary footer row. Defaults to visually hidden `"Summary"`. */
+  readonly columnFooterLabel?: string;
   readonly onItemClick?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
   readonly onItemDoubleClick?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
   readonly onItemContextMenu?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
@@ -197,6 +205,8 @@ export interface ElasticTimetableSlots<
   time?: (ctx: { readonly row: Row }) => VNode[];
   "column-header"?: (ctx: { readonly cell: HeaderCell; readonly meta: ColumnHeaderMeta }) => VNode[];
   columnHeader?: (ctx: { readonly cell: HeaderCell; readonly meta: ColumnHeaderMeta }) => VNode[];
+  "column-footer"?: (ctx: { readonly column: LeafColumn; readonly meta: ColumnHeaderMeta }) => VNode[];
+  columnFooter?: (ctx: { readonly column: LeafColumn; readonly meta: ColumnHeaderMeta }) => VNode[];
   "collapsed-range"?: (ctx: { readonly range: CollapsedRangeSummary }) => VNode[];
   collapsedRange?: (ctx: { readonly range: CollapsedRangeSummary }) => VNode[];
 }
@@ -217,7 +227,13 @@ const defaultRenderColumnHeader = (cell: HeaderCell, meta: ColumnHeaderMeta): VN
     ]),
   ];
 };
-const EMPTY_HEADER_META: ColumnHeaderMeta = { barLanes: 0, hiddenBars: 0, itemCount: 0 };
+const EMPTY_HEADER_META: ColumnHeaderMeta = {
+  barLanes: 0,
+  hiddenBars: 0,
+  itemCount: 0,
+  totalMinutes: 0,
+  occupancy: 0,
+};
 const EMPTY_EXPANDED_KEYS = new Set<string>();
 
 const armFind = (el: unknown) => {
@@ -291,6 +307,11 @@ const ElasticTimetableImpl = defineComponent({
       type: Function as PropType<(cell: HeaderCell, meta: ColumnHeaderMeta) => VNodeChild>,
       default: defaultRenderColumnHeader,
     },
+    renderColumnFooter: {
+      type: Function as PropType<(column: LeafColumn, meta: ColumnHeaderMeta) => VNodeChild>,
+      default: undefined,
+    },
+    columnFooterLabel: { type: String, default: undefined },
     onItemClick: {
       type: Function as PropType<(item: TimetableItem, placement: CardPlacement, info: ItemActionInfo) => void>,
       default: undefined,
@@ -689,7 +710,12 @@ const ElasticTimetableImpl = defineComponent({
 
     const syncHeaderObserver = () => {
       detachHeaders?.();
-      detachHeaders = observeStickyHeaders(rootRef.value, layout.value.headerRowCount, hasPinnedTop.value);
+      const cleanupHeaders = observeStickyHeaders(rootRef.value, layout.value.headerRowCount, hasPinnedTop.value);
+      const cleanupCols = observeStickyColumns(rootRef.value, layout.value.columns);
+      detachHeaders = () => {
+        cleanupHeaders();
+        cleanupCols();
+      };
     };
 
     const focusPendingPinned = () => {
@@ -774,7 +800,7 @@ const ElasticTimetableImpl = defineComponent({
     );
 
     watch(
-      () => [layout.value.headerRowCount, layout.value.header, hasPinnedTop.value],
+      () => [layout.value.headerRowCount, layout.value.header, layout.value.columns, hasPinnedTop.value],
       () => {
         void nextTick(syncHeaderObserver);
       },
@@ -1096,8 +1122,12 @@ const ElasticTimetableImpl = defineComponent({
       const headerRows = currentLayout.headerRowCount;
       const topBandRows = hasPinnedTop.value ? 1 : 0;
       const topRows = headerRows + topBandRows;
+      const footerSlot = slots["column-footer"] ?? slots.columnFooter;
+      const hasFooter = Boolean(props.renderColumnFooter || footerSlot);
+      const pinnedEdges = computePinnedColumnEdges(currentLayout.columns);
       const bodyRow = (rowIndex: number) => topRows + rowIndex + 1;
       const bodyColumn = (columnIndex: number) => columnIndex + 2;
+      const footerGridRow = topRows + rowCount + 1;
 
       const headerByRow = Array.from({ length: headerRows }, (_, level) =>
         currentLayout.header.filter((cell) => cell.headerRow === level),
@@ -1203,7 +1233,8 @@ const ElasticTimetableImpl = defineComponent({
         const activeIndex = isActiveRow && currentActive ? currentActive.index : -1;
         const pinColumn = pinned?.row === row.index ? pinned.columnIndex : -1;
         const outsideColumn = (c: number) => c >= 0 && (c < firstColumn || c >= lastColumn);
-        const everyColumn = allCards || outsideColumn(activeColumn) || outsideColumn(pinColumn);
+        const everyColumn =
+          allCards || pinnedEdges.hasPinned || outsideColumn(activeColumn) || outsideColumn(pinColumn);
         const cells: VNode[] = [];
         let nextColumn = 0;
 
@@ -1211,14 +1242,29 @@ const ElasticTimetableImpl = defineComponent({
           const column = currentLayout.columns[c];
           if (!column) continue;
           const found = cardsByCell.get(`${row.index}:${column.index}`);
-          if ((c < firstColumn || c >= lastColumn) && !found && c !== activeColumn && c !== pinColumn) continue;
+          if (
+            column.pinned === undefined &&
+            (c < firstColumn || c >= lastColumn) &&
+            !found &&
+            c !== activeColumn &&
+            c !== pinColumn
+          ) {
+            continue;
+          }
           const cellCards = found ?? [];
           const lanes = currentLayout.barLanes[column.id] ?? 0;
           const info: CellInfo = { column: column.id, row: row.index, start: row.start, end: row.end };
           const disabled = currentDisabled?.(info, column) ?? false;
           const extraCellClass = props.cellClassName?.(info, column);
+          const pinClasses = pinnedColumnClassNames(
+            column.pinned,
+            column.index === pinnedEdges.startEdgeIndex,
+            column.index === pinnedEdges.endEdgeIndex,
+          );
           const cellClasses = [
             "et-cell",
+            column.pinned && `et-cell--pinned-${column.pinned}`,
+            ...pinClasses,
             isNow && showNowHighlight && "et-cell--now",
             disabled && "et-cell--disabled",
             extraCellClass,
@@ -1448,6 +1494,7 @@ const ElasticTimetableImpl = defineComponent({
                 tabindex: focusSelf ? tabIndexOf(0) : undefined,
                 "data-et-pos": focusSelf ? positionKey(row.index, c, 0) : undefined,
                 "data-column": column.id,
+                "data-pinned": column.pinned,
                 "data-row": row.index,
                 "data-disabled": disabled ? "" : undefined,
                 "aria-colindex": isVirtual ? column.index + 2 : undefined,
@@ -1456,6 +1503,11 @@ const ElasticTimetableImpl = defineComponent({
                   gridColumn: column.index + 2,
                   "--et-lines": row.lines,
                   "--et-bar-lanes": lanes,
+                  ...(column.pinned === "start"
+                    ? { insetInlineStart: `var(--_et-pin-start-${column.index}, var(--_et-time-width))` }
+                    : column.pinned === "end"
+                      ? { insetInlineEnd: `var(--_et-pin-end-${column.index}, 0px)` }
+                      : {}),
                 },
               },
               cellChildren,
@@ -1483,14 +1535,21 @@ const ElasticTimetableImpl = defineComponent({
       const barLinked = linkedItemId.value;
       const barActive = props.activeItemId;
       const barNodes = bars
-        .filter(
-          (p) => p.rowEnd >= first && p.rowStart < last && p.columnIndex >= firstColumn && p.columnIndex < lastColumn,
-        )
+        .filter((p) => {
+          const isPinned = currentLayout.columns[p.columnIndex]?.pinned !== undefined;
+          return (
+            p.rowEnd >= first &&
+            p.rowStart < last &&
+            (isPinned || (p.columnIndex >= firstColumn && p.columnIndex < lastColumn))
+          );
+        })
         .map((p) => {
+          const col = currentLayout.columns[p.columnIndex];
           const item = props.itemClassName && itemsMap.get(p.itemId);
           const extra = item ? props.itemClassName(item) : undefined;
           const barClasses = [
             "et-bar",
+            col?.pinned && `et-bar--pinned-${col.pinned}`,
             barLinked === p.itemId && "et-bar--linked",
             barActive === p.itemId && "et-bar--active",
             currentSelectedSet.has(p.itemId) && "et-bar--selected",
@@ -1508,6 +1567,14 @@ const ElasticTimetableImpl = defineComponent({
               gridRow: `${bodyRow(p.rowStart)} / ${bodyRow(p.rowEnd) + 1}`,
               gridColumn: bodyColumn(p.columnIndex),
               "--et-bar-lane": p.lane,
+              ...(col?.pinned === "start"
+                ? { "--et-pin-offset": `var(--_et-pin-start-${p.columnIndex}, var(--_et-time-width))` }
+                : col?.pinned === "end"
+                  ? {
+                      "--et-pin-offset": `var(--_et-pin-end-${p.columnIndex}, 0px)`,
+                      "--et-pin-width": `var(--_et-col-width-${p.columnIndex}, var(--_et-column-min-width))`,
+                    }
+                  : {}),
             },
           });
         });
@@ -1695,6 +1762,11 @@ const ElasticTimetableImpl = defineComponent({
                     curPinnedSession.pinnedReorderPreview?.columnIndex === col.index
                       ? curPinnedSession.pinnedReorderPreview
                       : null;
+                  const pinClasses = pinnedColumnClassNames(
+                    col.pinned,
+                    col.index === pinnedEdges.startEdgeIndex,
+                    col.index === pinnedEdges.endEdgeIndex,
+                  );
                   return h(
                     "div",
                     {
@@ -1702,13 +1774,24 @@ const ElasticTimetableImpl = defineComponent({
                       role: isInteractive ? "gridcell" : "cell",
                       class: [
                         "et-pinned-cell",
+                        col.pinned && `et-pinned-cell--pinned-${col.pinned}`,
+                        ...pinClasses,
                         isDropTarget && (dropAllowed ? "et-pinned-cell--drop" : "et-pinned-cell--drop-refused"),
                       ]
                         .filter(Boolean)
                         .join(" "),
                       "data-pinned-column": col.id,
+                      "data-pinned": col.pinned,
                       "aria-colindex": isVirtual ? bodyColumn(col.index) : undefined,
-                      style: { gridRow: headerRows + 1, gridColumn: bodyColumn(col.index) },
+                      style: {
+                        gridRow: headerRows + 1,
+                        gridColumn: bodyColumn(col.index),
+                        ...(col.pinned === "start"
+                          ? { insetInlineStart: `var(--_et-pin-start-${col.index}, var(--_et-time-width))` }
+                          : col.pinned === "end"
+                            ? { insetInlineEnd: `var(--_et-pin-end-${col.index}, 0px)` }
+                            : {}),
+                      },
                     },
                     [
                       props.onPinnedTopCellClick
@@ -1855,7 +1938,7 @@ const ElasticTimetableImpl = defineComponent({
           : `repeat(${rowCount}, auto)`;
       const gridStyle = {
         ...colStyles,
-        "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? snap.tracks : nonVirtualTracks}`,
+        "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? snap.tracks : nonVirtualTracks}${hasFooter ? " auto" : ""}`,
       };
 
       const { class: attrClass, style: attrStyle, "aria-label": ariaLabel, ...restAttrs } = attrs;
@@ -1889,7 +1972,7 @@ const ElasticTimetableImpl = defineComponent({
           role: isInteractive ? "grid" : "table",
           "aria-multiselectable": isInteractive && props.onSelectionChange !== undefined ? "true" : undefined,
           "aria-label": typeof ariaLabel === "string" ? ariaLabel : "Timetable",
-          "aria-rowcount": topRows + rowCount,
+          "aria-rowcount": topRows + rowCount + (hasFooter ? 1 : 0),
           "aria-colcount": columnCount + 1,
           onClick: props.onSelectionChange ? onRootClick : undefined,
           onKeydown: isInteractive || pinnedEditable ? onKeydown : undefined,
@@ -1940,9 +2023,17 @@ const ElasticTimetableImpl = defineComponent({
                 : null,
               ...cells.map((cell) => {
                 const meta = currentHeaderMeta.get(cell.id) ?? EMPTY_HEADER_META;
+                const endColIndex = cell.columnStart + cell.columnSpan - 1;
+                const pinClasses = pinnedColumnClassNames(
+                  cell.pinned,
+                  cell.pinned === "start" && endColIndex === pinnedEdges.startEdgeIndex,
+                  cell.pinned === "end" && cell.columnStart === pinnedEdges.endEdgeIndex,
+                );
                 const headerClasses = [
                   "et-header",
                   cell.isLeaf ? "et-header--leaf" : "et-header--group",
+                  cell.pinned && `et-header--pinned-${cell.pinned}`,
+                  ...pinClasses,
                   props.onHeaderClick && "et-header--clickable",
                 ]
                   .filter(Boolean)
@@ -1955,6 +2046,7 @@ const ElasticTimetableImpl = defineComponent({
                     role: "columnheader",
                     class: headerClasses,
                     "data-column": cell.id,
+                    "data-pinned": cell.pinned,
                     "data-et-col-index": cell.isLeaf ? cell.columnStart : undefined,
                     "data-et-header-row": headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined,
                     "aria-colindex": isVirtual ? bodyColumn(cell.columnStart) : undefined,
@@ -1964,6 +2056,11 @@ const ElasticTimetableImpl = defineComponent({
                       gridRow: `${cell.headerRow + 1} / span ${cell.rowSpan}`,
                       gridColumn: `${bodyColumn(cell.columnStart)} / span ${cell.columnSpan}`,
                       ...(cell.headerRow > 0 ? { top: `var(--_et-header-top-${cell.headerRow}, 0px)` } : {}),
+                      ...(cell.pinned === "start"
+                        ? { insetInlineStart: `var(--_et-pin-start-${cell.columnStart}, var(--_et-time-width))` }
+                        : cell.pinned === "end"
+                          ? { insetInlineEnd: `var(--_et-pin-end-${endColIndex}, 0px)` }
+                          : {}),
                     },
                   },
                   props.onHeaderClick
@@ -2000,6 +2097,58 @@ const ElasticTimetableImpl = defineComponent({
           ...externalNode,
           ...selectNode,
           ...findNodes,
+          ...(hasFooter
+            ? [
+                h("div", { role: "row", class: "et-row et-row--footer", "aria-rowindex": footerGridRow }, [
+                  h(
+                    "div",
+                    {
+                      role: "rowheader",
+                      class: "et-footer-label",
+                      "aria-colindex": isVirtual ? 1 : undefined,
+                      style: { gridRow: footerGridRow, gridColumn: 1 },
+                    },
+                    props.columnFooterLabel
+                      ? [props.columnFooterLabel]
+                      : [h("span", { class: "et-sr-only" }, "Summary")],
+                  ),
+                  ...currentLayout.columns.map((col) => {
+                    const meta = currentHeaderMeta.get(col.id) ?? EMPTY_HEADER_META;
+                    const pinClasses = pinnedColumnClassNames(
+                      col.pinned,
+                      col.index === pinnedEdges.startEdgeIndex,
+                      col.index === pinnedEdges.endEdgeIndex,
+                    );
+                    const footerContent = footerSlot
+                      ? footerSlot({ column: col, meta })
+                      : props.renderColumnFooter?.(col, meta);
+                    return h(
+                      "div",
+                      {
+                        key: col.id,
+                        role: isInteractive ? "gridcell" : "cell",
+                        class: ["et-footer-cell", col.pinned && `et-footer-cell--pinned-${col.pinned}`, ...pinClasses]
+                          .filter(Boolean)
+                          .join(" "),
+                        "data-footer-column": col.id,
+                        "data-pinned": col.pinned,
+                        "aria-colindex": isVirtual ? bodyColumn(col.index) : undefined,
+                        style: {
+                          gridRow: footerGridRow,
+                          gridColumn: bodyColumn(col.index),
+                          ...(col.pinned === "start"
+                            ? { insetInlineStart: `var(--_et-pin-start-${col.index}, var(--_et-time-width))` }
+                            : col.pinned === "end"
+                              ? { insetInlineEnd: `var(--_et-pin-end-${col.index}, 0px)` }
+                              : {}),
+                        },
+                      },
+                      [footerContent],
+                    );
+                  }),
+                ]),
+              ]
+            : []),
           isVirtual
             ? h("div", {
                 ref: probeRef,

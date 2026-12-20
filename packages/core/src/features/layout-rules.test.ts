@@ -1,9 +1,10 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
-import { flattenColumns, nextDayColumns } from "../columns.js";
+import { computePinnedColumnEdges, computePinnedOffsets, flattenColumns, nextDayColumns } from "../columns.js";
 import { computeLayout } from "../layout.js";
 import { formatMinutes, toMinutes } from "../time.js";
 import type { BarPlacement, CardPlacement, ColumnDef, TimeInput, TimetableItem, TimetableLayout } from "../types.js";
+import { computeColumnHeaderMeta } from "../view.js";
 
 const feature = await loadFeature("./layout-rules.feature");
 
@@ -454,7 +455,7 @@ describeFeature(feature, ({ Rule }) => {
     });
   });
 
-  Rule("Columns (C1-C5)", ({ RuleScenario }) => {
+  Rule("Columns (C1-C6)", ({ RuleScenario }) => {
     RuleScenario(
       "C1-C5 flatten nested headers, treat empty children as leaves, reject duplicate ids, and keep widths",
       ({ Given, When, Then, And }) => {
@@ -534,6 +535,78 @@ describeFeature(feature, ({ Rule }) => {
         });
         Then('it throws an error matching "Duplicate column id"', () => {
           expect(dupAct).toThrow(/Duplicate column id/);
+        });
+      },
+    );
+
+    RuleScenario(
+      "C6 partitions pinned start/end columns, inherits group pin, and aggregates header stats",
+      ({ Given, When, Then, And }) => {
+        let defs: ColumnDef[] = [];
+        let flattened: ReturnType<typeof flattenColumns>;
+
+        Given("columns with pinned start, unpinned middle, pinned end, and a pinned group", () => {
+          defs = [
+            { id: "mid" },
+            { id: "end", pinned: "end" },
+            { id: "start", pinned: "start" },
+            { id: "grp", pinned: "start", children: [{ id: "g1" }, { id: "g2", pinned: "end" }] },
+          ];
+        });
+        When("columns are flattened", () => {
+          flattened = flattenColumns(defs);
+        });
+        Then("leaf order places start before unpinned before end", () => {
+          expect(flattened.leaves.map((l) => [l.id, l.pinned])).toEqual([
+            ["start", "start"],
+            ["g1", "start"],
+            ["g2", "end"],
+            ["mid", undefined],
+            ["end", "end"],
+          ]);
+          expect(flattened.header.find((h) => h.id === "grp")?.pinned).toBeUndefined();
+          expect(flattened.header.find((h) => h.id === "start")?.pinned).toBe("start");
+          expect(flattened.header.find((h) => h.id === "end")?.pinned).toBe("end");
+          const uniformGroup = flattenColumns([{ id: "ug", pinned: "end", children: [{ id: "u1" }, { id: "u2" }] }]);
+          expect(uniformGroup.header.find((h) => h.id === "ug")?.pinned).toBe("end");
+        });
+        And("pinned column edges and offsets are computed accurately", () => {
+          expect(computePinnedColumnEdges(flattened.leaves)).toEqual({
+            startEdgeIndex: 1,
+            endEdgeIndex: 2,
+            hasPinned: true,
+          });
+          expect(computePinnedColumnEdges(flattenColumns([{ id: "only" }]).leaves)).toEqual({
+            startEdgeIndex: -1,
+            endEdgeIndex: -1,
+            hasPinned: false,
+          });
+          const offsets = computePinnedOffsets([100, 120, 90, 150, 110], flattened.leaves, 72);
+          expect([...offsets.startOffsets.entries()]).toEqual([
+            [0, 72],
+            [1, 172],
+          ]);
+          expect([...offsets.endOffsets.entries()]).toEqual([
+            [4, 0],
+            [2, 110],
+          ]);
+          expect(offsets.pinnedStartWidth).toBe(220);
+          expect(offsets.pinnedEndWidth).toBe(200);
+          const partial = computePinnedOffsets([80], flattened.leaves, 60);
+          expect(partial.startOffsets.get(1)).toBe(140);
+          expect(partial.endOffsets.get(2)).toBe(0);
+        });
+        And("header statistics compute totalMinutes and occupancy across start and repeat modes", () => {
+          const items: TimetableItem[] = [
+            { id: "a", column: "start", start: "09:00", end: "09:30" },
+            { id: "b", column: "start", start: "09:10", end: "09:20" },
+          ];
+          const startLayout = computeLayout(items, defs, { start: "09:00", end: "10:00", step: 10, mode: "start" });
+          const repeatLayout = computeLayout(items, defs, { start: "09:00", end: "10:00", step: 10, mode: "repeat" });
+          const startMeta = computeColumnHeaderMeta(startLayout).get("start");
+          const repeatMeta = computeColumnHeaderMeta(repeatLayout).get("start");
+          expect(startMeta).toEqual({ barLanes: 1, hiddenBars: 0, itemCount: 2, totalMinutes: 40, occupancy: 0.5 });
+          expect(repeatMeta).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 2, totalMinutes: 40, occupancy: 0.5 });
         });
       },
     );

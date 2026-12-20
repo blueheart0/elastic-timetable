@@ -1,4 +1,10 @@
 export {
+  computePinnedColumnEdges,
+  computePinnedOffsets,
+  type PinnedColumnEdges,
+  type PinnedColumnOffsets,
+} from "../columns.js";
+export {
   buildChange,
   buildReorder,
   clampDragRow,
@@ -59,6 +65,7 @@ export {
   indexPlacements,
   PAGE_ROWS,
   type PlacementIndex,
+  pinnedColumnClassNames,
   type RangeSelectSession,
   type ReorderPreview,
   sameExternalDragState,
@@ -108,10 +115,12 @@ export {
 export {
   clippingAncestors,
   isElementRtl,
+  observeStickyColumns,
   observeStickyHeaders,
   scrollKeyboardDragPreviewIntoView,
   scrollToColumn,
   scrollToRow,
+  stickyBottomHeight,
   stickyTopHeight,
 } from "./scroll.js";
 export {

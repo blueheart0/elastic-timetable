@@ -31,6 +31,7 @@
     computeGuardedCanDrop,
     computeGuardedCanDropBatch,
     computeNextSelection,
+    computePinnedColumnEdges,
     computeRowsToRender,
     createItemEditController,
     createPinnedEditController,
@@ -49,11 +50,13 @@
     isElementRtl,
     nextPosition,
     normalizeSelectedIds,
+    observeStickyColumns,
     observeStickyHeaders,
     orderedItemIds,
     PAGE_ROWS,
     parsePosition,
     type PinnedEditSession,
+    pinnedColumnClassNames,
     positionKey,
     type RangeSelectSession,
     resolveExternalDrag,
@@ -72,7 +75,13 @@
   import type { ElasticTimetableProps } from "./types.js";
 
   const describedById = $props.id();
-  const EMPTY_HEADER_META: ColumnHeaderMeta = { barLanes: 0, hiddenBars: 0, itemCount: 0 };
+  const EMPTY_HEADER_META: ColumnHeaderMeta = {
+    barLanes: 0,
+    hiddenBars: 0,
+    itemCount: 0,
+    totalMinutes: 0,
+    occupancy: 0,
+  };
   const EMPTY_PINNED_MAP = new Map<string, readonly PinnedTopItem[]>();
   const EMPTY_EXPANDED_KEYS = new Set<string>();
 
@@ -119,6 +128,8 @@
     item: itemSnippet,
     time: timeSnippet,
     columnHeader: columnHeaderSnippet,
+    columnFooter: columnFooterSnippet,
+    columnFooterLabel,
     itemClassName,
     cellClassName,
     isCellDisabled,
@@ -437,13 +448,21 @@
   const headerRows = $derived(layout.headerRowCount);
   const topBandRows = $derived(hasPinnedTop ? 1 : 0);
   const topRows = $derived(headerRows + topBandRows);
+  const hasFooter = $derived(columnFooterSnippet !== undefined);
+  const footerGridRow = $derived(topRows + layout.rows.length + 1);
+  const pinnedEdges = $derived(computePinnedColumnEdges(layout.columns));
   const headerByRow = $derived(
     Array.from({ length: headerRows }, (_, level) => layout.header.filter((h) => h.headerRow === level)),
   );
   const visibleBars = $derived(
-    indexed.bars.filter(
-      (p) => p.rowEnd >= first && p.rowStart < last && p.columnIndex >= firstColumn && p.columnIndex < lastColumn,
-    ),
+    indexed.bars.filter((p) => {
+      const isPinned = layout.columns[p.columnIndex]?.pinned !== undefined;
+      return (
+        p.rowEnd >= first &&
+        p.rowStart < last &&
+        (isPinned || (p.columnIndex >= firstColumn && p.columnIndex < lastColumn))
+      );
+    }),
   );
   const visibleBgBands = $derived(
     resolvedRanges.bands.filter((band) => {
@@ -510,7 +529,7 @@
         : `repeat(${layout.rows.length}, auto)`;
     const gridCss = serializeStyleObject({
       ...colStyles,
-      "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? virtualSnap.tracks : nonVirtualTracks}`,
+      "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? virtualSnap.tracks : nonVirtualTracks}${hasFooter ? " auto" : ""}`,
     });
     const userCss = typeof styleProp === "string" ? styleProp : styleProp ? serializeStyleObject(styleProp) : "";
     return userCss ? `${userCss}; ${gridCss}` : gridCss;
@@ -578,7 +597,7 @@
     const activeIndex = isActiveRow && active ? active.index : -1;
     const pinColumn = pinned?.row === rowIndex ? pinned.columnIndex : -1;
     const outsideColumn = (c: number) => c >= 0 && (c < firstColumn || c >= lastColumn);
-    const everyColumn = allCards || outsideColumn(activeColumn) || outsideColumn(pinColumn);
+    const everyColumn = allCards || pinnedEdges.hasPinned || outsideColumn(activeColumn) || outsideColumn(pinColumn);
     const limit = everyColumn ? layout.columns.length : lastColumn;
     const entries: Array<
       | { kind: "gap"; key: string; colIndex: number; colSpan: number }
@@ -622,13 +641,28 @@
       const column = layout.columns[c];
       if (!column) continue;
       const found = indexed.cardsByCell.get(`${rowIndex}:${column.index}`);
-      if ((c < firstColumn || c >= lastColumn) && !found && c !== activeColumn && c !== pinColumn) continue;
+      if (
+        column.pinned === undefined &&
+        (c < firstColumn || c >= lastColumn) &&
+        !found &&
+        c !== activeColumn &&
+        c !== pinColumn
+      ) {
+        continue;
+      }
       const cellCards = found ?? [];
       const info: CellInfo = { column: column.id, row: rowIndex, start: row.start, end: row.end };
       const disabled = effectiveIsCellDisabled?.(info, column) ?? false;
       const extraCellClass = cellClassName?.(info, column);
+      const pinClasses = pinnedColumnClassNames(
+        column.pinned,
+        column.index === pinnedEdges.startEdgeIndex,
+        column.index === pinnedEdges.endEdgeIndex,
+      );
       const cellClass = [
         "et-cell",
+        column.pinned && `et-cell--pinned-${column.pinned}`,
+        ...pinClasses,
         isNow && showNowHighlight && "et-cell--now",
         disabled && "et-cell--disabled",
         extraCellClass,
@@ -727,11 +761,12 @@
     return entries;
   }
 
-  function barClass(itemId: string): string {
+  function barClass(itemId: string, pinned?: "start" | "end"): string {
     const item = itemClassName && itemById.get(itemId);
     const extra = item ? itemClassName(item) : undefined;
     return [
       "et-bar",
+      pinned && `et-bar--pinned-${pinned}`,
       linkedItemId === itemId && "et-bar--linked",
       activeItemId === itemId && "et-bar--active",
       selectedIdSet.has(itemId) && "et-bar--selected",
@@ -1042,6 +1077,13 @@
   });
 
   $effect(() => {
+    const root = rootEl;
+    const cols = layout.columns;
+    if (!root) return;
+    return observeStickyColumns(root, cols);
+  });
+
+  $effect(() => {
     if (!(isVirtual && findInPage)) {
       findReady = false;
       return;
@@ -1104,7 +1146,7 @@
   role={interactive ? "grid" : "table"}
   aria-multiselectable={interactive && onSelectionChange !== undefined ? "true" : undefined}
   aria-label={ariaLabelProp ?? ariaLabel ?? "Timetable"}
-  aria-rowcount={topRows + layout.rows.length}
+  aria-rowcount={topRows + layout.rows.length + (hasFooter ? 1 : 0)}
   aria-colcount={layout.columns.length + 1}
   onclick={onSelectionChange ? handleRootClick : undefined}
   onkeydown={interactive || pinnedEditable ? handleKeydown : undefined}
@@ -1138,22 +1180,37 @@
       {/if}
       {#each cells as cell (cell.id)}
         {@const meta = headerMeta.get(cell.id) ?? EMPTY_HEADER_META}
+        {@const endColIndex = cell.columnStart + cell.columnSpan - 1}
+        {@const pinClasses = pinnedColumnClassNames(
+          cell.pinned,
+          cell.pinned === "start" && endColIndex === pinnedEdges.startEdgeIndex,
+          cell.pinned === "end" && cell.columnStart === pinnedEdges.endEdgeIndex,
+        )}
+        {@const pinCss =
+          cell.pinned === "start"
+            ? `; inset-inline-start: var(--_et-pin-start-${cell.columnStart}, var(--_et-time-width))`
+            : cell.pinned === "end"
+              ? `; inset-inline-end: var(--_et-pin-end-${endColIndex}, 0px)`
+              : ""}
         <div
           role="columnheader"
           class={[
             "et-header",
             cell.isLeaf ? "et-header--leaf" : "et-header--group",
+            cell.pinned && `et-header--pinned-${cell.pinned}`,
+            ...pinClasses,
             onHeaderClick && "et-header--clickable",
           ]
             .filter(Boolean)
             .join(" ")}
           data-column={cell.id}
+          data-pinned={cell.pinned}
           data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
           data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
           aria-colindex={isVirtual ? bodyColumn(cell.columnStart) : undefined}
           aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
           aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
-          style="grid-row: {cell.headerRow + 1} / span {cell.rowSpan}; grid-column: {bodyColumn(cell.columnStart)} / span {cell.columnSpan}{cell.headerRow > 0 ? `; top: var(--_et-header-top-${cell.headerRow}, 0px)` : ''}"
+          style="grid-row: {cell.headerRow + 1} / span {cell.rowSpan}; grid-column: {bodyColumn(cell.columnStart)} / span {cell.columnSpan}{cell.headerRow > 0 ? `; top: var(--_et-header-top-${cell.headerRow}, 0px)` : ''}{pinCss}"
         >
           {#if onHeaderClick}
             <button type="button" class="et-header-button" onclick={(e) => handleHeaderClick(e, cell, meta)}>
@@ -1200,17 +1257,31 @@
           pinnedSession && !pinnedSession.outside && pinnedSession.pinnedReorderPreview?.columnIndex === col.index
             ? pinnedSession.pinnedReorderPreview
             : null}
+        {@const pinClasses = pinnedColumnClassNames(
+          col.pinned,
+          col.index === pinnedEdges.startEdgeIndex,
+          col.index === pinnedEdges.endEdgeIndex,
+        )}
+        {@const pinCss =
+          col.pinned === "start"
+            ? `; inset-inline-start: var(--_et-pin-start-${col.index}, var(--_et-time-width))`
+            : col.pinned === "end"
+              ? `; inset-inline-end: var(--_et-pin-end-${col.index}, 0px)`
+              : ""}
         <div
           role={interactive ? "gridcell" : "cell"}
           class={[
             "et-pinned-cell",
+            col.pinned && `et-pinned-cell--pinned-${col.pinned}`,
+            ...pinClasses,
             isDropTarget && (dropAllowed ? "et-pinned-cell--drop" : "et-pinned-cell--drop-refused"),
           ]
             .filter(Boolean)
             .join(" ")}
           data-pinned-column={col.id}
+          data-pinned={col.pinned}
           aria-colindex={isVirtual ? bodyColumn(col.index) : undefined}
-          style="grid-row: {headerRows + 1}; grid-column: {bodyColumn(col.index)}"
+          style="grid-row: {headerRows + 1}; grid-column: {bodyColumn(col.index)}{pinCss}"
         >
           {#if onPinnedTopCellClick}
             <button
@@ -1386,10 +1457,11 @@
                   tabindex={entry.cellTabIndex}
                   data-et-pos={entry.cellPos}
                   data-column={entry.column.id}
+                  data-pinned={entry.column.pinned}
                   data-row={row.index}
                   data-disabled={entry.disabled ? "" : undefined}
                   aria-colindex={isVirtual ? entry.column.index + 2 : undefined}
-                  style="grid-row: {gRow}; grid-column: {entry.column.index + 2}; --et-lines: {row.lines}; --et-bar-lanes: {entry.lanes}"
+                  style="grid-row: {gRow}; grid-column: {entry.column.index + 2}; --et-lines: {row.lines}; --et-bar-lanes: {entry.lanes}{entry.column.pinned === 'start' ? `; inset-inline-start: var(--_et-pin-start-${entry.column.index}, var(--_et-time-width))` : entry.column.pinned === 'end' ? `; inset-inline-end: var(--_et-pin-end-${entry.column.index}, 0px)` : ''}"
                 >
                   {#if cellTargets}
                     <button
@@ -1480,12 +1552,19 @@
   {/each}
 
   {#each visibleBars as bar (`bar:${bar.itemId}:${bar.column}:${bar.carriedOver ? "next" : "same"}`)}
+    {@const barCol = layout.columns[bar.columnIndex]}
+    {@const barPinCss =
+      barCol?.pinned === "start"
+        ? `; --et-pin-offset: var(--_et-pin-start-${bar.columnIndex}, var(--_et-time-width))`
+        : barCol?.pinned === "end"
+          ? `; --et-pin-offset: var(--_et-pin-end-${bar.columnIndex}, 0px); --et-pin-width: var(--_et-col-width-${bar.columnIndex}, var(--_et-column-min-width))`
+          : ""}
     <div
-      class={barClass(bar.itemId)}
+      class={barClass(bar.itemId, barCol?.pinned)}
       aria-hidden="true"
       data-item={bar.itemId}
       data-carried-over={bar.carriedOver ? "" : undefined}
-      style="grid-row: {bodyRow(bar.rowStart)} / {bodyRow(bar.rowEnd) + 1}; grid-column: {bodyColumn(bar.columnIndex)}; --et-bar-lane: {bar.lane}"
+      style="grid-row: {bodyRow(bar.rowStart)} / {bodyRow(bar.rowEnd) + 1}; grid-column: {bodyColumn(bar.columnIndex)}; --et-bar-lane: {bar.lane}{barPinCss}"
     ></div>
   {/each}
 
@@ -1568,6 +1647,49 @@
       {/each}
     </div>
   {/each}
+
+  {#if hasFooter}
+    <div role="row" class="et-row et-row--footer" aria-rowindex={footerGridRow}>
+      <div
+        role="rowheader"
+        class="et-footer-label"
+        aria-colindex={isVirtual ? 1 : undefined}
+        style="grid-row: {footerGridRow}; grid-column: 1"
+      >
+        {#if columnFooterLabel}
+          {columnFooterLabel}
+        {:else}
+          <span class="et-sr-only">Summary</span>
+        {/if}
+      </div>
+      {#each layout.columns as col (col.id)}
+        {@const meta = headerMeta.get(col.id) ?? EMPTY_HEADER_META}
+        {@const pinClasses = pinnedColumnClassNames(
+          col.pinned,
+          col.index === pinnedEdges.startEdgeIndex,
+          col.index === pinnedEdges.endEdgeIndex,
+        )}
+        {@const pinCss =
+          col.pinned === "start"
+            ? `; inset-inline-start: var(--_et-pin-start-${col.index}, var(--_et-time-width))`
+            : col.pinned === "end"
+              ? `; inset-inline-end: var(--_et-pin-end-${col.index}, 0px)`
+              : ""}
+        <div
+          role={interactive ? "gridcell" : "cell"}
+          class={["et-footer-cell", col.pinned && `et-footer-cell--pinned-${col.pinned}`, ...pinClasses]
+            .filter(Boolean)
+            .join(" ")}
+          data-footer-column={col.id}
+          data-pinned={col.pinned}
+          aria-colindex={isVirtual ? bodyColumn(col.index) : undefined}
+          style="grid-row: {footerGridRow}; grid-column: {bodyColumn(col.index)}{pinCss}"
+        >
+          {@render columnFooterSnippet?.(col, meta)}
+        </div>
+      {/each}
+    </div>
+  {/if}
 
   {#if isVirtual}
     <div bind:this={probeEl} class="et-probe" aria-hidden="true"></div>

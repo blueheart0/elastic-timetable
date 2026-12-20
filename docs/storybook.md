@@ -27,7 +27,7 @@ Stories import the packages' TypeScript sources directly, so no build step is re
 | `Behavior/P - Which rows an item occupies`   | `P1–P7` (including skipped-item display)                                                                                                |
 | `Behavior/S - Stacking inside a cell`        | `S1, S2, S4`                                                                                                                            |
 | `Behavior/M - Items that cover several rows` | `M1–M4` (bar lanes and `maxBarLanes` cap)                                                                                               |
-| `Behavior/C - Columns`                       | `C1–C5` (nested columns and per-column `width`/`minWidth`)                                                                              |
+| `Behavior/C - Columns`                       | `C1–C6` (nested columns, per-column `width`/`minWidth`, pinned columns & summary footer)                                                |
 | `Behavior/T, I - Time input and validation`  | `T1–T3, I1–I2` (error messages)                                                                                                         |
 | `Behavior/V - React rendering`               | `V1–V13` (linked highlight, header badges, background ranges, collapse, now line, multi-select sync)                                    |
 | `Behavior/E - Moving and resizing`           | Drag move, 2-edge resize, same-cell reorder, pinned top band, multi-select batch move & overlap guard, refusal reasons, range, external |

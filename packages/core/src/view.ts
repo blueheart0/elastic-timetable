@@ -23,6 +23,7 @@ import type {
   BarPlacement,
   CardPlacement,
   ColumnDef,
+  ColumnPin,
   LayoutOptions,
   LeafColumn,
   Placement,
@@ -84,7 +85,7 @@ export interface RenderItemContext<T> {
   readonly placement: CardPlacement;
 }
 
-/** Aggregated column metadata passed to header renderers, slots, snippets, and `onHeaderClick`. */
+/** Aggregated column metadata passed to header/footer renderers, slots, snippets, and `onHeaderClick`. */
 export interface ColumnHeaderMeta {
   /** Number of visible bar lanes allocated to this column (for group headers: sum across descendant leaves). */
   readonly barLanes: number;
@@ -92,6 +93,10 @@ export interface ColumnHeaderMeta {
   readonly hiddenBars: number;
   /** Number of distinct items placed in this column (for group headers: distinct items across descendant leaves). */
   readonly itemCount: number;
+  /** Total visible-axis minutes covered by items placed in this column (for group headers: sum across descendant leaves). */
+  readonly totalMinutes: number;
+  /** Fraction (`0`–`1`) of visible-axis rows occupied by at least one item (for group headers: mean across descendant leaves). */
+  readonly occupancy: number;
 }
 
 /** Where a menu or popover triggered from a column header can anchor, plus that column's metadata. */
@@ -303,11 +308,33 @@ export function indexPlacements(layout: TimetableLayout): PlacementIndex {
 
 export function computeColumnHeaderMeta(layout: TimetableLayout): ReadonlyMap<string, ColumnHeaderMeta> {
   const leafItems = new Map<string, Set<string>>();
+  const leafMinutes = new Map<string, number>();
+  const leafOccupiedRows = new Map<string, Set<number>>();
+  const rowCount = layout.rows.length;
   for (const p of layout.placements) {
     if (p.kind !== "card") continue;
     const set = leafItems.get(p.column) ?? new Set<string>();
     set.add(p.itemId);
     leafItems.set(p.column, set);
+    const occupied = leafOccupiedRows.get(p.column) ?? new Set<number>();
+    let addedMinutes = 0;
+    if (layout.mode === "start") {
+      const endRow = Math.min(rowCount - 1, p.row + p.rowSpan - 1);
+      for (let r = p.row; r <= endRow; r++) {
+        const row = layout.rows[r];
+        if (!row) continue;
+        addedMinutes += row.end - row.start;
+        occupied.add(r);
+      }
+    } else {
+      const row = layout.rows[p.row];
+      if (row) {
+        addedMinutes += row.end - row.start;
+        occupied.add(p.row);
+      }
+    }
+    leafMinutes.set(p.column, (leafMinutes.get(p.column) ?? 0) + addedMinutes);
+    leafOccupiedRows.set(p.column, occupied);
   }
   const meta = new Map<string, ColumnHeaderMeta>();
   for (const cell of layout.header) {
@@ -316,20 +343,48 @@ export function computeColumnHeaderMeta(layout: TimetableLayout): ReadonlyMap<st
         barLanes: layout.barLanes[cell.id] ?? 0,
         hiddenBars: layout.hiddenBars[cell.id] ?? 0,
         itemCount: leafItems.get(cell.id)?.size ?? 0,
+        totalMinutes: leafMinutes.get(cell.id) ?? 0,
+        occupancy: rowCount > 0 ? (leafOccupiedRows.get(cell.id)?.size ?? 0) / rowCount : 0,
       });
       continue;
     }
     let barLanes = 0;
     let hiddenBars = 0;
+    let totalMinutes = 0;
+    let occupancySum = 0;
+    const descendants = layout.columns.slice(cell.columnStart, cell.columnStart + cell.columnSpan);
     const distinct = new Set<string>();
-    for (const col of layout.columns.slice(cell.columnStart, cell.columnStart + cell.columnSpan)) {
+    for (const col of descendants) {
       barLanes += layout.barLanes[col.id] ?? 0;
       hiddenBars += layout.hiddenBars[col.id] ?? 0;
+      totalMinutes += leafMinutes.get(col.id) ?? 0;
+      occupancySum += rowCount > 0 ? (leafOccupiedRows.get(col.id)?.size ?? 0) / rowCount : 0;
       for (const id of leafItems.get(col.id) ?? []) distinct.add(id);
     }
-    meta.set(cell.id, { barLanes, hiddenBars, itemCount: distinct.size });
+    meta.set(cell.id, {
+      barLanes,
+      hiddenBars,
+      itemCount: distinct.size,
+      totalMinutes,
+      occupancy: descendants.length > 0 ? occupancySum / descendants.length : 0,
+    });
   }
   return meta;
+}
+
+/** Shared CSS modifier classes for pinned column headers, cells, and footers. */
+export function pinnedColumnClassNames(
+  pinned: ColumnPin | undefined,
+  isStartEdge: boolean,
+  isEndEdge: boolean,
+): string[] {
+  if (pinned === "start") {
+    return isStartEdge ? ["et-col--pinned-start", "et-col--pinned-start-edge"] : ["et-col--pinned-start"];
+  }
+  if (pinned === "end") {
+    return isEndEdge ? ["et-col--pinned-end", "et-col--pinned-end-edge"] : ["et-col--pinned-end"];
+  }
+  return [];
 }
 
 export const defaultHiddenBarsLabel = (count: number): string =>
@@ -508,7 +563,13 @@ export function buildFindRowEntries<T extends TimetableItem>(
     if (rendered && (allCards || (firstColumn === 0 && lastColumn === columnCount))) continue;
     const byColumn = new Map<number, string[]>();
     for (const p of cardsByRow.get(row.index) ?? []) {
-      if (rendered && p.columnIndex >= firstColumn && p.columnIndex < lastColumn) continue;
+      if (
+        rendered &&
+        ((p.columnIndex >= firstColumn && p.columnIndex < lastColumn) ||
+          layout.columns[p.columnIndex]?.pinned !== undefined)
+      ) {
+        continue;
+      }
       const item = itemById.get(p.itemId);
       const text = item ? getItemText(item) : "";
       if (!text) continue;

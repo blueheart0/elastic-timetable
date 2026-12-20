@@ -14,6 +14,7 @@
 ### Added
 
 - 다중 선택 및 일괄 드래그 이동(`selectedIds`, `onSelectionChange`, `onItemsMove`, `canDropItems`)과 겹침 탐지·일괄 이동 헬퍼(`findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`)를 React 19·Vue 3.5+·Svelte 5에 동등하게 추가하고, `--et-selected-border`·`--et-selected-bg`, `.et-card--selected`·`.et-bar--selected`·`[data-selected]`, `aria-multiselectable`·`aria-pressed`, Storybook `E11MultiSelectAndBatchMove`, 동작 명세 `V13`을 반영했습니다.
+- 열 고정(`ColumnPin`, `ColumnDef.pinned?: "start" | "end"`, `computePinnedColumnEdges`, `computePinnedOffsets`, `observeStickyColumns`, `pinnedColumnClassNames`, `stickyBottomHeight`), 하단 고정 열 요약 푸터(`renderColumnFooter` / `#column-footer` / `columnFooter` 스니펫, `columnFooterLabel`, `.et-row--footer`), 헤더 통계(`ColumnHeaderMeta.totalMinutes`, `occupancy`)를 React 19·Vue 3.5+·Svelte 5에 동등하게 추가하고, `--et-pinned-col-bg`·`--et-pinned-col-shadow`·`--et-footer-bg`·`--et-footer-fg`·`--et-footer-border`, Storybook `C6PinnedAndFooter`, 동작 명세 `C6` / `V14`를 반영했습니다.
 
 ## [0.5.0] - 2026-12-20
 

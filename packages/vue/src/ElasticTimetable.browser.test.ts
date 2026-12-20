@@ -845,7 +845,7 @@ describe("Vue ElasticTimetable in Chromium", () => {
 
     (document.querySelector('.et-header[data-column="d1"] .et-header-button') as HTMLElement).click();
     expect(hdrClick).toHaveBeenCalledTimes(1);
-    expect(hdrClick.mock.calls[0]?.[1].meta).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
+    expect(hdrClick.mock.calls[0]?.[1].meta).toMatchObject({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
 
     // Removing the hovered/focused item clears stale highlight and emits (null, null).
     card.focus();
@@ -1460,5 +1460,72 @@ describe("Vue ElasticTimetable in Chromium", () => {
     await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
     await nextTick();
     expect(document.querySelectorAll(".et-card--selected")).toHaveLength(3);
+  });
+
+  it("supports pinned start/end columns, #column-footer slot, header stats, and axe-core", async () => {
+    const pinnedColumns: ColumnDef[] = [
+      { id: "c0", label: "Pinned Start", pinned: "start", width: 140 },
+      { id: "c1", label: "Room 1", width: 160 },
+      { id: "c2", label: "Room 2", width: 160 },
+      { id: "c3", label: "Room 3", width: 160 },
+      { id: "c4", label: "Pinned End", pinned: "end", width: 140 },
+    ];
+    const pinnedItems: Booking[] = [
+      { id: "s1", column: "c0", start: "09:00", end: "10:00", title: "Start Span" },
+      { id: "e1", column: "c4", start: "09:00", end: "09:30", title: "End Span" },
+    ];
+    const App = defineComponent({
+      setup: () => () =>
+        h("div", { class: "scroller", style: { width: "480px", height: "320px", overflow: "auto" } }, [
+          h(
+            ElasticTimetable,
+            {
+              items: pinnedItems,
+              columns: pinnedColumns,
+              start: "09:00",
+              end: "11:00",
+              step: 30,
+              columnFooterLabel: "Total",
+            },
+            {
+              "column-footer": ({
+                column,
+                meta,
+              }: {
+                column: { id: string };
+                meta: { itemCount: number; totalMinutes: number; occupancy: number };
+              }) =>
+                h(
+                  "span",
+                  { "data-footer-summary": column.id },
+                  `${meta.itemCount}/${meta.totalMinutes}m/${Math.round(meta.occupancy * 100)}%`,
+                ),
+            },
+          ),
+        ]),
+    });
+
+    render(App);
+    await nextTick();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const root = document.querySelector(".et") as HTMLElement;
+    expect(root.getAttribute("aria-rowcount")).toBe("6");
+    expect(document.querySelector(".et-footer-label")?.textContent).toBe("Total");
+    expect(document.querySelector('[data-footer-summary="c0"]')?.textContent).toBe("1/60m/50%");
+    expect(document.querySelector('[data-footer-summary="c4"]')?.textContent).toBe("1/30m/25%");
+    expect(
+      document.querySelector('.et-header[data-column="c0"]')?.classList.contains("et-col--pinned-start-edge"),
+    ).toBe(true);
+    expect(document.querySelector('.et-header[data-column="c4"]')?.classList.contains("et-col--pinned-end-edge")).toBe(
+      true,
+    );
+    expect(
+      (
+        await axe.run(root, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
   });
 });

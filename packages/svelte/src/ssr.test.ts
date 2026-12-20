@@ -31,4 +31,28 @@ describe("Svelte ElasticTimetable SSR", () => {
     expect(body).toContain("09:00");
     expect(body).toContain("et-time--now");
   });
+
+  it("renders pinned column attributes on the server", () => {
+    const columns: ColumnDef[] = [
+      { id: "s", label: "Pinned Start", pinned: "start" },
+      { id: "m", label: "Middle" },
+      { id: "e", label: "Pinned End", pinned: "end" },
+    ];
+    const items: (TimetableItem & { title: string })[] = [
+      { id: "1", column: "s", start: "09:00", end: "09:30", title: "Start Item" },
+    ];
+    const { body } = render(ElasticTimetable, {
+      props: {
+        items,
+        columns,
+        start: "09:00",
+        end: "10:00",
+        step: 30,
+      },
+    });
+    expect(body).toContain('data-pinned="start"');
+    expect(body).toContain('data-pinned="end"');
+    expect(body).toContain("et-col--pinned-start-edge");
+    expect(body).toContain("et-col--pinned-end-edge");
+  });
 });
