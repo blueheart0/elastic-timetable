@@ -128,3 +128,11 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       When moving pinned item "p1" to index 0 of column "b" and applying the move
       Then column "b" order places "p1" at 0 and existing "q1" at 1
 
+  Rule: Background ranges, collapsed empty ranges, and proportional now indicator (ranges.ts)
+
+    Scenario: resolveBackgroundRanges, composeCellDisabled, computeCollapsedRanges, and computeNowIndicator work together
+      Given columns "a, b" from "09:00" to "12:00" step 30 with an item at "09:00" to "09:30"
+      When resolving business, collapsible lunch break, and blocked maintenance ranges
+      Then cell "0, 1" is disabled with reason "Maintenance"
+      And collapsing with now at "11:45" hides only row 3 under summary "10:00–11:00"
+      And computeNowIndicator places "11:45" at row 5 with offset 0.5

@@ -104,3 +104,47 @@ describe("positionKey / parsePosition", () => {
     expect(parsePosition("-1:0:0")).toBeNull();
   });
 });
+
+describe("hidden collapsed rows", () => {
+  // Rows 1, 2, and 4 are hidden; visible rows are 0 and 3.
+  const hidden = new Set([1, 2, 4]);
+  const hiddenShape: GridShape = {
+    rowCount: 5,
+    columnCount: 2,
+    pageSize: 2,
+    isHiddenRow: (row) => hidden.has(row),
+    targets: (row) => (row === 0 ? 2 : 1),
+  };
+
+  it("skips hidden rows on vertical moves, Home/End with ctrl, paging, and clampPosition", () => {
+    expect(clampPosition(at(2, 0, 0), hiddenShape)).toEqual(at(0, 0, 0));
+    expect(nextPosition(at(0, 0, 1), { key: "ArrowDown" }, hiddenShape)).toEqual(at(3, 0, 0));
+    expect(nextPosition(at(3, 0, 0), { key: "ArrowDown" }, hiddenShape)).toBeNull();
+    expect(nextPosition(at(3, 0, 0), { key: "ArrowUp" }, hiddenShape)).toEqual(at(0, 0, 1));
+    expect(nextPosition(at(3, 1, 0), { key: "Home", ctrlKey: true }, hiddenShape)).toEqual(at(0, 0, 0));
+    expect(nextPosition(at(0, 0, 0), { key: "End", ctrlKey: true }, hiddenShape)).toEqual(at(3, 1, 0));
+    expect(nextPosition(at(0, 0, 0), { key: "PageDown" }, hiddenShape)).toEqual(at(3, 0, 0));
+    expect(nextPosition(at(3, 0, 0), { key: "PageUp" }, hiddenShape)).toEqual(at(0, 0, 0));
+  });
+
+  it("falls back forward or returns clamped row when all rows in one direction are hidden", () => {
+    const startHidden: GridShape = {
+      rowCount: 3,
+      columnCount: 1,
+      pageSize: 2,
+      isHiddenRow: (row) => row === 0,
+      targets: () => 1,
+    };
+    expect(clampPosition(at(0, 0, 0), startHidden)).toEqual(at(1, 0, 0));
+    expect(nextPosition(at(1, 0, 0), { key: "ArrowUp" }, startHidden)).toBeNull();
+    expect(nextPosition(at(2, 0, 0), { key: "Home", ctrlKey: true }, startHidden)).toEqual(at(1, 0, 0));
+    const allHidden: GridShape = {
+      rowCount: 2,
+      columnCount: 1,
+      pageSize: 2,
+      isHiddenRow: () => true,
+      targets: () => 1,
+    };
+    expect(clampPosition(at(1, 0, 0), allHidden)).toEqual(at(1, 0, 0));
+  });
+});

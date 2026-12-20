@@ -81,18 +81,26 @@ The class names and `data-*` attributes below are part of the public API and rem
 | `.et-select`, `.et-select--refused`, `.et-select-label`                           | Range selection (`onRangeSelect`) preview, refused state, and label         |
 | `.et-pinned-label`, `.et-pinned-cell`, `.et-pinned-card`                          | Sticky pinned top band row header, leaf cells, and item cards               |
 | `.et-pinned-cell--drop`, `.et-pinned-cell--drop-refused`, `.et-pinned-drop-label` | Pinned top drop highlight, refusal state, and refusal reason label          |
+| `.et-bg-range`, `.et-bg-range--business`, `--break`, `--blocked`, `--custom`      | Declarative background time bands and kind modifiers (`aria-hidden="true"`) |
+| `.et-bg-range-label`                                                              | Label rendered inside a declarative background range band                   |
+| `.et-time--collapsed`, `.et-collapsed-cell`, `.et-collapsed-toggle`               | Collapsed empty/non-working summary row time label, cell, and toggle button |
+| `.et-now-line`                                                                    | Proportional current-time indicator line (`nowIndicator="line"`)            |
 
 ### Data and accessibility attributes
 
-| Attribute                     | Placement                                                               |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `[data-column="<id>"]`        | Column id on headers and body cells                                     |
-| `[data-row="<index>"]`        | Row index on time labels and body cells                                 |
-| `[data-item="<id>"]`          | Item id on cards and duration bars                                      |
-| `[data-pinned-column="<id>"]` | Column id on pinned top cells                                           |
-| `[data-pinned-item="<id>"]`   | Item id on pinned top cards (isolated from body `[data-item]`)          |
-| `[data-disabled]`             | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`) |
-| `[aria-current="time"]`       | Time label and body cells of the current row                            |
+| Attribute                        | Placement                                                               |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| `[data-column="<id>"]`           | Column id on headers and body cells                                     |
+| `[data-row="<index>"]`           | Row index on time labels and body cells                                 |
+| `[data-item="<id>"]`             | Item id on cards and duration bars                                      |
+| `[data-pinned-column="<id>"]`    | Column id on pinned top cells                                           |
+| `[data-pinned-item="<id>"]`      | Item id on pinned top cards (isolated from body `[data-item]`)          |
+| `[data-range-kind="<kind>"]`     | Background range kind (`business`, `break`, `blocked`, `custom`)        |
+| `[data-range-id="<id>"]`         | Optional background range `id`                                          |
+| `[data-collapsed-range="<s:e>"]` | Collapsed row index range key (`rowStart:rowEnd`) on summary cell       |
+| `[data-now-row="<index>"]`       | Row index carrying `.et-now-line`                                       |
+| `[data-disabled]`                | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`) |
+| `[aria-current="time"]`          | Time label and body cells of the current row                            |
 
 Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version—do not target them.
 

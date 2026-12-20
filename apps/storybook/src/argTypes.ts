@@ -26,6 +26,58 @@ export const timetableArgTypes = {
     type: { name: "other", value: "ColumnDef[]", required: true },
     control: "object",
   },
+  backgroundRanges: {
+    description: bi(
+      "Declarative `business` / `break` / `blocked` / `custom` background time bands. `blocked` disables matching cells unless `disabled: false`.",
+      "영업·휴식·차단·사용자 정의(`business` / `break` / `blocked` / `custom`) 배경 시간대입니다. `blocked`는 `disabled: false`를 주지 않으면 해당 셀을 비활성화합니다.",
+    ),
+    table: { category: "Ranges", type: { summary: "readonly BackgroundRange[]" } },
+    type: { name: "other", value: "BackgroundRange[]" },
+    control: "object",
+  },
+  collapseEmptyRanges: {
+    description: bi(
+      "Collapses contiguous empty rows (`true` = 2+ rows, or a minimum row count) and full-width `collapsible: true` background bands into summary rows.",
+      "연속된 빈 행(`true` = 2행 이상, 또는 최소 행 수)과 전체 열 `collapsible: true` 배경 시간대를 요약 행으로 접습니다.",
+    ),
+    table: { category: "Ranges", type: { summary: "boolean | number" } },
+    control: "boolean",
+  },
+  renderCollapsedRange: {
+    description: bi(
+      "Custom content inside a collapsed range toggle button (`#collapsed-range` in Vue, `collapsedRange` snippet in Svelte).",
+      "접힌 구간 토글 버튼 안의 커스텀 라벨 렌더러입니다(Vue `#collapsed-range`, Svelte `collapsedRange` 스니펫).",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Ranges",
+      type: { summary: "(range: CollapsedRangeSummary) => ReactNode" },
+      defaultValue: { summary: "defaultCollapsedRangeLabel" },
+    },
+    control: false,
+  },
+  onCollapsedRangeToggle: {
+    description: bi(
+      "Called when a user expands a collapsed range summary row: `(range, expanded)`.",
+      "사용자가 접힌 요약 행을 펼칠 때 `(range, expanded)` 인자로 호출됩니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Ranges", type: { summary: "(range: CollapsedRangeSummary, expanded: boolean) => void" } },
+    control: false,
+  },
+  nowIndicator: {
+    description: bi(
+      'Visual style of `now`: highlight the row background (`"row"`, default) or draw a proportional horizontal line (`"line"`). Keeps `aria-current="time"` in both modes.',
+      '`now` 표시 방식입니다. 행 배경 강조(`"row"`, 기본값) 또는 비례 위치 가로선(`"line"`). 두 모드 모두 `aria-current="time"`을 유지합니다.',
+    ),
+    table: {
+      category: "Display",
+      type: { summary: '"row" | "line"' },
+      defaultValue: { summary: '"row"' },
+    },
+    control: { type: "inline-radio" },
+    options: ["row", "line"],
+  },
   pinnedTopItems: {
     description: bi(
       "Items shown in a sticky band above the timed body rows (e.g. all-day events or an unscheduled queue). Pass `[]` to keep an empty drop band visible.",

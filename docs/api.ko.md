@@ -73,17 +73,22 @@ const columns = [
 | `maxBarLanes`   | `number`                  | `Infinity`          | `"start"` 모드 열당 최대 막대 레인 수 (`0`이면 숨김)   |
 | `nextDayColumn` | `(id) => string \| false` | 다음 그룹 같은 위치 | 밤샘 일정 뒷부분을 이어 그릴 열 (`undefined`는 기본값) |
 | `now`           | `TimeInput \| null`       | —                   | 현재 시각이 포함된 행 강조                             |
+| `nowIndicator`  | `"row" \| "line"`         | `"row"`             | 행 배경 강조(`"row"`) 또는 비례 가로선(`"line"`) 표시  |
 
 ### 렌더링과 셀 스타일
 
-| Prop                 | 타입                                          | 기본값                      | 설명                                                           |
-| -------------------- | --------------------------------------------- | --------------------------- | -------------------------------------------------------------- |
-| `activeItemId`       | `string \| null`                              | —                           | 지정한 일정의 모든 카드·기간 막대 제어형 강조 (`--active`)     |
-| `renderItem`         | `({ item, placement }) => ReactNode`          | `item.title` 또는 `item.id` | 카드 내용 렌더러                                               |
-| `itemClassName`      | `(item) => string \| undefined`               | —                           | 일정의 카드와 기간 막대에 추가할 클래스                        |
-| `cellClassName`      | `(cell, col) => string \| undefined`          | —                           | 본문 셀에 추가할 클래스 (`isCellDisabled`와 병용 가능)         |
-| `renderTime`         | `(row) => ReactNode`                          | `"HH:mm"`                   | 시간 축 라벨 렌더러                                            |
-| `renderColumnHeader` | `(cell, meta: ColumnHeaderMeta) => ReactNode` | `cell.label` (+ `+N` 배지)  | 열 헤더 렌더러 (`meta`: `{ barLanes, hiddenBars, itemCount }`) |
+| Prop                     | 타입                                                        | 기본값                       | 설명                                                           |
+| ------------------------ | ----------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------- |
+| `backgroundRanges`       | `readonly BackgroundRange[]`                                | —                            | 선언적 `business` / `break` / `blocked` / `custom` 배경 시간대 |
+| `collapseEmptyRanges`    | `boolean \| number`                                         | —                            | 연속 빈 행(`true` = 2행 이상)과 `collapsible` 구간 접기        |
+| `renderCollapsedRange`   | `(range: CollapsedRangeSummary) => ReactNode`               | `defaultCollapsedRangeLabel` | `.et-collapsed-toggle` 버튼 내부 라벨 커스텀 렌더러            |
+| `onCollapsedRangeToggle` | `(range: CollapsedRangeSummary, expanded: boolean) => void` | —                            | 접힌 요약 행을 펼칠 때 호출                                    |
+| `activeItemId`           | `string \| null`                                            | —                            | 지정한 일정의 모든 카드·기간 막대 제어형 강조 (`--active`)     |
+| `renderItem`             | `({ item, placement }) => ReactNode`                        | `item.title` 또는 `item.id`  | 카드 내용 렌더러                                               |
+| `itemClassName`          | `(item) => string \| undefined`                             | —                            | 일정의 카드와 기간 막대에 추가할 클래스                        |
+| `cellClassName`          | `(cell, col) => string \| undefined`                        | —                            | 본문 셀에 추가할 클래스 (`isCellDisabled`와 병용 가능)         |
+| `renderTime`             | `(row) => ReactNode`                                        | `"HH:mm"`                    | 시간 축 라벨 렌더러                                            |
+| `renderColumnHeader`     | `(cell, meta: ColumnHeaderMeta) => ReactNode`               | `cell.label` (+ `+N` 배지)   | 열 헤더 렌더러 (`meta`: `{ barLanes, hiddenBars, itemCount }`) |
 
 > **주의:** 상호작용 모드(`onItemClick`, `onItemMove` 등)에서는 카드 자체가 `<button>`으로 렌더링됩니다. `renderItem` 안에 `<button>`이나 `<a href>` 같은 대화형 요소를 중첩하지 말고, 보조 액션이나 메뉴는 `onItemClick`과 `onItemContextMenu`로 여세요.
 
@@ -316,5 +321,6 @@ for (const p of layout.placements) {
 
 ### 내보내는 TypeScript 타입
 
-- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`.
+- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`.
+- **범위·접기·현재선 헬퍼 (`@blueheart0/elastic-timetable`)**: `collapsedRangeKey`, `resolveBackgroundRanges`, `composeCellDisabled`, `computeCollapsedRanges`, `defaultCollapsedRangeLabel`, `computeNowIndicator`.
 - **React (`@blueheart0/elastic-timetable-react`)**: `ElasticTimetableProps`, `ElasticTimetableHandle`, `ScrollToOptions`, `ItemChangeEvent`, `ResizeEdges` (`"end" | "start" | "both"`), `DropResult` (`boolean | string`), `DragMessage`, `RangeSelectEvent`, `ExternalDropEvent`, `CellInfo`, `RenderItemContext`, `ItemActionInfo`.

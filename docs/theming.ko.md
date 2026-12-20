@@ -84,35 +84,43 @@
 
 ### 색상
 
-| 변수                         | 라이트            | 다크      | 설명                                                          |
-| ---------------------------- | ----------------- | --------- | ------------------------------------------------------------- |
-| `--et-bg`                    | `#ffffff`         | `#0d1117` | 표 배경                                                       |
-| `--et-fg`                    | `#1f2328`         | `#e6edf3` | 기본 글자색                                                   |
-| `--et-muted`                 | `#6a737d`         | `#8b949e` | 시간 라벨                                                     |
-| `--et-border`                | `#e1e4e8`         | `#30363d` | 격자선                                                        |
-| `--et-header-bg`             | `#f6f8fa`         | `#161b22` | 열 헤더·시간 열 배경                                          |
-| `--et-header-fg`             | `--et-fg`         | `--et-fg` | 열 헤더 글자색                                                |
-| `--et-card-bg`               | `#e8f0fe`         | `#1c2d4a` | 카드 배경                                                     |
-| `--et-card-fg`               | `#1a3a6b`         | `#cfe0ff` | 카드 글자색                                                   |
-| `--et-card-border`           | `#b6cdf7`         | `#2f4f86` | 카드 테두리                                                   |
-| `--et-bar`                   | `#4f86ec`         | `#6ea2ff` | 기간 막대                                                     |
-| `--et-now`                   | `#fff4e5`         | `#2b2111` | `now` 행 배경                                                 |
-| `--et-now-accent`            | `#cf7300`         | `#f08c00` | `now` 행 강조선                                               |
-| `--et-now-fg`                | `#a35200`         | `#f08c00` | 현재 시각 라벨 글자색                                         |
-| `--et-focus`                 | `#0969da`         | `#4493f8` | 포커스 외곽선                                                 |
-| `--et-active-border`         | `--et-focus`      | 동일      | 호버·포커스·활성 일정의 테두리 및 막대 강조색                 |
-| `--et-active-bg`             | `--et-focus` 14%  | 동일      | 제어형 `activeItemId` 카드 배경 혼합색                        |
-| `--et-hover`                 | `--et-focus`의 6% | 동일      | 클릭 가능한 빈 셀 hover                                       |
-| `--et-disabled-bg`           | `--et-fg`의 5%    | 동일      | `isCellDisabled` 비활성화 셀 배경                             |
-| `--et-drop`                  | `--et-focus`      | 동일      | 드롭 미리보기 테두리                                          |
-| `--et-drop-bg`               | `--et-drop`의 14% | 동일      | 드롭 미리보기 배경                                            |
-| `--et-drop-refused`          | `#cf222e`         | `#ff7b72` | `canDropItem`이 거부한 위치 미리보기                          |
-| `--et-drag-opacity`          | `0.45`            | 동일      | 드래그 중인 카드 투명도                                       |
-| `--et-handle-size`           | `6px`             | 동일      | 리사이즈 핸들 높이                                            |
-| `--et-handle-touch-size`     | `16px`            | 동일      | 터치 환경(`pointer: coarse`) 핸들 높이 (최대 카드 높이의 40%) |
-| `--et-pinned-top-bg`         | `--et-header-bg`  | 동일      | 상단 고정 밴드 배경색                                         |
-| `--et-pinned-top-border`     | `--et-border`     | 동일      | 상단 고정 밴드 하단 구분선 색                                 |
-| `--et-pinned-top-max-height` | `8rem`            | 동일      | 상단 고정 밴드 셀 최대 스크롤 높이                            |
+| 변수                         | 라이트                           | 다크      | 설명                                                          |
+| ---------------------------- | -------------------------------- | --------- | ------------------------------------------------------------- |
+| `--et-bg`                    | `#ffffff`                        | `#0d1117` | 표 배경                                                       |
+| `--et-fg`                    | `#1f2328`                        | `#e6edf3` | 기본 글자색                                                   |
+| `--et-muted`                 | `#6a737d`                        | `#8b949e` | 시간 라벨                                                     |
+| `--et-border`                | `#e1e4e8`                        | `#30363d` | 격자선                                                        |
+| `--et-header-bg`             | `#f6f8fa`                        | `#161b22` | 열 헤더·시간 열 배경                                          |
+| `--et-header-fg`             | `--et-fg`                        | `--et-fg` | 열 헤더 글자색                                                |
+| `--et-card-bg`               | `#e8f0fe`                        | `#1c2d4a` | 카드 배경                                                     |
+| `--et-card-fg`               | `#1a3a6b`                        | `#cfe0ff` | 카드 글자색                                                   |
+| `--et-card-border`           | `#b6cdf7`                        | `#2f4f86` | 카드 테두리                                                   |
+| `--et-bar`                   | `#4f86ec`                        | `#6ea2ff` | 기간 막대                                                     |
+| `--et-now`                   | `#fff4e5`                        | `#2b2111` | `now` 행 배경                                                 |
+| `--et-now-accent`            | `#cf7300`                        | `#f08c00` | `now` 행 강조선                                               |
+| `--et-now-fg`                | `#a35200`                        | `#f08c00` | 현재 시각 라벨 글자색                                         |
+| `--et-focus`                 | `#0969da`                        | `#4493f8` | 포커스 외곽선                                                 |
+| `--et-active-border`         | `--et-focus`                     | 동일      | 호버·포커스·활성 일정의 테두리 및 막대 강조색                 |
+| `--et-active-bg`             | `--et-focus` 14%                 | 동일      | 제어형 `activeItemId` 카드 배경 혼합색                        |
+| `--et-hover`                 | `--et-focus`의 6%                | 동일      | 클릭 가능한 빈 셀 hover                                       |
+| `--et-disabled-bg`           | `--et-fg`의 5%                   | 동일      | `isCellDisabled` 비활성화 셀 배경                             |
+| `--et-drop`                  | `--et-focus`                     | 동일      | 드롭 미리보기 테두리                                          |
+| `--et-drop-bg`               | `--et-drop`의 14%                | 동일      | 드롭 미리보기 배경                                            |
+| `--et-drop-refused`          | `#cf222e`                        | `#ff7b72` | `canDropItem`이 거부한 위치 미리보기                          |
+| `--et-drag-opacity`          | `0.45`                           | 동일      | 드래그 중인 카드 투명도                                       |
+| `--et-handle-size`           | `6px`                            | 동일      | 리사이즈 핸들 높이                                            |
+| `--et-handle-touch-size`     | `16px`                           | 동일      | 터치 환경(`pointer: coarse`) 핸들 높이 (최대 카드 높이의 40%) |
+| `--et-pinned-top-bg`         | `--et-header-bg`                 | 동일      | 상단 고정 밴드 배경색                                         |
+| `--et-pinned-top-border`     | `--et-border`                    | 동일      | 상단 고정 밴드 하단 구분선 색                                 |
+| `--et-pinned-top-max-height` | `8rem`                           | 동일      | 상단 고정 밴드 셀 최대 스크롤 높이                            |
+| `--et-range-business-bg`     | `--et-focus`의 5%                | 동일      | `kind: "business"` 배경 시간대 색                             |
+| `--et-range-break-bg`        | `--et-now-accent`의 9%           | 동일      | `kind: "break"` 배경 시간대 색                                |
+| `--et-range-blocked-bg`      | `--et-fg` 6% 사선 패턴           | 동일      | `kind: "blocked"` 차단 배경 시간대 패턴                       |
+| `--et-range-custom-bg`       | `--et-fg`의 5%                   | 동일      | `kind: "custom"` 배경 시간대 색                               |
+| `--et-range-label-fg`        | `--et-fg` 78% / `--et-bg`        | 동일      | `.et-bg-range` 배경 시간대 라벨 글자색                        |
+| `--et-collapsed-bg`          | `--et-header-bg`                 | 동일      | 접힌 빈 구간·휴식 요약 행 배경색                              |
+| `--et-collapsed-fg`          | `--et-fg` 80% / `--et-header-bg` | 동일      | 접힌 구간 토글 버튼 글자색                                    |
+| `--et-now-line`              | `--et-now-accent`                | 동일      | `nowIndicator="line"` 현재 시각 가로선·원형 점 색상           |
 
 두 기본 팔레트는 모두 axe 색 대비 검사를 통과합니다(`theme.browser.test.tsx`, `a11y.browser.test.tsx`). 색상을 변경할 때는 글자 명도 대비를 4.5:1 이상으로 유지하세요.
 

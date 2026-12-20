@@ -69,11 +69,17 @@ export interface RowSizes {
   readonly ratio: number;
 }
 
-export function rowSizes(rows: readonly Row[], m: ThemeMetrics, measured?: Float64Array): RowSizes {
+export function rowSizes(
+  rows: readonly Row[],
+  m: ThemeMetrics,
+  measured?: Float64Array,
+  hiddenRows?: ReadonlySet<number>,
+): RowSizes {
   let measuredSum = 0;
   let estimatedSum = 0;
   if (measured) {
     for (let r = 0; r < rows.length; r++) {
+      if (hiddenRows?.has(r)) continue;
       const h = measured[r] ?? Number.NaN;
       if (Number.isNaN(h)) continue;
       measuredSum += h;
@@ -86,8 +92,12 @@ export function rowSizes(rows: readonly Row[], m: ThemeMetrics, measured?: Float
   const sizes = new Float64Array(rows.length);
   const offsets = new Float64Array(rows.length + 1);
   for (let r = 0; r < rows.length; r++) {
-    const h = measured?.[r] ?? Number.NaN;
-    sizes[r] = Number.isNaN(h) ? rowHeight(rows[r]?.lines ?? 1, m) * ratio : h;
+    if (hiddenRows?.has(r)) {
+      sizes[r] = 0;
+    } else {
+      const h = measured?.[r] ?? Number.NaN;
+      sizes[r] = Number.isNaN(h) ? rowHeight(rows[r]?.lines ?? 1, m) * ratio : h;
+    }
     offsets[r + 1] = (offsets[r] ?? 0) + (sizes[r] ?? 0);
   }
   return { sizes, offsets, ratio };
@@ -154,6 +164,7 @@ export function bodyRowTracks(
   first: number,
   last: number,
   track: (row: number) => string = (r) => estimatedTrack(rows[r]?.lines ?? 1),
+  hiddenRows?: ReadonlySet<number>,
 ): string {
   const parts: string[] = [];
   let token = "";
@@ -162,7 +173,7 @@ export function bodyRowTracks(
     if (count) parts.push(count === 1 ? token : `repeat(${count}, ${token})`);
   };
   for (let r = 0; r < rows.length; r++) {
-    const t = r >= first && r < last ? "auto" : track(r);
+    const t = hiddenRows?.has(r) ? "0px" : r >= first && r < last ? "auto" : track(r);
     if (t === token) count++;
     else {
       flush();

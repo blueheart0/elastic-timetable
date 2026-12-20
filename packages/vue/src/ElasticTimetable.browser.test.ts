@@ -1226,4 +1226,73 @@ describe("Vue ElasticTimetable in Chromium", () => {
         ?.classList.contains("et-card--active"),
     ).toBe(true);
   });
+
+  it("supports backgroundRanges blocking, collapseEmptyRanges with #collapsed-range slot, and nowIndicator='line'", async () => {
+    const onCellClick = vi.fn();
+    const onCollapsedRangeToggle = vi.fn();
+    const bodyItems: Booking[] = [
+      { id: "m1", column: "a", start: "09:00", end: "09:30", title: "Morning" },
+      { id: "a1", column: "b", start: "11:30", end: "12:00", title: "Afternoon" },
+    ];
+    const backgroundRanges = [
+      { id: "biz", start: "09:00", end: "12:00", kind: "business" as const, label: "Open" },
+      { id: "lunch", start: "10:00", end: "11:00", kind: "break" as const, label: "Lunch", collapsible: true },
+      { column: "b", start: "09:30", end: "10:00", kind: "blocked" as const, reason: "Maintenance" },
+    ];
+
+    render(
+      defineComponent({
+        setup: () => () =>
+          h(
+            ElasticTimetable,
+            {
+              items: bodyItems,
+              columns,
+              start: "09:00",
+              end: "12:00",
+              step: 30,
+              now: "11:45",
+              nowIndicator: "line",
+              collapseEmptyRanges: true,
+              backgroundRanges,
+              onCellClick,
+              onCollapsedRangeToggle,
+            },
+            {
+              "collapsed-range": ({
+                range,
+              }: {
+                readonly range: { readonly label?: string; readonly rowCount: number };
+              }) => [h("span", { class: "vue-collapsed" }, `${range.label} (${range.rowCount})`)],
+            },
+          ),
+      }),
+    );
+    await nextTick();
+
+    expect(document.querySelectorAll('.et-bg-range[data-range-kind="business"]').length).toBe(2);
+    const blockedCell = document.querySelector('.et-cell[data-column="b"][data-row="1"]') as HTMLElement;
+    expect(blockedCell.dataset.disabled).toBe("");
+    (blockedCell.querySelector(".et-cell-hit") as HTMLButtonElement).click();
+    expect(onCellClick).not.toHaveBeenCalled();
+
+    const nowLine = document.querySelector(".et-now-line") as HTMLElement;
+    expect(nowLine.dataset.nowRow).toBe("5");
+    expect(nowLine.style.getPropertyValue("--et-now-offset")).toBe("50.0000%");
+    expect(document.querySelector(".et-cell--now")).toBeNull();
+    expect(document.querySelector('.et-time[data-row="5"]')?.getAttribute("aria-current")).toBe("time");
+
+    expect(document.querySelector('[data-collapsed-range="2:3"]')).not.toBeNull();
+    expect(document.querySelector('.et-time[data-row="3"]')).toBeNull();
+    expect(document.querySelector(".vue-collapsed")?.textContent).toBe("Lunch (2)");
+
+    (document.querySelector(".et-collapsed-toggle") as HTMLButtonElement).click();
+    await nextTick();
+    expect(onCollapsedRangeToggle).toHaveBeenCalledWith(
+      { rowStart: 2, rowEnd: 3, start: 600, end: 660, rowCount: 2, label: "Lunch" },
+      true,
+    );
+    expect(document.querySelector('[data-collapsed-range="2:3"]')).toBeNull();
+    expect(document.querySelector('.et-time[data-row="3"]')).not.toBeNull();
+  });
 });

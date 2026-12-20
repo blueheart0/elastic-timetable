@@ -88,13 +88,27 @@ function readColumnOffsets(root: HTMLElement, columnCount: number): Float64Array
 }
 
 export interface VirtualWindowController {
-  readonly syncData: (rows: readonly Row[], columnCount: number, hasCustomColumnWidths: boolean) => void;
+  readonly syncData: (
+    rows: readonly Row[],
+    columnCount: number,
+    hasCustomColumnWidths: boolean,
+    hiddenRows?: ReadonlySet<number>,
+  ) => void;
   readonly getSnapshot: () => VirtualWindowSnapshot;
   readonly rowBox: (rowIndex: number) => { readonly top: number; readonly height: number } | null;
   readonly attach: (getRefs: () => VirtualWindowRefs) => () => void;
   readonly afterCommit: (refs: VirtualWindowRefs) => void;
   readonly recomputeWindow: (refs: VirtualWindowRefs) => void;
 }
+
+const sameSet = (a: ReadonlySet<number> | undefined, b: ReadonlySet<number> | undefined): boolean => {
+  if (a === b) return true;
+  if (!a && (!b || b.size === 0)) return true;
+  if (!b && (!a || a.size === 0)) return true;
+  if (!a || !b || a.size !== b.size) return false;
+  for (const v of a) if (!b.has(v)) return false;
+  return true;
+};
 
 export function createVirtualWindowController(
   initialRows: readonly Row[],
@@ -104,9 +118,10 @@ export function createVirtualWindowController(
   let rows = initialRows;
   let columnCount = initialColumnCount;
   let hasCustomColumnWidths = false;
+  let hiddenRows: ReadonlySet<number> | undefined;
   let metrics: ThemeMetrics = DEFAULT_METRICS;
   let heights: Float64Array = unknownHeights(rows.length);
-  let sized = rowSizes(rows, metrics, heights);
+  let sized = rowSizes(rows, metrics, heights, hiddenRows);
   let contentVaries = false;
   let range: VirtualRange = [0, Math.min(rows.length, INITIAL_ROWS), 0, Math.min(columnCount, INITIAL_COLUMNS)];
   let columnOffsets: Float64Array | null = null;
@@ -117,10 +132,15 @@ export function createVirtualWindowController(
   let activeRefs: (() => VirtualWindowRefs) | null = null;
 
   const rebuildSizes = () => {
-    sized = rowSizes(rows, metrics, heights);
+    sized = rowSizes(rows, metrics, heights, hiddenRows);
   };
 
-  const syncData = (nextRows: readonly Row[], nextColumnCount: number, nextCustomWidths: boolean) => {
+  const syncData = (
+    nextRows: readonly Row[],
+    nextColumnCount: number,
+    nextCustomWidths: boolean,
+    nextHiddenRows?: ReadonlySet<number>,
+  ) => {
     let dirty = false;
     if (nextRows !== rows) {
       heights = carryOver(rows, heights, nextRows);
@@ -129,6 +149,10 @@ export function createVirtualWindowController(
     }
     if (nextColumnCount !== columnCount) {
       columnCount = nextColumnCount;
+      dirty = true;
+    }
+    if (!sameSet(hiddenRows, nextHiddenRows)) {
+      hiddenRows = nextHiddenRows;
       dirty = true;
     }
     hasCustomColumnWidths = nextCustomWidths;
@@ -300,6 +324,7 @@ export function createVirtualWindowController(
     let varies = false;
     for (const label of labels) {
       const r = Number(label.dataset.row);
+      if (hiddenRows?.has(r)) continue;
       const box = label.getBoundingClientRect();
       const h = box.height;
       rendered[r] = h;
@@ -346,11 +371,17 @@ export function createVirtualWindowController(
   const getSnapshot = (): VirtualWindowSnapshot => {
     const first = Math.min(range[0], rows.length);
     const last = Math.min(range[1], rows.length);
-    const tracks = bodyRowTracks(rows, first, last, (r) => {
-      const h = heights[r] ?? Number.NaN;
-      if (!Number.isNaN(h)) return `${h}px`;
-      return sized.ratio === 1 ? estimatedTrack(rows[r]?.lines ?? 1) : `${sized.sizes[r]}px`;
-    });
+    const tracks = bodyRowTracks(
+      rows,
+      first,
+      last,
+      (r) => {
+        const h = heights[r] ?? Number.NaN;
+        if (!Number.isNaN(h)) return `${h}px`;
+        return sized.ratio === 1 ? estimatedTrack(rows[r]?.lines ?? 1) : `${sized.sizes[r]}px`;
+      },
+      hiddenRows,
+    );
     return {
       range: [first, last, Math.min(range[2], columnCount), Math.min(range[3], columnCount)],
       tracks,

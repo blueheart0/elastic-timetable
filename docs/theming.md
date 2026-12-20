@@ -84,35 +84,43 @@ Row heights equal `lines × --et-line-height` plus gaps and padding, computed di
 
 ### Colors
 
-| Variable                     | Light              | Dark      | Description                                                        |
-| ---------------------------- | ------------------ | --------- | ------------------------------------------------------------------ |
-| `--et-bg`                    | `#ffffff`          | `#0d1117` | Table background                                                   |
-| `--et-fg`                    | `#1f2328`          | `#e6edf3` | Primary text                                                       |
-| `--et-muted`                 | `#6a737d`          | `#8b949e` | Time labels                                                        |
-| `--et-border`                | `#e1e4e8`          | `#30363d` | Grid lines                                                         |
-| `--et-header-bg`             | `#f6f8fa`          | `#161b22` | Header and time column background                                  |
-| `--et-header-fg`             | `--et-fg`          | `--et-fg` | Column header text                                                 |
-| `--et-card-bg`               | `#e8f0fe`          | `#1c2d4a` | Card background                                                    |
-| `--et-card-fg`               | `#1a3a6b`          | `#cfe0ff` | Card text                                                          |
-| `--et-card-border`           | `#b6cdf7`          | `#2f4f86` | Card border                                                        |
-| `--et-bar`                   | `#4f86ec`          | `#6ea2ff` | Duration bar                                                       |
-| `--et-now`                   | `#fff4e5`          | `#2b2111` | Background of the `now` row                                        |
-| `--et-now-accent`            | `#cf7300`          | `#f08c00` | Accent line of the `now` row                                       |
-| `--et-now-fg`                | `#a35200`          | `#f08c00` | Current time label text                                            |
-| `--et-focus`                 | `#0969da`          | `#4493f8` | Focus outline                                                      |
-| `--et-active-border`         | `--et-focus`       | same      | Border and bar accent for hovered/focused/active items             |
-| `--et-active-bg`             | `--et-focus` 14%   | same      | Card background mix for controlled `activeItemId` items            |
-| `--et-hover`                 | `--et-focus` at 6% | same      | Hover tint on clickable empty cells                                |
-| `--et-disabled-bg`           | `--et-fg` at 5%    | same      | Background of cells disabled by `isCellDisabled`                   |
-| `--et-drop`                  | `--et-focus`       | same      | Drop preview border                                                |
-| `--et-drop-bg`               | `--et-drop` at 14% | same      | Drop preview fill                                                  |
-| `--et-drop-refused`          | `#cf222e`          | `#ff7b72` | Preview when `canDropItem` refuses a target                        |
-| `--et-drag-opacity`          | `0.45`             | same      | Opacity of the dragged card                                        |
-| `--et-handle-size`           | `6px`              | same      | Resize handle height                                               |
-| `--et-handle-touch-size`     | `16px`             | same      | Touch (`pointer: coarse`) handle height (up to 40% of card height) |
-| `--et-pinned-top-bg`         | `--et-header-bg`   | same      | Background of the sticky pinned top band                           |
-| `--et-pinned-top-border`     | `--et-border`      | same      | Bottom divider border of the sticky pinned top band                |
-| `--et-pinned-top-max-height` | `8rem`             | same      | Maximum scrollable height per pinned top cell                      |
+| Variable                     | Light                            | Dark      | Description                                                        |
+| ---------------------------- | -------------------------------- | --------- | ------------------------------------------------------------------ |
+| `--et-bg`                    | `#ffffff`                        | `#0d1117` | Table background                                                   |
+| `--et-fg`                    | `#1f2328`                        | `#e6edf3` | Primary text                                                       |
+| `--et-muted`                 | `#6a737d`                        | `#8b949e` | Time labels                                                        |
+| `--et-border`                | `#e1e4e8`                        | `#30363d` | Grid lines                                                         |
+| `--et-header-bg`             | `#f6f8fa`                        | `#161b22` | Header and time column background                                  |
+| `--et-header-fg`             | `--et-fg`                        | `--et-fg` | Column header text                                                 |
+| `--et-card-bg`               | `#e8f0fe`                        | `#1c2d4a` | Card background                                                    |
+| `--et-card-fg`               | `#1a3a6b`                        | `#cfe0ff` | Card text                                                          |
+| `--et-card-border`           | `#b6cdf7`                        | `#2f4f86` | Card border                                                        |
+| `--et-bar`                   | `#4f86ec`                        | `#6ea2ff` | Duration bar                                                       |
+| `--et-now`                   | `#fff4e5`                        | `#2b2111` | Background of the `now` row                                        |
+| `--et-now-accent`            | `#cf7300`                        | `#f08c00` | Accent line of the `now` row                                       |
+| `--et-now-fg`                | `#a35200`                        | `#f08c00` | Current time label text                                            |
+| `--et-focus`                 | `#0969da`                        | `#4493f8` | Focus outline                                                      |
+| `--et-active-border`         | `--et-focus`                     | same      | Border and bar accent for hovered/focused/active items             |
+| `--et-active-bg`             | `--et-focus` 14%                 | same      | Card background mix for controlled `activeItemId` items            |
+| `--et-hover`                 | `--et-focus` at 6%               | same      | Hover tint on clickable empty cells                                |
+| `--et-disabled-bg`           | `--et-fg` at 5%                  | same      | Background of cells disabled by `isCellDisabled`                   |
+| `--et-drop`                  | `--et-focus`                     | same      | Drop preview border                                                |
+| `--et-drop-bg`               | `--et-drop` at 14%               | same      | Drop preview fill                                                  |
+| `--et-drop-refused`          | `#cf222e`                        | `#ff7b72` | Preview when `canDropItem` refuses a target                        |
+| `--et-drag-opacity`          | `0.45`                           | same      | Opacity of the dragged card                                        |
+| `--et-handle-size`           | `6px`                            | same      | Resize handle height                                               |
+| `--et-handle-touch-size`     | `16px`                           | same      | Touch (`pointer: coarse`) handle height (up to 40% of card height) |
+| `--et-pinned-top-bg`         | `--et-header-bg`                 | same      | Background of the sticky pinned top band                           |
+| `--et-pinned-top-border`     | `--et-border`                    | same      | Bottom divider border of the sticky pinned top band                |
+| `--et-pinned-top-max-height` | `8rem`                           | same      | Maximum scrollable height per pinned top cell                      |
+| `--et-range-business-bg`     | `--et-focus` at 5%               | same      | Background tint for `kind: "business"` ranges                      |
+| `--et-range-break-bg`        | `--et-now-accent` at 9%          | same      | Background tint for `kind: "break"` ranges                         |
+| `--et-range-blocked-bg`      | striped `--et-fg` at 6%          | same      | Diagonal hatched background for `kind: "blocked"` ranges           |
+| `--et-range-custom-bg`       | `--et-fg` at 5%                  | same      | Background tint for `kind: "custom"` ranges                        |
+| `--et-range-label-fg`        | `--et-fg` 78% / `--et-bg`        | same      | Label text color inside `.et-bg-range` bands                       |
+| `--et-collapsed-bg`          | `--et-header-bg`                 | same      | Background of collapsed empty/non-working summary rows             |
+| `--et-collapsed-fg`          | `--et-fg` 80% / `--et-header-bg` | same      | Text color on collapsed range toggle buttons                       |
+| `--et-now-line`              | `--et-now-accent`                | same      | Line and dot color for `nowIndicator="line"`                       |
 
 Both default palettes pass axe color-contrast checks (`theme.browser.test.tsx`, `a11y.browser.test.tsx`). When overriding colors, keep text contrast at 4.5:1 or higher.
 

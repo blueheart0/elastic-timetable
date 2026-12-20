@@ -19,6 +19,7 @@ export interface RangeSelectOptions {
   readonly rootRef: { readonly current: HTMLElement | null };
   readonly cornerRef: { readonly current: HTMLElement | null };
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
+  readonly getCellDisabledReason?: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly onRangeSelect: ((event: RangeSelectEvent) => void) | undefined;
   readonly canSelectRange: ((event: RangeSelectEvent) => DropResult) | undefined;
 }
@@ -32,6 +33,7 @@ export function useRangeSelect(options: RangeSelectOptions) {
     getRoot: () => options.rootRef.current,
     getCorner: () => options.cornerRef.current,
     isCellDisabled: options.isCellDisabled,
+    getCellDisabledReason: options.getCellDisabledReason,
     onRangeSelect: options.onRangeSelect,
     canSelectRange: options.canSelectRange,
   };

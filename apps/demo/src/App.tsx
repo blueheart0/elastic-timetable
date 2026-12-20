@@ -1,12 +1,14 @@
 import {
   applyItemReorder,
   applyPinnedTopMove,
+  type BackgroundRange,
   type ColumnDef,
   ElasticTimetable,
   formatMinutes,
   type ItemChangeEvent,
   type ItemReorderEvent,
   type MoveToPinnedTopEvent,
+  type NowIndicatorMode,
   type PinnedTopItem,
   type PinnedTopMoveEvent,
   type ScheduleFromPinnedTopEvent,
@@ -37,6 +39,8 @@ export function App() {
   const [step, setStep] = useState(10);
   const [density, setDensity] = useState(14);
   const [showNow, setShowNow] = useState(true);
+  const [nowIndicator, setNowIndicator] = useState<NowIndicatorMode>("line");
+  const [collapseEmpty, setCollapseEmpty] = useState(false);
   const [selected, setSelected] = useState<Booking | null>(null);
   const [orderMap, setOrderMap] = useState<Record<string, number>>({});
   const [edits, setEdits] = useState<Record<string, { column: string; start: number; end: number }>>({});
@@ -53,6 +57,26 @@ export function App() {
   const now = "11:23";
   const columns = useMemo(() => (columnLayout === "rooms" ? roomColumns() : dayRoomColumns()), [columnLayout]);
   const colIds = useMemo(() => leafIds(columns), [columns]);
+  const backgroundRanges = useMemo<BackgroundRange[]>(
+    () => [
+      { id: "open", start: "09:30", end: "17:30", kind: "business", label: "Business hours" },
+      { id: "lunch", start: "12:00", end: "12:30", kind: "break", label: "Lunch break", collapsible: true },
+      ...(colIds[1]
+        ? [
+            {
+              id: "maint",
+              column: colIds[1],
+              start: "15:00",
+              end: "15:30",
+              kind: "blocked" as const,
+              label: "Cleaning",
+              reason: "Maintenance",
+            },
+          ]
+        : []),
+    ],
+    [colIds],
+  );
   const baseItems = useMemo(() => makeBookings(colIds, density, toMinutes(now)), [colIds, density]);
   const items = useMemo(
     () =>
@@ -182,8 +206,23 @@ export function App() {
           <input type="range" min={2} max={30} value={density} onChange={(e) => setDensity(Number(e.target.value))} />
         </label>
         <label>
+          <input type="checkbox" checked={collapseEmpty} onChange={(e) => setCollapseEmpty(e.target.checked)} />
+          Collapse empty
+        </label>
+        <label>
           <input type="checkbox" checked={showNow} onChange={(e) => setShowNow(e.target.checked)} />
-          Highlight now ({now})
+          Now ({now})
+        </label>
+        <label>
+          Now style
+          <select
+            value={nowIndicator}
+            disabled={!showNow}
+            onChange={(e) => setNowIndicator(e.target.value as NowIndicatorMode)}
+          >
+            <option value="row">Row</option>
+            <option value="line">Line</option>
+          </select>
         </label>
       </div>
 
@@ -198,6 +237,13 @@ export function App() {
         <ElasticTimetable<Booking, QueueItem>
           items={items}
           columns={columns}
+          backgroundRanges={backgroundRanges}
+          collapseEmptyRanges={collapseEmpty}
+          onCollapsedRangeToggle={(range, expanded) =>
+            setStatusNote(
+              `Collapsed range ${formatMinutes(range.start)}–${formatMinutes(range.end)} expanded=${expanded}.`,
+            )
+          }
           pinnedTopItems={visiblePinned}
           pinnedTopLabel="Queue"
           start="09:00"
@@ -205,6 +251,7 @@ export function App() {
           step={step}
           mode={mode}
           now={showNow ? now : null}
+          nowIndicator={nowIndicator}
           activeItemId={selected?.id ?? null}
           aria-label="Studio bookings"
           onItemClick={(item) => {

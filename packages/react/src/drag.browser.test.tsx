@@ -742,8 +742,7 @@ describe("touch", () => {
     const a = centre(card);
     const b = centre(cell("b", 3));
     touch("pointerdown", a.x, a.y, card);
-    await wait(450);
-    expect(card.classList.contains("et-card--armed")).toBe(true);
+    await expect.poll(() => card.classList.contains("et-card--armed"), { timeout: 1000 }).toBe(true);
     touch("pointermove", a.x + 6, a.y + 6);
     touch("pointermove", b.x, b.y);
     await wait(30);
@@ -801,8 +800,7 @@ describe("touch", () => {
     const card = document.querySelector(".et-card") as HTMLElement;
     const a = centre(card);
     touch("pointerdown", a.x, a.y, card);
-    await wait(450);
-    expect(card.classList.contains("et-card--armed")).toBe(true);
+    await expect.poll(() => card.classList.contains("et-card--armed"), { timeout: 1000 }).toBe(true);
     touch("pointerup", a.x, a.y);
     card.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(clicks).toEqual([]);

@@ -21,6 +21,7 @@ export interface UsePinnedEditOptions<P extends PinnedTopItem> {
   readonly rootRef: { readonly current: HTMLElement | null };
   readonly cornerRef: { readonly current: HTMLElement | null };
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
+  readonly getCellDisabledReason?: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly pinnedTopDropDuration: number | ((item: P) => number) | undefined;
   readonly onPinnedTopItemSchedule: ((event: ScheduleFromPinnedTopEvent<P>) => void) | undefined;
   readonly canScheduleFromPinnedTop: ((event: ScheduleFromPinnedTopEvent<P>) => DropResult) | undefined;
@@ -42,6 +43,7 @@ export function usePinnedEdit<P extends PinnedTopItem>(options: UsePinnedEditOpt
     getRoot: () => options.rootRef.current,
     getCorner: () => options.cornerRef.current,
     isCellDisabled: options.isCellDisabled,
+    getCellDisabledReason: options.getCellDisabledReason,
     pinnedTopDropDuration: options.pinnedTopDropDuration,
     onPinnedTopItemSchedule: options.onPinnedTopItemSchedule,
     canScheduleFromPinnedTop: options.canScheduleFromPinnedTop,

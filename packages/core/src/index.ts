@@ -27,6 +27,23 @@ export {
   resolvePinnedTopDuration,
   type ScheduleFromPinnedTopEvent,
 } from "./pinned.js";
+export {
+  type BackgroundBandPlacement,
+  type BackgroundRange,
+  type BackgroundRangeKind,
+  type CollapsedRangeSummary,
+  type CollapsedRangesOptions,
+  type CollapsedRangesResult,
+  collapsedRangeKey,
+  composeCellDisabled,
+  computeCollapsedRanges,
+  computeNowIndicator,
+  defaultCollapsedRangeLabel,
+  type NowIndicatorMode,
+  type NowIndicatorPosition,
+  type ResolvedBackgroundRanges,
+  resolveBackgroundRanges,
+} from "./ranges.js";
 export { formatMinutes, minutesToDate, splitMinutes, toMinutes } from "./time.js";
 export type {
   BarPlacement,

@@ -180,3 +180,65 @@ export const V10LinkedHighlightAndCallbacks: Story = {
   name: "V10 · Linked highlight, hiddenBars badge & callbacks",
   render: () => <LinkedHighlightDemo />,
 };
+
+function RangesAndNowLineDemo() {
+  const [collapse, setCollapse] = useState(true);
+  const [indicator, setIndicator] = useState<"row" | "line">("line");
+  const [log, setLog] = useState("Click the collapsed lunch band or toggle modes below.");
+  const demoItems: TitledItem[] = [
+    item("m1", "A", "09:00", "09:30", "Kim · Consult"),
+    item("m2", "B", "09:30", "10:00", "Lee · Follow-up"),
+    item("a1", "A", "13:00", "13:30", "Park · Therapy"),
+    item("a2", "B", "13:30", "14:00", "Choi · Checkup"),
+  ];
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 12, marginBottom: 8, alignItems: "center", fontSize: 13 }}>
+        <label>
+          <input type="checkbox" checked={collapse} onChange={(e) => setCollapse(e.target.checked)} /> Collapse empty /
+          lunch
+        </label>
+        <label>
+          Now:{" "}
+          <select value={indicator} onChange={(e) => setIndicator(e.target.value as "row" | "line")}>
+            <option value="row">Row</option>
+            <option value="line">Line</option>
+          </select>
+        </label>
+      </div>
+      <Example<TitledItem>
+        note={{
+          en: "Declarative business, collapsible break, and blocked maintenance ranges. Blocked cells automatically disable clicks and surface refusal reasons. nowIndicator='line' places a proportional line while keeping aria-current='time'.",
+          ko: "선언적 영업시간·접을 수 있는 휴식 시간·차단(점검) 배경 시간대입니다. blocked 셀은 클릭을 차단하고 거부 사유를 표시하며, nowIndicator='line'은 비례 위치 가로선을 그리면서 aria-current='time'을 유지합니다.",
+        }}
+        columns={[
+          { id: "A", label: "Room A" },
+          { id: "B", label: "Room B" },
+        ]}
+        items={demoItems}
+        start="09:00"
+        end="15:00"
+        step={30}
+        now="13:15"
+        nowIndicator={indicator}
+        collapseEmptyRanges={collapse}
+        backgroundRanges={[
+          { id: "biz", start: "09:00", end: "14:30", kind: "business", label: "Open" },
+          { id: "lunch", start: "12:00", end: "13:00", kind: "break", label: "Lunch", collapsible: true },
+          { column: "B", start: "10:00", end: "10:30", kind: "blocked", label: "Cleaning", reason: "Maintenance" },
+        ]}
+        onCellClick={(cell) => setLog(`cell: ${cell.column} ${formatMinutes(cell.start)}`)}
+        onItemMove={() => {}}
+        onCollapsedRangeToggle={(range, expanded) =>
+          setLog(`toggled ${formatMinutes(range.start)}–${formatMinutes(range.end)} (expanded=${expanded})`)
+        }
+        footer={log}
+      />
+    </div>
+  );
+}
+
+export const V12BackgroundRangesCollapsedAndNowLine: Story = {
+  name: "V12 · Background ranges, collapsed empty & now line",
+  render: () => <RangesAndNowLineDemo />,
+};

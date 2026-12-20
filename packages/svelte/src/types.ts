@@ -1,6 +1,8 @@
 import type {
+  BackgroundRange,
   CardPlacement,
   CellInfo,
+  CollapsedRangeSummary,
   ColumnDef,
   ColumnHeaderMeta,
   DragMessage,
@@ -16,6 +18,7 @@ import type {
   LayoutOptions,
   LeafColumn,
   MoveToPinnedTopEvent,
+  NowIndicatorMode,
   PinnedTopItem,
   PinnedTopMoveEvent,
   RangeSelectEvent,
@@ -34,6 +37,14 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Declarative business/break/blocked/custom background time bands. */
+  readonly backgroundRanges?: readonly BackgroundRange[];
+  /** Collapses contiguous empty rows (`true` = 2+, or a minimum run length) and full-width collapsible bands. */
+  readonly collapseEmptyRanges?: boolean | number;
+  /** Custom label snippet for a collapsed range toggle button. */
+  readonly collapsedRange?: Snippet<[CollapsedRangeSummary]>;
+  /** Fired when the user toggles a collapsed range open. */
+  readonly onCollapsedRangeToggle?: (range: CollapsedRangeSummary, expanded: boolean) => void;
   /** Items pinned in a sticky band above the timed body rows (e.g. all-day or unscheduled queue). Pass `[]` for an empty drop band. */
   readonly pinnedTopItems?: readonly P[];
   /** Label shown in the pinned top band's row header. Defaults to `"All day"`. */
@@ -54,6 +65,8 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly canMovePinnedTopItem?: (event: PinnedTopMoveEvent<P>) => DropResult;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
+  /** Visual style of `now`: highlight the row background (`"row"`, default) or draw a proportional line (`"line"`). */
+  readonly nowIndicator?: NowIndicatorMode;
   /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
   readonly activeItemId?: string | null;
   readonly virtualize?: VirtualizeOption;
