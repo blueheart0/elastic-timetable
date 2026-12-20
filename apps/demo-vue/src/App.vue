@@ -42,10 +42,14 @@ const showNow = ref(true);
 const nowIndicator = ref<NowIndicatorMode>("line");
 const collapseEmpty = ref(false);
 const preventOverlap = ref(false);
+const pinFirstColumn = ref(false);
 const theme = ref<ThemeName>("default");
 const now = "11:23";
 
-const columns = computed(() => (columnLayout.value === "rooms" ? roomColumns() : dayRoomColumns()));
+const columns = computed(() => {
+  const base = columnLayout.value === "rooms" ? roomColumns() : dayRoomColumns();
+  return pinFirstColumn.value && base[0] ? [{ ...base[0], pinned: "start" as const }, ...base.slice(1)] : base;
+});
 const colIds = computed(() => leafIds(columns.value));
 const backgroundRanges = computed<BackgroundRange[]>(() => [
   { id: "open", start: "09:30", end: "17:30", kind: "business", label: "Business hours" },
@@ -125,8 +129,18 @@ function onItemDoubleClick(item: TimetableItem) {
   statusText.value = `Double-clicked: ${b.title} (${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))})`;
 }
 
-function onHeaderClick(cell: { readonly label: string }, info: { readonly meta: { readonly itemCount: number; readonly hiddenBars: number } }) {
-  statusText.value = `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.hiddenBars} hidden bars`;
+function onHeaderClick(
+  cell: { readonly label: string },
+  info: {
+    readonly meta: {
+      readonly itemCount: number;
+      readonly totalMinutes: number;
+      readonly occupancy: number;
+      readonly hiddenBars: number;
+    };
+  },
+) {
+  statusText.value = `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.totalMinutes}m, ${Math.round(info.meta.occupancy * 100)}%, ${info.meta.hiddenBars} hidden bars`;
 }
 
 function onItemMove(event: ItemChangeEvent<TimetableItem>) {
@@ -296,6 +310,10 @@ function scrollToNow() {
         Prevent overlap
       </label>
       <label>
+        <input v-model="pinFirstColumn" type="checkbox" />
+        Pin first column
+      </label>
+      <label>
         <input v-model="showNow" type="checkbox" />
         Now ({{ now }})
       </label>
@@ -343,6 +361,7 @@ function scrollToNow() {
         :active-item-id="selectedId"
         :can-drop-item="(e) => (hasOverlap([e]) ? 'Overlap blocked' : true)"
         :can-drop-items="(e) => (hasOverlap(e.changes) ? 'Overlap blocked' : true)"
+        column-footer-label="Summary"
         resize-edges="both"
         aria-label="Vue studio bookings"
         :external-drop-duration="externalDropDuration"
@@ -367,6 +386,9 @@ function scrollToNow() {
             <span class="booking-time">{{ formatMinutes(toMinutes(item.start)) }}</span>
             <span class="booking-title">{{ (item as Booking).title }}</span>
           </span>
+        </template>
+        <template #column-footer="{ meta }">
+          <span>{{ meta.itemCount }} · {{ meta.totalMinutes }}m · {{ Math.round(meta.occupancy * 100) }}%</span>
         </template>
       </ElasticTimetable>
     </div>

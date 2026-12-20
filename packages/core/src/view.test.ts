@@ -18,6 +18,7 @@ import {
   findRowForTime,
   formatCssLength,
   indexPlacements,
+  pinnedColumnClassNames,
   sameExternalDragState,
   serializeStyleObject,
   timeRange,
@@ -200,11 +201,11 @@ describe("view helpers", () => {
       maxBarLanes: 1,
     });
     const meta = computeColumnHeaderMeta(capped);
-    expect(meta.get("a")).toEqual({ barLanes: 1, hiddenBars: 2, itemCount: 3 });
-    expect(meta.get("b")).toEqual({ barLanes: 1, hiddenBars: 0, itemCount: 1 });
-    expect(meta.get("c")).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 0 });
-    expect(meta.get("d1")).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
-    expect(meta.get("d2")).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 0 });
+    expect(meta.get("a")).toEqual({ barLanes: 1, hiddenBars: 2, itemCount: 3, totalMinutes: 170, occupancy: 0.5 });
+    expect(meta.get("b")).toEqual({ barLanes: 1, hiddenBars: 0, itemCount: 1, totalMinutes: 30, occupancy: 0.25 });
+    expect(meta.get("c")).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 0, totalMinutes: 0, occupancy: 0 });
+    expect(meta.get("d1")).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4, totalMinutes: 200, occupancy: 0.375 });
+    expect(meta.get("d2")).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 0, totalMinutes: 0, occupancy: 0 });
 
     const repeat = computeLayout(
       [
@@ -219,16 +220,32 @@ describe("view helpers", () => {
     );
     const repeatMeta = computeColumnHeaderMeta(repeat);
     expect(repeatMeta.get("a")?.itemCount).toBe(1);
+    expect(repeatMeta.get("a")?.totalMinutes).toBe(30);
+    expect(repeatMeta.get("a")?.occupancy).toBeCloseTo(2 / 96);
     expect(repeatMeta.get("b")?.itemCount).toBe(1);
+    expect(repeatMeta.get("b")?.totalMinutes).toBe(60);
     expect(repeatMeta.get("d")?.itemCount).toBe(1);
+    expect(repeatMeta.get("d")?.totalMinutes).toBe(60);
     expect(repeatMeta.get("d1")?.itemCount).toBe(2);
+    expect(repeatMeta.get("d1")?.totalMinutes).toBe(90);
     expect(repeatMeta.get("d2")?.itemCount).toBe(1);
 
     const flat = computeLayout([], [{ id: "solo" }], { start: "09:00", end: "10:00", step: 30 });
-    expect(computeColumnHeaderMeta(flat).get("solo")).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 0 });
+    expect(computeColumnHeaderMeta(flat).get("solo")).toEqual({
+      barLanes: 0,
+      hiddenBars: 0,
+      itemCount: 0,
+      totalMinutes: 0,
+      occupancy: 0,
+    });
 
     expect(defaultHiddenBarsLabel(1)).toBe("+1 hidden duration bar");
     expect(defaultHiddenBarsLabel(3)).toBe("+3 hidden duration bars");
+    expect(pinnedColumnClassNames(undefined, false, false)).toEqual([]);
+    expect(pinnedColumnClassNames("start", false, false)).toEqual(["et-col--pinned-start"]);
+    expect(pinnedColumnClassNames("start", true, false)).toEqual(["et-col--pinned-start", "et-col--pinned-start-edge"]);
+    expect(pinnedColumnClassNames("end", false, false)).toEqual(["et-col--pinned-end"]);
+    expect(pinnedColumnClassNames("end", false, true)).toEqual(["et-col--pinned-end", "et-col--pinned-end-edge"]);
   });
 
   it("guards drops against clipped ends and disabled cells, and builds drag previews", () => {
@@ -432,5 +449,26 @@ describe("view helpers", () => {
       reason: "Overlap",
       label: "09:10–09:30 (2 items)",
     });
+  });
+
+  it("omits pinned columns from find-in-page placeholders on rendered rows", () => {
+    const pinnedLayout = computeLayout(
+      [
+        { id: "p", column: "s", start: "09:00", end: "09:10" },
+        { id: "m", column: "mid", start: "09:00", end: "09:10" },
+        { id: "h", column: "off", start: "09:00", end: "09:10" },
+      ],
+      [{ id: "s", pinned: "start" }, { id: "mid" }, { id: "off" }],
+      { start: "09:00", end: "09:20", step: 10 },
+    );
+    const idx = indexPlacements(pinnedLayout);
+    const items = new Map([
+      ["p", { id: "p", column: "s", start: "09:00", end: "09:10", title: "Pinned" }],
+      ["m", { id: "m", column: "mid", start: "09:00", end: "09:10", title: "Visible" }],
+      ["h", { id: "h", column: "off", start: "09:00", end: "09:10", title: "Hidden" }],
+    ]);
+    const entries = buildFindRowEntries(pinnedLayout, 0, 1, 1, 2, false, idx.cardsByRow, items, defaultGetItemText);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]?.byColumn).toEqual([[2, "Hidden"]]);
   });
 });

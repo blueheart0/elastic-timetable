@@ -18,6 +18,9 @@ export type TimeInput =
   | { readonly hour: number; readonly minute: number; readonly second?: number }
   | { readonly hour: () => number; readonly minute: () => number; readonly second?: () => number };
 
+/** Side of the table a column is pinned to during horizontal scroll. */
+export type ColumnPin = "start" | "end";
+
 /** A column definition. Columns with `children` are groups (e.g. a date) whose children are the real columns (e.g. rooms). */
 export interface ColumnDef {
   readonly id: string;
@@ -26,6 +29,8 @@ export interface ColumnDef {
   readonly width?: number | string;
   /** Optional minimum CSS width (numbers are treated as pixels). Ignored on group columns with `children`. */
   readonly minWidth?: number | string;
+  /** Pins this column (or descendants when set on a group) to the inline start or end edge while scrolling horizontally. */
+  readonly pinned?: ColumnPin;
   readonly children?: readonly ColumnDef[];
 }
 
@@ -93,6 +98,8 @@ export interface LeafColumn {
   readonly width?: number | string;
   /** Optional minimum CSS width (numbers are treated as pixels). */
   readonly minWidth?: number | string;
+  /** Sticky edge for horizontal scrolling, if pinned directly or inherited from an ancestor group. */
+  readonly pinned?: ColumnPin;
 }
 
 /** A cell in the column header. Header rows are numbered from 0 (outermost group). */
@@ -104,6 +111,8 @@ export interface HeaderCell {
   readonly columnStart: number;
   readonly columnSpan: number;
   readonly isLeaf: boolean;
+  /** Sticky edge when this leaf (or every descendant leaf of this group) shares the same pin side. */
+  readonly pinned?: ColumnPin;
 }
 
 export interface Row {

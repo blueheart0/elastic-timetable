@@ -40,6 +40,7 @@ Linking `dist/` files via `<link rel="stylesheet">` works identically. Because i
 | `renderItem`         | Custom card content (default: `item.title`)                             |
 | `renderTime`         | Custom time-axis label (default: `HH:mm`)                               |
 | `renderColumnHeader` | Custom column header content (default: `cell.label`)                    |
+| `renderColumnFooter` | Sticky summary footer cell per leaf column (`columnFooterLabel` header) |
 
 ## Public selectors and attributes
 
@@ -68,24 +69,27 @@ The class names and `data-*` attributes below are part of the public API and rem
 
 ### Editing, drag, and selection selectors
 
-| Selector                                                                          | Element / state                                                             |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `.et--editable`, `.et--dragging`, `.et--selecting`, `.et--external-dragging`      | Table states: editing enabled, dragging, range selecting, external drag     |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`                             | Table states: resizing (overall and active edge)                            |
-| `.et--drop-refused`                                                               | Table state: current drop target is refused                                 |
-| `.et-card--dragging`, `.et-card--armed`                                           | Dragged card and touch long-press armed card                                |
-| `.et-card--resize-both`                                                           | Card exposing both start and end resize handles                             |
-| `.et-resize-handle`, `--start`, `--end`                                           | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`                            | Move/resize/external drop preview, refused state, after-midnight carry-over |
-| `.et-drop-label`, `.et-drop-reason`                                               | Preview time label and refusal reason text                                  |
-| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label`                  | Same-cell reorder insertion line, refused state, and reason label           |
-| `.et-select`, `.et-select--refused`, `.et-select-label`                           | Range selection (`onRangeSelect`) preview, refused state, and label         |
-| `.et-pinned-label`, `.et-pinned-cell`, `.et-pinned-card`                          | Sticky pinned top band row header, leaf cells, and item cards               |
-| `.et-pinned-cell--drop`, `.et-pinned-cell--drop-refused`, `.et-pinned-drop-label` | Pinned top drop highlight, refusal state, and refusal reason label          |
-| `.et-bg-range`, `.et-bg-range--business`, `--break`, `--blocked`, `--custom`      | Declarative background time bands and kind modifiers (`aria-hidden="true"`) |
-| `.et-bg-range-label`                                                              | Label rendered inside a declarative background range band                   |
-| `.et-time--collapsed`, `.et-collapsed-cell`, `.et-collapsed-toggle`               | Collapsed empty/non-working summary row time label, cell, and toggle button |
-| `.et-now-line`                                                                    | Proportional current-time indicator line (`nowIndicator="line"`)            |
+| Selector                                                                                                 | Element / state                                                             |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`, `.et--external-dragging`                             | Table states: editing enabled, dragging, range selecting, external drag     |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`                                                    | Table states: resizing (overall and active edge)                            |
+| `.et--drop-refused`                                                                                      | Table state: current drop target is refused                                 |
+| `.et-card--dragging`, `.et-card--armed`                                                                  | Dragged card and touch long-press armed card                                |
+| `.et-card--resize-both`                                                                                  | Card exposing both start and end resize handles                             |
+| `.et-resize-handle`, `--start`, `--end`                                                                  | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`                                                   | Move/resize/external drop preview, refused state, after-midnight carry-over |
+| `.et-drop-label`, `.et-drop-reason`                                                                      | Preview time label and refusal reason text                                  |
+| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label`                                         | Same-cell reorder insertion line, refused state, and reason label           |
+| `.et-select`, `.et-select--refused`, `.et-select-label`                                                  | Range selection (`onRangeSelect`) preview, refused state, and label         |
+| `.et-pinned-label`, `.et-pinned-cell`, `.et-pinned-card`                                                 | Sticky pinned top band row header, leaf cells, and item cards               |
+| `.et-pinned-cell--drop`, `.et-pinned-cell--drop-refused`, `.et-pinned-drop-label`                        | Pinned top drop highlight, refusal state, and refusal reason label          |
+| `.et-bg-range`, `.et-bg-range--business`, `--break`, `--blocked`, `--custom`                             | Declarative background time bands and kind modifiers (`aria-hidden="true"`) |
+| `.et-bg-range-label`                                                                                     | Label rendered inside a declarative background range band                   |
+| `.et-time--collapsed`, `.et-collapsed-cell`, `.et-collapsed-toggle`                                      | Collapsed empty/non-working summary row time label, cell, and toggle button |
+| `.et-now-line`                                                                                           | Proportional current-time indicator line (`nowIndicator="line"`)            |
+| `.et-col--pinned-start`, `.et-col--pinned-end`, `.et-col--pinned-start-edge`, `.et-col--pinned-end-edge` | Pinned column regions and boundary shadow classes (mirrored in RTL)         |
+| `.et-header--pinned-*`, `.et-pinned-cell--pinned-*`, `.et-cell--pinned-*`, `.et-bar--pinned-*`           | Sticky pinned column headers, pinned-top cells, body cells, and bars        |
+| `.et-row--footer`, `.et-footer-label`, `.et-footer-cell`, `.et-footer-cell--pinned-*`                    | Sticky column summary footer row, row header, and leaf cells                |
 
 ### Data and accessibility attributes
 
@@ -101,6 +105,8 @@ The class names and `data-*` attributes below are part of the public API and rem
 | `[data-collapsed-range="<s:e>"]` | Collapsed row index range key (`rowStart:rowEnd`) on summary cell       |
 | `[data-now-row="<index>"]`       | Row index carrying `.et-now-line`                                       |
 | `[data-disabled]`                | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`) |
+| `[data-pinned="start"\|"end"]`   | Pin side on pinned headers, pinned-top cells, body cells, and footers   |
+| `[data-footer-column="<id>"]`    | Leaf column id on `.et-footer-cell`                                     |
 | `[aria-current="time"]`          | Time label and body cells of the current row                            |
 
 Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version—do not target them.

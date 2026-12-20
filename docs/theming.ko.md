@@ -123,6 +123,11 @@
 | `--et-collapsed-bg`          | `--et-header-bg`                 | 동일      | 접힌 빈 구간·휴식 요약 행 배경색                              |
 | `--et-collapsed-fg`          | `--et-fg` 80% / `--et-header-bg` | 동일      | 접힌 구간 토글 버튼 글자색                                    |
 | `--et-now-line`              | `--et-now-accent`                | 동일      | `nowIndicator="line"` 현재 시각 가로선·원형 점 색상           |
+| `--et-pinned-col-bg`         | `--et-bg`                        | 동일      | 고정 열 본문 셀의 불투명 sticky 배경색                        |
+| `--et-pinned-col-shadow`     | `--et-fg` 12%                    | 동일      | 고정 열 start/end 경계 그림자 색상                            |
+| `--et-footer-bg`             | `--et-header-bg`                 | 동일      | 하단 고정 요약 푸터 행(`.et-row--footer`) 배경색              |
+| `--et-footer-fg`             | `--et-header-fg`                 | 동일      | 하단 고정 요약 푸터 행 텍스트 색상                            |
+| `--et-footer-border`         | `--et-border`                    | 동일      | 하단 고정 요약 푸터 행 상단 구분선 색상                       |
 
 두 기본 팔레트는 모두 axe 색 대비 검사를 통과합니다(`theme.browser.test.tsx`, `a11y.browser.test.tsx`). 색상을 변경할 때는 글자 명도 대비를 4.5:1 이상으로 유지하세요.
 

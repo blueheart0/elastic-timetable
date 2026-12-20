@@ -86,6 +86,10 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly item?: Snippet<[RenderItemContext<T>]>;
   readonly time?: Snippet<[Row]>;
   readonly columnHeader?: Snippet<[HeaderCell, ColumnHeaderMeta]>;
+  /** Renders a sticky summary footer cell for each leaf column. */
+  readonly columnFooter?: Snippet<[LeafColumn, ColumnHeaderMeta]>;
+  /** Row header text for the summary footer row. Defaults to visually hidden `"Summary"`. */
+  readonly columnFooterLabel?: string;
   readonly itemClassName?: (item: T) => string | undefined;
   readonly cellClassName?: (cell: CellInfo, column: LeafColumn) => string | undefined;
   readonly isCellDisabled?: (cell: CellInfo, column: LeafColumn) => boolean;

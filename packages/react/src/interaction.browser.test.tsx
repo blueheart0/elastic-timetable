@@ -223,7 +223,7 @@ describe("highlight sync, hiddenBars badge, and fine-grained callbacks (React)",
     leafBtn.click();
     expect(hdrClick).toHaveBeenCalledTimes(1);
     expect(hdrClick.mock.calls[0]?.[0].id).toBe("a");
-    expect(hdrClick.mock.calls[0]?.[1].meta).toEqual({ barLanes: 1, hiddenBars: 2, itemCount: 3 });
+    expect(hdrClick.mock.calls[0]?.[1].meta).toMatchObject({ barLanes: 1, hiddenBars: 2, itemCount: 3 });
 
     const groupBtn = document.querySelector('.et-header[data-column="d1"] .et-header-button') as HTMLElement;
     groupBtn.focus();
@@ -232,7 +232,7 @@ describe("highlight sync, hiddenBars badge, and fine-grained callbacks (React)",
     expect(hdrClick.mock.calls[1]?.[0].id).toBe("d1");
     expect(hdrClick.mock.calls[1]?.[1].via).toBe("keyboard");
     expect(hdrClick.mock.calls[1]?.[1].point).toBeNull();
-    expect(hdrClick.mock.calls[1]?.[1].meta).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
+    expect(hdrClick.mock.calls[1]?.[1].meta).toMatchObject({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
 
     const card = document.querySelector('.et-card[data-item="1"]') as HTMLElement;
     const handle = card.querySelector("[data-et-resize]") as HTMLElement;

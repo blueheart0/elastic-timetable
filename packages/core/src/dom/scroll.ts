@@ -1,3 +1,5 @@
+import { computePinnedOffsets } from "../columns.js";
+import type { LeafColumn } from "../types.js";
 import type { ScrollToOptions } from "../view.js";
 
 const isScrollable = (overflow: string) => overflow === "auto" || overflow === "scroll" || overflow === "overlay";
@@ -30,6 +32,11 @@ export function stickyTopHeight(root: HTMLElement | null, corner: HTMLElement | 
   return (corner?.offsetHeight ?? 0) + (pinnedLabel?.offsetHeight ?? 0);
 }
 
+export function stickyBottomHeight(root: HTMLElement | null): number {
+  const footerLabel = root?.querySelector<HTMLElement>(":scope > .et-row--footer > .et-footer-label");
+  return footerLabel?.offsetHeight ?? 0;
+}
+
 export function scrollToRow(
   root: HTMLElement | null,
   corner: HTMLElement | null,
@@ -42,9 +49,10 @@ export function scrollToRow(
   const win = root.ownerDocument.defaultView ?? window;
   const { scroller: yScroller } = clippingAncestors(root);
   const headerHeight = stickyTopHeight(root, corner);
+  const footerHeight = stickyBottomHeight(root);
   const yBox = yScroller ? yScroller.getBoundingClientRect() : null;
   const visibleTop = (yBox && yScroller ? yBox.top + yScroller.clientTop : 0) + headerHeight;
-  const visibleHeight = (yScroller ? yScroller.clientHeight : win.innerHeight) - headerHeight;
+  const visibleHeight = (yScroller ? yScroller.clientHeight : win.innerHeight) - headerHeight - footerHeight;
   const label = root.querySelector<HTMLElement>(`:scope > .et-row > .et-time[data-row="${rowIndex}"]`);
   let top: number;
   let height: number;
@@ -86,17 +94,29 @@ export function scrollToColumn(
   const escaped = typeof CSS !== "undefined" ? CSS.escape(columnId) : columnId;
   const header = root.querySelector<HTMLElement>(`:scope > .et-row > .et-header[data-column="${escaped}"]`);
   if (!header) return false;
+  if (header.hasAttribute("data-pinned")) return true;
   const { xScroller } = clippingAncestors(root);
   const timeWidth = corner?.offsetWidth ?? 0;
+  let pinnedStartWidth = 0;
+  let pinnedEndWidth = 0;
+  const pinnedHeaders = root.querySelectorAll<HTMLElement>(":scope > .et-row > .et-header--leaf[data-pinned]");
+  for (const el of pinnedHeaders) {
+    const side = el.getAttribute("data-pinned");
+    const width = el.getBoundingClientRect().width;
+    if (side === "start") pinnedStartWidth += width;
+    else if (side === "end") pinnedEndWidth += width;
+  }
   const xBox = xScroller ? xScroller.getBoundingClientRect() : null;
   const containerLeft = xBox && xScroller ? xBox.left + xScroller.clientLeft : 0;
   const containerWidth = xScroller ? xScroller.clientWidth : win.innerWidth;
-  const visibleWidth = containerWidth - timeWidth;
+  const startInset = timeWidth + pinnedStartWidth;
+  const visibleWidth = containerWidth - startInset - pinnedEndWidth;
   const rect = header.getBoundingClientRect();
   const inline = options?.inline ?? "start";
   let delta: number;
   if (isElementRtl(root)) {
-    const visibleRight = containerLeft + containerWidth - timeWidth;
+    const visibleRight = containerLeft + containerWidth - startInset;
+    const visibleLeft = containerLeft + pinnedEndWidth;
     delta =
       inline === "start"
         ? rect.right - visibleRight
@@ -104,11 +124,11 @@ export function scrollToColumn(
           ? rect.right - visibleRight + (visibleWidth - rect.width) / 2
           : rect.right > visibleRight
             ? rect.right - visibleRight
-            : rect.left < containerLeft
-              ? rect.left - containerLeft
+            : rect.left < visibleLeft
+              ? rect.left - visibleLeft
               : 0;
   } else {
-    const visibleLeft = containerLeft + timeWidth;
+    const visibleLeft = containerLeft + startInset;
     const relLeft = rect.left - visibleLeft;
     delta =
       inline === "start"
@@ -161,6 +181,56 @@ export function observeStickyHeaders(root: HTMLElement | null, headerRows: numbe
       root.style.removeProperty(`--_et-header-top-${level}`);
     }
     if (hasPinnedTop) root.style.removeProperty("--_et-pinned-top-offset");
+  };
+}
+
+/** Measures pinned start/end column widths and publishes sticky offset CSS custom properties. */
+export function observeStickyColumns(root: HTMLElement | null, columns: readonly LeafColumn[]): () => void {
+  if (!root || !columns.some((c) => c.pinned !== undefined)) return () => {};
+  const setProps = new Set<string>();
+  const applyProp = (name: string, value: string) => {
+    root.style.setProperty(name, value);
+    setProps.add(name);
+  };
+  const corner = root.querySelector<HTMLElement>(":scope > .et-row > .et-corner");
+  const pinnedHeaders = Array.from(
+    root.querySelectorAll<HTMLElement>(":scope > .et-row > .et-header--leaf[data-pinned][data-et-col-index]"),
+  );
+  const measure = () => {
+    const timeWidth = corner?.getBoundingClientRect().width ?? 0;
+    const widths: number[] = new Array(columns.length).fill(0);
+    for (const el of pinnedHeaders) {
+      const idx = Number(el.dataset.etColIndex);
+      if (Number.isInteger(idx) && idx >= 0 && idx < columns.length) {
+        widths[idx] = el.getBoundingClientRect().width;
+      }
+    }
+    const { startOffsets, endOffsets, pinnedStartWidth, pinnedEndWidth } = computePinnedOffsets(
+      widths,
+      columns,
+      timeWidth,
+    );
+    for (const [colIndex, offset] of startOffsets) {
+      applyProp(`--_et-pin-start-${colIndex}`, `${offset}px`);
+    }
+    for (const [colIndex, offset] of endOffsets) {
+      applyProp(`--_et-pin-end-${colIndex}`, `${offset}px`);
+      applyProp(`--_et-col-width-${colIndex}`, `${widths[colIndex] ?? 0}px`);
+    }
+    applyProp("--_et-pinned-start-width", `${pinnedStartWidth}px`);
+    applyProp("--_et-pinned-end-width", `${pinnedEndWidth}px`);
+  };
+  measure();
+  let ro: ResizeObserver | undefined;
+  if (typeof ResizeObserver !== "undefined") {
+    ro = new ResizeObserver(measure);
+    ro.observe(root);
+    if (corner) ro.observe(corner);
+    for (const el of pinnedHeaders) ro.observe(el);
+  }
+  return () => {
+    ro?.disconnect();
+    for (const name of setProps) root.style.removeProperty(name);
   };
 }
 

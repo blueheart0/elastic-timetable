@@ -535,10 +535,10 @@ describeFeature(feature, ({ Rule }) => {
           meta = computeColumnHeaderMeta(layout);
         });
         Then('leaf "a" has barLanes 1 hiddenBars 2 itemCount 3', () => {
-          expect(meta.get("a")).toEqual({ barLanes: 1, hiddenBars: 2, itemCount: 3 });
+          expect(meta.get("a")).toMatchObject({ barLanes: 1, hiddenBars: 2, itemCount: 3 });
         });
         And('group "d1" has barLanes 2 hiddenBars 2 itemCount 4', () => {
-          expect(meta.get("d1")).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
+          expect(meta.get("d1")).toMatchObject({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
         });
         And('rowsByItem for "i1" contains row 0', () => {
           expect([...(indexed.rowsByItem.get("i1") ?? [])]).toEqual([0]);

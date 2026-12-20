@@ -1,4 +1,11 @@
-export { flattenColumns, nextDayColumns } from "./columns.js";
+export {
+  computePinnedColumnEdges,
+  computePinnedOffsets,
+  flattenColumns,
+  nextDayColumns,
+  type PinnedColumnEdges,
+  type PinnedColumnOffsets,
+} from "./columns.js";
 export type {
   DragMessage,
   DragMessageType,
@@ -68,6 +75,7 @@ export type {
   BarPlacement,
   CardPlacement,
   ColumnDef,
+  ColumnPin,
   HeaderCell,
   LayoutOptions,
   LeafColumn,

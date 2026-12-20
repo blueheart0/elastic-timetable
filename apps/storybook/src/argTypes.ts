@@ -19,8 +19,8 @@ export const timetableArgTypes = {
   },
   columns: {
     description: bi(
-      "Column definitions `{ id, label?, width?, minWidth?, children? }`. Columns with `children` are groups (e.g. a date); items go into leaf columns.",
-      "열 정의 `{ id, label?, width?, minWidth?, children? }`입니다. `children`이 있는 열은 그룹(예: 날짜)이고, 일정은 리프 열에 들어갑니다.",
+      "Column definitions `{ id, label?, width?, minWidth?, pinned?, children? }`. Columns with `children` are groups (e.g. a date); items go into leaf columns.",
+      "열 정의 `{ id, label?, width?, minWidth?, pinned?, children? }`입니다. `children`이 있는 열은 그룹(예: 날짜)이고, 일정은 리프 열에 들어갑니다.",
     ),
     table: { category: "Data", type: { summary: "readonly ColumnDef[]" } },
     type: { name: "other", value: "ColumnDef[]", required: true },
@@ -389,8 +389,8 @@ export const timetableArgTypes = {
   },
   renderColumnHeader: {
     description: bi(
-      "Header cell content. Receives `(cell, meta)` where `meta` has `{ barLanes, hiddenBars, itemCount }`. Default renders a `+N` badge on leaf headers when `hiddenBars > 0`.",
-      "머리글 셀의 내용입니다. `{ barLanes, hiddenBars, itemCount }`를 담은 `meta`를 함께 받으며, 기본값은 `hiddenBars > 0`인 리프 헤더에 `+N` 배지를 표시합니다.",
+      "Header cell content. Receives `(cell, meta)` where `meta` has `{ barLanes, hiddenBars, itemCount, totalMinutes, occupancy }`. Default renders a `+N` badge on leaf headers when `hiddenBars > 0`.",
+      "머리글 셀의 내용입니다. `{ barLanes, hiddenBars, itemCount, totalMinutes, occupancy }`를 담은 `meta`를 함께 받으며, 기본값은 `hiddenBars > 0`인 리프 헤더에 `+N` 배지를 표시합니다.",
     ),
     type: { name: "function" },
     table: {
@@ -399,6 +399,31 @@ export const timetableArgTypes = {
       defaultValue: { summary: "cell.label (+ hiddenBars badge)" },
     },
     control: false,
+  },
+  renderColumnFooter: {
+    description: bi(
+      "Renders a sticky summary footer cell for each leaf column (`#column-footer` in Vue, `columnFooter` snippet in Svelte). Receives `(column, meta)` with `itemCount`, `totalMinutes`, and `occupancy`.",
+      "각 리프 열의 하단 고정 요약 푸터 셀을 렌더링합니다(Vue `#column-footer`, Svelte `columnFooter` 스니펫). `itemCount`, `totalMinutes`, `occupancy`가 담긴 `meta`를 함께 받습니다.",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Rendering",
+      type: { summary: "(column: LeafColumn, meta: ColumnHeaderMeta) => ReactNode" },
+    },
+    control: false,
+  },
+  columnFooterLabel: {
+    description: bi(
+      'Row header label for the summary footer row. Defaults to visually hidden `"Summary"`.',
+      '요약 푸터 행의 행 머리글 라벨입니다. 생략하면 스크린 리더용 `"Summary"`를 표시합니다.',
+    ),
+    type: { name: "string" },
+    table: {
+      category: "Rendering",
+      type: { summary: "string" },
+      defaultValue: { summary: '"Summary" (sr-only)' },
+    },
+    control: "text",
   },
   onItemClick: {
     description: bi(

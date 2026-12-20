@@ -205,7 +205,7 @@ Feature: Elastic timetable layout rules
         | -1    |
         | 1.5   |
 
-  Rule: Columns (C1-C5)
+  Rule: Columns (C1-C6)
 
     Scenario: C1-C5 flatten nested headers, treat empty children as leaves, reject duplicate ids, and keep widths
       Given nested columns with empty group and widths
@@ -219,6 +219,13 @@ Feature: Elastic timetable layout rules
       And nextDayColumns omits flat and unmatched leaves
       When flattening columns with duplicate id "dup"
       Then it throws an error matching "Duplicate column id"
+
+    Scenario: C6 partitions pinned start/end columns, inherits group pin, and aggregates header stats
+      Given columns with pinned start, unpinned middle, pinned end, and a pinned group
+      When columns are flattened
+      Then leaf order places start before unpinned before end
+      And pinned column edges and offsets are computed accurately
+      And header statistics compute totalMinutes and occupancy across start and repeat modes
 
   Rule: Time input and validation (T1-T3, I1-I2)
 

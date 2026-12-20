@@ -40,6 +40,7 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 | `renderItem`         | 카드 내부 내용 커스터마이징 (기본: `item.title`)                       |
 | `renderTime`         | 시간 축 라벨 커스터마이징 (기본: `HH:mm`)                              |
 | `renderColumnHeader` | 열 헤더 내용 커스터마이징 (기본: `cell.label`)                         |
+| `renderColumnFooter` | 리프 열별 하단 고정 요약 푸터 셀 (`columnFooterLabel` 행 머리글)       |
 
 ## 공개 선택자와 속성
 
@@ -68,24 +69,27 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 
 ### 편집·드래그·범위 선택 선택자
 
-| 선택자                                                                            | 대상 요소 및 상태                                                     |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `.et--editable`, `.et--dragging`, `.et--selecting`, `.et--external-dragging`      | 표 상태: 편집 가능, 드래그 중, 범위 선택 중, 외부 드래그 호버 중      |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`                             | 표 상태: 리사이즈 중 (전체 및 활성 가장자리)                          |
-| `.et--drop-refused`                                                               | 표 상태: 현재 드롭 대상이 거부된 상태                                 |
-| `.et-card--dragging`, `.et-card--armed`                                           | 드래그 중인 카드, 터치 길게 누르기로 집힌 카드                        |
-| `.et-card--resize-both`                                                           | 시작·끝 양쪽 리사이즈 핸들을 모두 표시하는 카드                       |
-| `.et-resize-handle`, `--start`, `--end`                                           | 리사이즈 핸들 및 가장자리 변형 (`.et-resize-handle--start` / `--end`) |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`                            | 이동·리사이즈·외부 드롭 미리보기, 거부 상태, 자정 뒤 이월             |
-| `.et-drop-label`, `.et-drop-reason`                                               | 드롭 미리보기 시간 라벨, 거부 사유 텍스트                             |
-| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label`                  | 같은 셀 순서 재정렬 삽입선, 거부 상태, 거부 사유 라벨                 |
-| `.et-select`, `.et-select--refused`, `.et-select-label`                           | 범위 선택(`onRangeSelect`) 미리보기, 거부 상태, 선택 시간·사유 라벨   |
-| `.et-pinned-label`, `.et-pinned-cell`, `.et-pinned-card`                          | 상단 고정 밴드 행 머리글, 리프 셀, 항목 카드                          |
-| `.et-pinned-cell--drop`, `.et-pinned-cell--drop-refused`, `.et-pinned-drop-label` | 상단 고정 밴드 드롭 강조, 거부 상태, 거부 사유 라벨                   |
-| `.et-bg-range`, `.et-bg-range--business`, `--break`, `--blocked`, `--custom`      | 선언적 배경 시간대 및 종류 변형 클래스 (`aria-hidden="true"`)         |
-| `.et-bg-range-label`                                                              | 선언적 배경 시간대 내부 라벨                                          |
-| `.et-time--collapsed`, `.et-collapsed-cell`, `.et-collapsed-toggle`               | 접힌 빈 구간·휴식 요약 행 시간 라벨, 병합 셀, 펼침 토글 버튼          |
-| `.et-now-line`                                                                    | 비례 위치 현재 시각 가로선 (`nowIndicator="line"`)                    |
+| 선택자                                                                                                   | 대상 요소 및 상태                                                     |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`, `.et--external-dragging`                             | 표 상태: 편집 가능, 드래그 중, 범위 선택 중, 외부 드래그 호버 중      |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`                                                    | 표 상태: 리사이즈 중 (전체 및 활성 가장자리)                          |
+| `.et--drop-refused`                                                                                      | 표 상태: 현재 드롭 대상이 거부된 상태                                 |
+| `.et-card--dragging`, `.et-card--armed`                                                                  | 드래그 중인 카드, 터치 길게 누르기로 집힌 카드                        |
+| `.et-card--resize-both`                                                                                  | 시작·끝 양쪽 리사이즈 핸들을 모두 표시하는 카드                       |
+| `.et-resize-handle`, `--start`, `--end`                                                                  | 리사이즈 핸들 및 가장자리 변형 (`.et-resize-handle--start` / `--end`) |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`                                                   | 이동·리사이즈·외부 드롭 미리보기, 거부 상태, 자정 뒤 이월             |
+| `.et-drop-label`, `.et-drop-reason`                                                                      | 드롭 미리보기 시간 라벨, 거부 사유 텍스트                             |
+| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label`                                         | 같은 셀 순서 재정렬 삽입선, 거부 상태, 거부 사유 라벨                 |
+| `.et-select`, `.et-select--refused`, `.et-select-label`                                                  | 범위 선택(`onRangeSelect`) 미리보기, 거부 상태, 선택 시간·사유 라벨   |
+| `.et-pinned-label`, `.et-pinned-cell`, `.et-pinned-card`                                                 | 상단 고정 밴드 행 머리글, 리프 셀, 항목 카드                          |
+| `.et-pinned-cell--drop`, `.et-pinned-cell--drop-refused`, `.et-pinned-drop-label`                        | 상단 고정 밴드 드롭 강조, 거부 상태, 거부 사유 라벨                   |
+| `.et-bg-range`, `.et-bg-range--business`, `--break`, `--blocked`, `--custom`                             | 선언적 배경 시간대 및 종류 변형 클래스 (`aria-hidden="true"`)         |
+| `.et-bg-range-label`                                                                                     | 선언적 배경 시간대 내부 라벨                                          |
+| `.et-time--collapsed`, `.et-collapsed-cell`, `.et-collapsed-toggle`                                      | 접힌 빈 구간·휴식 요약 행 시간 라벨, 병합 셀, 펼침 토글 버튼          |
+| `.et-now-line`                                                                                           | 비례 위치 현재 시각 가로선 (`nowIndicator="line"`)                    |
+| `.et-col--pinned-start`, `.et-col--pinned-end`, `.et-col--pinned-start-edge`, `.et-col--pinned-end-edge` | 고정 열 영역 및 RTL 반전 경계 그림자 클래스                           |
+| `.et-header--pinned-*`, `.et-pinned-cell--pinned-*`, `.et-cell--pinned-*`, `.et-bar--pinned-*`           | 고정 열 헤더·상단 고정 셀·본문 셀·기간 막대                           |
+| `.et-row--footer`, `.et-footer-label`, `.et-footer-cell`, `.et-footer-cell--pinned-*`                    | 하단 고정 요약 푸터 행·행 머리글·리프 셀                              |
 
 ### 데이터 및 접근성 속성
 
@@ -101,6 +105,8 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 | `[data-collapsed-range="<s:e>"]` | 요약 행 셀의 접힌 행 범위 키 (`rowStart:rowEnd`)                |
 | `[data-now-row="<index>"]`       | `.et-now-line`이 위치한 행 번호                                 |
 | `[data-disabled]`                | `isCellDisabled` 비활성화 셀 (`aria-disabled="true"` 동시 부여) |
+| `[data-pinned="start"\|"end"]`   | 고정 헤더·상단 고정 셀·본문 셀·푸터 셀의 고정 방향              |
+| `[data-footer-column="<id>"]`    | `.et-footer-cell`의 리프 열 ID                                  |
 | `[aria-current="time"]`          | 현재 시각 행의 시간 라벨과 본문 셀                              |
 
 내부 전용 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 예고 없이 바뀔 수 있으므로 선택자로 사용하지 마세요.

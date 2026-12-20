@@ -123,6 +123,11 @@ Row heights equal `lines × --et-line-height` plus gaps and padding, computed di
 | `--et-collapsed-bg`          | `--et-header-bg`                 | same      | Background of collapsed empty/non-working summary rows              |
 | `--et-collapsed-fg`          | `--et-fg` 80% / `--et-header-bg` | same      | Text color on collapsed range toggle buttons                        |
 | `--et-now-line`              | `--et-now-accent`                | same      | Line and dot color for `nowIndicator="line"`                        |
+| `--et-pinned-col-bg`         | `--et-bg`                        | same      | Sticky background for pinned column body cells                      |
+| `--et-pinned-col-shadow`     | `--et-fg` 12%                    | same      | Edge shadow color at pinned start/end boundaries                    |
+| `--et-footer-bg`             | `--et-header-bg`                 | same      | Background of sticky summary footer row (`.et-row--footer`)         |
+| `--et-footer-fg`             | `--et-header-fg`                 | same      | Text color of sticky summary footer row                             |
+| `--et-footer-border`         | `--et-border`                    | same      | Top divider border color for sticky summary footer row              |
 
 Both default palettes pass axe color-contrast checks (`theme.browser.test.tsx`, `a11y.browser.test.tsx`). When overriding colors, keep text contrast at 4.5:1 or higher.
 

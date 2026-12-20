@@ -594,7 +594,7 @@ describe("Svelte 5 ElasticTimetable in Chromium", () => {
 
     (document.querySelector('.et-header[data-column="d1"] .et-header-button') as HTMLElement).click();
     expect(hdrClick).toHaveBeenCalledTimes(1);
-    expect(hdrClick.mock.calls[0]?.[1].meta).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
+    expect(hdrClick.mock.calls[0]?.[1].meta).toMatchObject({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
   });
 
   it("passes meta to Svelte columnHeader snippet", async () => {
@@ -1012,5 +1012,30 @@ describe("Svelte 5 ElasticTimetable in Chromium", () => {
     await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
     await tick();
     expect(document.querySelectorAll(".et-card--selected")).toHaveLength(3);
+  });
+
+  it("supports pinned start/end columns, columnFooter snippet, header stats, and axe-core", async () => {
+    render(TestHarness, { mode: "pinned-columns" });
+    await tick();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const root = document.querySelector(".et") as HTMLElement;
+    expect(root.getAttribute("aria-rowcount")).toBe("6");
+    expect(document.querySelector(".et-footer-label")?.textContent).toBe("Total");
+    expect(document.querySelector('[data-footer-summary="c0"]')?.textContent).toBe("1/60m/50%");
+    expect(document.querySelector('[data-footer-summary="c4"]')?.textContent).toBe("1/30m/25%");
+    expect(
+      document.querySelector('.et-header[data-column="c0"]')?.classList.contains("et-col--pinned-start-edge"),
+    ).toBe(true);
+    expect(document.querySelector('.et-header[data-column="c4"]')?.classList.contains("et-col--pinned-end-edge")).toBe(
+      true,
+    );
+    expect(
+      (
+        await axe.run(root, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
   });
 });

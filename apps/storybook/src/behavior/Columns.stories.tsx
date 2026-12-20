@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Example, item, Throws } from "../helpers";
 import { Bi, bi } from "../i18n";
 
-/** Columns — docs/behavior.md C1–C5. */
+/** Columns — docs/behavior.md C1–C6. */
 const meta: Meta = {
   title: "Behavior/C - Columns",
   tags: ["autodocs"],
@@ -12,8 +12,8 @@ const meta: Meta = {
     docs: {
       description: {
         component: bi(
-          "Columns can be nested (e.g. dates × rooms) and can optionally set per-column `width` / `minWidth`; the header gets one row per level. Ids must be unique. Rules C1–C5 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#columns-c1-c5).",
-          "열은 중첩할 수 있고(예: 날짜 × 방) 리프 열마다 `width` / `minWidth`를 지정할 수 있으며 헤더는 단계마다 한 줄씩 생깁니다. ID는 중복될 수 없습니다. 규칙 C1–C5는 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#열-구조-c1-c5)에 있습니다.",
+          'Columns can be nested (e.g. dates × rooms) and can optionally set per-column `width` / `minWidth` and `pinned: "start" | "end"`; the header gets one row per level. Ids must be unique. Rules C1–C6 in [docs/behavior.md](https://blueheart0.github.io/elastic-timetable/docs/behavior#columns-c1-c6).',
+          '열은 중첩할 수 있고(예: 날짜 × 방) 리프 열마다 `width` / `minWidth`와 `pinned: "start" | "end"`를 지정할 수 있으며 헤더는 단계마다 한 줄씩 생깁니다. ID는 중복될 수 없습니다. 규칙 C1–C6는 [docs/behavior.ko.md](https://blueheart0.github.io/elastic-timetable/ko/docs/behavior#열-구조-c1-c6)에 있습니다.',
         ),
       },
     },
@@ -148,3 +148,40 @@ function ColumnWidthsDemo() {
     </div>
   );
 }
+
+export const C6PinnedAndFooter: Story = {
+  name: "C6 · Pinned columns & summary footer",
+  render: () => (
+    <div style={{ maxWidth: 620, maxHeight: 340, overflow: "auto" }}>
+      <Example
+        note={{
+          en: 'Pinned "start" and "end" columns stay sticky while scrolling horizontally, and the summary footer displays itemCount, totalMinutes, and occupancy from ColumnHeaderMeta.',
+          ko: '고정된 "start" / "end" 열은 가로 스크롤 시 제자리에 유지되며, 하단 요약 푸터는 ColumnHeaderMeta의 itemCount, totalMinutes, occupancy를 표시합니다.',
+        }}
+        columns={[
+          { id: "lead", label: "Lead (Pinned)", pinned: "start", width: 150 },
+          { id: "r1", label: "Room 1", width: 160 },
+          { id: "r2", label: "Room 2", width: 160 },
+          { id: "r3", label: "Room 3", width: 160 },
+          { id: "r4", label: "Room 4", width: 160 },
+          { id: "oncall", label: "On-call (End)", pinned: "end", width: 150 },
+        ]}
+        items={[
+          item("p1", "lead", "09:00", "10:00", "Triage"),
+          item("p2", "r1", "09:30", "10:30", "Consult"),
+          item("p3", "r2", "09:00", "09:30", "Check-in"),
+          item("p4", "oncall", "09:00", "09:30", "Standby"),
+        ]}
+        start="09:00"
+        end="12:00"
+        step={30}
+        columnFooterLabel="Total"
+        renderColumnFooter={(_col, meta) => (
+          <span>
+            {meta.itemCount} · {meta.totalMinutes}m · {Math.round(meta.occupancy * 100)}%
+          </span>
+        )}
+      />
+    </div>
+  ),
+};

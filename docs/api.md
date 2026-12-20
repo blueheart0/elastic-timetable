@@ -65,7 +65,7 @@ const columns = [
 | Prop            | Type                      | Default                   | Description                                                               |
 | --------------- | ------------------------- | ------------------------- | ------------------------------------------------------------------------- |
 | `items`         | `TimetableItem[]`         | —                         | `{ id, column, start, end, order? }` plus custom fields                   |
-| `columns`       | `ColumnDef[]`             | —                         | `{ id, label?, width?, minWidth?, children? }`                            |
+| `columns`       | `ColumnDef[]`             | —                         | `{ id, label?, width?, minWidth?, pinned?: ColumnPin, children? }`        |
 | `start` / `end` | `TimeInput`               | —                         | Visible axis range (`end` exclusive)                                      |
 | `step`          | `number`                  | —                         | Row duration in minutes                                                   |
 | `mode`          | `"start" \| "repeat"`     | `"start"`                 | Multi-row item display mode                                               |
@@ -77,18 +77,20 @@ const columns = [
 
 ### Rendering and cell styling
 
-| Prop                     | Type                                                        | Default                      | Description                                                        |
-| ------------------------ | ----------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------ |
-| `backgroundRanges`       | `readonly BackgroundRange[]`                                | —                            | Declarative `business` / `break` / `blocked` / `custom` bands      |
-| `collapseEmptyRanges`    | `boolean \| number`                                         | —                            | Collapses empty runs (`true` = 2+ rows) and collapsible bands      |
-| `renderCollapsedRange`   | `(range: CollapsedRangeSummary) => ReactNode`               | `defaultCollapsedRangeLabel` | Custom label content inside `.et-collapsed-toggle` button          |
-| `onCollapsedRangeToggle` | `(range: CollapsedRangeSummary, expanded: boolean) => void` | —                            | Fired when expanding a collapsed range summary row                 |
-| `activeItemId`           | `string \| null`                                            | —                            | Controlled highlight on all cards and bars of an item (`--active`) |
-| `renderItem`             | `({ item, placement }) => ReactNode`                        | `item.title` or `item.id`    | Card content renderer                                              |
-| `itemClassName`          | `(item) => string \| undefined`                             | —                            | Extra class on an item's cards and duration bar                    |
-| `cellClassName`          | `(cell, col) => string \| undefined`                        | —                            | Extra class on a body cell (pairs well with `isCellDisabled`)      |
-| `renderTime`             | `(row) => ReactNode`                                        | `"HH:mm"`                    | Time-axis label renderer                                           |
-| `renderColumnHeader`     | `(cell, meta: ColumnHeaderMeta) => ReactNode`               | `cell.label` (+ `+N` badge)  | Header renderer; `meta` has `{ barLanes, hiddenBars, itemCount }`  |
+| Prop                     | Type                                                        | Default                      | Description                                                                                |
+| ------------------------ | ----------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------ |
+| `backgroundRanges`       | `readonly BackgroundRange[]`                                | —                            | Declarative `business` / `break` / `blocked` / `custom` bands                              |
+| `collapseEmptyRanges`    | `boolean \| number`                                         | —                            | Collapses empty runs (`true` = 2+ rows) and collapsible bands                              |
+| `renderCollapsedRange`   | `(range: CollapsedRangeSummary) => ReactNode`               | `defaultCollapsedRangeLabel` | Custom label content inside `.et-collapsed-toggle` button                                  |
+| `onCollapsedRangeToggle` | `(range: CollapsedRangeSummary, expanded: boolean) => void` | —                            | Fired when expanding a collapsed range summary row                                         |
+| `activeItemId`           | `string \| null`                                            | —                            | Controlled highlight on all cards and bars of an item (`--active`)                         |
+| `renderItem`             | `({ item, placement }) => ReactNode`                        | `item.title` or `item.id`    | Card content renderer                                                                      |
+| `itemClassName`          | `(item) => string \| undefined`                             | —                            | Extra class on an item's cards and duration bar                                            |
+| `cellClassName`          | `(cell, col) => string \| undefined`                        | —                            | Extra class on a body cell (pairs well with `isCellDisabled`)                              |
+| `renderTime`             | `(row) => ReactNode`                                        | `"HH:mm"`                    | Time-axis label renderer                                                                   |
+| `renderColumnHeader`     | `(cell, meta: ColumnHeaderMeta) => ReactNode`               | `cell.label` (+ `+N` badge)  | Header renderer; `meta` has `{ barLanes, hiddenBars, itemCount, totalMinutes, occupancy }` |
+| `renderColumnFooter`     | `(column: LeafColumn, meta: ColumnHeaderMeta) => ReactNode` | —                            | Sticky summary footer cell renderer per leaf column                                        |
+| `columnFooterLabel`      | `string`                                                    | `"Summary"` (sr-only)        | Row header text for `.et-row--footer`                                                      |
 
 > **Note:** In interactive tables (`onItemClick`, `onItemMove`, etc.), each card renders as a `<button>`. Do not nest `<button>` or `<a href>` inside `renderItem`; open menus or secondary actions via `onItemClick` and `onItemContextMenu` instead.
 
