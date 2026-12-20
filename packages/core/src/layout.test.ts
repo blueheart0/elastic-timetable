@@ -312,6 +312,34 @@ describe("computeLayout — range and validation", () => {
     ).toThrow('order must be a finite number (item "bad" has NaN)');
   });
 
+  it("handles prototype key column IDs safely without polluting Object.prototype", () => {
+    const protoCols: ColumnDef[] = [{ id: "__proto__" }, { id: "constructor" }, { id: "toString" }];
+    const layout = computeLayout(
+      [
+        { id: "p1", column: "__proto__", start: "09:00", end: "09:30", order: 1 },
+        { id: "p2", column: "__proto__", start: "09:10", end: "09:40", order: 2 },
+        { id: "c1", column: "constructor", start: "09:00", end: "09:30", order: 1 },
+        { id: "c2", column: "constructor", start: "09:10", end: "09:40", order: 2 },
+        { id: "t1", column: "toString", start: "09:00", end: "09:20", order: 1 },
+      ],
+      protoCols,
+      { ...base, maxBarLanes: 1 },
+    );
+    expect(Object.hasOwn(layout.barLanes, "__proto__")).toBe(true);
+    expect(Object.hasOwn(layout.barLanes, "constructor")).toBe(true);
+    expect(Object.hasOwn(layout.barLanes, "toString")).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(layout.barLanes, "__proto__")?.value).toBe(1);
+    expect(layout.barLanes.constructor).toBe(1);
+    expect(layout.barLanes.toString).toBe(1);
+    expect(Object.getOwnPropertyDescriptor(layout.hiddenBars, "__proto__")?.value).toBe(1);
+    expect(layout.hiddenBars.constructor).toBe(1);
+    expect(layout.hiddenBars.toString).toBe(0);
+    expect(Object.getPrototypeOf(layout.barLanes)).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.hasOwn({}, "constructor")).toBe(false);
+    expect(Object.hasOwn({}, "toString")).toBe(false);
+  });
+
   it("returns the time range of a row", () => {
     const layout = computeLayout([], columns, base);
     expect(rowRange(layout, 2)).toEqual({ start: 560, end: 570 });
