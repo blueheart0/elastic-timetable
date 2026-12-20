@@ -1,7 +1,9 @@
 import {
+  applyItemReorder,
   type ColumnDef,
   ElasticTimetable,
   formatMinutes,
+  type ItemReorderEvent,
   type SpanMode,
   toMinutes,
 } from "@blueheart0/elastic-timetable-react";
@@ -26,11 +28,32 @@ export function App() {
   const [density, setDensity] = useState(14);
   const [showNow, setShowNow] = useState(true);
   const [selected, setSelected] = useState<Booking | null>(null);
+  const [orderMap, setOrderMap] = useState<Record<string, number>>({});
+  const [statusNote, setStatusNote] = useState<string | null>(null);
 
   // A fixed "now" keeps the demo stable; 11:23 sits inside the busiest part of the day.
   const now = "11:23";
   const columns = useMemo(() => (columnLayout === "rooms" ? roomColumns() : dayRoomColumns()), [columnLayout]);
-  const items = useMemo(() => makeBookings(leafIds(columns), density, toMinutes(now)), [columns, density]);
+  const baseItems = useMemo(() => makeBookings(leafIds(columns), density, toMinutes(now)), [columns, density]);
+  const items = useMemo(
+    () =>
+      baseItems.map((b) => {
+        const order = orderMap[b.id];
+        return order === undefined ? b : { ...b, order };
+      }),
+    [baseItems, orderMap],
+  );
+  const handleReorder = (e: ItemReorderEvent<Booking>) => {
+    const updated = applyItemReorder(items, e);
+    setOrderMap((prev) => {
+      const next = { ...prev };
+      for (const entry of updated) {
+        if (e.orderedIds.includes(entry.id) && entry.order !== undefined) next[entry.id] = entry.order;
+      }
+      return next;
+    });
+    setStatusNote(`Reordered ${e.item.title} to #${e.toIndex + 1} (${e.via}).`);
+  };
 
   return (
     <div className="demo">
@@ -94,9 +117,10 @@ export function App() {
       </div>
 
       <p className="demo-status" aria-live="polite">
-        {selected
-          ? `${selected.title} — ${formatMinutes(toMinutes(selected.start))}–${formatMinutes(toMinutes(selected.end))} (${selected.status})`
-          : "Click a booking to select it."}
+        {statusNote ??
+          (selected
+            ? `${selected.title} — ${formatMinutes(toMinutes(selected.start))}–${formatMinutes(toMinutes(selected.end))} (${selected.status})`
+            : "Click a booking to select it, or drag cards vertically inside a slot (Alt+ArrowUp/Down) to reorder.")}
       </p>
 
       <div className="demo-scroll">
@@ -109,7 +133,11 @@ export function App() {
           mode={mode}
           now={showNow ? now : null}
           aria-label="Studio bookings"
-          onItemClick={(item) => setSelected(item)}
+          onItemClick={(item) => {
+            setStatusNote(null);
+            setSelected(item);
+          }}
+          onItemReorder={handleReorder}
           renderItem={({ item }) => (
             <span className={`booking booking--${item.status}`}>
               <span className="booking-dot" aria-hidden="true" />

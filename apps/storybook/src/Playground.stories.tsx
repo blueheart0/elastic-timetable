@@ -1,4 +1,4 @@
-import { formatMinutes, type ItemChangeEvent } from "@blueheart0/elastic-timetable-react";
+import { formatMinutes, type ItemChangeEvent, type ItemReorderEvent } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { dayRoomColumns, leafIds, makeBookings, roomColumns } from "./data";
@@ -60,7 +60,9 @@ function PlaygroundView(args: Args) {
       }),
     [columns, args.perColumn, args.wrap],
   );
-  const [edits, setEdits] = useState<Record<string, { column: string; start: number; end: number }>>({});
+  const [edits, setEdits] = useState<Record<string, { column?: string; start?: number; end?: number; order?: number }>>(
+    {},
+  );
   const [added, setAdded] = useState<TitledItem[]>([]);
   const [log, setLog] = useState("—");
 
@@ -70,16 +72,30 @@ function PlaygroundView(args: Args) {
   );
 
   const applyChange = (e: ItemChangeEvent<TitledItem>) => {
-    setEdits((prev) => ({ ...prev, [e.item.id]: { column: e.column, start: e.start, end: e.end } }));
+    setEdits((prev) => ({
+      ...prev,
+      [e.item.id]: { ...prev[e.item.id], column: e.column, start: e.start, end: e.end },
+    }));
     setLog(`${e.kind}: ${e.item.title} → ${e.column} ${formatMinutes(e.start)}–${formatMinutes(e.end)} (${e.via})`);
+  };
+
+  const applyReorder = (e: ItemReorderEvent<TitledItem>) => {
+    setEdits((prev) => {
+      const next = { ...prev };
+      e.orderedIds.forEach((id, order) => {
+        next[id] = { ...next[id], order };
+      });
+      return next;
+    });
+    setLog(`reorder: ${e.item.title} → #${e.toIndex + 1} (${e.via})`);
   };
 
   return (
     <div className={args.wrap ? "sb-wrap" : undefined}>
       <Example<TitledItem>
         note={{
-          en: "Try layout options together, drag or resize cards, click a card, or click an empty cell to add a booking.",
-          ko: "레이아웃 옵션을 함께 시험하고, 카드를 끌어 옮기거나 길이를 바꾸고, 카드나 빈 셀을 클릭해 보세요.",
+          en: "Try layout options together, drag or resize cards, reorder stacked cards in the same cell (Alt+ArrowUp/Down), click a card, or click an empty cell to add a booking.",
+          ko: "레이아웃 옵션을 함께 시험하고, 카드를 끌어 옮기거나 길이를 바꾸고, 같은 셀 카드 순서를 바꾸고(Alt+ArrowUp/Down), 카드나 빈 셀을 클릭해 보세요.",
         }}
         columns={columns}
         items={items}
@@ -92,7 +108,7 @@ function PlaygroundView(args: Args) {
         findInPage={args.findInPage}
         now="11:23"
         frameHeight={560}
-        {...(args.editable ? { onItemMove: applyChange, onItemResize: applyChange } : {})}
+        {...(args.editable ? { onItemMove: applyChange, onItemResize: applyChange, onItemReorder: applyReorder } : {})}
         {...(args.clickable
           ? {
               onItemClick: (it: TitledItem, _p: unknown, info: { via: string }) =>

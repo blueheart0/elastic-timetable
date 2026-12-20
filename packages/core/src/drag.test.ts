@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyItemReorder,
   buildChange,
+  buildReorder,
   clampDragRow,
   type DragMessage,
   defaultDragMessage,
@@ -9,6 +11,9 @@ import {
   exceedsThreshold,
   normalizeDropResult,
   previewSegments,
+  reorderGapToIndex,
+  reorderIndexToGap,
+  resolveReorderGap,
 } from "./drag.js";
 import { computeLayout } from "./layout.js";
 import type { CardPlacement } from "./types.js";
@@ -239,5 +244,126 @@ describe("defaultDragMessage", () => {
     expect(clampDragRow(start, item, c, "resize", -2, "start")).toBe(0);
     expect(clampDragRow(start, item, c, "resize", 5, "start")).toBe(2);
     expect(clampDragRow(start, item, c, "resize", 1, "start")).toBe(1);
+  });
+});
+
+describe("same-cell reorder helpers", () => {
+  const stack = [
+    { id: "p1", column: "a", start: "09:00", end: "09:30", order: 1, title: "One" },
+    { id: "p2", column: "a", start: "09:00", end: "09:30", order: 2, title: "Two" },
+    { id: "p3", column: "a", start: "09:00", end: "09:30", order: 3, title: "Three" },
+    { id: "other", column: "b", start: "09:00", end: "09:30", order: 5, title: "Other" },
+  ];
+  const layout = computeLayout(
+    stack,
+    [
+      { id: "a", label: "A" },
+      { id: "b", label: "B" },
+    ],
+    { start: "09:00", end: "10:00", step: 30 },
+  );
+  const cellCards = layout.placements
+    .filter((p): p is CardPlacement => p.kind === "card" && p.column === "a")
+    .sort((x, y) => x.line - y.line);
+
+  it("resolves gaps and converts between gap and index", () => {
+    expect(resolveReorderGap(10, [20, 60, 100])).toBe(0);
+    expect(resolveReorderGap(20, [20, 60, 100])).toBe(1);
+    expect(resolveReorderGap(59, [20, 60, 100])).toBe(1);
+    expect(resolveReorderGap(60, [20, 60, 100])).toBe(2);
+    expect(resolveReorderGap(150, [20, 60, 100])).toBe(3);
+    expect(resolveReorderGap(10, [])).toBe(0);
+
+    expect(reorderGapToIndex(0, 0, 3)).toBeNull();
+    expect(reorderGapToIndex(0, 1, 3)).toBeNull();
+    expect(reorderGapToIndex(0, 2, 3)).toBe(1);
+    expect(reorderGapToIndex(0, 99, 3)).toBe(2);
+    expect(reorderGapToIndex(2, -5, 3)).toBe(0);
+    expect(reorderGapToIndex(2, 1, 3)).toBe(1);
+    expect(reorderGapToIndex(0, 1, 1)).toBeNull();
+    expect(reorderGapToIndex(-1, 1, 3)).toBeNull();
+    expect(reorderGapToIndex(3, 1, 3)).toBeNull();
+
+    expect(reorderIndexToGap(0, 2)).toBe(3);
+    expect(reorderIndexToGap(2, 0)).toBe(0);
+    expect(reorderIndexToGap(1, 2)).toBe(3);
+    expect(reorderIndexToGap(2, 1)).toBe(1);
+  });
+
+  it("builds reorder events, guards invalid cases, and applies sequential order", () => {
+    const p1 = stack[0]!;
+    const p1Placement = cellCards[0]!;
+    const p3 = stack[2]!;
+    const p3Placement = cellCards[2]!;
+
+    const down = buildReorder(layout, p1, p1Placement, cellCards, 2, "pointer");
+    expect(down).toMatchObject({
+      column: "a",
+      columnIndex: 0,
+      row: 0,
+      start: 540,
+      end: 570,
+      fromIndex: 0,
+      toIndex: 2,
+      orderedIds: ["p2", "p3", "p1"],
+      beforeItemId: "p3",
+      afterItemId: null,
+      via: "pointer",
+    });
+
+    const up = buildReorder(layout, p3, p3Placement, cellCards, 0, "keyboard");
+    expect(up).toMatchObject({
+      fromIndex: 2,
+      toIndex: 0,
+      orderedIds: ["p3", "p1", "p2"],
+      beforeItemId: null,
+      afterItemId: "p1",
+      via: "keyboard",
+    });
+
+    expect(buildReorder(layout, p1, { ...p1Placement, carriedOver: true }, cellCards, 1, "pointer")).toBeNull();
+    expect(buildReorder(layout, p1, p1Placement, [p1Placement], 0, "pointer")).toBeNull();
+    expect(buildReorder(layout, p1, p1Placement, cellCards, 0, "pointer")).toBeNull();
+    expect(buildReorder(layout, p1, p1Placement, cellCards, -1, "pointer")).toBeNull();
+    expect(buildReorder(layout, p1, p1Placement, cellCards, 3, "pointer")).toBeNull();
+    expect(buildReorder(layout, p1, { ...p1Placement, itemId: "missing" }, cellCards, 1, "pointer")).toBeNull();
+    expect(buildReorder(layout, p1, { ...p1Placement, row: 99 }, cellCards, 1, "pointer")).toBeNull();
+
+    const updated = applyItemReorder(stack, down!);
+    expect(updated.map((x) => [x.id, x.order])).toEqual([
+      ["p1", 2],
+      ["p2", 0],
+      ["p3", 1],
+      ["other", 5],
+    ]);
+    expect(updated[3]).toBe(stack[3]);
+  });
+
+  it("formats defaultDragMessage for reorder operations", () => {
+    const p1 = stack[0]!;
+    const ev = buildReorder(layout, p1, cellCards[0]!, cellCards, 1, "keyboard")!;
+    const msg = (type: DragMessage<typeof p1>["type"], extra: Partial<DragMessage<typeof p1>> = {}) =>
+      defaultDragMessage({
+        type,
+        kind: "move",
+        item: p1,
+        candidate: null,
+        reorder: ev,
+        allowed: true,
+        column: layout.columns[0],
+        label: "One",
+        ...extra,
+      });
+
+    expect(msg("instructions", { item: null, reorder: null })).toContain("Space");
+    expect(msg("pickup", { reorder: null })).toBe("Reordering One. Up and Down change order, Enter confirms.");
+    expect(msg("over")).toBe("position 2 of 3");
+    expect(msg("over", { allowed: false })).toBe("position 2 of 3, not allowed");
+    expect(msg("over", { allowed: false, reason: "VIP pinned" })).toBe("position 2 of 3, not allowed: VIP pinned");
+    expect(msg("over", { reorder: null })).toBe("No change");
+    expect(msg("drop")).toBe("One moved to position 2 of 3");
+    expect(msg("drop", { reorder: null })).toBe("One dropped, no change");
+    expect(msg("cancel")).toBe("One: cancelled");
+    expect(msg("unavailable", { reorder: null })).toBe("One cannot be reordered here");
   });
 });

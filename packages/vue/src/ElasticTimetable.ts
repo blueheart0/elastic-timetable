@@ -13,6 +13,7 @@ import {
   type HeaderCell,
   type ItemActionInfo,
   type ItemChangeEvent,
+  type ItemReorderEvent,
   type LayoutOptions,
   type LeafColumn,
   type RangeSelectEvent,
@@ -99,6 +100,8 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem> 
   readonly onItemContextMenu?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
   readonly onItemMove?: (event: ItemChangeEvent<T>) => void;
   readonly onItemResize?: (event: ItemChangeEvent<T>) => void;
+  readonly onItemReorder?: (event: ItemReorderEvent<T>) => void;
+  readonly canReorderItem?: (event: ItemReorderEvent<T>) => DropResult;
   readonly resizeEdges?: ResizeEdges;
   readonly canDropItem?: (event: ItemChangeEvent<T>) => DropResult;
   readonly canDragItem?: (item: T, kind: EditKind) => boolean;
@@ -181,6 +184,11 @@ const ElasticTimetableImpl = defineComponent({
     },
     onItemMove: { type: Function as PropType<(event: ItemChangeEvent<TimetableItem>) => void>, default: undefined },
     onItemResize: { type: Function as PropType<(event: ItemChangeEvent<TimetableItem>) => void>, default: undefined },
+    onItemReorder: { type: Function as PropType<(event: ItemReorderEvent<TimetableItem>) => void>, default: undefined },
+    canReorderItem: {
+      type: Function as PropType<(event: ItemReorderEvent<TimetableItem>) => DropResult>,
+      default: undefined,
+    },
     resizeEdges: { type: String as PropType<ResizeEdges>, default: "end" },
     canDropItem: {
       type: Function as PropType<(event: ItemChangeEvent<TimetableItem>) => DropResult>,
@@ -291,6 +299,8 @@ const ElasticTimetableImpl = defineComponent({
       getCorner: () => cornerRef.value,
       onItemMove: props.onItemMove,
       onItemResize: props.onItemResize,
+      onItemReorder: props.onItemReorder,
+      canReorderItem: props.canReorderItem,
       resizeEdges: props.resizeEdges,
       canDragItem: props.canDragItem,
       canDropItem: guardedCanDrop,
@@ -324,7 +334,8 @@ const ElasticTimetableImpl = defineComponent({
         props.onItemClick !== undefined ||
         props.onItemContextMenu !== undefined ||
         props.onItemMove !== undefined ||
-        props.onItemResize !== undefined,
+        props.onItemResize !== undefined ||
+        props.onItemReorder !== undefined,
     );
     const interactive = computed(
       () => props.onCellClick !== undefined || props.onRangeSelect !== undefined || itemTargets.value,
@@ -660,6 +671,7 @@ const ElasticTimetableImpl = defineComponent({
       const itemsMap = itemById.value;
       const movable = props.onItemMove !== undefined;
       const resizable = props.onItemResize !== undefined;
+      const reorderable = props.onItemReorder !== undefined;
       const cardsFocusable = itemTargets.value;
       const isInteractive = interactive.value;
 
@@ -690,6 +702,13 @@ const ElasticTimetableImpl = defineComponent({
           const cellClasses = ["et-cell", isNow && "et-cell--now", disabled && "et-cell--disabled", extraCellClass]
             .filter(Boolean)
             .join(" ");
+          const cellReorderPreview =
+            session &&
+            !session.outside &&
+            session.reorderPreview?.row === row.index &&
+            session.reorderPreview.columnIndex === column.index
+              ? session.reorderPreview
+              : null;
 
           if (isVirtual && column.index > nextColumn) {
             cells.push(
@@ -742,13 +761,15 @@ const ElasticTimetableImpl = defineComponent({
             if (!placement.isLast) classes.push("et-card--continues");
             const extra = props.itemClassName?.(item);
             if (extra) classes.push(extra);
-            const { canMove, canResizeStart, canResizeEnd } = computeCardCapabilities(
+            const { canMove, canReorder, canResizeStart, canResizeEnd } = computeCardCapabilities(
               placement,
               item,
               movable,
               resizable,
               props.resizeEdges,
               props.canDragItem,
+              reorderable,
+              cellCards.length,
             );
             if (canResizeStart && canResizeEnd) classes.push("et-card--resize-both");
             if (session?.item.id === placement.itemId) classes.push("et-card--dragging");
@@ -788,8 +809,9 @@ const ElasticTimetableImpl = defineComponent({
                     class: classes.join(" "),
                     "data-item": placement.itemId,
                     "data-line": placement.line,
-                    "data-et-draggable": canMove ? "" : undefined,
-                    "aria-describedby": canMove || canResizeStart || canResizeEnd ? describedById : undefined,
+                    "data-et-draggable": canMove || canReorder ? "" : undefined,
+                    "aria-describedby":
+                      canMove || canReorder || canResizeStart || canResizeEnd ? describedById : undefined,
                     tabindex: tabIndexOf(cardOffset + line),
                     "data-et-pos": positionKey(row.index, c, cardOffset + line),
                     onClick: (event: MouseEvent) => {
@@ -818,6 +840,34 @@ const ElasticTimetableImpl = defineComponent({
                 ),
               );
             }
+          }
+
+          if (cellReorderPreview) {
+            cellChildren.push(
+              h(
+                "div",
+                {
+                  class: ["et-drop-line", !cellReorderPreview.allowed && "et-drop-line--refused"]
+                    .filter(Boolean)
+                    .join(" "),
+                  "aria-hidden": "true",
+                  "data-gap": cellReorderPreview.gap,
+                  style: {
+                    "--et-drop-line-index": String(cellReorderPreview.gap),
+                    ...(cellReorderPreview.top === undefined
+                      ? {}
+                      : { "--et-drop-line-top": `${cellReorderPreview.top}px` }),
+                  },
+                },
+                !cellReorderPreview.allowed && cellReorderPreview.reason
+                  ? [
+                      h("span", { class: "et-drop-line-label" }, [
+                        h("span", { class: "et-drop-reason" }, cellReorderPreview.reason),
+                      ]),
+                    ]
+                  : [],
+              ),
+            );
           }
 
           cells.push(

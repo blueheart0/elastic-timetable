@@ -88,23 +88,25 @@ const columns = [
 
 ### Interaction and editing
 
-| Prop                   | Type                                       | Default | Description                                                     |
-| ---------------------- | ------------------------------------------ | ------- | --------------------------------------------------------------- |
-| `onItemClick`          | `(item, placement, info) => void`          | —       | Makes cards buttons (`info`: `anchor`, `point`, `via`)          |
-| `onItemContextMenu`    | `(item, placement, info) => void`          | —       | Right click, `ContextMenu` key, or `Shift+F10`                  |
-| `onItemMove`           | `(event) => void`                          | —       | Pointer/keyboard move callback (controlled)                     |
-| `onItemResize`         | `(event) => void`                          | —       | Resize handle or keyboard resize callback (`ItemChangeEvent`)   |
-| `resizeEdges`          | `"end" \| "start" \| "both"`               | `"end"` | Card edge(s) exposing resize handles                            |
-| `canDropItem`          | `(event) => DropResult`                    | —       | Return `false` or a refusal reason string while dragging        |
-| `canDragItem`          | `(item, kind) => boolean`                  | —       | Return `false` to lock an item                                  |
-| `isCellDisabled`       | `(cell, column) => boolean`                | —       | Blocks empty-cell clicks and refuses drops/selections           |
-| `onRangeSelect`        | `(event: RangeSelectEvent) => void`        | —       | Empty-cell drag or `Shift+Arrow` range selection                |
-| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`  | —       | Return `false` or a reason string to refuse a range selection   |
-| `onExternalDrop`       | `(event: ExternalDropEvent) => void`       | —       | Accepts HTML5 `DragEvent` drops from outside                    |
-| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult` | —       | Return `false` or a reason string during external drag hover    |
-| `externalDropDuration` | `number \| ((dt) => number)`               | `step`  | Preview and drop duration (minutes) for external drags          |
-| `onCellClick`          | `(cell) => void`                           | —       | Makes empty cell space a button (`{ column, row, start, end }`) |
-| `ref`                  | `Ref<ElasticTimetableHandle>`              | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`    |
+| Prop                   | Type                                         | Default | Description                                                     |
+| ---------------------- | -------------------------------------------- | ------- | --------------------------------------------------------------- |
+| `onItemClick`          | `(item, placement, info) => void`            | —       | Makes cards buttons (`info`: `anchor`, `point`, `via`)          |
+| `onItemContextMenu`    | `(item, placement, info) => void`            | —       | Right click, `ContextMenu` key, or `Shift+F10`                  |
+| `onItemMove`           | `(event) => void`                            | —       | Pointer/keyboard move callback (controlled)                     |
+| `onItemResize`         | `(event) => void`                            | —       | Resize handle or keyboard resize callback (`ItemChangeEvent`)   |
+| `onItemReorder`        | `(event: ItemReorderEvent<T>) => void`       | —       | Same-cell drag or `Alt+ArrowUp/Down` stacking `order` callback  |
+| `canReorderItem`       | `(event: ItemReorderEvent<T>) => DropResult` | —       | Return `false` or a reason string to refuse a reorder position  |
+| `resizeEdges`          | `"end" \| "start" \| "both"`                 | `"end"` | Card edge(s) exposing resize handles                            |
+| `canDropItem`          | `(event) => DropResult`                      | —       | Return `false` or a refusal reason string while dragging        |
+| `canDragItem`          | `(item, kind) => boolean`                    | —       | Return `false` to lock an item                                  |
+| `isCellDisabled`       | `(cell, column) => boolean`                  | —       | Blocks empty-cell clicks and refuses drops/selections           |
+| `onRangeSelect`        | `(event: RangeSelectEvent) => void`          | —       | Empty-cell drag or `Shift+Arrow` range selection                |
+| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`    | —       | Return `false` or a reason string to refuse a range selection   |
+| `onExternalDrop`       | `(event: ExternalDropEvent) => void`         | —       | Accepts HTML5 `DragEvent` drops from outside                    |
+| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult`   | —       | Return `false` or a reason string during external drag hover    |
+| `externalDropDuration` | `number \| ((dt) => number)`                 | `step`  | Preview and drop duration (minutes) for external drags          |
+| `onCellClick`          | `(cell) => void`                             | —       | Makes empty cell space a button (`{ column, row, start, end }`) |
+| `ref`                  | `Ref<ElasticTimetableHandle>`                | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`    |
 
 ### Virtualization and accessibility
 
@@ -136,6 +138,7 @@ Without click or edit handlers the table renders as `role="table"`. Passing `onI
 | `Enter`                         | Activate item or cell                        | Drop item (clicks if `onItemClick` is set) |
 | `Shift+Space`                   | Start end-edge resize                        | —                                          |
 | `Alt+Shift+Space`               | Start start-edge resize (`"start"`/`"both"`) | —                                          |
+| `Alt+ArrowUp` / `ArrowDown`     | Reorder card inside same cell                | —                                          |
 | `Shift+ArrowUp` / `ArrowDown`   | Extend range selection on empty cells        | —                                          |
 | `Escape`                        | —                                            | Cancel move, resize, or range selection    |
 | `ContextMenu` / `Shift+F10`     | Call `onItemContextMenu`                     | —                                          |
@@ -171,6 +174,8 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
   step={30}
   onItemMove={apply}
   onItemResize={apply}
+  onItemReorder={(e) => setItems((list) => applyItemReorder(list, e))}
+  canReorderItem={(e) => (e.toIndex === 0 ? "Slot #1 pinned" : true)}
   resizeEdges="both"
   canDropItem={(e) => (e.column === "closed" ? "Closed room" : true)}
   canDragItem={(item) => !item.locked}
@@ -194,6 +199,7 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
 
 ### Move, resize, and refusal rules
 
+- **Same-cell reordering:** `onItemReorder` emits `ItemReorderEvent<T>` (`item`, `placement`, `column`, `columnIndex`, `row`, `start`, `end`, `fromIndex`, `toIndex`, `orderedIds`, `beforeItemId`, `afterItemId`, `via`) and displays `.et-drop-line` with zero layout shift. Pass `applyItemReorder(items, e)` to assign sequential `order` values (`0, 1, 2, ...`). Dragging outside the cell seamlessly switches to `onItemMove` (or refuses in reorder-only mode). Use `Alt+ArrowUp` / `Alt+ArrowDown` anytime or `Space` + `ArrowUp` / `ArrowDown` when `onItemMove` is unset.
 - **Offset preservation:** Moving preserves duration and in-row offset (`09:05` down one 30-minute row lands on `09:35`).
 - **Axis bounds and carry-over:** Starts stay inside the axis; moves clipping past the axis with no next-day column are refused (`allowed: false`). Carried-over overnight fragments cannot move and can only resize that day's end edge.
 - **Resize handles:** Resizing snaps the moved edge to a row boundary under 24 hours. `.et-resize-handle--start` attaches to the first unclipped card and `.et-resize-handle--end` to the last (`.et-card--resize-both` sets coarse touch targets to 28% per edge).

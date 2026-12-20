@@ -1,11 +1,13 @@
-import type {
-  CardPlacement,
-  ColumnDef,
-  ElasticTimetableHandle,
-  ExternalDropEvent,
-  ItemChangeEvent,
-  RangeSelectEvent,
-  TimetableItem,
+import {
+  applyItemReorder,
+  type CardPlacement,
+  type ColumnDef,
+  type ElasticTimetableHandle,
+  type ExternalDropEvent,
+  type ItemChangeEvent,
+  type ItemReorderEvent,
+  type RangeSelectEvent,
+  type TimetableItem,
 } from "@blueheart0/elastic-timetable";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -627,5 +629,101 @@ describe("Vue ElasticTimetable in Chromium", () => {
       }),
     );
     await nextTick();
+  });
+
+  it("supports same-cell pointer and keyboard reordering with refusal reasons and axe-core", async () => {
+    const items = ref<Booking[]>([
+      { id: "r1", column: "a", start: "09:00", end: "09:30", order: 0, title: "First" },
+      { id: "r2", column: "a", start: "09:00", end: "09:30", order: 1, title: "Second" },
+      { id: "r3", column: "a", start: "09:00", end: "09:30", order: 2, title: "Third" },
+    ]);
+    const cardIds = () =>
+      [...document.querySelectorAll<HTMLElement>('.et-cell[data-column="a"][data-row="0"] .et-card')].map(
+        (el) => el.dataset.item,
+      );
+
+    const App = defineComponent({
+      setup: () => () =>
+        h(ElasticTimetable, {
+          items: items.value,
+          columns,
+          start: "09:00",
+          end: "10:00",
+          step: 30,
+          onItemMove: () => {},
+          onItemReorder: (e: ItemReorderEvent<TimetableItem>) => {
+            items.value = applyItemReorder(items.value, e) as Booking[];
+          },
+          canReorderItem: (e: ItemReorderEvent<TimetableItem>) =>
+            e.toIndex === 0 && e.item.id === "r3" ? "Pinned top" : true,
+        }),
+    });
+
+    render(App);
+    await nextTick();
+
+    const r1 = cardCenter("r1");
+    const r3Box = (document.querySelector('.et-card[data-item="r3"]') as HTMLElement).getBoundingClientRect();
+    r1.el.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: r1.x,
+        clientY: r1.y,
+      }),
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 1,
+        clientX: r1.x,
+        clientY: r3Box.bottom - 2,
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et-drop-line")).not.toBeNull();
+    expect(
+      (
+        await axe.run(document.querySelector(".et") as HTMLElement, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+    window.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: 0,
+        clientX: r1.x,
+        clientY: r3Box.bottom - 2,
+      }),
+    );
+    await nextTick();
+    expect(cardIds()).toEqual(["r2", "r3", "r1"]);
+
+    const r3El = document.querySelector('.et-card[data-item="r3"]') as HTMLElement;
+    r3El.focus();
+    await nextTick();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await nextTick();
+    expect(cardIds()).toEqual(["r2", "r3", "r1"]);
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("Pinned top");
+
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await nextTick();
+    await nextTick();
+    expect(cardIds()).toEqual(["r2", "r1", "r3"]);
+    expect((document.activeElement as HTMLElement)?.dataset.item).toBe("r3");
   });
 });

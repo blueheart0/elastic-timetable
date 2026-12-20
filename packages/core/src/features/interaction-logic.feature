@@ -41,6 +41,22 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       When formatting refused drag message with reason "Closed room"
       Then message contains "not allowed: Closed room"
 
+    Scenario: same-cell reorder helpers compute gaps, events, order updates, and messages
+      Given a timetable layout from "09:00" to "10:00" with step 30 and columns "a, b"
+      And stacked items "p1, p2, p3" in column "a" at "09:00" to "09:30"
+      When resolving reorder gap at pointer Y 45 for midpoints "20, 60, 100"
+      Then reorder gap is 1
+      When converting gap 3 from index 0 with 3 cards to target index
+      Then target reorder index is 2
+      When converting target index 2 from index 0 back to visual gap
+      Then visual gap is 3
+      When building a reorder event moving "p1" to index 2 via "keyboard"
+      Then ordered ids are "p2, p3, p1" with before "p3" and after null
+      When applying the reorder event to the stacked items
+      Then item orders match "p2:0, p3:1, p1:2"
+      When formatting reorder messages for pickup, allowed over, refused over with reason "Locked", and drop
+      Then reorder messages describe the reorder operation accurately
+
   Rule: Grid keyboard navigation (keyboard.ts)
 
     Scenario: nextPosition mirrors Left and Right in RTL mode and walks cell targets

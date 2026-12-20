@@ -1,7 +1,14 @@
 // Moving and resizing in real Chromium: pointer drags with real hit testing, the keyboard mode, the preview,
 // and a table that is virtualized.
 
-import type { ColumnDef, ItemChangeEvent, TimetableItem } from "@blueheart0/elastic-timetable";
+import {
+  applyItemReorder,
+  type ColumnDef,
+  type ItemChangeEvent,
+  type ItemReorderEvent,
+  type TimetableItem,
+} from "@blueheart0/elastic-timetable";
+import axe from "axe-core";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -1225,5 +1232,165 @@ describe("start-edge resize, refusal reasons, range selection, and external drop
     cell("b", 1).dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
     expect(dropped).toEqual([{ column: "b", start: 570, end: 630, text: "Queue #7" }]);
     await vi.waitFor(() => expect(document.querySelector(".et-drop")).toBeNull());
+  });
+});
+
+const reorderStackItems = () => [
+  { id: "r1", column: "a", start: "09:00", end: "09:30", order: 0, title: "First" },
+  { id: "r2", column: "a", start: "09:00", end: "09:30", order: 1, title: "Second" },
+  { id: "r3", column: "a", start: "09:00", end: "09:30", order: 2, title: "Third" },
+  { id: "solo", column: "b", start: "09:00", end: "09:30", order: 0, title: "Solo" },
+];
+
+function ReorderBoard({
+  onMove,
+  onReorder,
+  canReorderItem,
+}: {
+  readonly onMove?: (e: ItemChangeEvent<TimetableItem>) => void;
+  readonly onReorder: (e: ItemReorderEvent<TimetableItem>) => void;
+  readonly canReorderItem?: (e: ItemReorderEvent<TimetableItem>) => boolean | string;
+}) {
+  const [list, setList] = useState(reorderStackItems);
+  return (
+    <ElasticTimetable
+      {...base}
+      items={list}
+      {...(onMove ? { onItemMove: onMove } : {})}
+      onItemReorder={(e) => {
+        onReorder(e);
+        setList((prev) => applyItemReorder(prev, e));
+      }}
+      {...(canReorderItem ? { canReorderItem } : {})}
+    />
+  );
+}
+
+describe("same-cell reordering", () => {
+  const cardIds = (col = "a", row = 0) =>
+    [...cell(col, row).querySelectorAll<HTMLElement>(".et-card")].map((el) => el.dataset.item);
+
+  it("reorders with pointer drag inside the cell without shifting cell height, and switches to move outside", async () => {
+    const reorders: ItemReorderEvent<TimetableItem>[] = [];
+    const moves: ItemChangeEvent<TimetableItem>[] = [];
+    await render(<ReorderBoard onMove={(e) => moves.push(e)} onReorder={(e) => reorders.push(e)} />);
+    const originCell = cell("a", 0);
+    const beforeHeight = originCell.getBoundingClientRect().height;
+    const r1 = document.querySelector('.et-card[data-item="r1"]') as HTMLElement;
+    const r3 = document.querySelector('.et-card[data-item="r3"]') as HTMLElement;
+    const start = centre(r1);
+    const r3Box = r3.getBoundingClientRect();
+
+    fire("pointerdown", start.x, start.y, r1);
+    fire("pointermove", start.x, r3Box.bottom - 2);
+    await vi.waitFor(() => expect(originCell.querySelector(".et-drop-line")).not.toBeNull());
+    expect(originCell.getBoundingClientRect().height).toBe(beforeHeight);
+    expect(document.querySelector(".et-drop")).toBeNull();
+    expect(
+      (
+        await axe.run(document.querySelector(".et") as HTMLElement, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+    fire("pointerup", start.x, r3Box.bottom - 2);
+
+    await vi.waitFor(() => expect(cardIds()).toEqual(["r2", "r3", "r1"]));
+    expect(moves).toHaveLength(0);
+    expect(reorders[0]).toMatchObject({ fromIndex: 0, toIndex: 2, orderedIds: ["r2", "r3", "r1"], via: "pointer" });
+
+    // Drag back up above the first card
+    const r1After = document.querySelector('.et-card[data-item="r1"]') as HTMLElement;
+    const r2Box = (document.querySelector('.et-card[data-item="r2"]') as HTMLElement).getBoundingClientRect();
+    const s2 = centre(r1After);
+    fire("pointerdown", s2.x, s2.y, r1After);
+    fire("pointermove", s2.x, r2Box.top + 2);
+    await vi.waitFor(() => expect(originCell.querySelector(".et-drop-line")?.getAttribute("data-gap")).toBe("0"));
+    fire("pointerup", s2.x, r2Box.top + 2);
+    await vi.waitFor(() => expect(cardIds()).toEqual(["r1", "r2", "r3"]));
+
+    // Dragging into another cell switches from .et-drop-line to .et-drop and fires onItemMove
+    const r1Move = document.querySelector('.et-card[data-item="r1"]') as HTMLElement;
+    const s3 = centre(r1Move);
+    const target = centre(cell("b", 1));
+    fire("pointerdown", s3.x, s3.y, r1Move);
+    fire("pointermove", s3.x, r2Box.bottom + 2);
+    fire("pointermove", target.x, target.y);
+    await vi.waitFor(() => expect(document.querySelector(".et-drop")).not.toBeNull());
+    expect(document.querySelector(".et-drop-line")).toBeNull();
+    fire("pointerup", target.x, target.y);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]).toMatchObject({ column: "b", start: 570, kind: "move" });
+  });
+
+  it("supports reorder-only mode via pointer and keyboard, plus refusal reasons", async () => {
+    const reorders: ItemReorderEvent<TimetableItem>[] = [];
+    await render(
+      <ReorderBoard
+        onReorder={(e) => reorders.push(e)}
+        canReorderItem={(e) => (e.toIndex === 0 && e.item.id === "r3" ? "Pinned top" : true)}
+      />,
+    );
+
+    // Pointer outside origin cell refuses and cancels
+    const r1 = document.querySelector('.et-card[data-item="r1"]') as HTMLElement;
+    const s = centre(r1);
+    const outsideCell = centre(cell("b", 1));
+    fire("pointerdown", s.x, s.y, r1);
+    fire("pointermove", outsideCell.x, outsideCell.y);
+    await vi.waitFor(() => expect(document.querySelector(".et--drop-refused")).not.toBeNull());
+    fire("pointerup", outsideCell.x, outsideCell.y);
+    expect(reorders).toHaveLength(0);
+
+    // Solo card cannot be reordered
+    const solo = document.querySelector('.et-card[data-item="solo"]') as HTMLElement;
+    expect(solo.hasAttribute("data-et-draggable")).toBe(false);
+    solo.focus();
+    await userEvent.keyboard(" ");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("cannot be reordered");
+
+    // Reorder-only pickup mode: Space -> ArrowDown -> Enter, and Escape cancel
+    r1.focus();
+    await userEvent.keyboard(" {ArrowDown}");
+    await vi.waitFor(() => expect(document.querySelector(".et-drop-line")).not.toBeNull());
+    await userEvent.keyboard("{ArrowRight}{Escape}");
+    expect(document.querySelector(".et-drop-line")).toBeNull();
+    expect(reorders).toHaveLength(0);
+
+    r1.focus();
+    await userEvent.keyboard(" {ArrowDown}{Enter}");
+    await vi.waitFor(() => expect(cardIds()).toEqual(["r2", "r1", "r3"]));
+    expect((document.activeElement as HTMLElement)?.dataset.item).toBe("r1");
+
+    // Alt+ArrowUp / Alt+ArrowDown immediate reorder + boundary + refusal reason
+    const r2 = document.querySelector('.et-card[data-item="r2"]') as HTMLElement;
+    r2.focus();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("No change");
+
+    const r3 = document.querySelector('.et-card[data-item="r3"]') as HTMLElement;
+    r3.focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("No change");
+
+    // Move r3 to index 1 (allowed), then try index 0 (refused with reason)
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await vi.waitFor(() => expect(cardIds()).toEqual(["r2", "r3", "r1"]));
+    expect((document.activeElement as HTMLElement)?.dataset.item).toBe("r3");
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("Pinned top");
+    expect(cardIds()).toEqual(["r2", "r3", "r1"]);
+
+    // Pointer preview displays refused drop-line reason
+    const r3Now = document.querySelector('.et-card[data-item="r3"]') as HTMLElement;
+    const r2Box = (document.querySelector('.et-card[data-item="r2"]') as HTMLElement).getBoundingClientRect();
+    const s3 = centre(r3Now);
+    fire("pointerdown", s3.x, s3.y, r3Now);
+    fire("pointermove", s3.x, r2Box.top + 2);
+    await vi.waitFor(() =>
+      expect(document.querySelector(".et-drop-line--refused .et-drop-reason")?.textContent).toContain("Pinned top"),
+    );
+    fire("pointerup", s3.x, r2Box.top + 2);
+    expect(cardIds()).toEqual(["r2", "r3", "r1"]);
   });
 });

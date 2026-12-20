@@ -3,6 +3,7 @@
  */
 import {
   buildChange,
+  buildReorder,
   clampDragRow,
   type DragMessage,
   type DragMessageType,
@@ -15,13 +16,17 @@ import {
   exceedsThreshold,
   type ItemActionInfo,
   type ItemChangeEvent,
+  type ItemReorderEvent,
   normalizeDropResult,
   type ResizeEdges,
+  reorderGapToIndex,
+  reorderIndexToGap,
+  resolveReorderGap,
 } from "../drag.js";
 import type { ResizeEdge } from "../edit.js";
 import { toMinutes } from "../time.js";
 import type { CardPlacement, TimetableItem, TimetableLayout } from "../types.js";
-import type { EditSession } from "../view.js";
+import type { EditSession, ReorderPreview } from "../view.js";
 import { clippingAncestors } from "./scroll.js";
 
 export interface PointerDownLike {
@@ -57,6 +62,8 @@ export interface ItemEditOptions<T extends TimetableItem> {
   readonly getCorner: () => HTMLElement | null;
   readonly onItemMove: ((event: ItemChangeEvent<T>) => void) | undefined;
   readonly onItemResize: ((event: ItemChangeEvent<T>) => void) | undefined;
+  readonly onItemReorder?: ((event: ItemReorderEvent<T>) => void) | undefined;
+  readonly canReorderItem?: ((event: ItemReorderEvent<T>) => DropResult) | undefined;
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
@@ -126,6 +133,7 @@ export function createItemEditController<T extends TimetableItem>(
   let swallowSpace = false;
   let lastContextKey = 0;
   let cleanup: (() => void) | null = null;
+  let keyboardReorderIndex = -1;
 
   const pendingFocus: { current: { readonly id: string; readonly carriedOver: boolean } | null } = { current: null };
   const touchPress: { current: boolean } = { current: false };
@@ -134,11 +142,14 @@ export function createItemEditController<T extends TimetableItem>(
     onStateChange({ session, liveText });
   };
 
-  const isEditable = () => opts.onItemMove !== undefined || opts.onItemResize !== undefined;
+  const isEditable = () =>
+    opts.onItemMove !== undefined || opts.onItemResize !== undefined || opts.onItemReorder !== undefined;
 
   const message = (
     type: DragMessageType,
-    s: Pick<EditSession<T>, "kind" | "item" | "change" | "allowed" | "reason"> & { target?: DragTarget },
+    s: Pick<EditSession<T>, "kind" | "item" | "change" | "reorder" | "allowed" | "reason"> & {
+      target?: DragTarget;
+    },
   ) => {
     const column = s.target ? opts.layout.columns[s.target.column] : undefined;
     const m: DragMessage<T> = {
@@ -146,6 +157,7 @@ export function createItemEditController<T extends TimetableItem>(
       kind: s.kind,
       item: s.item,
       candidate: s.change,
+      ...(s.reorder === undefined ? {} : { reorder: s.reorder }),
       allowed: s.allowed,
       ...(s.reason === undefined ? {} : { reason: s.reason }),
       column,
@@ -161,6 +173,69 @@ export function createItemEditController<T extends TimetableItem>(
     emit();
   };
 
+  const findCellElement = (row: number, columnId: string): HTMLElement | null => {
+    const root = opts.getRoot();
+    if (!root) return null;
+    const rowStr = String(row);
+    for (const el of root.querySelectorAll<HTMLElement>(".et-cell")) {
+      if (el.dataset.row === rowStr && el.dataset.column === columnId) return el;
+    }
+    return null;
+  };
+
+  const computeDropLineTop = (cellEl: HTMLElement | null, gap: number, count: number): number | undefined => {
+    if (!cellEl) return undefined;
+    const cardEls = [...cellEl.querySelectorAll<HTMLElement>(".et-card")];
+    if (cardEls.length !== count || !cardEls.some((el) => el.offsetHeight > 0)) return undefined;
+    if (gap === 0) return Math.max(0, (cardEls[0]?.offsetTop ?? 0) - 1);
+    if (gap === count) {
+      const last = cardEls[count - 1];
+      return last ? last.offsetTop + last.offsetHeight + 1 : undefined;
+    }
+    const prev = cardEls[gap - 1];
+    const next = cardEls[gap];
+    return prev && next ? (prev.offsetTop + prev.offsetHeight + next.offsetTop) / 2 : undefined;
+  };
+
+  const buildReorderState = (
+    base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement" | "reorderOnly">,
+    target: DragTarget,
+    cellCards: readonly CardPlacement[],
+    gap: number,
+    toIndex: number | null,
+    cellEl: HTMLElement | null,
+  ): EditSession<T> => {
+    const reorder =
+      toIndex === null ? null : buildReorder(opts.layout, base.item, base.placement, cellCards, toIndex, base.via);
+    const res = reorder === null ? { allowed: true } : normalizeDropResult(opts.canReorderItem?.(reorder));
+    const top = reorder === null ? undefined : computeDropLineTop(cellEl, gap, cellCards.length);
+    const reorderPreview: ReorderPreview | null =
+      reorder === null
+        ? null
+        : {
+            row: base.placement.row,
+            columnIndex: base.placement.columnIndex,
+            gap,
+            ...(top === undefined ? {} : { top }),
+            allowed: res.allowed,
+            ...(res.reason === undefined ? {} : { reason: res.reason }),
+          };
+    return {
+      kind: base.kind,
+      via: base.via,
+      item: base.item,
+      placement: base.placement,
+      ...(base.reorderOnly ? { reorderOnly: true } : {}),
+      target,
+      change: null,
+      reorder,
+      reorderPreview,
+      allowed: res.allowed,
+      ...(res.reason === undefined ? {} : { reason: res.reason }),
+      outside: false,
+    };
+  };
+
   const evaluate = (
     base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement">,
     target: DragTarget,
@@ -169,8 +244,11 @@ export function createItemEditController<T extends TimetableItem>(
     const change = buildChange(opts.layout, base.item, base.placement, base.kind, target, base.via, edge);
     const res = change === null ? { allowed: true } : normalizeDropResult(opts.canDropItem?.(change));
     return {
-      ...base,
+      kind: base.kind,
       ...(edge === undefined ? {} : { edge }),
+      via: base.via,
+      item: base.item,
+      placement: base.placement,
       target,
       change,
       allowed: res.allowed,
@@ -180,7 +258,15 @@ export function createItemEditController<T extends TimetableItem>(
   };
 
   const setTarget = (target: DragTarget): EditSession<T> | undefined => {
-    if (!session || (session.target.row === target.row && session.target.column === target.column)) return undefined;
+    if (
+      !session ||
+      (session.target.row === target.row &&
+        session.target.column === target.column &&
+        !session.reorderPreview &&
+        !session.outside)
+    ) {
+      return undefined;
+    }
     const next = evaluate(session, target);
     session = next;
     emit();
@@ -190,19 +276,27 @@ export function createItemEditController<T extends TimetableItem>(
   const end = (commit: boolean, announceIt: boolean) => {
     const current = session;
     session = null;
+    keyboardReorderIndex = -1;
     cleanup?.();
     cleanup = null;
     emit();
     if (!current) return;
-    const done = commit && current.change !== null && current.allowed && !current.outside;
-    if (done && current.change) {
+    const doneReorder = commit && current.reorder != null && current.allowed && !current.outside;
+    const doneChange = commit && current.change !== null && current.allowed && !current.outside;
+    if (doneReorder && current.reorder) {
+      if (current.via === "keyboard") {
+        pendingFocus.current = { id: current.item.id, carriedOver: current.placement.carriedOver };
+      }
+      opts.onItemReorder?.(current.reorder);
+    } else if (doneChange && current.change) {
       if (current.via === "keyboard") {
         pendingFocus.current = { id: current.item.id, carriedOver: current.placement.carriedOver };
       }
       (current.kind === "move" ? opts.onItemMove : opts.onItemResize)?.(current.change);
     }
     if (announceIt) {
-      const type = done || (commit && current.change === null && !current.outside) ? "drop" : "cancel";
+      const noChange = commit && current.change === null && current.reorder == null && !current.outside;
+      const type = doneReorder || doneChange || noChange ? "drop" : "cancel";
       announce(message(type, current));
     }
   };
@@ -232,23 +326,73 @@ export function createItemEditController<T extends TimetableItem>(
   };
 
   const retarget = (x: number, y: number) => {
-    if (!session) return;
+    const current = session;
+    if (!current) return;
     const found = hit(x, y);
     if (!found) {
-      if (!session.outside) {
-        session = { ...session, outside: true };
+      if (!current.outside || current.reorderPreview) {
+        const { reorder: _r, reorderPreview: _p, ...rest } = current;
+        session = { ...rest, outside: true, ...(current.reorderOnly ? { reorder: null } : {}), reorderPreview: null };
         emit();
       }
       return;
     }
-    if (session.outside) {
-      session = { ...session, outside: false };
+    const target: DragTarget = {
+      row: found.row,
+      column: current.kind === "resize" || found.column === null ? current.target.column : found.column,
+    };
+    if (current.kind === "move") {
+      const inOriginCell = target.row === current.placement.row && target.column === current.placement.columnIndex;
+      const cellCards = opts.cardsByCell.get(`${current.placement.row}:${current.placement.columnIndex}`) ?? [];
+      const reorderEnabled = opts.onItemReorder !== undefined && !current.placement.carriedOver && cellCards.length > 1;
+      if (inOriginCell && reorderEnabled) {
+        const cellEl = findCellElement(current.placement.row, current.placement.column);
+        const midpoints = cellEl
+          ? [...cellEl.querySelectorAll<HTMLElement>(".et-card")].map((el) => {
+              const box = el.getBoundingClientRect();
+              return box.top + box.height / 2;
+            })
+          : [];
+        const gap = resolveReorderGap(y, midpoints);
+        const fromIndex = cellCards.findIndex((c) => c.itemId === current.placement.itemId);
+        const toIndex = reorderGapToIndex(fromIndex, gap, cellCards.length);
+        const next = buildReorderState(current, target, cellCards, gap, toIndex, cellEl);
+        const same =
+          !current.outside &&
+          current.target.row === next.target.row &&
+          current.target.column === next.target.column &&
+          (current.reorder?.toIndex ?? null) === (next.reorder?.toIndex ?? null) &&
+          (current.reorderPreview?.gap ?? null) === (next.reorderPreview?.gap ?? null) &&
+          current.reorderPreview?.top === next.reorderPreview?.top &&
+          current.allowed === next.allowed &&
+          current.reason === next.reason;
+        if (!same) {
+          session = next;
+          emit();
+        }
+        return;
+      }
+      if (!inOriginCell && opts.onItemMove === undefined) {
+        if (!current.outside || current.reorderPreview || current.allowed) {
+          const { reason: _reason, reorder: _r, reorderPreview: _p, ...rest } = current;
+          session = {
+            ...rest,
+            outside: true,
+            change: null,
+            ...(current.reorderOnly ? { reorder: null } : {}),
+            reorderPreview: null,
+            allowed: false,
+          };
+          emit();
+        }
+        return;
+      }
+    }
+    if (current.outside) {
+      session = { ...current, outside: false };
       emit();
     }
-    setTarget({
-      row: found.row,
-      column: session.kind === "resize" || found.column === null ? session.target.column : found.column,
-    });
+    setTarget(target);
   };
 
   const beginPointer = (press: PendingPress<T>, x: number, y: number) => {
@@ -459,6 +603,25 @@ export function createItemEditController<T extends TimetableItem>(
       }
       event.preventDefault();
       if (event.key === " ") swallowSpace = true;
+      if (current.reorderOnly) {
+        if (action.type === "move") {
+          if (action.rows === 0 || Math.abs(action.rows) > 1) return true;
+          const cellCards = opts.cardsByCell.get(`${current.placement.row}:${current.placement.columnIndex}`) ?? [];
+          const fromIndex = cellCards.findIndex((c) => c.itemId === current.placement.itemId);
+          const nextIndex = Math.min(cellCards.length - 1, Math.max(0, keyboardReorderIndex + action.rows));
+          if (nextIndex === keyboardReorderIndex) return true;
+          keyboardReorderIndex = nextIndex;
+          const toIndex = nextIndex === fromIndex ? null : nextIndex;
+          const gap = toIndex === null ? fromIndex : reorderIndexToGap(fromIndex, toIndex);
+          const cellEl = findCellElement(current.placement.row, current.placement.column);
+          const next = buildReorderState(current, current.target, cellCards, gap, toIndex, cellEl);
+          session = next;
+          emit();
+          announce(message("over", next));
+        } else if (action.type === "commit") end(true, true);
+        else if (action.type === "cancel") end(false, true);
+        return true;
+      }
       if (action.type === "move") {
         const row = clampDragRow(
           opts.layout,
@@ -481,7 +644,77 @@ export function createItemEditController<T extends TimetableItem>(
       return false;
     }
     const card = event.target.closest<HTMLElement>(".et-card");
-    if (!card || event.ctrlKey || event.metaKey || (event.altKey && !(event.shiftKey && event.key === " "))) {
+    if (!card || event.ctrlKey || event.metaKey) {
+      suppressClick = false;
+      return false;
+    }
+    if (
+      opts.onItemReorder !== undefined &&
+      event.altKey &&
+      !event.shiftKey &&
+      (event.key === "ArrowUp" || event.key === "ArrowDown")
+    ) {
+      event.preventDefault();
+      const found = cardPlacement(card);
+      if (!found) return true;
+      const cellCards = opts.cardsByCell.get(`${found.placement.row}:${found.placement.columnIndex}`) ?? [];
+      const fromIndex = cellCards.findIndex((c) => c.itemId === found.placement.itemId);
+      const canReorder =
+        !found.placement.carriedOver && cellCards.length > 1 && opts.canDragItem?.(found.item, "move") !== false;
+      if (!canReorder || fromIndex < 0) {
+        announce(
+          message("unavailable", {
+            kind: "move",
+            item: found.item,
+            change: null,
+            reorder: null,
+            allowed: false,
+          }),
+        );
+        return true;
+      }
+      const toIndex = fromIndex + (event.key === "ArrowUp" ? -1 : 1);
+      if (toIndex < 0 || toIndex >= cellCards.length) {
+        announce(
+          message("over", {
+            kind: "move",
+            item: found.item,
+            change: null,
+            reorder: null,
+            allowed: true,
+          }),
+        );
+        return true;
+      }
+      const reorder = buildReorder(opts.layout, found.item, found.placement, cellCards, toIndex, "keyboard");
+      const res = reorder === null ? { allowed: false } : normalizeDropResult(opts.canReorderItem?.(reorder));
+      if (!reorder || !res.allowed) {
+        announce(
+          message("over", {
+            kind: "move",
+            item: found.item,
+            change: null,
+            reorder,
+            allowed: false,
+            ...(res.reason === undefined ? {} : { reason: res.reason }),
+          }),
+        );
+        return true;
+      }
+      pendingFocus.current = { id: found.item.id, carriedOver: found.placement.carriedOver };
+      opts.onItemReorder(reorder);
+      announce(
+        message("drop", {
+          kind: "move",
+          item: found.item,
+          change: null,
+          reorder,
+          allowed: true,
+        }),
+      );
+      return true;
+    }
+    if (event.altKey && !(event.shiftKey && event.key === " ")) {
       suppressClick = false;
       return false;
     }
@@ -509,10 +742,41 @@ export function createItemEditController<T extends TimetableItem>(
       opts.onItemResize !== undefined &&
       opts.canDragItem?.(found.item, "resize") !== false &&
       resizeTarget !== undefined;
-    const wantsResize = event.shiftKey || (!movable && (opts.onItemMove === undefined || canResize));
+    const reorderOnlyMode = opts.onItemMove === undefined && opts.onItemReorder !== undefined;
+    const wantsResize =
+      event.shiftKey || (!movable && ((opts.onItemMove === undefined && !reorderOnlyMode) || canResize));
     const kind: EditKind = wantsResize ? "resize" : "move";
     const placement = kind === "resize" ? resizeTarget : found.placement;
     const base = { kind, ...(kind === "resize" ? { edge } : {}), via: "keyboard" as const, item: found.item };
+    if (kind === "move" && reorderOnlyMode) {
+      const cellCards = opts.cardsByCell.get(`${found.placement.row}:${found.placement.columnIndex}`) ?? [];
+      const fromIndex = cellCards.findIndex((c) => c.itemId === found.placement.itemId);
+      const canReorder =
+        !found.placement.carriedOver &&
+        cellCards.length > 1 &&
+        opts.canDragItem?.(found.item, "move") !== false &&
+        fromIndex >= 0;
+      if (!canReorder) {
+        announce(message("unavailable", { ...base, change: null, reorder: null, allowed: false }));
+        return true;
+      }
+      keyboardReorderIndex = fromIndex;
+      const first: EditSession<T> = {
+        ...base,
+        placement: found.placement,
+        reorderOnly: true,
+        target: { row: found.placement.row, column: found.placement.columnIndex },
+        change: null,
+        reorder: null,
+        reorderPreview: null,
+        allowed: true,
+        outside: false,
+      };
+      session = first;
+      emit();
+      announce(message("pickup", first));
+      return true;
+    }
     const allowed = kind === "resize" ? canResize : movable;
     if (!placement || !allowed) {
       announce(message("unavailable", { ...base, change: null, allowed: false }));
@@ -562,12 +826,16 @@ export function createItemEditController<T extends TimetableItem>(
     const placed = opts.cardsByCell
       .get(`${current.placement.row}:${current.placement.columnIndex}`)
       ?.some((p) => p.itemId === current.item.id && p.carriedOver === current.placement.carriedOver);
-    const active = current.kind === "move" ? opts.onItemMove !== undefined : opts.onItemResize !== undefined;
+    const active =
+      current.kind === "resize"
+        ? opts.onItemResize !== undefined
+        : opts.onItemMove !== undefined || opts.onItemReorder !== undefined;
     if (
       !latest ||
       latest.column !== current.item.column ||
       toMinutes(latest.start) !== toMinutes(current.item.start) ||
       toMinutes(latest.end) !== toMinutes(current.item.end) ||
+      latest.order !== current.item.order ||
       !placed ||
       !active
     ) {

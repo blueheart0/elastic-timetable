@@ -482,6 +482,61 @@ button.et-card {
   font-weight: 600;
 }
 
+.et-drop-line {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: calc(
+    var(--_et-cell-padding) +
+    var(--et-bar-lanes, 0) *
+    (var(--_et-bar-width) + var(--_et-bar-gap))
+  );
+  inset-inline-end: var(--_et-cell-padding);
+  top: var(
+    --et-drop-line-top,
+    calc(
+      var(--_et-cell-padding) +
+      var(--et-drop-line-index, 0) *
+      (var(--_et-line-height) + var(--_et-line-gap)) -
+      var(--_et-line-gap) /
+      2
+    )
+  );
+  height: 2px;
+  border-radius: 999px;
+  background: var(--_et-drop);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.et-drop-line::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -3px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: inherit;
+  transform: translateY(-50%);
+}
+
+.et-drop-line--refused {
+  background: var(--_et-drop-refused);
+}
+
+.et-drop-line-label {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 4px;
+  padding: 0 0.375rem;
+  border-radius: 3px;
+  background: var(--_et-bg);
+  color: color-mix(in srgb, var(--_et-drop-refused) 85%, var(--_et-fg));
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
 .et--selecting,
 .et--selecting * {
   -webkit-user-select: none;
@@ -522,6 +577,13 @@ button.et-card {
   .et-select--refused {
     border-color: GrayText;
   }
+  .et-drop-line {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .et-drop-line--refused {
+    background: GrayText;
+  }
   .et-resize-handle::after {
     background: CanvasText;
   }
@@ -561,6 +623,7 @@ button.et-card {
   }
   .et-resize-handle,
   .et-drop,
+  .et-drop-line,
   .et-select,
   .et-cell-hit {
     display: none;

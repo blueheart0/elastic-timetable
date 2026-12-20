@@ -1,11 +1,13 @@
 <script lang="ts">
   import {
+    applyItemReorder,
     type CellInfo,
     ElasticTimetable,
     type ElasticTimetableHandle,
     type ExternalDropEvent,
     formatMinutes,
     type ItemChangeEvent,
+    type ItemReorderEvent,
     type RangeSelectEvent,
     type SpanMode,
     type TimetableItem,
@@ -27,7 +29,9 @@
 
   const columns = $derived(columnLayout === "rooms" ? roomColumns() : dayRoomColumns());
   let items = $state.raw<Booking[]>(makeBookings(leafIds(roomColumns()), 14, toMinutes(now)));
-  let statusText = $state("Drag cards to move, drag edges to resize, drag empty cells to select a range, or drop a chip.");
+  let statusText = $state(
+    "Drag cards to move or reorder inside a cell (Alt+ArrowUp/Down), drag edges to resize, select ranges, or drop a chip.",
+  );
   let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
   let seq = 1;
 
@@ -70,6 +74,11 @@
       it.id === event.item.id ? { ...it, start: event.start, end: event.end } : it,
     );
     statusText = `Resized (${event.edge}) ${(event.item as Booking).title} to ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+  }
+
+  function onItemReorder(event: ItemReorderEvent<TimetableItem>) {
+    items = applyItemReorder(items, event) as Booking[];
+    statusText = `Reordered ${(event.item as Booking).title} to #${event.toIndex + 1} (${event.via})`;
   }
 
   function onRangeSelect(event: RangeSelectEvent) {
@@ -221,6 +230,7 @@
       {onItemClick}
       {onItemMove}
       {onItemResize}
+      {onItemReorder}
       {onRangeSelect}
       {onExternalDrop}
     >

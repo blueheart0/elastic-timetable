@@ -7,9 +7,10 @@ export type {
   InputVia,
   ItemActionInfo,
   ItemChangeEvent,
+  ItemReorderEvent,
   ResizeEdges,
 } from "./drag.js";
-export { defaultDragMessage } from "./drag.js";
+export { applyItemReorder, defaultDragMessage } from "./drag.js";
 export { type ItemSpan, type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
 export { computeLayout, rowRange } from "./layout.js";
 export { formatMinutes, minutesToDate, splitMinutes, toMinutes } from "./time.js";

@@ -5,6 +5,7 @@ import type {
   EditKind,
   ItemActionInfo,
   ItemChangeEvent,
+  ItemReorderEvent,
   ResizeEdges,
   TimetableItem,
   TimetableLayout,
@@ -24,6 +25,8 @@ export interface EditOptions<T extends TimetableItem> {
   readonly cornerRef: { readonly current: HTMLElement | null };
   readonly onItemMove: ((event: ItemChangeEvent<T>) => void) | undefined;
   readonly onItemResize: ((event: ItemChangeEvent<T>) => void) | undefined;
+  readonly onItemReorder: ((event: ItemReorderEvent<T>) => void) | undefined;
+  readonly canReorderItem: ((event: ItemReorderEvent<T>) => DropResult) | undefined;
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
@@ -46,6 +49,8 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     getCorner: () => options.cornerRef.current,
     onItemMove: options.onItemMove,
     onItemResize: options.onItemResize,
+    onItemReorder: options.onItemReorder,
+    canReorderItem: options.canReorderItem,
     resizeEdges: options.resizeEdges,
     canDragItem: options.canDragItem,
     canDropItem: options.canDropItem,

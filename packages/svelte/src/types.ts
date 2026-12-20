@@ -10,6 +10,7 @@ import type {
   HeaderCell,
   ItemActionInfo,
   ItemChangeEvent,
+  ItemReorderEvent,
   LayoutOptions,
   LeafColumn,
   RangeSelectEvent,
@@ -41,6 +42,8 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem> 
   readonly onItemContextMenu?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
   readonly onItemMove?: (event: ItemChangeEvent<T>) => void;
   readonly onItemResize?: (event: ItemChangeEvent<T>) => void;
+  readonly onItemReorder?: (event: ItemReorderEvent<T>) => void;
+  readonly canReorderItem?: (event: ItemReorderEvent<T>) => DropResult;
   readonly resizeEdges?: ResizeEdges;
   readonly canDropItem?: (event: ItemChangeEvent<T>) => DropResult;
   readonly canDragItem?: (item: T, kind: EditKind) => boolean;

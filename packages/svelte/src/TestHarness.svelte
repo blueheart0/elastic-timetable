@@ -1,14 +1,16 @@
 <script lang="ts">
-  import type {
-    CardPlacement,
-    ColumnDef,
-    ElasticTimetableHandle,
-    ExternalDropEvent,
-    HeaderCell,
-    ItemChangeEvent,
-    RangeSelectEvent,
-    Row,
-    TimetableItem,
+  import {
+    applyItemReorder,
+    type CardPlacement,
+    type ColumnDef,
+    type ElasticTimetableHandle,
+    type ExternalDropEvent,
+    type HeaderCell,
+    type ItemChangeEvent,
+    type ItemReorderEvent,
+    type RangeSelectEvent,
+    type Row,
+    type TimetableItem,
   } from "@blueheart0/elastic-timetable";
   import ElasticTimetable from "./ElasticTimetable.svelte";
 
@@ -31,7 +33,8 @@
       | "virtual"
       | "a11y"
       | "guards"
-      | "overnight";
+      | "overnight"
+      | "reorder";
     onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
     onRangeSelect?: (event: RangeSelectEvent) => void;
     onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -69,6 +72,12 @@
     { id: "1", column: "a", start: "09:10", end: "09:20", title: "Alpha" },
   ]);
 
+  let reorderItems = $state.raw<Booking[]>([
+    { id: "r1", column: "a", start: "09:00", end: "09:30", order: 0, title: "First" },
+    { id: "r2", column: "a", start: "09:00", end: "09:30", order: 1, title: "Second" },
+    { id: "r3", column: "a", start: "09:00", end: "09:30", order: 2, title: "Third" },
+  ]);
+
   const slotItems: Booking[] = [
     { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim" },
     { id: "2", column: "a", start: "09:00", end: "09:30", title: "Park" },
@@ -95,6 +104,10 @@
 
   function handleResize(e: ItemChangeEvent<TimetableItem>) {
     items = items.map((it) => (it.id === e.item.id ? { ...it, start: e.start, end: e.end } : it));
+  }
+
+  function handleReorder(e: ItemReorderEvent<TimetableItem>) {
+    reorderItems = applyItemReorder(reorderItems, e);
   }
 </script>
 
@@ -159,6 +172,17 @@
     onItemContextMenu={() => onItemContextMenu?.()}
     onItemMove={() => {}}
     onCellClick={() => onCellClick?.()}
+  />
+{:else if mode === "reorder"}
+  <ElasticTimetable
+    items={reorderItems}
+    {columns}
+    start="09:00"
+    end="10:00"
+    step={30}
+    onItemMove={() => {}}
+    onItemReorder={handleReorder}
+    canReorderItem={(e) => (e.toIndex === 0 && e.item.id === "r3" ? "Pinned top" : true)}
   />
 {:else if mode === "overnight"}
   <ElasticTimetable

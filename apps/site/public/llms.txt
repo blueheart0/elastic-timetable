@@ -20,7 +20,7 @@
 - Long items render in `"start"` mode (one card + vertical lane bar, optional `maxBarLanes` cap) or `"repeat"` mode (card in every row).
 - Multi-level nested columns (e.g. date groups -> rooms) with auto-measured stacked sticky headers and optional per-column `width`/`minWidth`.
 - Overnight items and past-midnight axes (`start="22:00"` to `end="02:00"`), optionally carrying over to `nextDayColumn`.
-- Controlled pointer, touch long-press, and keyboard drag-to-move (`onItemMove`) and start/end/both edge resize (`onItemResize`, `resizeEdges`) with string refusal reasons (`canDropItem`), range selection (`onRangeSelect`), HTML5 external drop (`onExternalDrop`), `canDragItem`, and `isCellDisabled`.
+- Controlled pointer, touch long-press, and keyboard drag-to-move (`onItemMove`), same-cell card reordering (`onItemReorder`, `canReorderItem`, `applyItemReorder`, `Alt+ArrowUp`/`ArrowDown`), and start/end/both edge resize (`onItemResize`, `resizeEdges`) with string refusal reasons (`canDropItem`), range selection (`onRangeSelect`), HTML5 external drop (`onExternalDrop`), `canDragItem`, and `isCellDisabled`.
 - RTL (`dir="rtl"`) logical CSS layout, arrow-key reversal, and `@media print` styling.
 - Imperative handle (`ref` / `bind:this`): `focusItem(id)`, `scrollToTime(time, opts)`, `scrollToNow(opts)`, and `scrollToColumn(columnId, opts)`.
 - Automatic 2D CSS Grid virtualization (`virtualize="auto"`, threshold `1500` cells) with `hidden="until-found"` browser Ctrl+F support (`findInPage`).
@@ -31,8 +31,8 @@
 - [React Component API (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md)
 - [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.md)
 - [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.ko.md)
-- [Layout Behavior Specification R1–V8 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
-- [Layout Behavior Specification R1–V8 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
+- [Layout Behavior Specification R1–V9 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
+- [Layout Behavior Specification R1–V9 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
 - [Theming & Dark Mode (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md)
 - [Theming & Dark Mode (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.ko.md)
 - [Customizing Styles (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/customizing.md)

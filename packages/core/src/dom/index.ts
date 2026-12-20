@@ -1,5 +1,6 @@
 export {
   buildChange,
+  buildReorder,
   clampDragRow,
   DRAG_PAGE_ROWS,
   DRAG_THRESHOLD,
@@ -10,6 +11,9 @@ export {
   normalizeDropResult,
   type PreviewSegment,
   previewSegments,
+  reorderGapToIndex,
+  reorderIndexToGap,
+  resolveReorderGap,
 } from "../drag.js";
 export {
   clampPosition,
@@ -42,6 +46,7 @@ export {
   PAGE_ROWS,
   type PlacementIndex,
   type RangeSelectSession,
+  type ReorderPreview,
   sameExternalDragState,
   serializeStyleObject,
   timeRange,

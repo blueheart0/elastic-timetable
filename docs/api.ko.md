@@ -88,23 +88,25 @@ const columns = [
 
 ### 상호작용과 편집
 
-| Prop                   | 타입                                       | 기본값  | 설명                                                         |
-| ---------------------- | ------------------------------------------ | ------- | ------------------------------------------------------------ |
-| `onItemClick`          | `(item, placement, info) => void`          | —       | 카드를 버튼으로 전환 (`info`: `anchor`, `point`, `via`)      |
-| `onItemContextMenu`    | `(item, placement, info) => void`          | —       | 우클릭, `ContextMenu` 키, `Shift+F10` 처리                   |
-| `onItemMove`           | `(event) => void`                          | —       | 포인터·키보드 이동 콜백 (제어 컴포넌트)                      |
-| `onItemResize`         | `(event) => void`                          | —       | 핸들·키보드 리사이즈 콜백 (`ItemChangeEvent`)                |
-| `resizeEdges`          | `"end" \| "start" \| "both"`               | `"end"` | 리사이즈 핸들을 표시할 카드 가장자리                         |
-| `canDropItem`          | `(event) => DropResult`                    | —       | `false` 또는 거부 사유 문자열 반환 시 이동 거부              |
-| `canDragItem`          | `(item, kind) => boolean`                  | —       | `false` 반환 시 해당 일정 잠금                               |
-| `isCellDisabled`       | `(cell, column) => boolean`                | —       | 빈 셀 클릭 차단 및 드롭·범위 선택 거부                       |
-| `onRangeSelect`        | `(event: RangeSelectEvent) => void`        | —       | 빈 셀 드래그·`Shift+방향키` 범위 선택 콜백                   |
-| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`  | —       | `false` 또는 거부 사유 문자열 반환 시 선택 거부              |
-| `onExternalDrop`       | `(event: ExternalDropEvent) => void`       | —       | 외부 HTML5 `DragEvent` 드롭 처리                             |
-| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult` | —       | 외부 드래그 호버 중 `false` 또는 거부 사유 반환              |
-| `externalDropDuration` | `number \| ((dt) => number)`               | `step`  | 외부 드래그 미리보기·드롭 길이(분)                           |
-| `onCellClick`          | `(cell) => void`                           | —       | 빈 셀을 버튼으로 전환 (`{ column, row, start, end }`)        |
-| `ref`                  | `Ref<ElasticTimetableHandle>`              | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn` |
+| Prop                   | 타입                                         | 기본값  | 설명                                                         |
+| ---------------------- | -------------------------------------------- | ------- | ------------------------------------------------------------ |
+| `onItemClick`          | `(item, placement, info) => void`            | —       | 카드를 버튼으로 전환 (`info`: `anchor`, `point`, `via`)      |
+| `onItemContextMenu`    | `(item, placement, info) => void`            | —       | 우클릭, `ContextMenu` 키, `Shift+F10` 처리                   |
+| `onItemMove`           | `(event) => void`                            | —       | 포인터·키보드 이동 콜백 (제어 컴포넌트)                      |
+| `onItemResize`         | `(event) => void`                            | —       | 핸들·키보드 리사이즈 콜백 (`ItemChangeEvent`)                |
+| `onItemReorder`        | `(event: ItemReorderEvent<T>) => void`       | —       | 같은 셀 드래그·`Alt+ArrowUp/Down` 쌓임 `order` 변경 콜백     |
+| `canReorderItem`       | `(event: ItemReorderEvent<T>) => DropResult` | —       | `false` 또는 거부 사유 문자열 반환 시 삽입 위치 거부         |
+| `resizeEdges`          | `"end" \| "start" \| "both"`                 | `"end"` | 리사이즈 핸들을 표시할 카드 가장자리                         |
+| `canDropItem`          | `(event) => DropResult`                      | —       | `false` 또는 거부 사유 문자열 반환 시 이동 거부              |
+| `canDragItem`          | `(item, kind) => boolean`                    | —       | `false` 반환 시 해당 일정 잠금                               |
+| `isCellDisabled`       | `(cell, column) => boolean`                  | —       | 빈 셀 클릭 차단 및 드롭·범위 선택 거부                       |
+| `onRangeSelect`        | `(event: RangeSelectEvent) => void`          | —       | 빈 셀 드래그·`Shift+방향키` 범위 선택 콜백                   |
+| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`    | —       | `false` 또는 거부 사유 문자열 반환 시 선택 거부              |
+| `onExternalDrop`       | `(event: ExternalDropEvent) => void`         | —       | 외부 HTML5 `DragEvent` 드롭 처리                             |
+| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult`   | —       | 외부 드래그 호버 중 `false` 또는 거부 사유 반환              |
+| `externalDropDuration` | `number \| ((dt) => number)`                 | `step`  | 외부 드래그 미리보기·드롭 길이(분)                           |
+| `onCellClick`          | `(cell) => void`                             | —       | 빈 셀을 버튼으로 전환 (`{ column, row, start, end }`)        |
+| `ref`                  | `Ref<ElasticTimetableHandle>`                | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn` |
 
 ### 가상화와 접근성
 
@@ -136,6 +138,7 @@ const columns = [
 | `Enter`                         | 일정 또는 셀 실행                           | 놓기 (`onItemClick`이 있으면 클릭 우선) |
 | `Shift+Space`                   | 끝 가장자리 리사이즈 시작                   | —                                       |
 | `Alt+Shift+Space`               | 시작 가장자리 리사이즈 (`"start"`/`"both"`) | —                                       |
+| `Alt+ArrowUp` / `ArrowDown`     | 같은 셀 안에서 카드 순서 재정렬             | —                                       |
 | `Shift+ArrowUp` / `ArrowDown`   | 빈 셀에서 범위 선택 확장                    | —                                       |
 | `Escape`                        | —                                           | 이동·리사이즈·범위 선택 취소            |
 | `ContextMenu` / `Shift+F10`     | `onItemContextMenu` 호출                    | —                                       |
@@ -171,6 +174,8 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
   step={30}
   onItemMove={apply}
   onItemResize={apply}
+  onItemReorder={(e) => setItems((list) => applyItemReorder(list, e))}
+  canReorderItem={(e) => (e.toIndex === 0 ? "1번 자리 고정" : true)}
   resizeEdges="both"
   canDropItem={(e) => (e.column === "closed" ? "닫힌 방" : true)}
   canDragItem={(item) => !item.locked}
@@ -194,6 +199,7 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
 
 ### 이동·리사이즈·거부 사유 규칙
 
+- **같은 셀 순서 재정렬:** `onItemReorder`는 `ItemReorderEvent<T>`(`item`, `placement`, `column`, `columnIndex`, `row`, `start`, `end`, `fromIndex`, `toIndex`, `orderedIds`, `beforeItemId`, `afterItemId`, `via`)를 전달하며 행 높이를 바꾸지 않고 `.et-drop-line` 삽입선을 표시합니다. `applyItemReorder(items, e)`로 `order`를 `0, 1, 2, ...` 순서로 반영할 수 있습니다. 셀 밖으로 끌면 `onItemMove` 미리보기로 전환되며(재정렬 전용 모드면 거부), `Alt+ArrowUp` / `Alt+ArrowDown` 또는 `onItemMove` 미지정 시 `Space` + `ArrowUp` / `ArrowDown`으로 재정렬합니다.
 - **오프셋 보존:** 이동 시 길이와 행 내부 분 오프셋이 유지됩니다(`step={30}`에서 `09:05`를 한 행 아래로 옮기면 `09:35`).
 - **경계와 이월 조각:** 시작 시각은 축 안에 머무르며, 끝이 축을 넘어 잘리는데 다음 날 열이 없으면 거부됩니다(`allowed: false`). 다음 날 열로 이월된 밤샘 조각은 이동할 수 없고 끝 가장자리만 리사이즈할 수 있습니다.
 - **리사이즈 핸들:** 움직인 가장자리가 24시간 미만 범위에서 행 경계에 맞춰집니다. `.et-resize-handle--start`는 잘리지 않은 첫 카드, `.et-resize-handle--end`는 마지막 카드에 붙습니다(`.et-card--resize-both`는 터치 타깃을 각 28%로 조정).
