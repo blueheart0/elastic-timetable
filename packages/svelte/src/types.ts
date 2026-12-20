@@ -1,5 +1,6 @@
 import type {
   BackgroundRange,
+  BatchItemMoveEvent,
   CardPlacement,
   CellInfo,
   CollapsedRangeSummary,
@@ -27,6 +28,7 @@ import type {
   ResizeEdges,
   Row,
   ScheduleFromPinnedTopEvent,
+  SelectionChangeEvent,
   TimeInput,
   TimetableItem,
   VirtualizeOption,
@@ -37,6 +39,14 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Controlled list or set of selected item ids. */
+  readonly selectedIds?: readonly string[] | ReadonlySet<string>;
+  /** Fired when selection changes via click, modifier click, range select, Ctrl/Cmd+A, Escape, or empty-cell click. */
+  readonly onSelectionChange?: (selectedIds: readonly string[], event: SelectionChangeEvent<T>) => void;
+  /** Fired when dragging multiple selected items (or any movable item when `onItemMove` is unset). */
+  readonly onItemsMove?: (event: BatchItemMoveEvent<T>) => void;
+  /** Return `false` or a refusal reason string to reject a batch move. */
+  readonly canDropItems?: (event: BatchItemMoveEvent<T>) => DropResult;
   /** Declarative business/break/blocked/custom background time bands. */
   readonly backgroundRanges?: readonly BackgroundRange[];
   /** Collapses contiguous empty rows (`true` = 2+, or a minimum run length) and full-width collapsible bands. */

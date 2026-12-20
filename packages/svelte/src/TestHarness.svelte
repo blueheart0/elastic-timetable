@@ -1,8 +1,10 @@
 <script lang="ts">
   import {
     applyItemReorder,
+    applyItemsMove,
     applyPinnedTopMove,
     type BackgroundRange,
+    type BatchItemMoveEvent,
     type CardPlacement,
     type CellInfo,
     type CollapsedRangeSummary,
@@ -10,6 +12,7 @@
     type ColumnHeaderMeta,
     type ElasticTimetableHandle,
     type ExternalDropEvent,
+    findOverlappingItems,
     type HeaderActionInfo,
     type HeaderCell,
     type ItemActionInfo,
@@ -22,6 +25,7 @@
     type RenderPinnedTopItemContext,
     type Row,
     type ScheduleFromPinnedTopEvent,
+    type SelectionChangeEvent,
     type TimetableItem,
   } from "@blueheart0/elastic-timetable";
   import ElasticTimetable from "./ElasticTimetable.svelte";
@@ -47,6 +51,8 @@
     onHeaderClick,
     onItemContextMenu,
     onCollapsedRangeToggle,
+    onSelectionChange,
+    onItemsMove,
   }: {
     mode?:
       | "slots"
@@ -61,7 +67,8 @@
       | "pinned"
       | "pinned-slot"
       | "pinned-readonly"
-      | "ranges";
+      | "ranges"
+      | "selection";
     onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
     onRangeSelect?: (event: RangeSelectEvent) => void;
     onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -73,6 +80,8 @@
     onHeaderClick?: (cell: HeaderCell, info: HeaderActionInfo) => void;
     onItemContextMenu?: () => void;
     onCollapsedRangeToggle?: (range: CollapsedRangeSummary, expanded: boolean) => void;
+    onSelectionChange?: (ids: readonly string[], ev: SelectionChangeEvent<TimetableItem>) => void;
+    onItemsMove?: (ev: BatchItemMoveEvent<TimetableItem>) => void;
   } = $props();
 
   let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
@@ -183,9 +192,57 @@
   function handlePinnedTopMove(e: PinnedTopMoveEvent<PinnedTopItem>) {
     pinnedTopItems = applyPinnedTopMove(pinnedTopItems, e) as QueueItem[];
   }
+  let selectionItems = $state.raw<Booking[]>([
+    { id: "m1", column: "a", start: "09:00", end: "10:00", title: "Alpha" },
+    { id: "m2", column: "b", start: "09:30", end: "10:00", title: "Beta" },
+    { id: "busy", column: "b", start: "09:00", end: "09:30", title: "Busy" },
+  ]);
+  let selectedIds = $state.raw<readonly string[]>(["m1", "m2"]);
+
+  function handleSelectionChange(ids: readonly string[], ev: SelectionChangeEvent<TimetableItem>) {
+    selectedIds = ids;
+    onSelectionChange?.(ids, ev);
+  }
+
+  function handleSelectionBatchMove(ev: BatchItemMoveEvent<TimetableItem>) {
+    selectionItems = applyItemsMove(selectionItems, ev) as Booking[];
+    onItemsMove?.(ev);
+  }
 </script>
 
-{#if mode === "slots"}
+{#if mode === "selection"}
+  <ElasticTimetable
+    items={selectionItems}
+    columns={[
+      { id: "a", label: "Room A" },
+      { id: "b", label: "Room B" },
+      { id: "c", label: "Room C" },
+    ]}
+    start="09:00"
+    end="11:00"
+    step={30}
+    {selectedIds}
+    onSelectionChange={handleSelectionChange}
+    onItemClick={() => onItemClick?.()}
+    onCellClick={() => onCellClick?.()}
+    onItemsMove={handleSelectionBatchMove}
+    canDropItems={(ev) => {
+      const excluded = new Set(ev.changes.map((c) => c.item.id));
+      for (const change of ev.changes) {
+        if (
+          findOverlappingItems(
+            selectionItems,
+            { id: change.item.id, column: change.column, start: change.start, end: change.end },
+            { excludeIds: excluded },
+          ).length > 0
+        ) {
+          return "Overlap detected";
+        }
+      }
+      return true;
+    }}
+  />
+{:else if mode === "slots"}
   <ElasticTimetable
     items={slotItems}
     columns={nested}

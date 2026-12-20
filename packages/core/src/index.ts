@@ -44,6 +44,25 @@ export {
   type ResolvedBackgroundRanges,
   resolveBackgroundRanges,
 } from "./ranges.js";
+export {
+  applyItemsMove,
+  type BatchItemMoveEvent,
+  type BatchMoveBuildResult,
+  type BatchMoveMember,
+  buildBatchMove,
+  type ComputeNextSelectionOptions,
+  type ComputeNextSelectionResult,
+  clampBatchTarget,
+  collectBatchMembers,
+  computeNextSelection,
+  type FindOverlappingOptions,
+  findOverlappingItems,
+  normalizeSelectedIds,
+  type OverlapCandidate,
+  orderedItemIds,
+  type SelectionAction,
+  type SelectionChangeEvent,
+} from "./selection.js";
 export { formatMinutes, minutesToDate, splitMinutes, toMinutes } from "./time.js";
 export type {
   BarPlacement,

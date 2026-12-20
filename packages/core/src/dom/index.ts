@@ -25,6 +25,15 @@ export {
   targetCount,
 } from "../keyboard.js";
 export {
+  type BatchMoveMember,
+  buildBatchMove,
+  clampBatchTarget,
+  collectBatchMembers,
+  computeNextSelection,
+  normalizeSelectedIds,
+  orderedItemIds,
+} from "../selection.js";
+export {
   buildFindRowEntries,
   buildGridColumnStyles,
   type ColumnHeaderMeta,
@@ -34,6 +43,7 @@ export {
   computeColumnHeaderMeta,
   computeDragPreview,
   computeGuardedCanDrop,
+  computeGuardedCanDropBatch,
   computeRowsToRender,
   type DragPreview,
   defaultGetCellLabel,

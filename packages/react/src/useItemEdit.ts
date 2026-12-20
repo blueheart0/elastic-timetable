@@ -1,4 +1,5 @@
 import type {
+  BatchItemMoveEvent,
   CardPlacement,
   DragMessage,
   DropResult,
@@ -24,7 +25,9 @@ export interface EditOptions<T extends TimetableItem> {
   readonly cardsByCell: ReadonlyMap<string, readonly CardPlacement[]>;
   readonly rootRef: { readonly current: HTMLElement | null };
   readonly cornerRef: { readonly current: HTMLElement | null };
+  readonly selectedIds?: ReadonlySet<string> | undefined;
   readonly onItemMove: ((event: ItemChangeEvent<T>) => void) | undefined;
+  readonly onItemsMove?: ((event: BatchItemMoveEvent<T>) => void) | undefined;
   readonly onItemResize: ((event: ItemChangeEvent<T>) => void) | undefined;
   readonly onItemReorder: ((event: ItemReorderEvent<T>) => void) | undefined;
   readonly canReorderItem: ((event: ItemReorderEvent<T>) => DropResult) | undefined;
@@ -34,6 +37,7 @@ export interface EditOptions<T extends TimetableItem> {
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
+  readonly canDropItems?: ((event: BatchItemMoveEvent<T>, outOfBounds: boolean) => DropResult) | undefined;
   readonly getDragMessage: ((message: DragMessage<T>) => string) | undefined;
   readonly getItemText: (item: T) => string;
   readonly hasItemClick: boolean;
@@ -51,7 +55,9 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     cardsByCell: options.cardsByCell,
     getRoot: () => options.rootRef.current,
     getCorner: () => options.cornerRef.current,
+    selectedIds: options.selectedIds,
     onItemMove: options.onItemMove,
+    onItemsMove: options.onItemsMove,
     onItemResize: options.onItemResize,
     onItemReorder: options.onItemReorder,
     canReorderItem: options.canReorderItem,
@@ -61,6 +67,7 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     resizeEdges: options.resizeEdges,
     canDragItem: options.canDragItem,
     canDropItem: options.canDropItem,
+    canDropItems: options.canDropItems,
     getDragMessage: options.getDragMessage,
     getItemText: options.getItemText,
     hasItemClick: options.hasItemClick,

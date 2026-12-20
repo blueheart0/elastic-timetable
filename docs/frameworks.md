@@ -267,4 +267,10 @@ import {
 } from "@blueheart0/elastic-timetable/dom";
 ```
 
+## Multi-selection & batch drag parity
+
+All three official adapters support controlled multi-selection (`selectedIds`, `onSelectionChange`) and batch drag moves (`onItemsMove`, `canDropItems`) with identical keyboard shortcuts (`Ctrl/Cmd+A`, `Ctrl/Cmd+Space`, `Shift+Enter`, `Escape`), modifier clicks (`Ctrl/Cmd+Click`, `Shift+Click`, `Ctrl/Cmd+Shift+Click`), empty-cell clear, ARIA attributes (`aria-multiselectable="true"` on `role="grid"`, `aria-pressed` on interactive cards), and CSS classes (`.et-card--selected`, `.et-bar--selected`, `[data-selected]`). Pair `canDropItems` with `findOverlappingItems` and commit moves with `applyItemsMove`.
+
+In Vue 3.5+, bind `:selected-ids="selectedIds"` with `@selection-change` and `@items-move`. In Svelte 5, pass `{selectedIds}`, `{onSelectionChange}`, and `{onItemsMove}`.
+
 See [Component API](./api.md) for detailed behavior of every option, callback, keyboard shortcut, and handle method.

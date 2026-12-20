@@ -387,4 +387,25 @@ describe("table structure screen readers read", () => {
       await cleanup();
     }
   });
+
+  it("passes axe-core with multi-selection and batch drag enabled (light and dark)", async () => {
+    for (const cls of [undefined, "et--dark"]) {
+      expect(
+        await violations(
+          <ElasticTimetable
+            items={items}
+            columns={nested}
+            start="09:00"
+            end="10:00"
+            step={10}
+            selectedIds={["1", "2"]}
+            onSelectionChange={() => {}}
+            onItemsMove={() => {}}
+            {...(cls ? { className: cls } : {})}
+          />,
+        ),
+      ).toEqual([]);
+      await cleanup();
+    }
+  });
 });

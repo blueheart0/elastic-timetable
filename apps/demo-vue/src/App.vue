@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import {
   applyItemReorder,
+  applyItemsMove,
   applyPinnedTopMove,
   type BackgroundRange,
+  type BatchItemMoveEvent,
   type CollapsedRangeSummary,
   ElasticTimetable,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
+  findOverlappingItems,
   formatMinutes,
   type ItemChangeEvent,
   type ItemReorderEvent,
@@ -16,6 +19,7 @@ import {
   type PinnedTopMoveEvent,
   type RangeSelectEvent,
   type ScheduleFromPinnedTopEvent,
+  type SelectionChangeEvent,
   type SpanMode,
   type TimetableItem,
   toMinutes,
@@ -37,6 +41,7 @@ const density = ref(14);
 const showNow = ref(true);
 const nowIndicator = ref<NowIndicatorMode>("line");
 const collapseEmpty = ref(false);
+const preventOverlap = ref(false);
 const theme = ref<ThemeName>("default");
 const now = "11:23";
 
@@ -66,8 +71,9 @@ const visiblePinned = computed(() =>
   ),
 );
 const selectedId = ref<string | null>(null);
+const selectedIds = ref<readonly string[]>([]);
 const statusText = ref(
-  "Drag cards between the sticky Queue band and time slots, reorder inside a cell (Alt+ArrowUp/Down), resize edges, select ranges, or drop a chip.",
+  "Ctrl/Cmd+Click or Shift+Click to multi-select, drag selected cards together, reorder inside a cell (Alt+ArrowUp/Down), or drop a chip.",
 );
 const tableRef = useTemplateRef<ElasticTimetableHandle>("table");
 let seq = 1;
@@ -75,9 +81,33 @@ let seq = 1;
 watch([columnLayout, density], () => {
   items.value = makeBookings(colIds.value, density.value, toMinutes(now));
   selectedId.value = null;
+  selectedIds.value = [];
 });
 
 const themeClass = computed(() => (theme.value === "default" ? "" : `et-theme-astryx-${theme.value}`));
+
+function hasOverlap(changes: readonly ItemChangeEvent<TimetableItem>[]) {
+  if (!preventOverlap.value) return false;
+  const excluded = new Set(changes.map((c) => c.item.id));
+  return changes.some(
+    (change) =>
+      findOverlappingItems(
+        items.value,
+        { id: change.item.id, column: change.column, start: change.start, end: change.end },
+        { excludeIds: excluded },
+      ).length > 0,
+  );
+}
+
+function onSelectionChange(ids: readonly string[], ev: SelectionChangeEvent<TimetableItem>) {
+  selectedIds.value = ids;
+  if (ev.action !== "replace") statusText.value = `Selected ${ids.length} item(s) (${ev.action}, ${ev.via})`;
+}
+
+function clearSelection() {
+  selectedIds.value = [];
+  statusText.value = "Selection cleared";
+}
 
 function onCollapsedRangeToggle(range: CollapsedRangeSummary, expanded: boolean) {
   statusText.value = `Collapsed range ${formatMinutes(range.start)}–${formatMinutes(range.end)} expanded=${expanded}`;
@@ -104,6 +134,11 @@ function onItemMove(event: ItemChangeEvent<TimetableItem>) {
     it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
   );
   statusText.value = `Moved ${(event.item as Booking).title} to ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+}
+
+function onItemsMove(event: BatchItemMoveEvent<TimetableItem>) {
+  items.value = applyItemsMove(items.value, event) as Booking[];
+  statusText.value = `Moved ${event.changes.length} items (primary → ${event.primary.column} ${formatMinutes(event.primary.start)}–${formatMinutes(event.primary.end)}, ${event.via})`;
 }
 
 function onItemResize(event: ItemChangeEvent<TimetableItem>) {
@@ -257,6 +292,10 @@ function scrollToNow() {
         Collapse empty
       </label>
       <label>
+        <input v-model="preventOverlap" type="checkbox" />
+        Prevent overlap
+      </label>
+      <label>
         <input v-model="showNow" type="checkbox" />
         Now ({{ now }})
       </label>
@@ -267,6 +306,9 @@ function scrollToNow() {
           <option value="line">Line</option>
         </select>
       </label>
+      <button v-if="selectedIds.length > 0" type="button" class="demo-btn" @click="clearSelection">
+        Clear selection ({{ selectedIds.length }})
+      </button>
       <button type="button" class="demo-btn" :disabled="!showNow" @click="scrollToNow">Scroll to now</button>
     </div>
 
@@ -297,15 +339,20 @@ function scrollToNow() {
         :mode="mode"
         :now="showNow ? now : null"
         :now-indicator="nowIndicator"
+        :selected-ids="selectedIds"
         :active-item-id="selectedId"
+        :can-drop-item="(e) => (hasOverlap([e]) ? 'Overlap blocked' : true)"
+        :can-drop-items="(e) => (hasOverlap(e.changes) ? 'Overlap blocked' : true)"
         resize-edges="both"
         aria-label="Vue studio bookings"
         :external-drop-duration="externalDropDuration"
+        @selection-change="onSelectionChange"
         @collapsed-range-toggle="onCollapsedRangeToggle"
         @item-click="onItemClick"
         @item-double-click="onItemDoubleClick"
         @header-click="onHeaderClick"
         @item-move="onItemMove"
+        @items-move="onItemsMove"
         @item-resize="onItemResize"
         @item-reorder="onItemReorder"
         @item-move-to-pinned-top="onItemMoveToPinnedTop"

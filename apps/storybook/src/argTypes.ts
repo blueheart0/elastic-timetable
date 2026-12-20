@@ -457,6 +457,45 @@ export const timetableArgTypes = {
     table: { category: "Editing", type: { summary: "(event: ItemChangeEvent<T>) => void" } },
     control: false,
   },
+  selectedIds: {
+    description: bi(
+      "Controlled list or set of selected item ids. Adds `.et-card--selected`, `data-selected`, `.et-bar--selected`, and `aria-pressed` on interactive cards.",
+      "선택된 일정 ID 목록 또는 Set입니다. `.et-card--selected`, `data-selected`, `.et-bar--selected`와 상호작용 카드의 `aria-pressed`를 표시합니다.",
+    ),
+    table: { category: "Editing", type: { summary: "readonly string[] | ReadonlySet<string>" } },
+    type: { name: "other", value: "readonly string[] | ReadonlySet<string>" },
+    control: "object",
+  },
+  onSelectionChange: {
+    description: bi(
+      'Enables multi-selection (click, Ctrl/Cmd+click, Shift+click, Ctrl/Cmd+Shift+click, Ctrl/Cmd+A, Ctrl/Cmd+Space, Shift+Enter, Escape, empty-cell click) and sets `aria-multiselectable="true"` on `role="grid"`.',
+      '다중 선택(클릭, Ctrl/Cmd+클릭, Shift+클릭, Ctrl/Cmd+Shift+클릭, Ctrl/Cmd+A, Ctrl/Cmd+Space, Shift+Enter, Escape, 빈 셀 클릭)을 켜고 `role="grid"`에 `aria-multiselectable="true"`를 설정합니다.',
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Editing",
+      type: { summary: "(selectedIds: readonly string[], event: SelectionChangeEvent<T>) => void" },
+    },
+    control: false,
+  },
+  onItemsMove: {
+    description: bi(
+      "Turns on batch dragging when multiple selected cards are dragged together (pointer or Space + arrows + Enter). Also supports single-item moves when `onItemMove` is omitted.",
+      "선택된 여러 카드를 함께 끌 때(포인터 또는 Space + 방향키 + Enter) 일괄 이동을 처리합니다. `onItemMove` 없이 단독으로도 단일 이동을 지원합니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: BatchItemMoveEvent<T>) => void" } },
+    control: false,
+  },
+  canDropItems: {
+    description: bi(
+      "Checked while dragging a batch of items after bounds, disabled-cell, and `canDropItem` checks pass. Return `false` or a refusal reason string (e.g. with `findOverlappingItems`).",
+      "일괄 이동 중 경계·비활성 셀·`canDropItem` 검사 이후 호출됩니다. `false`나 거부 사유 문자열을 반환할 수 있습니다(예: `findOverlappingItems` 겹침 방지).",
+    ),
+    type: { name: "function" },
+    table: { category: "Editing", type: { summary: "(event: BatchItemMoveEvent<T>) => DropResult" } },
+    control: false,
+  },
   onItemResize: {
     description: bi(
       "Adds resize handles (Shift+Space for end, Alt+Shift+Space for start). Same event shape as `onItemMove`, plus `edge`.",

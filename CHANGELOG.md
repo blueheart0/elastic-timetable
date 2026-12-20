@@ -12,6 +12,10 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- Multi-selection and batch drag move (`selectedIds`, `onSelectionChange`, `onItemsMove`, `canDropItems`) plus overlap detection and batch helpers (`findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`) across React 19, Vue 3.5+, and Svelte 5, with `--et-selected-border` / `--et-selected-bg`, `.et-card--selected` / `.et-bar--selected` / `[data-selected]`, `aria-multiselectable` / `aria-pressed`, Storybook `E11MultiSelectAndBatchMove`, and behavior rule `V13`.
+
 ## [0.5.0] - 2026-12-20
 
 ### Added

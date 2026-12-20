@@ -45,6 +45,8 @@
   --_et-focus: var(--et-focus, #0969da);
   --_et-active-border: var(--et-active-border, var(--_et-focus));
   --_et-active-bg: var(--et-active-bg, color-mix(in srgb, var(--_et-focus) 14%, var(--_et-card-bg)));
+  --_et-selected-border: var(--et-selected-border, var(--_et-focus));
+  --_et-selected-bg: var(--et-selected-bg, color-mix(in srgb, var(--_et-focus) 18%, var(--_et-card-bg)));
   --_et-hover: var(--et-hover, color-mix(in srgb, var(--_et-focus) 6%, transparent));
   --_et-disabled-bg: var(--et-disabled-bg, color-mix(in srgb, var(--_et-fg) 5%, transparent));
   /* Moving and resizing: the drop preview, a refused drop, the card being dragged, the resize handle. */
@@ -346,6 +348,14 @@ button.et-card {
     var(--et-card-shadow, none);
 }
 
+.et-card--selected {
+  background: var(--_et-selected-bg);
+  border-color: var(--_et-selected-border);
+  box-shadow:
+    0 0 0 2px var(--_et-selected-border),
+    var(--et-card-shadow, none);
+}
+
 /* "repeat" mode: visually join the copies of an item across rows. */
 .et-card--continued {
   border-block-start-style: dashed;
@@ -384,6 +394,11 @@ button.et-card {
 .et-bar--active {
   background: var(--_et-active-border);
   box-shadow: 0 0 0 1px var(--_et-active-border);
+}
+
+.et-bar--selected {
+  background: var(--_et-selected-border);
+  box-shadow: 0 0 0 1px var(--_et-selected-border);
 }
 
 /* Virtualized tables correct the scroll position themselves when estimated rows get their real size. */
@@ -850,6 +865,10 @@ button.et-card {
     border-color: CanvasText;
     background: Canvas;
     color: CanvasText;
+  }
+  .et-card--selected {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
   }
   .et-pinned-label,
   .et-pinned-cell {

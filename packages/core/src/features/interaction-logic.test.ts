@@ -33,7 +33,20 @@ import {
   defaultCollapsedRangeLabel,
   resolveBackgroundRanges,
 } from "../ranges.js";
-import { computeColumnHeaderMeta, defaultHiddenBarsLabel, indexPlacements } from "../view.js";
+import {
+  applyItemsMove,
+  buildBatchMove,
+  collectBatchMembers,
+  computeNextSelection,
+  findOverlappingItems,
+  orderedItemIds,
+} from "../selection.js";
+import {
+  computeColumnHeaderMeta,
+  computeGuardedCanDropBatch,
+  defaultHiddenBarsLabel,
+  indexPlacements,
+} from "../view.js";
 import {
   bodyRowTracks,
   DEFAULT_METRICS,
@@ -653,6 +666,125 @@ describeFeature(feature, ({ Rule }) => {
         });
         And('computeNowIndicator places "11:45" at row 5 with offset 0.5', () => {
           expect(computeNowIndicator(layout.rows, "11:45")).toEqual({ row: 5, offset: 0.5, minutes: 705 });
+        });
+      },
+    );
+  });
+
+  Rule("Overlap detection, multi-selection, and batch drag move (selection.ts)", ({ RuleScenario }) => {
+    RuleScenario(
+      "findOverlappingItems, computeNextSelection, buildBatchMove, applyItemsMove, and computeGuardedCanDropBatch work together",
+      ({ Given, When, Then }) => {
+        let items: TimetableItem[];
+        let layout: TimetableLayout;
+        let overlaps: TimetableItem[];
+        let selected: readonly string[];
+        let moved: TimetableItem[];
+        let guardAllowed: boolean | string;
+        let guardOob: boolean | string;
+        const columns = [
+          { id: "a", label: "Room A" },
+          { id: "b", label: "Room B" },
+          { id: "c", label: "Room C" },
+        ];
+
+        Given('columns "a, b, c" from "09:00" to "11:00" step 30 with items "i1, i2, i3"', () => {
+          items = [
+            { id: "i1", column: "a", start: "09:00", end: "09:30" },
+            { id: "i2", column: "b", start: "09:30", end: "10:00" },
+            { id: "i3", column: "a", start: "09:30", end: "10:00" },
+          ];
+          layout = computeLayout(items, columns, { start: "09:00", end: "11:00", step: 30 });
+        });
+        When('finding items overlapping "09:00" to "09:45" in column "a" excluding "i1"', () => {
+          overlaps = findOverlappingItems(items, { column: "a", start: "09:00", end: "09:45" }, { excludeIds: ["i1"] });
+        });
+        Then('the overlapping item ids are "i3"', () => {
+          expect(overlaps.map((entry) => entry.id)).toEqual(["i3"]);
+        });
+        When('toggling "i2" after selecting "i1" and requesting an additive range to "i3"', () => {
+          const ordered = orderedItemIds(layout);
+          const first = computeNextSelection({
+            currentIds: ["i1"],
+            orderedIds: ordered,
+            action: "toggle",
+            targetId: "i2",
+            via: "pointer",
+          });
+          const second = computeNextSelection({
+            currentIds: first.selectedIds,
+            orderedIds: ordered,
+            action: "range",
+            targetId: "i3",
+            anchorId: "i1",
+            additive: true,
+            via: "pointer",
+          });
+          selected = second.selectedIds;
+        });
+        Then('the selection contains "i1, i2, i3"', () => {
+          expect(selected).toEqual(["i1", "i2", "i3"]);
+        });
+        When('moving selected items "i1, i2" by delta row 1 column 1 and guarding with overlap check', () => {
+          const itemById = new Map(items.map((it) => [it.id, it]));
+          const card = layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === "i1");
+          const i1 = items[0];
+          if (!card || !i1) throw new Error("Missing i1 placement");
+          const primary = { item: i1, placement: card };
+          const members = collectBatchMembers(layout, itemById, primary, new Set(["i1", "i2"]));
+          const built = buildBatchMove(layout, primary, members, { row: 1, column: 1 }, "pointer");
+          if (!built) throw new Error("Expected batch move");
+          const excluded = new Set(built.event.changes.map((c) => c.item.id));
+          guardAllowed = computeGuardedCanDropBatch(built.event, built.outOfBounds, layout, {
+            columns,
+            start: "09:00",
+            end: "11:00",
+            step: 30,
+            mode: "start",
+            isCellDisabled: undefined,
+            canDropItem: undefined,
+            canDropItems: (ev) =>
+              ev.changes.every(
+                (change) =>
+                  findOverlappingItems(
+                    items,
+                    { id: change.item.id, column: change.column, start: change.start, end: change.end },
+                    { excludeIds: excluded },
+                  ).length === 0,
+              ),
+          });
+          moved = applyItemsMove(items, built.event);
+        });
+        Then("the batch move is allowed and applies updated times immutably", () => {
+          expect(guardAllowed).toBe(true);
+          expect(moved.map((it) => [it.id, it.column, it.start, it.end])).toEqual([
+            ["i1", "b", 570, 600],
+            ["i2", "c", 600, 630],
+            ["i3", "a", "09:30", "10:00"],
+          ]);
+          expect(moved[2]).toBe(items[2]);
+        });
+        When("guarding a batch move that falls out of bounds", () => {
+          const itemById = new Map(items.map((it) => [it.id, it]));
+          const card = layout.placements.find((p): p is CardPlacement => p.kind === "card" && p.itemId === "i1");
+          const i1 = items[0];
+          if (!card || !i1) throw new Error("Missing i1 placement");
+          const primary = { item: i1, placement: card };
+          const members = collectBatchMembers(layout, itemById, primary, new Set(["i1", "i2"]));
+          const built = buildBatchMove(layout, primary, members, { row: 3, column: 2 }, "pointer");
+          if (!built) throw new Error("Expected out-of-bounds batch move");
+          guardOob = computeGuardedCanDropBatch(built.event, built.outOfBounds, layout, {
+            columns,
+            start: "09:00",
+            end: "11:00",
+            step: 30,
+            mode: "start",
+            isCellDisabled: undefined,
+            canDropItem: undefined,
+          });
+        });
+        Then("computeGuardedCanDropBatch returns false", () => {
+          expect(guardOob).toBe(false);
         });
       },
     );

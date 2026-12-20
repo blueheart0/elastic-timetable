@@ -2,8 +2,10 @@ import {
   applyItemReorder,
   applyPinnedTopMove,
   type BackgroundRange,
+  type BatchItemMoveEvent,
   type ColumnDef,
   ElasticTimetable,
+  findOverlappingItems,
   formatMinutes,
   type ItemChangeEvent,
   type ItemReorderEvent,
@@ -41,7 +43,9 @@ export function App() {
   const [showNow, setShowNow] = useState(true);
   const [nowIndicator, setNowIndicator] = useState<NowIndicatorMode>("line");
   const [collapseEmpty, setCollapseEmpty] = useState(false);
+  const [preventOverlap, setPreventOverlap] = useState(false);
   const [selected, setSelected] = useState<Booking | null>(null);
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [orderMap, setOrderMap] = useState<Record<string, number>>({});
   const [edits, setEdits] = useState<Record<string, { column: string; start: number; end: number }>>({});
   const [unscheduledIds, setUnscheduledIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -96,9 +100,33 @@ export function App() {
       ),
     [pinnedItems, colIds],
   );
+  const hasOverlap = (changes: readonly ItemChangeEvent<Booking>[]) => {
+    if (!preventOverlap) return false;
+    const excluded = new Set(changes.map((c) => c.item.id));
+    return changes.some(
+      (change) =>
+        findOverlappingItems(
+          items,
+          { id: change.item.id, column: change.column, start: change.start, end: change.end },
+          { excludeIds: excluded },
+        ).length > 0,
+    );
+  };
   const handleMove = (e: ItemChangeEvent<Booking>) => {
     setEdits((prev) => ({ ...prev, [e.item.id]: { column: e.column, start: e.start, end: e.end } }));
     setStatusNote(`Moved ${e.item.title} to ${e.column} ${formatMinutes(e.start)}–${formatMinutes(e.end)} (${e.via}).`);
+  };
+  const handleItemsMove = (e: BatchItemMoveEvent<Booking>) => {
+    setEdits((prev) => {
+      const next = { ...prev };
+      for (const change of e.changes) {
+        next[change.item.id] = { column: change.column, start: change.start, end: change.end };
+      }
+      return next;
+    });
+    setStatusNote(
+      `Moved ${e.changes.length} items (primary → ${e.primary.column} ${formatMinutes(e.primary.start)}–${formatMinutes(e.primary.end)}, ${e.via}).`,
+    );
   };
   const handleReorder = (e: ItemReorderEvent<Booking>) => {
     const updated = applyItemReorder(items, e);
@@ -210,6 +238,10 @@ export function App() {
           Collapse empty
         </label>
         <label>
+          <input type="checkbox" checked={preventOverlap} onChange={(e) => setPreventOverlap(e.target.checked)} />
+          Prevent overlap
+        </label>
+        <label>
           <input type="checkbox" checked={showNow} onChange={(e) => setShowNow(e.target.checked)} />
           Now ({now})
         </label>
@@ -224,13 +256,24 @@ export function App() {
             <option value="line">Line</option>
           </select>
         </label>
+        {selectedIds.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedIds([]);
+              setStatusNote("Selection cleared.");
+            }}
+          >
+            Clear selection ({selectedIds.length})
+          </button>
+        )}
       </div>
 
       <p className="demo-status" aria-live="polite">
         {statusNote ??
           (selected
             ? `${selected.title} — ${formatMinutes(toMinutes(selected.start))}–${formatMinutes(toMinutes(selected.end))} (${selected.status})`
-            : "Drag cards between the sticky top Queue band and time slots, or reorder inside a slot (Alt+ArrowUp/Down).")}
+            : "Ctrl/Cmd+Click or Shift+Click to multi-select, drag selected cards together, or reorder inside a slot (Alt+ArrowUp/Down).")}
       </p>
 
       <div className="demo-scroll">
@@ -252,6 +295,11 @@ export function App() {
           mode={mode}
           now={showNow ? now : null}
           nowIndicator={nowIndicator}
+          selectedIds={selectedIds}
+          onSelectionChange={(ids, ev) => {
+            setSelectedIds(ids);
+            if (ev.action !== "replace") setStatusNote(`Selected ${ids.length} item(s) (${ev.action}, ${ev.via}).`);
+          }}
           activeItemId={selected?.id ?? null}
           aria-label="Studio bookings"
           onItemClick={(item) => {
@@ -268,6 +316,9 @@ export function App() {
             setStatusNote(`${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.hiddenBars} hidden bars.`)
           }
           onItemMove={handleMove}
+          onItemsMove={handleItemsMove}
+          canDropItem={(e) => (hasOverlap([e]) ? "Overlap blocked" : true)}
+          canDropItems={(e) => (hasOverlap(e.changes) ? "Overlap blocked" : true)}
           onItemReorder={handleReorder}
           onItemMoveToPinnedTop={handleMoveToPinnedTop}
           onPinnedTopItemSchedule={handleScheduleFromPinnedTop}
