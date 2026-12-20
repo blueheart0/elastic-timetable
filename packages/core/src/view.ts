@@ -6,6 +6,7 @@ import {
   type DropResult,
   type EditKind,
   type InputVia,
+  type ItemActionInfo,
   type ItemChangeEvent,
   type ItemReorderEvent,
   type PreviewSegment,
@@ -78,6 +79,21 @@ export interface ElasticTimetableHandle {
 export interface RenderItemContext<T> {
   readonly item: T;
   readonly placement: CardPlacement;
+}
+
+/** Aggregated column metadata passed to header renderers, slots, snippets, and `onHeaderClick`. */
+export interface ColumnHeaderMeta {
+  /** Number of visible bar lanes allocated to this column (for group headers: sum across descendant leaves). */
+  readonly barLanes: number;
+  /** Number of duration bars omitted by `maxBarLanes` (for group headers: sum across descendant leaves). */
+  readonly hiddenBars: number;
+  /** Number of distinct items placed in this column (for group headers: distinct items across descendant leaves). */
+  readonly itemCount: number;
+}
+
+/** Where a menu or popover triggered from a column header can anchor, plus that column's metadata. */
+export interface HeaderActionInfo extends ItemActionInfo {
+  readonly meta: ColumnHeaderMeta;
 }
 
 /** A cell range dragged or keyboard-selected over empty timetable space. */
@@ -163,6 +179,7 @@ export interface FindRowEntry {
 export interface PlacementIndex {
   readonly cardsByCell: Map<string, CardPlacement[]>;
   readonly cardsByRow: Map<number, CardPlacement[]>;
+  readonly rowsByItem: Map<string, Set<number>>;
   readonly bars: BarPlacement[];
 }
 
@@ -245,6 +262,7 @@ export function buildGridColumnStyles(
 
 export function indexPlacements(layout: TimetableLayout): PlacementIndex {
   const cardsByCell = new Map<string, CardPlacement[]>();
+  const rowsByItem = new Map<string, Set<number>>();
   const bars: BarPlacement[] = [];
   for (const p of layout.placements) {
     if (p.kind === "bar") {
@@ -255,6 +273,10 @@ export function indexPlacements(layout: TimetableLayout): PlacementIndex {
     const list = cardsByCell.get(key) ?? [];
     list.push(p);
     cardsByCell.set(key, list);
+
+    const rows = rowsByItem.get(p.itemId) ?? new Set<number>();
+    rows.add(p.row);
+    rowsByItem.set(p.itemId, rows);
   }
   for (const list of cardsByCell.values()) list.sort((a, b) => a.line - b.line);
 
@@ -266,8 +288,42 @@ export function indexPlacements(layout: TimetableLayout): PlacementIndex {
       cardsByRow.set(p.row, row);
     }
   }
-  return { cardsByCell, cardsByRow, bars };
+  return { cardsByCell, cardsByRow, rowsByItem, bars };
 }
+
+export function computeColumnHeaderMeta(layout: TimetableLayout): ReadonlyMap<string, ColumnHeaderMeta> {
+  const leafItems = new Map<string, Set<string>>();
+  for (const p of layout.placements) {
+    if (p.kind !== "card") continue;
+    const set = leafItems.get(p.column) ?? new Set<string>();
+    set.add(p.itemId);
+    leafItems.set(p.column, set);
+  }
+  const meta = new Map<string, ColumnHeaderMeta>();
+  for (const cell of layout.header) {
+    if (cell.isLeaf) {
+      meta.set(cell.id, {
+        barLanes: layout.barLanes[cell.id] ?? 0,
+        hiddenBars: layout.hiddenBars[cell.id] ?? 0,
+        itemCount: leafItems.get(cell.id)?.size ?? 0,
+      });
+      continue;
+    }
+    let barLanes = 0;
+    let hiddenBars = 0;
+    const distinct = new Set<string>();
+    for (const col of layout.columns.slice(cell.columnStart, cell.columnStart + cell.columnSpan)) {
+      barLanes += layout.barLanes[col.id] ?? 0;
+      hiddenBars += layout.hiddenBars[col.id] ?? 0;
+      for (const id of leafItems.get(col.id) ?? []) distinct.add(id);
+    }
+    meta.set(cell.id, { barLanes, hiddenBars, itemCount: distinct.size });
+  }
+  return meta;
+}
+
+export const defaultHiddenBarsLabel = (count: number): string =>
+  count === 1 ? "+1 hidden duration bar" : `+${count} hidden duration bars`;
 
 export function computeRowsToRender(first: number, last: number, activeRow?: number, pinnedRow?: number): number[] {
   const rowsToRender: number[] = [];

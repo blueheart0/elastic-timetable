@@ -27,21 +27,25 @@ export {
 export {
   buildFindRowEntries,
   buildGridColumnStyles,
+  type ColumnHeaderMeta,
   columnMinExpr,
   columnTrack,
   computeCardCapabilities,
+  computeColumnHeaderMeta,
   computeDragPreview,
   computeGuardedCanDrop,
   computeRowsToRender,
   type DragPreview,
   defaultGetCellLabel,
   defaultGetItemText,
+  defaultHiddenBarsLabel,
   type EditSession,
   type ExternalDragState,
   type FindRowEntry,
   findRowForTime,
   formatCssLength,
   type GuardedDropOptions,
+  type HeaderActionInfo,
   indexPlacements,
   PAGE_ROWS,
   type PlacementIndex,
@@ -77,6 +81,7 @@ export {
   type KeyUpLike,
   type PointerDownLike,
 } from "./itemEdit.js";
+export { type HoveredItemTarget, resolveItemTarget, sameHoveredTarget } from "./itemHover.js";
 export {
   createRangeSelectController,
   type RangeSelectController,

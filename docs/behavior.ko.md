@@ -2,7 +2,7 @@
 
 [English](./behavior.md)
 
-`@blueheart0/elastic-timetable`의 배치 규칙입니다. 각 규칙에는 테스트와 Storybook이 함께 참조하는 ID(`R1`–`V9`)가 붙으며, 이를 어기는 변경은 호환성을 깨는 변경으로 취급합니다.
+`@blueheart0/elastic-timetable`의 배치 규칙입니다. 각 규칙에는 테스트와 Storybook이 함께 참조하는 ID(`R1`–`V10`)가 붙으며, 이를 어기는 변경은 호환성을 깨는 변경으로 취급합니다.
 
 > **핵심 원리 세 가지**
 > - **탄력적 행 높이:** 한 행의 높이는 가장 바쁜 셀의 카드 수에 맞춰 모든 열이 함께 늘어나므로 시각선이 유지됩니다.
@@ -78,21 +78,22 @@
 | **I1** | 일정 ID 고유   | 중복된 일정 `id`는 오류를 던집니다.                                                                                                                                                |
 | **I2** | 유한한 `order` | `NaN` 또는 무한대 `order`는 `RangeError`를 던집니다.                                                                                                                               |
 
-## 렌더링 계약 (V1–V9)
+## 렌더링 계약 (V1–V10)
 
 props·단축키·ref 메서드·CSS 클래스 세부는 [컴포넌트 API](./api.ko.md)와 [스타일 커스터마이징](./customizing.ko.md)을 참고하세요.
 
-| ID     | 영역                | 핵심 계약                                                                                                                                                                                                                                                                                  |
-| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **V1** | 맞춰진 행           | 한 행의 모든 열을 공통 줄 수로 렌더링해 바쁜 셀이 행 전체를 함께 높입니다.                                                                                                                                                                                                                 |
-| **V2** | 접근성              | 클릭 핸들러가 있을 때만 카드·빈 셀을 버튼으로 렌더링하고 막대는 보조 기술에서 숨깁니다. `aria-colspan`/`aria-rowspan`과 `now` 행 `aria-current="time"`을 유지하며 가상화 미렌더링 열은 빈 셀로 채웁니다.                                                                                   |
-| **V3** | 키보드 탐색         | 상호작용 시 단일 탭 정지 `role="grid"`(roving tabindex)로 동작합니다. 방향키·`Home`/`End`·`Ctrl/Cmd`+`Home`/`End`·`Page Up/Down`으로 이동하고, 가상화 표에서도 포커스 셀을 렌더링·스크롤합니다.                                                                                            |
-| **V4** | 이동·리사이즈       | `onItemMove`·`onItemResize`는 `items`를 직접 바꾸지 않고 `computeLayout`에 바로 넣을 수 있는 변경 예정 값을 전달합니다. `4px` 미만 이동은 클릭으로 처리되며, 이월 조각은 이동할 수 없고 끝 가장자리만 리사이즈됩니다.                                                                      |
-| **V5** | 키보드 편집         | `Space`로 집기(`Shift+Space` 리사이즈), 방향키/`Page Up/Down`으로 이동, `Space`/`Enter`로 확정, `Escape`로 취소합니다. 단계별 안내는 `role="status"` 라이브 영역에 출력됩니다.                                                                                                             |
-| **V6** | 클릭·메뉴 정보      | `onItemClick`·`onItemContextMenu`는 `{ anchor, point, via }`를 전달합니다(키보드면 `point: null`).                                                                                                                                                                                         |
-| **V7** | 셀 제어·스크롤      | `cellClassName`으로 셀 클래스를 추가하고, `isCellDisabled` 셀은 포커스를 유지한 채 클릭·드롭을 차단합니다. `ref`는 일반·가상화 표 모두 `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`을 제공합니다.                                                                          |
-| **V8** | 고급 편집·RTL·인쇄  | `resizeEdges`, 문자열 거부 사유(`.et-drop-reason`), `onRangeSelect`, `onExternalDrop`을 지원합니다. `dir="rtl"`에서는 레이아웃·방향키·가상화·스크롤이 논리 반전되며, `@media print`에서는 라이트 팔레트·정적 헤더를 적용하고 편집 UI를 숨깁니다.                                           |
-| **V9** | 같은 셀 순서 재정렬 | `onItemReorder`는 포인터 드래그(행 높이 변화 없는 `.et-drop-line` 삽입선), `Alt+ArrowUp` / `Alt+ArrowDown`, 그리고 `onItemMove` 미지정 시 픽업 모드로 같은 셀 카드 `order`를 바꿉니다. `canReorderItem`은 `false`나 사유 문자열을 반환하고 `applyItemReorder`는 `order`를 순차 부여합니다. |
+| ID      | 영역                | 핵심 계약                                                                                                                                                                                                                                                                                                                                                  |
+| ------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **V1**  | 맞춰진 행           | 한 행의 모든 열을 공통 줄 수로 렌더링해 바쁜 셀이 행 전체를 함께 높입니다.                                                                                                                                                                                                                                                                                 |
+| **V2**  | 접근성              | 클릭 핸들러가 있을 때만 카드·빈 셀을 버튼으로 렌더링하고 막대는 보조 기술에서 숨깁니다. `aria-colspan`/`aria-rowspan`과 `now` 행 `aria-current="time"`을 유지하며 가상화 미렌더링 열은 빈 셀로 채웁니다.                                                                                                                                                   |
+| **V3**  | 키보드 탐색         | 상호작용 시 단일 탭 정지 `role="grid"`(roving tabindex)로 동작합니다. 방향키·`Home`/`End`·`Ctrl/Cmd`+`Home`/`End`·`Page Up/Down`으로 이동하고, 가상화 표에서도 포커스 셀을 렌더링·스크롤합니다.                                                                                                                                                            |
+| **V4**  | 이동·리사이즈       | `onItemMove`·`onItemResize`는 `items`를 직접 바꾸지 않고 `computeLayout`에 바로 넣을 수 있는 변경 예정 값을 전달합니다. `4px` 미만 이동은 클릭으로 처리되며, 이월 조각은 이동할 수 없고 끝 가장자리만 리사이즈됩니다.                                                                                                                                      |
+| **V5**  | 키보드 편집         | `Space`로 집기(`Shift+Space` 리사이즈), 방향키/`Page Up/Down`으로 이동, `Space`/`Enter`로 확정, `Escape`로 취소합니다. 단계별 안내는 `role="status"` 라이브 영역에 출력됩니다.                                                                                                                                                                             |
+| **V6**  | 클릭·메뉴 정보      | `onItemClick`·`onItemContextMenu`는 `{ anchor, point, via }`를 전달합니다(키보드면 `point: null`).                                                                                                                                                                                                                                                         |
+| **V7**  | 셀 제어·스크롤      | `cellClassName`으로 셀 클래스를 추가하고, `isCellDisabled` 셀은 포커스를 유지한 채 클릭·드롭을 차단합니다. `ref`는 일반·가상화 표 모두 `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`을 제공합니다.                                                                                                                                          |
+| **V8**  | 고급 편집·RTL·인쇄  | `resizeEdges`, 문자열 거부 사유(`.et-drop-reason`), `onRangeSelect`, `onExternalDrop`을 지원합니다. `dir="rtl"`에서는 레이아웃·방향키·가상화·스크롤이 논리 반전되며, `@media print`에서는 라이트 팔레트·정적 헤더를 적용하고 편집 UI를 숨깁니다.                                                                                                           |
+| **V9**  | 같은 셀 순서 재정렬 | `onItemReorder`는 포인터 드래그(행 높이 변화 없는 `.et-drop-line` 삽입선), `Alt+ArrowUp` / `Alt+ArrowDown`, 그리고 `onItemMove` 미지정 시 픽업 모드로 같은 셀 카드 `order`를 바꿉니다. `canReorderItem`은 `false`나 사유 문자열을 반환하고 `applyItemReorder`는 `order`를 순차 부여합니다.                                                                 |
+| **V10** | 연동 강조·세부 콜백 | 카드나 기간 막대 호버·포커스 시 같은 일정의 카드·막대·야간 연장 조각이 함께 강조되고(`.et-card--linked`, `.et-bar--linked`), `activeItemId`는 제어형 `--active` 클래스를 적용합니다. `hiddenBars` 기본 `+N` 헤더 배지와 `meta`(`{ barLanes, hiddenBars, itemCount }`), `onItemDoubleClick`·`onCellDoubleClick`·`onHeaderClick`·`onItemHover`를 제공합니다. |
 
 ## 테스트로 규칙 확인하기
 

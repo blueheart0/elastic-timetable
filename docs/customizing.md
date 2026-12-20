@@ -49,33 +49,36 @@ The class names and `data-*` attributes below are part of the public API and rem
 
 ### Structural selectors
 
-| Selector                                     | Element                                                                            |
-| -------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `.et`                                        | Root grid table; also carries `.et--start` / `.et--repeat` and `.et--virtual`      |
-| `.et--light`, `.et--dark`                    | Explicit light / dark color scheme                                                 |
-| `.et-corner`                                 | Top-left corner header above the time column                                       |
-| `.et-header`                                 | Column header (`.et-header--leaf` or nested `.et-header--group`)                   |
-| `.et-time`                                   | Left-column time label (`.et-time--now` on the current row)                        |
-| `.et-cell`                                   | Body cell (`.et-cell--now` on the current row, `.et-cell--disabled` when disabled) |
-| `.et-cell-hit`                               | Empty-cell click target behind cards when `onCellClick` is set                     |
-| `.et-card`                                   | Item card (`<button>` when interactive)                                            |
-| `.et-card--continues`, `.et-card--continued` | In `mode="repeat"`: continues into the next row / from the previous row            |
-| `.et-bar`                                    | Duration bar (`mode="start"`, multi-row items)                                     |
+| Selector                                        | Element                                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `.et`                                           | Root grid table; also carries `.et--start` / `.et--repeat` and `.et--virtual`         |
+| `.et--light`, `.et--dark`                       | Explicit light / dark color scheme                                                    |
+| `.et-corner`                                    | Top-left corner header above the time column                                          |
+| `.et-header`                                    | Column header (`.et-header--leaf` or nested `.et-header--group`)                      |
+| `.et-header--clickable`, `.et-header-button`    | Header cell and button when `onHeaderClick` is provided                               |
+| `.et-header-badge`                              | Default `+N` hidden duration bars badge on leaf headers (`maxBarLanes`)               |
+| `.et-time`                                      | Left-column time label (`.et-time--now` on the current row)                           |
+| `.et-cell`                                      | Body cell (`.et-cell--now` on the current row, `.et-cell--disabled` when disabled)    |
+| `.et-cell-hit`                                  | Empty-cell click target behind cards when `onCellClick` or `onCellDoubleClick` is set |
+| `.et-card`                                      | Item card (`<button>` when interactive)                                               |
+| `.et-card--linked`, `.et-card--active`          | Hover/focus linked highlight and controlled `activeItemId` highlight on cards         |
+| `.et-card--continues`, `.et-card--continued`    | In `mode="repeat"`: continues into the next row / from the previous row               |
+| `.et-bar`, `.et-bar--linked`, `.et-bar--active` | Duration bar (`mode="start"`, multi-row items) and linked/active highlights           |
 
 ### Editing, drag, and selection selectors
 
-| Selector                                                         | Element / state                                                             |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `.et--editable`, `.et--dragging`, `.et--selecting`               | Table states: editing enabled, dragging, range selecting                    |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`            | Table states: resizing (overall and active edge)                            |
-| `.et--drop-refused`                                              | Table state: current drop target is refused                                 |
-| `.et-card--dragging`, `.et-card--armed`                          | Dragged card and touch long-press armed card                                |
-| `.et-card--resize-both`                                          | Card exposing both start and end resize handles                             |
-| `.et-resize-handle`, `--start`, `--end`                          | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`           | Move/resize/external drop preview, refused state, after-midnight carry-over |
-| `.et-drop-label`, `.et-drop-reason`                              | Preview time label and refusal reason text                                  |
-| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label` | Same-cell reorder insertion line, refused state, and reason label           |
-| `.et-select`, `.et-select--refused`, `.et-select-label`          | Range selection (`onRangeSelect`) preview, refused state, and label         |
+| Selector                                                                     | Element / state                                                             |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`, `.et--external-dragging` | Table states: editing enabled, dragging, range selecting, external drag     |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`                        | Table states: resizing (overall and active edge)                            |
+| `.et--drop-refused`                                                          | Table state: current drop target is refused                                 |
+| `.et-card--dragging`, `.et-card--armed`                                      | Dragged card and touch long-press armed card                                |
+| `.et-card--resize-both`                                                      | Card exposing both start and end resize handles                             |
+| `.et-resize-handle`, `--start`, `--end`                                      | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`                       | Move/resize/external drop preview, refused state, after-midnight carry-over |
+| `.et-drop-label`, `.et-drop-reason`                                          | Preview time label and refusal reason text                                  |
+| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label`             | Same-cell reorder insertion line, refused state, and reason label           |
+| `.et-select`, `.et-select--refused`, `.et-select-label`                      | Range selection (`onRangeSelect`) preview, refused state, and label         |
 
 ### Data and accessibility attributes
 

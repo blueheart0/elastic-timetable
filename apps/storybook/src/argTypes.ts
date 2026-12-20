@@ -60,6 +60,15 @@ export const timetableArgTypes = {
     table: { category: "Time axis", type: { summary: `${timeInput} | null` } },
     control: "text",
   },
+  activeItemId: {
+    description: bi(
+      "Highlights all cards and duration bars belonging to this item id (`.et-card--active`, `.et-bar--active`).",
+      "지정한 일정 ID에 속한 모든 카드와 기간 막대를 강조합니다(`.et-card--active`, `.et-bar--active`).",
+    ),
+    type: { name: "string" },
+    table: { category: "Rendering", type: { summary: "string | null" } },
+    control: "text",
+  },
   mode: {
     description: bi(
       '`"start"`: one card where the item starts and a duration bar beside the rows it covers. `"repeat"`: the card repeats in every row it covers.',
@@ -191,12 +200,15 @@ export const timetableArgTypes = {
     control: false,
   },
   renderColumnHeader: {
-    description: bi("Header cell content.", "머리글 셀의 내용입니다."),
+    description: bi(
+      "Header cell content. Receives `(cell, meta)` where `meta` has `{ barLanes, hiddenBars, itemCount }`. Default renders a `+N` badge on leaf headers when `hiddenBars > 0`.",
+      "머리글 셀의 내용입니다. `{ barLanes, hiddenBars, itemCount }`를 담은 `meta`를 함께 받으며, 기본값은 `hiddenBars > 0`인 리프 헤더에 `+N` 배지를 표시합니다.",
+    ),
     type: { name: "function" },
     table: {
       category: "Rendering",
-      type: { summary: "(cell: HeaderCell) => ReactNode" },
-      defaultValue: { summary: "cell.label" },
+      type: { summary: "(cell: HeaderCell, meta: ColumnHeaderMeta) => ReactNode" },
+      defaultValue: { summary: "cell.label (+ hiddenBars badge)" },
     },
     control: false,
   },
@@ -204,6 +216,18 @@ export const timetableArgTypes = {
     description: bi(
       "Makes cards buttons (keyboard reachable). Called with the item, its placement and `{ anchor, point, via }`: the card to anchor a popover to, the pointer position (`null` from the keyboard) and how it started.",
       "카드를 버튼으로 만듭니다(키보드로 닿을 수 있습니다). 일정, 배치 정보, `{ anchor, point, via }`(팝오버를 붙일 카드, 포인터 위치(키보드면 `null`), 시작한 방법)를 받아 호출됩니다.",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Events",
+      type: { summary: "(item: T, placement: CardPlacement, info: ItemActionInfo) => void" },
+    },
+    control: false,
+  },
+  onItemDoubleClick: {
+    description: bi(
+      "Double click on a card (ignores resize handles). Same arguments as `onItemClick`.",
+      "카드를 더블클릭할 때 호출됩니다(리사이즈 핸들은 무시). 인자는 `onItemClick`과 같습니다.",
     ),
     type: { name: "function" },
     table: {
@@ -221,6 +245,18 @@ export const timetableArgTypes = {
     table: {
       category: "Events",
       type: { summary: "(item: T, placement: CardPlacement, info: ItemActionInfo) => void" },
+    },
+    control: false,
+  },
+  onItemHover: {
+    description: bi(
+      "Called when hovering a card or duration bar changes, and with `(null, null)` on leave. Touch pointers are ignored.",
+      "카드나 기간 막대 위에 포인터가 올라가거나 벗어날 때 호출됩니다(이탈 시 `(null, null)`, 터치 무시).",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Events",
+      type: { summary: "(item: T | null, placement: CardPlacement | null) => void" },
     },
     control: false,
   },
@@ -360,6 +396,24 @@ export const timetableArgTypes = {
     ),
     type: { name: "function" },
     table: { category: "Events", type: { summary: "(cell: CellInfo) => void" } },
+    control: false,
+  },
+  onCellDoubleClick: {
+    description: bi(
+      "Double click on a cell's empty button (skipped on disabled cells). Same payload as `onCellClick`.",
+      "셀의 빈 영역 버튼을 더블클릭할 때 호출됩니다(비활성 셀 무시). 인자는 `onCellClick`과 같습니다.",
+    ),
+    type: { name: "function" },
+    table: { category: "Events", type: { summary: "(cell: CellInfo) => void" } },
+    control: false,
+  },
+  onHeaderClick: {
+    description: bi(
+      'Wraps column headers in buttons (keeps `role="table"` when used alone). Called with `(cell, { anchor, point, via, meta })`.',
+      '열 머리글을 버튼으로 감쌉니다(단독 사용 시 `role="table"` 유지). `(cell, { anchor, point, via, meta })`로 호출됩니다.',
+    ),
+    type: { name: "function" },
+    table: { category: "Events", type: { summary: "(cell: HeaderCell, info: HeaderActionInfo) => void" } },
     control: false,
   },
   getCellLabel: {

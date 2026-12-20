@@ -76,13 +76,14 @@ const columns = [
 
 ### 렌더링과 셀 스타일
 
-| Prop                 | 타입                                 | 기본값                      | 설명                                                   |
-| -------------------- | ------------------------------------ | --------------------------- | ------------------------------------------------------ |
-| `renderItem`         | `({ item, placement }) => ReactNode` | `item.title` 또는 `item.id` | 카드 내용 렌더러                                       |
-| `itemClassName`      | `(item) => string \| undefined`      | —                           | 일정의 카드와 기간 막대에 추가할 클래스                |
-| `cellClassName`      | `(cell, col) => string \| undefined` | —                           | 본문 셀에 추가할 클래스 (`isCellDisabled`와 병용 가능) |
-| `renderTime`         | `(row) => ReactNode`                 | `"HH:mm"`                   | 시간 축 라벨 렌더러                                    |
-| `renderColumnHeader` | `(cell) => ReactNode`                | `cell.label`                | 열 헤더 내용 렌더러                                    |
+| Prop                 | 타입                                          | 기본값                      | 설명                                                           |
+| -------------------- | --------------------------------------------- | --------------------------- | -------------------------------------------------------------- |
+| `activeItemId`       | `string \| null`                              | —                           | 지정한 일정의 모든 카드·기간 막대 제어형 강조 (`--active`)     |
+| `renderItem`         | `({ item, placement }) => ReactNode`          | `item.title` 또는 `item.id` | 카드 내용 렌더러                                               |
+| `itemClassName`      | `(item) => string \| undefined`               | —                           | 일정의 카드와 기간 막대에 추가할 클래스                        |
+| `cellClassName`      | `(cell, col) => string \| undefined`          | —                           | 본문 셀에 추가할 클래스 (`isCellDisabled`와 병용 가능)         |
+| `renderTime`         | `(row) => ReactNode`                          | `"HH:mm"`                   | 시간 축 라벨 렌더러                                            |
+| `renderColumnHeader` | `(cell, meta: ColumnHeaderMeta) => ReactNode` | `cell.label` (+ `+N` 배지)  | 열 헤더 렌더러 (`meta`: `{ barLanes, hiddenBars, itemCount }`) |
 
 > **주의:** 상호작용 모드(`onItemClick`, `onItemMove` 등)에서는 카드 자체가 `<button>`으로 렌더링됩니다. `renderItem` 안에 `<button>`이나 `<a href>` 같은 대화형 요소를 중첩하지 말고, 보조 액션이나 메뉴는 `onItemClick`과 `onItemContextMenu`로 여세요.
 
@@ -91,7 +92,9 @@ const columns = [
 | Prop                   | 타입                                         | 기본값  | 설명                                                         |
 | ---------------------- | -------------------------------------------- | ------- | ------------------------------------------------------------ |
 | `onItemClick`          | `(item, placement, info) => void`            | —       | 카드를 버튼으로 전환 (`info`: `anchor`, `point`, `via`)      |
+| `onItemDoubleClick`    | `(item, placement, info) => void`            | —       | 카드 더블클릭 콜백 (리사이즈 핸들 무시)                      |
 | `onItemContextMenu`    | `(item, placement, info) => void`            | —       | 우클릭, `ContextMenu` 키, `Shift+F10` 처리                   |
+| `onItemHover`          | `(item \| null, placement \| null) => void`  | —       | 카드·기간 막대 포인터 호버 변경 콜백 (터치 무시)             |
 | `onItemMove`           | `(event) => void`                            | —       | 포인터·키보드 이동 콜백 (제어 컴포넌트)                      |
 | `onItemResize`         | `(event) => void`                            | —       | 핸들·키보드 리사이즈 콜백 (`ItemChangeEvent`)                |
 | `onItemReorder`        | `(event: ItemReorderEvent<T>) => void`       | —       | 같은 셀 드래그·`Alt+ArrowUp/Down` 쌓임 `order` 변경 콜백     |
@@ -106,6 +109,8 @@ const columns = [
 | `canDropExternal`      | `(event: ExternalDropEvent) => DropResult`   | —       | 외부 드래그 호버 중 `false` 또는 거부 사유 반환              |
 | `externalDropDuration` | `number \| ((dt) => number)`                 | `step`  | 외부 드래그 미리보기·드롭 길이(분)                           |
 | `onCellClick`          | `(cell) => void`                             | —       | 빈 셀을 버튼으로 전환 (`{ column, row, start, end }`)        |
+| `onCellDoubleClick`    | `(cell) => void`                             | —       | 빈 셀 버튼 더블클릭 콜백 (비활성 셀 무시)                    |
+| `onHeaderClick`        | `(cell, info: HeaderActionInfo) => void`     | —       | 열 헤더 버튼 클릭 (`meta` 포함, 단독 시 `role="table"` 유지) |
 | `ref`                  | `Ref<ElasticTimetableHandle>`                | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn` |
 
 ### 가상화와 접근성

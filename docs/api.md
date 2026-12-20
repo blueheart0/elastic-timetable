@@ -76,37 +76,42 @@ const columns = [
 
 ### Rendering and cell styling
 
-| Prop                 | Type                                 | Default                   | Description                                                   |
-| -------------------- | ------------------------------------ | ------------------------- | ------------------------------------------------------------- |
-| `renderItem`         | `({ item, placement }) => ReactNode` | `item.title` or `item.id` | Card content renderer                                         |
-| `itemClassName`      | `(item) => string \| undefined`      | —                         | Extra class on an item's cards and duration bar               |
-| `cellClassName`      | `(cell, col) => string \| undefined` | —                         | Extra class on a body cell (pairs well with `isCellDisabled`) |
-| `renderTime`         | `(row) => ReactNode`                 | `"HH:mm"`                 | Time-axis label renderer                                      |
-| `renderColumnHeader` | `(cell) => ReactNode`                | `cell.label`              | Column header content renderer                                |
+| Prop                 | Type                                          | Default                     | Description                                                        |
+| -------------------- | --------------------------------------------- | --------------------------- | ------------------------------------------------------------------ |
+| `activeItemId`       | `string \| null`                              | —                           | Controlled highlight on all cards and bars of an item (`--active`) |
+| `renderItem`         | `({ item, placement }) => ReactNode`          | `item.title` or `item.id`   | Card content renderer                                              |
+| `itemClassName`      | `(item) => string \| undefined`               | —                           | Extra class on an item's cards and duration bar                    |
+| `cellClassName`      | `(cell, col) => string \| undefined`          | —                           | Extra class on a body cell (pairs well with `isCellDisabled`)      |
+| `renderTime`         | `(row) => ReactNode`                          | `"HH:mm"`                   | Time-axis label renderer                                           |
+| `renderColumnHeader` | `(cell, meta: ColumnHeaderMeta) => ReactNode` | `cell.label` (+ `+N` badge) | Header renderer; `meta` has `{ barLanes, hiddenBars, itemCount }`  |
 
 > **Note:** In interactive tables (`onItemClick`, `onItemMove`, etc.), each card renders as a `<button>`. Do not nest `<button>` or `<a href>` inside `renderItem`; open menus or secondary actions via `onItemClick` and `onItemContextMenu` instead.
 
 ### Interaction and editing
 
-| Prop                   | Type                                         | Default | Description                                                     |
-| ---------------------- | -------------------------------------------- | ------- | --------------------------------------------------------------- |
-| `onItemClick`          | `(item, placement, info) => void`            | —       | Makes cards buttons (`info`: `anchor`, `point`, `via`)          |
-| `onItemContextMenu`    | `(item, placement, info) => void`            | —       | Right click, `ContextMenu` key, or `Shift+F10`                  |
-| `onItemMove`           | `(event) => void`                            | —       | Pointer/keyboard move callback (controlled)                     |
-| `onItemResize`         | `(event) => void`                            | —       | Resize handle or keyboard resize callback (`ItemChangeEvent`)   |
-| `onItemReorder`        | `(event: ItemReorderEvent<T>) => void`       | —       | Same-cell drag or `Alt+ArrowUp/Down` stacking `order` callback  |
-| `canReorderItem`       | `(event: ItemReorderEvent<T>) => DropResult` | —       | Return `false` or a reason string to refuse a reorder position  |
-| `resizeEdges`          | `"end" \| "start" \| "both"`                 | `"end"` | Card edge(s) exposing resize handles                            |
-| `canDropItem`          | `(event) => DropResult`                      | —       | Return `false` or a refusal reason string while dragging        |
-| `canDragItem`          | `(item, kind) => boolean`                    | —       | Return `false` to lock an item                                  |
-| `isCellDisabled`       | `(cell, column) => boolean`                  | —       | Blocks empty-cell clicks and refuses drops/selections           |
-| `onRangeSelect`        | `(event: RangeSelectEvent) => void`          | —       | Empty-cell drag or `Shift+Arrow` range selection                |
-| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`    | —       | Return `false` or a reason string to refuse a range selection   |
-| `onExternalDrop`       | `(event: ExternalDropEvent) => void`         | —       | Accepts HTML5 `DragEvent` drops from outside                    |
-| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult`   | —       | Return `false` or a reason string during external drag hover    |
-| `externalDropDuration` | `number \| ((dt) => number)`                 | `step`  | Preview and drop duration (minutes) for external drags          |
-| `onCellClick`          | `(cell) => void`                             | —       | Makes empty cell space a button (`{ column, row, start, end }`) |
-| `ref`                  | `Ref<ElasticTimetableHandle>`                | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`    |
+| Prop                   | Type                                         | Default | Description                                                      |
+| ---------------------- | -------------------------------------------- | ------- | ---------------------------------------------------------------- |
+| `onItemClick`          | `(item, placement, info) => void`            | —       | Makes cards buttons (`info`: `anchor`, `point`, `via`)           |
+| `onItemDoubleClick`    | `(item, placement, info) => void`            | —       | Double click on a card (ignores resize handles)                  |
+| `onItemContextMenu`    | `(item, placement, info) => void`            | —       | Right click, `ContextMenu` key, or `Shift+F10`                   |
+| `onItemHover`          | `(item \| null, placement \| null) => void`  | —       | Pointer hover changes on cards or duration bars (ignores touch)  |
+| `onItemMove`           | `(event) => void`                            | —       | Pointer/keyboard move callback (controlled)                      |
+| `onItemResize`         | `(event) => void`                            | —       | Resize handle or keyboard resize callback (`ItemChangeEvent`)    |
+| `onItemReorder`        | `(event: ItemReorderEvent<T>) => void`       | —       | Same-cell drag or `Alt+ArrowUp/Down` stacking `order` callback   |
+| `canReorderItem`       | `(event: ItemReorderEvent<T>) => DropResult` | —       | Return `false` or a reason string to refuse a reorder position   |
+| `resizeEdges`          | `"end" \| "start" \| "both"`                 | `"end"` | Card edge(s) exposing resize handles                             |
+| `canDropItem`          | `(event) => DropResult`                      | —       | Return `false` or a refusal reason string while dragging         |
+| `canDragItem`          | `(item, kind) => boolean`                    | —       | Return `false` to lock an item                                   |
+| `isCellDisabled`       | `(cell, column) => boolean`                  | —       | Blocks empty-cell clicks and refuses drops/selections            |
+| `onRangeSelect`        | `(event: RangeSelectEvent) => void`          | —       | Empty-cell drag or `Shift+Arrow` range selection                 |
+| `canSelectRange`       | `(event: RangeSelectEvent) => DropResult`    | —       | Return `false` or a reason string to refuse a range selection    |
+| `onExternalDrop`       | `(event: ExternalDropEvent) => void`         | —       | Accepts HTML5 `DragEvent` drops from outside                     |
+| `canDropExternal`      | `(event: ExternalDropEvent) => DropResult`   | —       | Return `false` or a reason string during external drag hover     |
+| `externalDropDuration` | `number \| ((dt) => number)`                 | `step`  | Preview and drop duration (minutes) for external drags           |
+| `onCellClick`          | `(cell) => void`                             | —       | Makes empty cell space a button (`{ column, row, start, end }`)  |
+| `onCellDoubleClick`    | `(cell) => void`                             | —       | Double click on an empty cell button (skipped on disabled cells) |
+| `onHeaderClick`        | `(cell, info: HeaderActionInfo) => void`     | —       | Clickable header button with `meta` (keeps `role="table"` alone) |
+| `ref`                  | `Ref<ElasticTimetableHandle>`                | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`     |
 
 ### Virtualization and accessibility
 

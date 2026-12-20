@@ -2,10 +2,14 @@
   import {
     applyItemReorder,
     type CardPlacement,
+    type CellInfo,
     type ColumnDef,
+    type ColumnHeaderMeta,
     type ElasticTimetableHandle,
     type ExternalDropEvent,
+    type HeaderActionInfo,
     type HeaderCell,
+    type ItemActionInfo,
     type ItemChangeEvent,
     type ItemReorderEvent,
     type RangeSelectEvent,
@@ -24,7 +28,11 @@
     onRangeSelect,
     onExternalDrop,
     onItemClick,
+    onItemDoubleClick,
+    onItemHover,
     onCellClick,
+    onCellDoubleClick,
+    onHeaderClick,
     onItemContextMenu,
   }: {
     mode?:
@@ -34,12 +42,18 @@
       | "a11y"
       | "guards"
       | "overnight"
-      | "reorder";
+      | "reorder"
+      | "a2"
+      | "a2-slot";
     onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
     onRangeSelect?: (event: RangeSelectEvent) => void;
     onExternalDrop?: (event: ExternalDropEvent) => void;
     onItemClick?: () => void;
+    onItemDoubleClick?: (item: TimetableItem, placement: CardPlacement, info: ItemActionInfo) => void;
+    onItemHover?: (item: TimetableItem | null, placement: CardPlacement | null) => void;
     onCellClick?: () => void;
+    onCellDoubleClick?: (cell: CellInfo) => void;
+    onHeaderClick?: (cell: HeaderCell, info: HeaderActionInfo) => void;
     onItemContextMenu?: () => void;
   } = $props();
 
@@ -77,6 +91,13 @@
     { id: "r2", column: "a", start: "09:00", end: "09:30", order: 1, title: "Second" },
     { id: "r3", column: "a", start: "09:00", end: "09:30", order: 2, title: "Third" },
   ]);
+
+  const a2Items: Booking[] = [
+    { id: "1", column: "a", start: "09:00", end: "09:50", title: "One" },
+    { id: "2", column: "a", start: "09:00", end: "09:50", title: "Two" },
+    { id: "3", column: "a", start: "09:10", end: "09:50", title: "Three" },
+    { id: "4", column: "b", start: "09:00", end: "09:30", title: "Four" },
+  ];
 
   const slotItems: Booking[] = [
     { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim" },
@@ -184,6 +205,30 @@
     onItemReorder={handleReorder}
     canReorderItem={(e) => (e.toIndex === 0 && e.item.id === "r3" ? "Pinned top" : true)}
   />
+{:else if mode === "a2"}
+  <main>
+    <ElasticTimetable
+      items={a2Items}
+      columns={nested}
+      start="09:00"
+      end="10:00"
+      step={10}
+      maxBarLanes={1}
+      activeItemId="1"
+      isCellDisabled={(cell) => cell.column === "b" && cell.row === 3}
+      onItemHover={(it, p) => onItemHover?.(it, p)}
+      onItemDoubleClick={(it, p, info) => onItemDoubleClick?.(it, p, info)}
+      onCellDoubleClick={(cell) => onCellDoubleClick?.(cell)}
+      onHeaderClick={(cell, info) => onHeaderClick?.(cell, info)}
+      onItemResize={() => {}}
+    />
+  </main>
+{:else if mode === "a2-slot"}
+  <ElasticTimetable items={a2Items} columns={nested} start="09:00" end="10:00" step={10} maxBarLanes={1}>
+    {#snippet columnHeader(cell: HeaderCell, meta: ColumnHeaderMeta)}
+      <span class="svelte-meta">{cell.label}:{meta.itemCount}:{meta.hiddenBars}</span>
+    {/snippet}
+  </ElasticTimetable>
 {:else if mode === "overnight"}
   <ElasticTimetable
     items={overnightItems}

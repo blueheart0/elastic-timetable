@@ -7,11 +7,13 @@ import {
   columnMinExpr,
   columnTrack,
   computeCardCapabilities,
+  computeColumnHeaderMeta,
   computeDragPreview,
   computeGuardedCanDrop,
   computeRowsToRender,
   defaultGetCellLabel,
   defaultGetItemText,
+  defaultHiddenBarsLabel,
   findRowForTime,
   formatCssLength,
   indexPlacements,
@@ -92,7 +94,34 @@ describe("view helpers", () => {
     const indexed = indexPlacements(layout);
     expect(indexed.cardsByCell.get("0:0")?.map((p) => p.itemId)).toEqual(["2", "1"]);
     expect(indexed.cardsByRow.get(0)).toHaveLength(2);
+    expect([...(indexed.rowsByItem.get("1") ?? [])]).toEqual([0]);
     expect(indexed.bars).toHaveLength(1);
+
+    const repeatLayout = computeLayout([items[0]!], [colA, colB], {
+      start: "09:00",
+      end: "10:00",
+      step: 10,
+      mode: "repeat",
+    });
+    expect([...(indexPlacements(repeatLayout).rowsByItem.get("1") ?? [])]).toEqual([0, 1, 2]);
+
+    const overnightLayout = computeLayout(
+      [{ id: "ov", column: "a", start: "22:00", end: "02:00" }],
+      [
+        {
+          id: "d1",
+          label: "Day 1",
+          children: [{ id: "a", label: "A" }],
+        },
+        {
+          id: "d2",
+          label: "Day 2",
+          children: [{ id: "b", label: "B" }],
+        },
+      ],
+      { start: "00:00", end: "24:00", step: 120 },
+    );
+    expect([...(indexPlacements(overnightLayout).rowsByItem.get("ov") ?? [])].sort((x, y) => x - y)).toEqual([0, 11]);
 
     expect(computeRowsToRender(5, 10, 2, 12)).toEqual([2, 5, 6, 7, 8, 9, 12]);
     expect(computeRowsToRender(5, 8, 6, 6)).toEqual([5, 6, 7]);
@@ -142,6 +171,63 @@ describe("view helpers", () => {
       canResizeStart: false,
       canResizeEnd: false,
     });
+  });
+
+  it("computes column header meta across leaf and nested groups and formats hidden-bar labels", () => {
+    const columns = [
+      {
+        id: "d1",
+        label: "Day 1",
+        children: [
+          { id: "a", label: "Room A" },
+          { id: "b", label: "Room B" },
+        ],
+      },
+      { id: "d2", label: "Day 2", children: [{ id: "c", label: "Room C" }] },
+    ];
+    const items = [
+      { id: "1", column: "a", start: "09:00", end: "10:00" },
+      { id: "2", column: "a", start: "09:00", end: "10:00" },
+      { id: "3", column: "a", start: "09:10", end: "10:00" },
+      { id: "4", column: "b", start: "09:00", end: "09:30" },
+    ];
+    const capped = computeLayout(items, columns, {
+      start: "09:00",
+      end: "11:00",
+      step: 10,
+      mode: "start",
+      maxBarLanes: 1,
+    });
+    const meta = computeColumnHeaderMeta(capped);
+    expect(meta.get("a")).toEqual({ barLanes: 1, hiddenBars: 2, itemCount: 3 });
+    expect(meta.get("b")).toEqual({ barLanes: 1, hiddenBars: 0, itemCount: 1 });
+    expect(meta.get("c")).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 0 });
+    expect(meta.get("d1")).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
+    expect(meta.get("d2")).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 0 });
+
+    const repeat = computeLayout(
+      [
+        { id: "r1", column: "a", start: "09:00", end: "09:30" },
+        { id: "ov", column: "b", start: "23:00", end: "01:00" },
+      ],
+      [
+        { id: "d1", children: [{ id: "a" }, { id: "b" }] },
+        { id: "d2", children: [{ id: "c" }, { id: "d" }] },
+      ],
+      { start: "00:00", end: "24:00", step: 15, mode: "repeat" },
+    );
+    const repeatMeta = computeColumnHeaderMeta(repeat);
+    expect(repeatMeta.get("a")?.itemCount).toBe(1);
+    expect(repeatMeta.get("b")?.itemCount).toBe(1);
+    expect(repeatMeta.get("d")?.itemCount).toBe(1);
+    expect(repeatMeta.get("d1")?.itemCount).toBe(2);
+    expect(repeatMeta.get("d2")?.itemCount).toBe(1);
+
+    const flat = computeLayout([], [{ id: "solo" }], { start: "09:00", end: "10:00", step: 30 });
+    expect(computeColumnHeaderMeta(flat).get("solo")).toEqual({ barLanes: 0, hiddenBars: 0, itemCount: 0 });
+
+    expect(defaultHiddenBarsLabel(1)).toBe("+1 hidden duration bar");
+    expect(defaultHiddenBarsLabel(3)).toBe("+3 hidden duration bars");
   });
 
   it("guards drops against clipped ends and disabled cells, and builds drag previews", () => {

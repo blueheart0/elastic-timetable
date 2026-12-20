@@ -14,6 +14,7 @@
 ### Added
 
 - React 19·Vue 3.5+(`@item-reorder`)·Svelte 5 공통으로 같은 셀 카드 `order` 드래그·키보드 재정렬(`onItemReorder`, `canReorderItem`, `ItemReorderEvent`, `applyItemReorder`), `.et-drop-line` 삽입선, `Alt+ArrowUp`/`Alt+ArrowDown` 단축키, 재정렬 전용 픽업 모드, Storybook `E9SameCellReorder` 스토리 및 동작 명세 `V9`를 추가했습니다.
+- 카드 ↔ 기간 막대 / 야간 연장 호버·포커스 하이라이트 연동(`activeItemId`, `.et-card--linked`, `.et-card--active`, `.et-bar--linked`, `.et-bar--active`, `--et-active-border`, `--et-active-bg`), `ColumnHeaderMeta`(`{ barLanes, hiddenBars, itemCount }`)와 기본 `+N` `.et-header-badge`, 그리고 `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover` 콜백을 React 19·Vue 3.5+·Svelte 5에 동등하게 추가했습니다(동작 명세 `V10`, Storybook `V10LinkedHighlightAndCallbacks`).
 
 ### Changed
 

@@ -4,6 +4,7 @@ import {
   type CardPlacement,
   type CellInfo,
   type ColumnDef,
+  type ColumnHeaderMeta,
   computeLayout,
   DEFAULT_VIRTUALIZE_THRESHOLD,
   type DragMessage,
@@ -12,6 +13,7 @@ import {
   type ElasticTimetableHandle,
   type ExternalDropEvent,
   formatMinutes,
+  type HeaderActionInfo,
   type HeaderCell,
   type ItemActionInfo,
   type ItemChangeEvent,
@@ -33,15 +35,18 @@ import {
   buildGridColumnStyles,
   clampPosition,
   computeCardCapabilities,
+  computeColumnHeaderMeta,
   computeDragPreview,
   computeGuardedCanDrop,
   computeRowsToRender,
   defaultGetCellLabel,
   defaultGetItemText,
+  defaultHiddenBarsLabel,
   type ExternalDragState,
   findRowForTime,
   type GridPosition,
   type GridShape,
+  type HoveredItemTarget,
   indexPlacements,
   isElementRtl,
   nextPosition,
@@ -51,7 +56,9 @@ import {
   positionKey,
   type ReorderPreview,
   resolveExternalDrag,
+  resolveItemTarget,
   sameExternalDragState,
+  sameHoveredTarget,
   scrollKeyboardDragPreviewIntoView,
   scrollToColumn as scrollToColumnDom,
   scrollToRow as scrollToRowDom,
@@ -67,9 +74,11 @@ import {
   type MouseEvent,
   memo,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   type Ref,
   useCallback,
   useDeferredValue,
+  useEffect,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -91,6 +100,8 @@ export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOp
   readonly ref?: Ref<ElasticTimetableHandle>;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
+  /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
+  readonly activeItemId?: string | null;
   readonly virtualize?: VirtualizeOption;
   readonly virtualizeThreshold?: number;
   readonly findInPage?: boolean;
@@ -100,9 +111,11 @@ export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOp
   readonly cellClassName?: (cell: CellInfo, column: LeafColumn) => string | undefined;
   readonly isCellDisabled?: (cell: CellInfo, column: LeafColumn) => boolean;
   readonly renderTime?: (row: Row) => ReactNode;
-  readonly renderColumnHeader?: (cell: HeaderCell) => ReactNode;
+  readonly renderColumnHeader?: (cell: HeaderCell, meta: ColumnHeaderMeta) => ReactNode;
   readonly onItemClick?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
+  readonly onItemDoubleClick?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
   readonly onItemContextMenu?: (item: T, placement: CardPlacement, info: ItemActionInfo) => void;
+  readonly onItemHover?: (item: T | null, placement: CardPlacement | null) => void;
   readonly onItemMove?: (event: ItemChangeEvent<T>) => void;
   readonly onItemResize?: (event: ItemChangeEvent<T>) => void;
   readonly onItemReorder?: (event: ItemReorderEvent<T>) => void;
@@ -112,6 +125,8 @@ export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOp
   readonly canDragItem?: (item: T, kind: EditKind) => boolean;
   readonly getDragMessage?: (message: DragMessage<T>) => string;
   readonly onCellClick?: (cell: CellInfo) => void;
+  readonly onCellDoubleClick?: (cell: CellInfo) => void;
+  readonly onHeaderClick?: (cell: HeaderCell, info: HeaderActionInfo) => void;
   readonly onRangeSelect?: (event: RangeSelectEvent) => void;
   readonly canSelectRange?: (event: RangeSelectEvent) => DropResult;
   readonly onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -127,7 +142,20 @@ export interface ElasticTimetableProps<T extends TimetableItem> extends LayoutOp
 const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<T>): ReactNode =>
   defaultGetItemText(item);
 const defaultRenderTime = (row: Row): ReactNode => formatMinutes(row.start);
-const defaultRenderColumnHeader = (cell: HeaderCell): ReactNode => cell.label;
+const defaultRenderColumnHeader = (cell: HeaderCell, meta: ColumnHeaderMeta): ReactNode => {
+  if (!cell.isLeaf || meta.hiddenBars <= 0) return cell.label;
+  const label = defaultHiddenBarsLabel(meta.hiddenBars);
+  return (
+    <>
+      {cell.label}
+      <span className="et-header-badge" data-hidden-bars={meta.hiddenBars} title={label}>
+        <span aria-hidden="true">+{meta.hiddenBars}</span>
+        <span className="et-sr-only"> ({label})</span>
+      </span>
+    </>
+  );
+};
+const EMPTY_HEADER_META: ColumnHeaderMeta = { barLanes: 0, hiddenBars: 0, itemCount: 0 };
 
 // useLayoutEffect warns during server rendering; sticky header measurements only run in the browser.
 const useIsomorphicLayoutEffect = typeof document === "undefined" ? () => {} : useLayoutEffect;
@@ -144,6 +172,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     maxBarLanes,
     nextDayColumn,
     now,
+    activeItemId,
     virtualize = "auto",
     virtualizeThreshold = DEFAULT_VIRTUALIZE_THRESHOLD,
     renderItem = defaultRenderItem,
@@ -155,7 +184,9 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     findInPage = true,
     getItemText = defaultGetItemText,
     onItemClick,
+    onItemDoubleClick,
     onItemContextMenu,
+    onItemHover,
     onItemMove,
     onItemResize,
     onItemReorder,
@@ -165,6 +196,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     canDragItem,
     getDragMessage,
     onCellClick,
+    onCellDoubleClick,
+    onHeaderClick,
     onRangeSelect,
     canSelectRange,
     onExternalDrop,
@@ -195,7 +228,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     () => (now === null || now === undefined ? -1 : findRowForTime(layout.rows, now)),
     [now, layout.rows],
   );
-  const { cardsByCell, cardsByRow, bars } = useMemo(() => indexPlacements(layout), [layout]);
+  const { cardsByCell, cardsByRow, rowsByItem, bars } = useMemo(() => indexPlacements(layout), [layout]);
+  const headerMeta = useMemo(() => computeColumnHeaderMeta(layout), [layout]);
 
   const rowCount = layout.rows.length;
   const columnCount = layout.columns.length;
@@ -215,11 +249,13 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
 
   const itemTargets =
     onItemClick !== undefined ||
+    onItemDoubleClick !== undefined ||
     onItemContextMenu !== undefined ||
     onItemMove !== undefined ||
     onItemResize !== undefined ||
     onItemReorder !== undefined;
-  const interactive = onCellClick !== undefined || onRangeSelect !== undefined || itemTargets;
+  const cellTargets = onCellClick !== undefined || onCellDoubleClick !== undefined;
+  const interactive = cellTargets || onRangeSelect !== undefined || itemTargets;
   const isRtl = useCallback(() => isElementRtl(rootRef.current), []);
 
   const layoutOptions = useMemo(
@@ -317,17 +353,60 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
       rowCount,
       columnCount,
       pageSize: PAGE_ROWS,
-      targets: (row, column) =>
-        targetCount(cardsByCell.get(`${row}:${column}`)?.length ?? 0, onCellClick !== undefined, itemTargets),
+      targets: (row, column) => targetCount(cardsByCell.get(`${row}:${column}`)?.length ?? 0, cellTargets, itemTargets),
     }),
-    [rowCount, columnCount, cardsByCell, onCellClick, itemTargets],
+    [rowCount, columnCount, cardsByCell, cellTargets, itemTargets],
   );
   const [, setFocusRequest] = useState(0);
   const [focusPos, setFocusPos] = useState<GridPosition | null>(null);
+  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const lastHoverRef = useRef<HoveredItemTarget<T> | null>(null);
+  const onItemHoverRef = useRef(onItemHover);
+  onItemHoverRef.current = onItemHover;
+  const linkedItemId = hoveredItemId ?? focusedItemId;
   const active = interactive
     ? clampPosition(focusPos ?? { row: Math.max(0, nowRow), column: 0, index: 0 }, shape)
     : null;
   const moveFocus = useRef(false);
+
+  const setHoverTarget = useCallback((next: HoveredItemTarget<T> | null) => {
+    if (sameHoveredTarget(lastHoverRef.current, next)) return;
+    lastHoverRef.current = next;
+    setHoveredItemId(next ? next.item.id : null);
+    onItemHoverRef.current?.(next ? next.item : null, next ? next.placement : null);
+  }, []);
+
+  useEffect(() => {
+    if (hoveredItemId !== null && !itemById.has(hoveredItemId)) setHoverTarget(null);
+    if (focusedItemId !== null && !itemById.has(focusedItemId)) setFocusedItemId(null);
+  }, [itemById, hoveredItemId, focusedItemId, setHoverTarget]);
+
+  const onPointerOver = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === "touch") return;
+      setHoverTarget(resolveItemTarget(rootRef.current, event.target, layout, itemById, cardsByCell));
+    },
+    [layout, itemById, cardsByCell, setHoverTarget],
+  );
+  const onPointerOut = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === "touch" || lastHoverRef.current === null) return;
+      const related = event.relatedTarget;
+      if (related instanceof Node && rootRef.current?.contains(related)) {
+        if (resolveItemTarget(rootRef.current, related, layout, itemById, cardsByCell)) return;
+      }
+      setHoverTarget(null);
+    },
+    [layout, itemById, cardsByCell, setHoverTarget],
+  );
+  const onPointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.pointerType === "touch") return;
+      setHoverTarget(null);
+    },
+    [setHoverTarget],
+  );
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
@@ -385,13 +464,20 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   );
   const onBlur = useCallback(
     (event: FocusEvent<HTMLDivElement>) => {
-      edit.onBlur(event.target, event.relatedTarget, event.currentTarget);
-      rangeSelect.onBlur(event.target, event.relatedTarget);
+      if (edit.editable || onRangeSelect) {
+        edit.onBlur(event.target, event.relatedTarget, event.currentTarget);
+        rangeSelect.onBlur(event.target, event.relatedTarget);
+      }
+      const related = event.relatedTarget;
+      if (!(related instanceof Node && event.currentTarget.contains(related))) setFocusedItemId(null);
     },
-    [edit, rangeSelect],
+    [edit, rangeSelect, onRangeSelect],
   );
   const onFocus = useCallback((event: FocusEvent<HTMLDivElement>) => {
-    const pos = parsePosition((event.target as HTMLElement).closest<HTMLElement>("[data-et-pos]")?.dataset.etPos);
+    const target = event.target as HTMLElement;
+    const card = target.closest<HTMLElement>(".et-card[data-item]");
+    setFocusedItemId(card?.dataset.item ?? null);
+    const pos = parsePosition(target.closest<HTMLElement>("[data-et-pos]")?.dataset.etPos);
     if (pos) {
       setFocusPos((prev) =>
         prev && positionKey(prev.row, prev.column, prev.index) === positionKey(pos.row, pos.column, pos.index)
@@ -422,8 +508,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     const line = cardsByCell.get(`${prev.row}:${prev.columnIndex}`)?.indexOf(prev) ?? 0;
     edit.pendingFocus.current = null;
     moveFocus.current = true;
-    setFocusPos({ row: prev.row, column: prev.columnIndex, index: (onCellClick ? 1 : 0) + line });
-  }, [layout, edit.pendingFocus, itemById, cardsByCell, onCellClick]);
+    setFocusPos({ row: prev.row, column: prev.columnIndex, index: (cellTargets ? 1 : 0) + line });
+  }, [layout, edit.pendingFocus, itemById, cardsByCell, cellTargets]);
 
   const scrollToRow = useCallback(
     (rowIndex: number, options?: Pick<ScrollToOptions, "block" | "behavior">) =>
@@ -443,7 +529,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         if (!card) return false;
         const line = cardsByCell.get(`${card.row}:${card.columnIndex}`)?.indexOf(card) ?? 0;
         moveFocus.current = true;
-        setFocusPos({ row: card.row, column: card.columnIndex, index: (onCellClick ? 1 : 0) + line });
+        setFocusPos({ row: card.row, column: card.columnIndex, index: (cellTargets ? 1 : 0) + line });
         setFocusRequest((n) => n + 1);
         return true;
       },
@@ -451,7 +537,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
       scrollToNow: (options) => (nowRow >= 0 ? scrollToRow(nowRow, options) : false),
       scrollToColumn: (columnId, options) => scrollToColumnDom(rootRef.current, cornerRef.current, columnId, options),
     }),
-    [itemTargets, layout, cardsByCell, onCellClick, scrollToRow, nowRow],
+    [itemTargets, layout, cardsByCell, cellTargets, scrollToRow, nowRow],
   );
 
   const dropAnchorRef = useRef<HTMLSpanElement>(null);
@@ -487,6 +573,8 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
     layout.header.filter((h) => h.headerRow === level),
   );
 
+  const activeItemRows = activeItemId ? rowsByItem.get(activeItemId) : undefined;
+  const linkedItemRows = linkedItemId ? rowsByItem.get(linkedItemId) : undefined;
   const rowsToRender = computeRowsToRender(first, last, active?.row, pinned?.row);
   const bodyRows: ReactNode[] = [];
   for (const r of rowsToRender) {
@@ -513,16 +601,21 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         isCellDisabled={isCellDisabled}
         renderTime={renderTime}
         onItemClick={onItemClick}
+        onItemDoubleClick={onItemDoubleClick}
         onCellClick={onCellClick}
+        onCellDoubleClick={onCellDoubleClick}
         getCellLabel={getCellLabel}
         interactive={interactive}
         cardsFocusable={itemTargets}
+        cellTargets={cellTargets}
         movable={onItemMove !== undefined}
         resizable={onItemResize !== undefined}
         reorderable={onItemReorder !== undefined}
         resizeEdges={resizeEdges}
         canDragItem={canDragItem}
         draggingItemId={session?.item.id}
+        rowActiveItemId={activeItemId && activeItemRows?.has(row.index) ? activeItemId : undefined}
+        rowLinkedItemId={linkedItemId && linkedItemRows?.has(row.index) ? linkedItemId : undefined}
         reorderPreview={
           session && !session.outside && session.reorderPreview?.row === row.index ? session.reorderPreview : null
         }
@@ -574,7 +667,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
   );
 
   const grid = (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the role is "table" or "grid" (set below); the handlers are only attached for "grid", which is interactive.
+    // biome-ignore lint/a11y/noStaticElementInteractions: the role is "table" or "grid" (set below); pointer hover handlers only mirror visual link state and do not capture focus or clicks.
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-label is supported by both "table" and "grid"; the rule cannot see the role through the expression.
     <div
       ref={rootRef}
@@ -587,6 +680,7 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         session && `et--${session.kind}`,
         session?.kind === "resize" && (session.edge === "start" ? "et--resize-start" : "et--resize-end"),
         rangeSelect.session && "et--selecting",
+        externalDrag && "et--external-dragging",
         ((session && (!session.allowed || session.outside)) ||
           (rangeSelect.session && (!rangeSelect.session.allowed || rangeSelect.session.outside)) ||
           (externalDrag && !externalDrag.allowed)) &&
@@ -608,7 +702,10 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
           : undefined
       }
       onFocus={interactive ? onFocus : undefined}
-      onBlur={edit.editable || onRangeSelect ? onBlur : undefined}
+      onBlur={interactive || edit.editable || onRangeSelect ? onBlur : undefined}
+      onPointerOver={onPointerOver}
+      onPointerOut={onPointerOut}
+      onPointerLeave={onPointerLeave}
       onPointerDown={
         edit.editable || onItemContextMenu || onRangeSelect
           ? (event) => {
@@ -641,26 +738,54 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
               <span className="et-sr-only">{timeColumnLabel}</span>
             </div>
           )}
-          {cells.map((cell) => (
-            <div
-              key={cell.id}
-              role="columnheader"
-              className={cell.isLeaf ? "et-header et-header--leaf" : "et-header et-header--group"}
-              data-column={cell.id}
-              data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
-              data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
-              aria-colindex={virtual ? bodyColumn(cell.columnStart) : undefined}
-              aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
-              aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
-              style={{
-                gridRow: `${cell.headerRow + 1} / span ${cell.rowSpan}`,
-                gridColumn: `${bodyColumn(cell.columnStart)} / span ${cell.columnSpan}`,
-                ...(cell.headerRow > 0 ? { top: `var(--_et-header-top-${cell.headerRow}, 0px)` } : {}),
-              }}
-            >
-              {renderColumnHeader(cell)}
-            </div>
-          ))}
+          {cells.map((cell) => {
+            const meta = headerMeta.get(cell.id) ?? EMPTY_HEADER_META;
+            const headerClasses = [
+              "et-header",
+              cell.isLeaf ? "et-header--leaf" : "et-header--group",
+              onHeaderClick && "et-header--clickable",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            const headerContent = renderColumnHeader(cell, meta);
+            return (
+              <div
+                key={cell.id}
+                role="columnheader"
+                className={headerClasses}
+                data-column={cell.id}
+                data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
+                data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
+                aria-colindex={virtual ? bodyColumn(cell.columnStart) : undefined}
+                aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
+                aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
+                style={{
+                  gridRow: `${cell.headerRow + 1} / span ${cell.rowSpan}`,
+                  gridColumn: `${bodyColumn(cell.columnStart)} / span ${cell.columnSpan}`,
+                  ...(cell.headerRow > 0 ? { top: `var(--_et-header-top-${cell.headerRow}, 0px)` } : {}),
+                }}
+              >
+                {onHeaderClick ? (
+                  <button
+                    type="button"
+                    className="et-header-button"
+                    onClick={(event) =>
+                      onHeaderClick(cell, {
+                        anchor: event.currentTarget,
+                        point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                        via: event.detail === 0 ? "keyboard" : "pointer",
+                        meta,
+                      })
+                    }
+                  >
+                    {headerContent}
+                  </button>
+                ) : (
+                  headerContent
+                )}
+              </div>
+            );
+          })}
         </div>
       ))}
 
@@ -672,12 +797,21 @@ export function ElasticTimetable<T extends TimetableItem>(props: ElasticTimetabl
         }
         const item = itemClassName && itemById.get(p.itemId);
         const extra = item ? itemClassName(item) : undefined;
+        const barClasses = [
+          "et-bar",
+          linkedItemId === p.itemId && "et-bar--linked",
+          activeItemId === p.itemId && "et-bar--active",
+          extra,
+        ]
+          .filter(Boolean)
+          .join(" ");
         return (
           <div
             key={`bar:${p.itemId}:${p.column}:${p.carriedOver ? "next" : "same"}`}
-            className={extra ? `et-bar ${extra}` : "et-bar"}
+            className={barClasses}
             aria-hidden="true"
             data-item={p.itemId}
+            data-carried-over={p.carriedOver ? "" : undefined}
             style={
               {
                 gridRow: `${bodyRow(p.rowStart)} / ${bodyRow(p.rowEnd) + 1}`,
@@ -800,17 +934,22 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
   readonly renderTime: (row: Row) => ReactNode;
   readonly onItemClick: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
+  readonly onItemDoubleClick: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
   readonly cardsFocusable: boolean;
+  readonly cellTargets: boolean;
   readonly movable: boolean;
   readonly resizable: boolean;
   readonly reorderable: boolean;
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly draggingItemId: string | undefined;
+  readonly rowActiveItemId: string | undefined;
+  readonly rowLinkedItemId: string | undefined;
   readonly reorderPreview: ReorderPreview | null;
   readonly describedBy: string | undefined;
   readonly pinColumn: number;
   readonly onCellClick: ((cell: CellInfo) => void) | undefined;
+  readonly onCellDoubleClick: ((cell: CellInfo) => void) | undefined;
   readonly getCellLabel: (cell: CellInfo, column: LeafColumn) => string;
   readonly interactive: boolean;
   readonly activeColumn: number;
@@ -836,17 +975,22 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     isCellDisabled,
     renderTime,
     onItemClick,
+    onItemDoubleClick,
     cardsFocusable,
+    cellTargets,
     movable,
     resizable,
     reorderable,
     resizeEdges,
     canDragItem,
     draggingItemId,
+    rowActiveItemId,
+    rowLinkedItemId,
     reorderPreview,
     describedBy,
     pinColumn,
     onCellClick,
+    onCellDoubleClick,
     getCellLabel,
     interactive,
     activeColumn,
@@ -889,8 +1033,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     nextColumn = column.index + 1;
     const isActiveCell = c === activeColumn;
     const tabIndexOf = (index: number) => (isActiveCell && index === activeIndex ? 0 : -1);
-    const focusSelf = interactive && targetCount(cellCards.length, onCellClick !== undefined, cardsFocusable) === 0;
-    const cardOffset = onCellClick ? 1 : 0;
+    const focusSelf = interactive && targetCount(cellCards.length, cellTargets, cardsFocusable) === 0;
+    const cardOffset = cellTargets ? 1 : 0;
     cells.push(
       // biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-colindex is supported by both "cell" and "gridcell"; the rule cannot see the role through the expression.
       <div
@@ -914,7 +1058,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
           } as CSSProperties
         }
       >
-        {onCellClick && (
+        {cellTargets && (
           <button
             type="button"
             className="et-cell-hit"
@@ -923,8 +1067,15 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
             tabIndex={tabIndexOf(0)}
             data-et-pos={positionKey(row.index, c, 0)}
             onClick={() => {
-              if (!disabled) onCellClick(info);
+              if (!disabled) onCellClick?.(info);
             }}
+            onDoubleClick={
+              onCellDoubleClick
+                ? () => {
+                    if (!disabled) onCellDoubleClick(info);
+                  }
+                : undefined
+            }
           />
         )}
         {cellCards.map((placement, line) => {
@@ -933,6 +1084,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
           const classes = ["et-card"];
           if (!placement.isFirst) classes.push("et-card--continued");
           if (!placement.isLast) classes.push("et-card--continues");
+          if (rowLinkedItemId === placement.itemId) classes.push("et-card--linked");
+          if (rowActiveItemId === placement.itemId) classes.push("et-card--active");
           const extra = itemClassName?.(item);
           if (extra) classes.push(extra);
           const content = (
@@ -973,6 +1126,18 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
                   point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
                   via: event.detail === 0 ? "keyboard" : "pointer",
                 })
+              }
+              onDoubleClick={
+                onItemDoubleClick
+                  ? (event) => {
+                      if (event.target instanceof Element && event.target.closest("[data-et-resize]")) return;
+                      onItemDoubleClick(item, placement, {
+                        anchor: event.currentTarget,
+                        point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                        via: event.detail === 0 ? "keyboard" : "pointer",
+                      });
+                    }
+                  : undefined
               }
             >
               {canResizeStart && (

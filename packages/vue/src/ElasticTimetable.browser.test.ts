@@ -726,4 +726,155 @@ describe("Vue ElasticTimetable in Chromium", () => {
     expect(cardIds()).toEqual(["r2", "r1", "r3"]);
     expect((document.activeElement as HTMLElement)?.dataset.item).toBe("r3");
   });
+
+  it("supports highlight sync, bar hover, activeItemId, hiddenBars header meta/badge, and fine-grained callbacks", async () => {
+    const hover = vi.fn();
+    const itemDbl = vi.fn();
+    const cellDbl = vi.fn();
+    const hdrClick = vi.fn();
+    const activeId = ref<string | null>("1");
+    const busy = ref<Booking[]>([
+      { id: "1", column: "a", start: "09:00", end: "09:50", title: "One" },
+      { id: "2", column: "a", start: "09:00", end: "09:50", title: "Two" },
+      { id: "3", column: "a", start: "09:10", end: "09:50", title: "Three" },
+      { id: "4", column: "b", start: "09:00", end: "09:30", title: "Four" },
+    ]);
+    const nested = [
+      {
+        id: "d1",
+        label: "Day 1",
+        children: [
+          { id: "a", label: "Room A" },
+          { id: "b", label: "Room B" },
+        ],
+      },
+    ];
+    const App = defineComponent({
+      setup: () => () =>
+        h("main", [
+          h(ElasticTimetable, {
+            items: busy.value,
+            columns: nested,
+            start: "09:00",
+            end: "10:00",
+            step: 10,
+            maxBarLanes: 1,
+            activeItemId: activeId.value,
+            isCellDisabled: (cell) => cell.column === "b" && cell.row === 3,
+            onItemHover: hover,
+            onItemDoubleClick: itemDbl,
+            onCellDoubleClick: cellDbl,
+            onHeaderClick: hdrClick,
+            onItemResize: () => {},
+          }),
+        ]),
+    });
+
+    render(App);
+    await nextTick();
+
+    expect(document.querySelector('.et-card[data-item="1"]')?.classList.contains("et-card--active")).toBe(true);
+    expect(document.querySelector('.et-bar[data-item="1"]')?.classList.contains("et-bar--active")).toBe(true);
+    expect(
+      document.querySelector('.et-header[data-column="a"] .et-header-badge')?.getAttribute("data-hidden-bars"),
+    ).toBe("2");
+    expect((await axe.run(document.querySelector(".et") as HTMLElement)).violations).toEqual([]);
+
+    const root = document.querySelector(".et") as HTMLElement;
+    const bar = document.querySelector('.et-bar[data-item="1"]') as HTMLElement;
+    const card = document.querySelector('.et-card[data-item="1"]') as HTMLElement;
+
+    bar.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "touch" }));
+    expect(hover).not.toHaveBeenCalled();
+
+    bar.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await nextTick();
+    expect(document.querySelector('.et-card[data-item="1"]')?.classList.contains("et-card--linked")).toBe(true);
+    expect(hover).toHaveBeenCalledTimes(1);
+    expect(hover.mock.calls[0]?.[0]?.id).toBe("1");
+
+    // Moving from bar to its card keeps hover without emitting null in between.
+    bar.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse", relatedTarget: card }));
+    card.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await nextTick();
+    expect(hover).toHaveBeenCalledTimes(1);
+
+    // Touch pointerleave is ignored; mouse pointerleave clears hover state.
+    root.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false, pointerType: "touch" }));
+    expect(hover).toHaveBeenCalledTimes(1);
+    root.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false, pointerType: "mouse" }));
+    await nextTick();
+    expect(hover).toHaveBeenLastCalledWith(null, null);
+
+    card.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await nextTick();
+    bar.dispatchEvent(
+      new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse", relatedTarget: document.body }),
+    );
+    await nextTick();
+    expect(hover).toHaveBeenLastCalledWith(null, null);
+
+    card.focus();
+    await nextTick();
+    expect(document.querySelector('.et-bar[data-item="1"]')?.classList.contains("et-bar--linked")).toBe(true);
+    (card.querySelector("[data-et-resize]") as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    expect(itemDbl).not.toHaveBeenCalled();
+    card.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, detail: 2 }));
+    expect(itemDbl).toHaveBeenCalledTimes(1);
+
+    card.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }));
+    await nextTick();
+    expect(document.querySelector('.et-bar[data-item="1"]')?.classList.contains("et-bar--linked")).toBe(false);
+
+    (document.querySelector('.et-cell[data-column="b"][data-row="2"] .et-cell-hit') as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    (document.querySelector('.et-cell[data-column="b"][data-row="3"] .et-cell-hit') as HTMLElement).dispatchEvent(
+      new MouseEvent("dblclick", { bubbles: true }),
+    );
+    expect(cellDbl).toHaveBeenCalledTimes(1);
+
+    (document.querySelector('.et-header[data-column="d1"] .et-header-button') as HTMLElement).click();
+    expect(hdrClick).toHaveBeenCalledTimes(1);
+    expect(hdrClick.mock.calls[0]?.[1].meta).toEqual({ barLanes: 2, hiddenBars: 2, itemCount: 4 });
+
+    // Removing the hovered/focused item clears stale highlight and emits (null, null).
+    card.focus();
+    card.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await nextTick();
+    busy.value = busy.value.filter((it) => it.id !== "1");
+    await nextTick();
+    expect(hover).toHaveBeenLastCalledWith(null, null);
+    expect(document.querySelectorAll(".et-bar--linked")).toHaveLength(0);
+  });
+
+  it("passes meta to Vue #column-header scoped slot", async () => {
+    const busy: Booking[] = [
+      { id: "1", column: "a", start: "09:00", end: "09:40", title: "One" },
+      { id: "2", column: "a", start: "09:00", end: "09:40", title: "Two" },
+    ];
+    render(
+      defineComponent({
+        setup: () => () =>
+          h(
+            ElasticTimetable,
+            { items: busy, columns, start: "09:00", end: "10:00", step: 10, maxBarLanes: 1 },
+            {
+              "column-header": ({
+                cell,
+                meta,
+              }: {
+                cell: { label: string };
+                meta: { hiddenBars: number; itemCount: number };
+              }) => [h("span", { class: "vue-meta" }, `${cell.label}:${meta.itemCount}:${meta.hiddenBars}`)],
+            },
+          ),
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector('.et-header[data-column="a"] .vue-meta')?.textContent).toBe("Room A:2:1");
+    expect(document.querySelector('.et-header[data-column="b"] .vue-meta')?.textContent).toBe("Room B:0:0");
+  });
 });
