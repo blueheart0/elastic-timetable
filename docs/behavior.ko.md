@@ -2,7 +2,7 @@
 
 [English](./behavior.md)
 
-`@blueheart0/elastic-timetable`의 배치 규칙입니다. 각 규칙에는 테스트와 Storybook이 함께 참조하는 ID(`R1`–`V10`)가 붙으며, 이를 어기는 변경은 호환성을 깨는 변경으로 취급합니다.
+`@blueheart0/elastic-timetable`의 배치 규칙입니다. 각 규칙에는 테스트와 Storybook이 함께 참조하는 ID(`R1`–`V11`)가 붙으며, 이를 어기는 변경은 호환성을 깨는 변경으로 취급합니다.
 
 > **핵심 원리 세 가지**
 > - **탄력적 행 높이:** 한 행의 높이는 가장 바쁜 셀의 카드 수에 맞춰 모든 열이 함께 늘어나므로 시각선이 유지됩니다.
@@ -78,7 +78,7 @@
 | **I1** | 일정 ID 고유   | 중복된 일정 `id`는 오류를 던집니다.                                                                                                                                                |
 | **I2** | 유한한 `order` | `NaN` 또는 무한대 `order`는 `RangeError`를 던집니다.                                                                                                                               |
 
-## 렌더링 계약 (V1–V10)
+## 렌더링 계약 (V1–V11)
 
 props·단축키·ref 메서드·CSS 클래스 세부는 [컴포넌트 API](./api.ko.md)와 [스타일 커스터마이징](./customizing.ko.md)을 참고하세요.
 
@@ -94,6 +94,7 @@ props·단축키·ref 메서드·CSS 클래스 세부는 [컴포넌트 API](./ap
 | **V8**  | 고급 편집·RTL·인쇄  | `resizeEdges`, 문자열 거부 사유(`.et-drop-reason`), `onRangeSelect`, `onExternalDrop`을 지원합니다. `dir="rtl"`에서는 레이아웃·방향키·가상화·스크롤이 논리 반전되며, `@media print`에서는 라이트 팔레트·정적 헤더를 적용하고 편집 UI를 숨깁니다.                                                                                                           |
 | **V9**  | 같은 셀 순서 재정렬 | `onItemReorder`는 포인터 드래그(행 높이 변화 없는 `.et-drop-line` 삽입선), `Alt+ArrowUp` / `Alt+ArrowDown`, 그리고 `onItemMove` 미지정 시 픽업 모드로 같은 셀 카드 `order`를 바꿉니다. `canReorderItem`은 `false`나 사유 문자열을 반환하고 `applyItemReorder`는 `order`를 순차 부여합니다.                                                                 |
 | **V10** | 연동 강조·세부 콜백 | 카드나 기간 막대 호버·포커스 시 같은 일정의 카드·막대·야간 연장 조각이 함께 강조되고(`.et-card--linked`, `.et-bar--linked`), `activeItemId`는 제어형 `--active` 클래스를 적용합니다. `hiddenBars` 기본 `+N` 헤더 배지와 `meta`(`{ barLanes, hiddenBars, itemCount }`), `onItemDoubleClick`·`onCellDoubleClick`·`onHeaderClick`·`onItemHover`를 제공합니다. |
+| **V11** | 상단 고정 밴드      | `pinnedTopItems`로 시간 본문 위 고정 행을 렌더링합니다(가로 가상화 중에도 모든 리프 열이 마운트되며 `data-pinned-item`은 본문 `data-item`과 분리). 본문 슬롯과의 양방향 포인터·키보드 드래그(`onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`), 밴드 내 재정렬·열 간 이동(`onPinnedTopItemMove`, `applyPinnedTopMove`), 거부 사유를 지원합니다.          |
 
 ## 테스트로 규칙 확인하기
 

@@ -67,28 +67,32 @@ The class names and `data-*` attributes below are part of the public API and rem
 
 ### Editing, drag, and selection selectors
 
-| Selector                                                                     | Element / state                                                             |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `.et--editable`, `.et--dragging`, `.et--selecting`, `.et--external-dragging` | Table states: editing enabled, dragging, range selecting, external drag     |
-| `.et--resize`, `.et--resize-start`, `.et--resize-end`                        | Table states: resizing (overall and active edge)                            |
-| `.et--drop-refused`                                                          | Table state: current drop target is refused                                 |
-| `.et-card--dragging`, `.et-card--armed`                                      | Dragged card and touch long-press armed card                                |
-| `.et-card--resize-both`                                                      | Card exposing both start and end resize handles                             |
-| `.et-resize-handle`, `--start`, `--end`                                      | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
-| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`                       | Move/resize/external drop preview, refused state, after-midnight carry-over |
-| `.et-drop-label`, `.et-drop-reason`                                          | Preview time label and refusal reason text                                  |
-| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label`             | Same-cell reorder insertion line, refused state, and reason label           |
-| `.et-select`, `.et-select--refused`, `.et-select-label`                      | Range selection (`onRangeSelect`) preview, refused state, and label         |
+| Selector                                                                          | Element / state                                                             |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `.et--editable`, `.et--dragging`, `.et--selecting`, `.et--external-dragging`      | Table states: editing enabled, dragging, range selecting, external drag     |
+| `.et--resize`, `.et--resize-start`, `.et--resize-end`                             | Table states: resizing (overall and active edge)                            |
+| `.et--drop-refused`                                                               | Table state: current drop target is refused                                 |
+| `.et-card--dragging`, `.et-card--armed`                                           | Dragged card and touch long-press armed card                                |
+| `.et-card--resize-both`                                                           | Card exposing both start and end resize handles                             |
+| `.et-resize-handle`, `--start`, `--end`                                           | Resize handles and edge modifiers (`.et-resize-handle--start` / `--end`)    |
+| `.et-drop`, `.et-drop--refused`, `.et-drop--continued`                            | Move/resize/external drop preview, refused state, after-midnight carry-over |
+| `.et-drop-label`, `.et-drop-reason`                                               | Preview time label and refusal reason text                                  |
+| `.et-drop-line`, `.et-drop-line--refused`, `.et-drop-line-label`                  | Same-cell reorder insertion line, refused state, and reason label           |
+| `.et-select`, `.et-select--refused`, `.et-select-label`                           | Range selection (`onRangeSelect`) preview, refused state, and label         |
+| `.et-pinned-label`, `.et-pinned-cell`, `.et-pinned-card`                          | Sticky pinned top band row header, leaf cells, and item cards               |
+| `.et-pinned-cell--drop`, `.et-pinned-cell--drop-refused`, `.et-pinned-drop-label` | Pinned top drop highlight, refusal state, and refusal reason label          |
 
 ### Data and accessibility attributes
 
-| Attribute               | Placement                                                               |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `[data-column="<id>"]`  | Column id on headers and body cells                                     |
-| `[data-row="<index>"]`  | Row index on time labels and body cells                                 |
-| `[data-item="<id>"]`    | Item id on cards and duration bars                                      |
-| `[data-disabled]`       | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`) |
-| `[aria-current="time"]` | Time label and body cells of the current row                            |
+| Attribute                     | Placement                                                               |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `[data-column="<id>"]`        | Column id on headers and body cells                                     |
+| `[data-row="<index>"]`        | Row index on time labels and body cells                                 |
+| `[data-item="<id>"]`          | Item id on cards and duration bars                                      |
+| `[data-pinned-column="<id>"]` | Column id on pinned top cells                                           |
+| `[data-pinned-item="<id>"]`   | Item id on pinned top cards (isolated from body `[data-item]`)          |
+| `[data-disabled]`             | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`) |
+| `[aria-current="time"]`       | Time label and body cells of the current row                            |
 
 Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version—do not target them.
 

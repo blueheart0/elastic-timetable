@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     applyItemReorder,
+    applyPinnedTopMove,
     type CardPlacement,
     type CellInfo,
     type ColumnDef,
@@ -12,13 +13,22 @@
     type ItemActionInfo,
     type ItemChangeEvent,
     type ItemReorderEvent,
+    type MoveToPinnedTopEvent,
+    type PinnedTopItem,
+    type PinnedTopMoveEvent,
     type RangeSelectEvent,
+    type RenderPinnedTopItemContext,
     type Row,
+    type ScheduleFromPinnedTopEvent,
     type TimetableItem,
   } from "@blueheart0/elastic-timetable";
   import ElasticTimetable from "./ElasticTimetable.svelte";
 
   interface Booking extends TimetableItem {
+    readonly title: string;
+  }
+
+  interface QueueItem extends PinnedTopItem {
     readonly title: string;
   }
 
@@ -44,7 +54,10 @@
       | "overnight"
       | "reorder"
       | "a2"
-      | "a2-slot";
+      | "a2-slot"
+      | "pinned"
+      | "pinned-slot"
+      | "pinned-readonly";
     onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
     onRangeSelect?: (event: RangeSelectEvent) => void;
     onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -92,6 +105,16 @@
     { id: "r3", column: "a", start: "09:00", end: "09:30", order: 2, title: "Third" },
   ]);
 
+  let pinnedBodyItems = $state.raw<Booking[]>([
+    { id: "b1", column: "a", start: "09:00", end: "09:20", title: "Booked" },
+  ]);
+
+  let pinnedTopItems = $state.raw<QueueItem[]>([
+    { id: "q1", column: "a", order: 0, duration: 20, title: "Queue 1" },
+    { id: "q2", column: "a", order: 1, duration: 20, title: "Queue 2" },
+    { id: "q3", column: "b", order: 0, duration: 20, title: "Queue B" },
+  ]);
+
   const a2Items: Booking[] = [
     { id: "1", column: "a", start: "09:00", end: "09:50", title: "One" },
     { id: "2", column: "a", start: "09:00", end: "09:50", title: "Two" },
@@ -129,6 +152,31 @@
 
   function handleReorder(e: ItemReorderEvent<TimetableItem>) {
     reorderItems = applyItemReorder(reorderItems, e);
+  }
+
+  function handlePinnedBodyMove(e: ItemChangeEvent<TimetableItem>) {
+    pinnedBodyItems = pinnedBodyItems.map((it) =>
+      it.id === e.item.id ? { ...it, column: e.column, start: e.start, end: e.end } : it,
+    );
+  }
+
+  function handleMoveToPinnedTop(e: MoveToPinnedTopEvent<TimetableItem>) {
+    const moved = e.item as Booking;
+    pinnedBodyItems = pinnedBodyItems.filter((it) => it.id !== moved.id);
+    pinnedTopItems = [...pinnedTopItems, { id: moved.id, column: e.column, title: moved.title, duration: 20 }];
+  }
+
+  function handleScheduleFromPinnedTop(e: ScheduleFromPinnedTopEvent<PinnedTopItem>) {
+    const scheduled = e.item as QueueItem;
+    pinnedTopItems = pinnedTopItems.filter((it) => it.id !== scheduled.id);
+    pinnedBodyItems = [
+      ...pinnedBodyItems,
+      { id: scheduled.id, column: e.column, start: e.start, end: e.end, title: scheduled.title },
+    ];
+  }
+
+  function handlePinnedTopMove(e: PinnedTopMoveEvent<PinnedTopItem>) {
+    pinnedTopItems = applyPinnedTopMove(pinnedTopItems, e) as QueueItem[];
   }
 </script>
 
@@ -227,6 +275,53 @@
   <ElasticTimetable items={a2Items} columns={nested} start="09:00" end="10:00" step={10} maxBarLanes={1}>
     {#snippet columnHeader(cell: HeaderCell, meta: ColumnHeaderMeta)}
       <span class="svelte-meta">{cell.label}:{meta.itemCount}:{meta.hiddenBars}</span>
+    {/snippet}
+  </ElasticTimetable>
+{:else if mode === "pinned"}
+  <ElasticTimetable
+    items={pinnedBodyItems}
+    {columns}
+    {pinnedTopItems}
+    pinnedTopLabel="Queue"
+    start="09:00"
+    end="10:00"
+    step={10}
+    onItemMove={handlePinnedBodyMove}
+    onItemMoveToPinnedTop={handleMoveToPinnedTop}
+    canMoveToPinnedTop={(e) => (e.column === "a" ? "Band full" : true)}
+    onPinnedTopItemSchedule={handleScheduleFromPinnedTop}
+    canScheduleFromPinnedTop={(e) => (e.column === "b" && e.row === 2 ? "Lunch" : true)}
+    onPinnedTopItemMove={handlePinnedTopMove}
+    canMovePinnedTopItem={(e) => (e.item.id === "q1" && e.toIndex === 0 && e.column === "a" ? "VIP pinned" : true)}
+  />
+{:else if mode === "pinned-slot"}
+  <ElasticTimetable
+    items={[{ id: "b1", column: "a", start: "09:00", end: "09:20", title: "Booked" }]}
+    {columns}
+    pinnedTopItems={[{ id: "q1", column: "a", order: 0, title: "Queue 1" }]}
+    activeItemId="q1"
+    start="09:00"
+    end="10:00"
+    step={10}
+    onPinnedTopItemClick={() => onItemClick?.()}
+    onPinnedTopItemDoubleClick={() => onItemClick?.()}
+    onPinnedTopCellClick={() => onCellClick?.()}
+  >
+    {#snippet pinnedTopItem(ctx: RenderPinnedTopItemContext<PinnedTopItem>)}
+      <span class="svelte-pinned">{(ctx.item as QueueItem).title}#{ctx.index}</span>
+    {/snippet}
+  </ElasticTimetable>
+{:else if mode === "pinned-readonly"}
+  <ElasticTimetable
+    items={[{ id: "b1", column: "a", start: "09:00", end: "09:20", title: "Booked" }]}
+    {columns}
+    pinnedTopItems={[{ id: "ro1", column: "a", title: "Static" }]}
+    start="09:00"
+    end="10:00"
+    step={10}
+  >
+    {#snippet pinnedTopItem(ctx: RenderPinnedTopItemContext<PinnedTopItem>)}
+      <span>{(ctx.item as QueueItem).title}</span>
     {/snippet}
   </ElasticTimetable>
 {:else if mode === "overnight"}

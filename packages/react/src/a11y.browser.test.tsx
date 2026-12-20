@@ -293,4 +293,69 @@ describe("table structure screen readers read", () => {
       ),
     ).toEqual([]);
   });
+
+  it("passes axe-core with pinnedTopItems in table and grid modes (light and dark)", async () => {
+    const pinned = [
+      { id: "p1", column: "a", title: "All day", duration: 20 },
+      { id: "p2", column: "b", title: "Queue", duration: 20 },
+    ];
+    // Static table with clickable pinned top cards keeps role="table".
+    expect(
+      await violations(
+        <ElasticTimetable
+          items={items}
+          columns={nested}
+          pinnedTopItems={pinned}
+          pinnedTopLabel="All day"
+          start="09:00"
+          end="10:00"
+          step={10}
+          onPinnedTopItemClick={() => {}}
+        />,
+      ),
+    ).toEqual([]);
+    expect(document.querySelector(".et")?.getAttribute("role")).toBe("table");
+    await cleanup();
+
+    // Interactive grid with empty pinned band and bidirectional drag keeps role="grid".
+    expect(
+      await violations(
+        <ElasticTimetable
+          items={items}
+          columns={nested}
+          pinnedTopItems={[]}
+          pinnedTopLabel="Queue"
+          start="09:00"
+          end="10:00"
+          step={10}
+          className="et--dark"
+          onItemMove={() => {}}
+          onItemMoveToPinnedTop={() => {}}
+          onPinnedTopItemSchedule={() => {}}
+          onPinnedTopItemMove={() => {}}
+        />,
+      ),
+    ).toEqual([]);
+    expect(document.querySelector(".et")?.getAttribute("role")).toBe("grid");
+    await cleanup();
+
+    expect(
+      await violations(
+        <ElasticTimetable
+          items={items}
+          columns={nested}
+          pinnedTopItems={pinned}
+          pinnedTopLabel="Queue"
+          start="09:00"
+          end="10:00"
+          step={10}
+          className="et--dark"
+          onItemMove={() => {}}
+          onItemMoveToPinnedTop={() => {}}
+          onPinnedTopItemSchedule={() => {}}
+          onPinnedTopItemMove={() => {}}
+        />,
+      ),
+    ).toEqual([]);
+  });
 });

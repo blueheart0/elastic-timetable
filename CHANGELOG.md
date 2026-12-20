@@ -16,6 +16,7 @@ changes; they are listed under **Breaking**.
 
 - Same-cell card `order` drag and keyboard reordering (`onItemReorder`, `canReorderItem`, `ItemReorderEvent`, `applyItemReorder`) with `.et-drop-line` insertion indicators across React 19, Vue 3.5+ (`@item-reorder`), and Svelte 5, `Alt+ArrowUp`/`Alt+ArrowDown` shortcuts, reorder-only pickup mode, Storybook `E9SameCellReorder`, and behavior rule `V9`.
 - Card ↔ duration bar / overnight carry-over hover & focus highlight sync (`activeItemId`, `.et-card--linked`, `.et-card--active`, `.et-bar--linked`, `.et-bar--active`, `--et-active-border`, `--et-active-bg`), `ColumnHeaderMeta` (`{ barLanes, hiddenBars, itemCount }`) + default `+N` `.et-header-badge` for capped bars, and `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, and `onItemHover` across React 19, Vue 3.5+, and Svelte 5 (behavior rule `V10`, Storybook `V10LinkedHighlightAndCallbacks`).
+- Sticky pinned top all-day / unscheduled queue band (`pinnedTopItems`, `pinnedTopLabel`, `pinnedTopDropDuration`, `renderPinnedTopItem` / `#pinned-top-item` / `pinnedTopItem` snippet, `groupPinnedTopItems`, `resolvePinnedTopDuration`, `applyPinnedTopMove`) with bidirectional pointer and keyboard drag between timed body slots and the pinned band (`onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, refusal guards), `--et-pinned-top-bg` / `--et-pinned-top-border` / `--et-pinned-top-max-height` CSS variables, Storybook `E10PinnedTopBand`, and behavior rule `V11` across React 19, Vue 3.5+, and Svelte 5.
 
 ### Changed
 

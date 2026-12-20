@@ -205,6 +205,7 @@ const apply = (e: ItemChangeEvent<MyItem>) =>
 ### 이동·리사이즈·거부 사유 규칙
 
 - **같은 셀 순서 재정렬:** `onItemReorder`는 `ItemReorderEvent<T>`(`item`, `placement`, `column`, `columnIndex`, `row`, `start`, `end`, `fromIndex`, `toIndex`, `orderedIds`, `beforeItemId`, `afterItemId`, `via`)를 전달하며 행 높이를 바꾸지 않고 `.et-drop-line` 삽입선을 표시합니다. `applyItemReorder(items, e)`로 `order`를 `0, 1, 2, ...` 순서로 반영할 수 있습니다. 셀 밖으로 끌면 `onItemMove` 미리보기로 전환되며(재정렬 전용 모드면 거부), `Alt+ArrowUp` / `Alt+ArrowDown` 또는 `onItemMove` 미지정 시 `Space` + `ArrowUp` / `ArrowDown`으로 재정렬합니다.
+- **상단 고정 밴드·양방향 드래그:** `pinnedTopItems`(빈 드롭 밴드 유지 시 `[]`)를 넘기면 시간 본문 위에 고정 행이 나타나며 라벨은 `pinnedTopLabel`(기본 `"All day"`)로 설정합니다. `onItemMoveToPinnedTop` / `canMoveToPinnedTop`으로 본문 카드를 상단 밴드로 올리고(키보드 이동 중 0번 행 `ArrowUp` 포함), `onPinnedTopItemSchedule` / `canScheduleFromPinnedTop`으로 상단 항목을 시간 슬롯에 배정하며(길이는 `item.duration` → `pinnedTopDropDuration` → `step`), `onPinnedTopItemMove` / `canMovePinnedTopItem`과 `applyPinnedTopMove`로 같은 열 순서 변경(`Alt+ArrowUp`/`ArrowDown`) 및 열 간 이동을 처리합니다. 상단 카드는 `data-pinned-item`으로 본문 `data-item`과 분리되고, 가로 가상화 중에도 모든 리프 열이 마운트된 채 유지됩니다.
 - **오프셋 보존:** 이동 시 길이와 행 내부 분 오프셋이 유지됩니다(`step={30}`에서 `09:05`를 한 행 아래로 옮기면 `09:35`).
 - **경계와 이월 조각:** 시작 시각은 축 안에 머무르며, 끝이 축을 넘어 잘리는데 다음 날 열이 없으면 거부됩니다(`allowed: false`). 다음 날 열로 이월된 밤샘 조각은 이동할 수 없고 끝 가장자리만 리사이즈할 수 있습니다.
 - **리사이즈 핸들:** 움직인 가장자리가 24시간 미만 범위에서 행 경계에 맞춰집니다. `.et-resize-handle--start`는 잘리지 않은 첫 카드, `.et-resize-handle--end`는 마지막 카드에 붙습니다(`.et-card--resize-both`는 터치 타깃을 각 28%로 조정).
@@ -315,5 +316,5 @@ for (const p of layout.placements) {
 
 ### 내보내는 TypeScript 타입
 
-- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`.
+- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`.
 - **React (`@blueheart0/elastic-timetable-react`)**: `ElasticTimetableProps`, `ElasticTimetableHandle`, `ScrollToOptions`, `ItemChangeEvent`, `ResizeEdges` (`"end" | "start" | "both"`), `DropResult` (`boolean | string`), `DragMessage`, `RangeSelectEvent`, `ExternalDropEvent`, `CellInfo`, `RenderItemContext`, `ItemActionInfo`.

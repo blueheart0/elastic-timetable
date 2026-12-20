@@ -54,6 +54,9 @@
   --_et-drag-opacity: var(--et-drag-opacity, 0.45);
   --_et-handle-size: var(--et-handle-size, 6px);
   --_et-handle-touch-size: var(--et-handle-touch-size, 16px);
+  --_et-pinned-top-bg: var(--et-pinned-top-bg, var(--_et-header-bg));
+  --_et-pinned-top-border: var(--et-pinned-top-border, var(--_et-border));
+  --_et-pinned-top-max-height: var(--et-pinned-top-max-height, 8rem);
 
   color-scheme: var(--et-color-scheme, light dark);
 
@@ -118,14 +121,14 @@
 .et-header {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: 4;
   background: var(--_et-header-bg);
   color: var(--_et-header-fg);
 }
 
 .et-corner {
   inset-inline-start: 0;
-  z-index: 4;
+  z-index: 5;
 }
 
 .et-header {
@@ -633,6 +636,74 @@ button.et-card {
   background: color-mix(in srgb, var(--_et-drop-refused) 14%, transparent);
 }
 
+.et-pinned-label,
+.et-pinned-cell {
+  position: sticky;
+  top: var(--_et-pinned-top-offset, 0px);
+  border-inline-end: 1px solid var(--_et-border);
+  border-block-end: 2px solid var(--_et-pinned-top-border);
+  background: var(--_et-pinned-top-bg);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.et-pinned-label {
+  inset-inline-start: 0;
+  z-index: 4;
+  color: var(--_et-muted);
+  padding: var(--_et-cell-padding) 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  line-height: 1.25;
+}
+
+.et-pinned-cell {
+  position: sticky;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--_et-line-gap);
+  padding: var(--_et-cell-padding);
+  max-height: var(--_et-pinned-top-max-height);
+  overflow-y: auto;
+  min-height: calc(var(--_et-line-height) + 2 * var(--_et-cell-padding) + 2px);
+}
+
+.et-pinned-cell--drop {
+  outline: 2px dashed var(--_et-drop);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--_et-drop) 12%, var(--_et-pinned-top-bg));
+}
+
+.et-pinned-cell--drop-refused {
+  outline: 2px dashed var(--_et-drop-refused);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--_et-drop-refused) 12%, var(--_et-pinned-top-bg));
+}
+
+.et-pinned-drop-label {
+  display: block;
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--_et-drop-refused) 85%, var(--_et-fg));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.et--editable .et-pinned-card[data-et-pinned-draggable] {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so
    give cards, bars and the current row real borders in system colours. */
 @media (forced-colors: active) {
@@ -659,6 +730,16 @@ button.et-card {
     border-color: CanvasText;
     background: Canvas;
     color: CanvasText;
+  }
+  .et-pinned-label,
+  .et-pinned-cell {
+    border-block-end-color: CanvasText;
+  }
+  .et-pinned-cell--drop {
+    outline: 2px dashed Highlight;
+  }
+  .et-pinned-cell--drop-refused {
+    outline: 2px dashed GrayText;
   }
   .et-drop,
   .et-select {
@@ -707,16 +788,24 @@ button.et-card {
   }
   .et-corner,
   .et-header,
+  .et-pinned-label,
+  .et-pinned-cell,
   .et-time {
     position: static;
   }
+  .et-pinned-cell {
+    max-height: none;
+    overflow: visible;
+  }
   .et-cell,
+  .et-pinned-cell,
   .et-card {
     break-inside: avoid;
   }
   .et-resize-handle,
   .et-drop,
   .et-drop-line,
+  .et-pinned-drop-label,
   .et-select,
   .et-cell-hit {
     display: none;

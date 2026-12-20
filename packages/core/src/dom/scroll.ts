@@ -25,6 +25,11 @@ export function isElementRtl(el: HTMLElement | null): boolean {
   return el !== null && getComputedStyle(el).direction === "rtl";
 }
 
+export function stickyTopHeight(root: HTMLElement | null, corner: HTMLElement | null): number {
+  const pinnedLabel = root?.querySelector<HTMLElement>(":scope > .et-row > .et-pinned-label");
+  return (corner?.offsetHeight ?? 0) + (pinnedLabel?.offsetHeight ?? 0);
+}
+
 export function scrollToRow(
   root: HTMLElement | null,
   corner: HTMLElement | null,
@@ -36,7 +41,7 @@ export function scrollToRow(
   if (!root || rowIndex < 0 || rowIndex >= rowCount) return false;
   const win = root.ownerDocument.defaultView ?? window;
   const { scroller: yScroller } = clippingAncestors(root);
-  const headerHeight = corner?.offsetHeight ?? 0;
+  const headerHeight = stickyTopHeight(root, corner);
   const yBox = yScroller ? yScroller.getBoundingClientRect() : null;
   const visibleTop = (yBox && yScroller ? yBox.top + yScroller.clientTop : 0) + headerHeight;
   const visibleHeight = (yScroller ? yScroller.clientHeight : win.innerHeight) - headerHeight;
@@ -125,17 +130,22 @@ export function scrollToColumn(
   return true;
 }
 
-/** Measures stacked multi-level column header rows so sticky lower rows sit cleanly beneath upper rows. */
-export function observeStickyHeaders(root: HTMLElement | null, headerRows: number): () => void {
-  if (headerRows <= 1 || !root) return () => {};
-  const rows = Array.from({ length: headerRows - 1 }, (_, level) =>
+/** Measures stacked multi-level column header rows and optional pinned top band sticky offset. */
+export function observeStickyHeaders(root: HTMLElement | null, headerRows: number, hasPinnedTop = false): () => void {
+  if ((headerRows <= 1 && !hasPinnedTop) || !root) return () => {};
+  const rows = Array.from({ length: Math.max(0, headerRows - 1) }, (_, level) =>
     root.querySelector<HTMLElement>(`:scope > .et-row > .et-header[data-et-header-row="${level}"]`),
   );
+  const corner = hasPinnedTop ? root.querySelector<HTMLElement>(":scope > .et-row > .et-corner") : null;
   const measure = () => {
     let y = 0;
     for (let level = 0; level < rows.length; level++) {
       y += rows[level]?.getBoundingClientRect().height ?? 0;
       root.style.setProperty(`--_et-header-top-${level + 1}`, `${y}px`);
+    }
+    if (hasPinnedTop) {
+      const topHeight = corner?.getBoundingClientRect().height ?? y;
+      root.style.setProperty("--_et-pinned-top-offset", `${topHeight}px`);
     }
   };
   measure();
@@ -143,12 +153,14 @@ export function observeStickyHeaders(root: HTMLElement | null, headerRows: numbe
   if (typeof ResizeObserver !== "undefined") {
     ro = new ResizeObserver(measure);
     for (const cell of rows) if (cell) ro.observe(cell);
+    if (corner) ro.observe(corner);
   }
   return () => {
     ro?.disconnect();
     for (let level = 1; level < headerRows; level++) {
       root.style.removeProperty(`--_et-header-top-${level}`);
     }
+    if (hasPinnedTop) root.style.removeProperty("--_et-pinned-top-offset");
   };
 }
 
@@ -159,7 +171,7 @@ export function scrollKeyboardDragPreviewIntoView(
 ): void {
   const el = dropAnchor ?? root?.querySelector<HTMLElement>(".et-card--dragging");
   if (!el) return;
-  el.style.scrollMarginTop = `${(corner?.offsetHeight ?? 0) + 4}px`;
+  el.style.scrollMarginTop = `${stickyTopHeight(root, corner) + 4}px`;
   el.style.scrollMarginInlineStart = `${(corner?.offsetWidth ?? 0) + 4}px`;
   el.scrollIntoView({ block: "nearest", inline: "nearest" });
 }

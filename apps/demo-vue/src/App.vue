@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   applyItemReorder,
+  applyPinnedTopMove,
   type CellInfo,
   ElasticTimetable,
   type ElasticTimetableHandle,
@@ -8,7 +9,11 @@ import {
   formatMinutes,
   type ItemChangeEvent,
   type ItemReorderEvent,
+  type MoveToPinnedTopEvent,
+  type PinnedTopItem,
+  type PinnedTopMoveEvent,
   type RangeSelectEvent,
+  type ScheduleFromPinnedTopEvent,
   type SpanMode,
   type TimetableItem,
   toMinutes,
@@ -18,6 +23,9 @@ import { type Booking, dayRoomColumns, leafIds, makeBookings, roomColumns } from
 
 type ColumnLayout = "rooms" | "days";
 type ThemeName = "default" | "neutral" | "matcha" | "y2k";
+interface QueueItem extends PinnedTopItem {
+  readonly title: string;
+}
 
 const params = new URLSearchParams(window.location.search);
 const mode = ref<SpanMode>(params.get("mode") === "repeat" ? "repeat" : "start");
@@ -29,16 +37,27 @@ const theme = ref<ThemeName>("default");
 const now = "11:23";
 
 const columns = computed(() => (columnLayout.value === "rooms" ? roomColumns() : dayRoomColumns()));
-const items = ref<Booking[]>(makeBookings(leafIds(columns.value), density.value, toMinutes(now)));
+const colIds = computed(() => leafIds(columns.value));
+const items = ref<Booking[]>(makeBookings(colIds.value, density.value, toMinutes(now)));
+const pinnedItems = ref<QueueItem[]>([
+  { id: "queue-1", column: colIds.value[0] ?? "room-a", order: 0, duration: 20, title: "All-day VIP hold" },
+  { id: "queue-2", column: colIds.value[0] ?? "room-a", order: 1, duration: 30, title: "Walk-in consult" },
+  { id: "queue-3", column: colIds.value[1] ?? colIds.value[0] ?? "room-a", order: 0, duration: 20, title: "Equipment check" },
+]);
+const visiblePinned = computed(() =>
+  pinnedItems.value.map((p, idx) =>
+    colIds.value.includes(p.column) ? p : { ...p, column: colIds.value[idx % colIds.value.length] ?? p.column },
+  ),
+);
 const selectedId = ref<string | null>(null);
 const statusText = ref(
-  "Drag cards to move or reorder inside a cell (Alt+ArrowUp/Down), drag edges to resize, select ranges, click headers, or drop a chip.",
+  "Drag cards between the sticky Queue band and time slots, reorder inside a cell (Alt+ArrowUp/Down), resize edges, select ranges, or drop a chip.",
 );
 const tableRef = useTemplateRef<ElasticTimetableHandle>("table");
 let seq = 1;
 
 watch([columnLayout, density], () => {
-  items.value = makeBookings(leafIds(columns.value), density.value, toMinutes(now));
+  items.value = makeBookings(colIds.value, density.value, toMinutes(now));
   selectedId.value = null;
 });
 
@@ -92,6 +111,31 @@ function onItemResize(event: ItemChangeEvent<TimetableItem>) {
 function onItemReorder(event: ItemReorderEvent<TimetableItem>) {
   items.value = applyItemReorder(items.value, event) as Booking[];
   statusText.value = `Reordered ${(event.item as Booking).title} to #${event.toIndex + 1} (${event.via})`;
+}
+
+function onItemMoveToPinnedTop(event: MoveToPinnedTopEvent<TimetableItem>) {
+  const moved = event.item as Booking;
+  items.value = items.value.filter((it) => it.id !== moved.id);
+  pinnedItems.value = [
+    ...pinnedItems.value.filter((p) => p.id !== moved.id),
+    { id: moved.id, column: event.column, duration: Math.max(step.value, event.previous.end - event.previous.start), title: moved.title },
+  ];
+  statusText.value = `Moved ${moved.title} to Queue (${event.column}, ${event.via})`;
+}
+
+function onPinnedTopItemSchedule(event: ScheduleFromPinnedTopEvent<PinnedTopItem>) {
+  const scheduled = event.item as QueueItem;
+  pinnedItems.value = pinnedItems.value.filter((p) => p.id !== scheduled.id);
+  items.value = [
+    ...items.value,
+    { id: scheduled.id, column: event.column, start: event.start, end: event.end, order: items.value.length + 1, title: scheduled.title, status: "booked" },
+  ];
+  statusText.value = `Scheduled ${scheduled.title} at ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+}
+
+function onPinnedTopItemMove(event: PinnedTopMoveEvent<PinnedTopItem>) {
+  pinnedItems.value = applyPinnedTopMove(pinnedItems.value, event) as QueueItem[];
+  statusText.value = `Queue: moved ${(event.item as QueueItem).title} to ${event.column} #${event.toIndex + 1}`;
 }
 
 function onRangeSelect(event: RangeSelectEvent) {
@@ -227,6 +271,8 @@ function scrollToNow() {
         ref="table"
         :items="items"
         :columns="columns"
+        :pinned-top-items="visiblePinned"
+        pinned-top-label="Queue"
         start="09:00"
         end="18:00"
         :step="step"
@@ -246,6 +292,9 @@ function scrollToNow() {
         @item-move="onItemMove"
         @item-resize="onItemResize"
         @item-reorder="onItemReorder"
+        @item-move-to-pinned-top="onItemMoveToPinnedTop"
+        @pinned-top-item-schedule="onPinnedTopItemSchedule"
+        @pinned-top-item-move="onPinnedTopItemMove"
         @range-select="onRangeSelect"
         @external-drop="onExternalDrop"
       >

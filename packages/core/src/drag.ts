@@ -3,6 +3,7 @@
  * the preview covers, and what the keys do. `useItemEdit` connects it to pointer and keyboard events.
  */
 import { type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
+import type { MoveToPinnedTopEvent } from "./pinned.js";
 import { formatMinutes } from "./time.js";
 import type { CardPlacement, LeafColumn, Placement, TimetableItem, TimetableLayout } from "./types.js";
 
@@ -73,9 +74,11 @@ export interface DragMessage<T extends TimetableItem> {
   readonly candidate: ItemChangeEvent<T> | null;
   /** Proposed same-cell reorder when announcing reorder operations. */
   readonly reorder?: ItemReorderEvent<T> | null;
-  /** `false` when `canDropItem` or `canReorderItem` refuses the candidate. */
+  /** Proposed move into the sticky pinned top band. */
+  readonly moveToPinnedTop?: MoveToPinnedTopEvent<T> | null;
+  /** `false` when `canDropItem`, `canReorderItem`, or `canMoveToPinnedTop` refuses the candidate. */
   readonly allowed: boolean;
-  /** Optional refusal reason returned as a string from `canDropItem` or `canReorderItem`. */
+  /** Optional refusal reason returned as a string from drop/reorder guards. */
   readonly reason?: string;
   readonly column: LeafColumn | undefined;
   /** The item's text, for example its title. */
@@ -283,6 +286,15 @@ export function defaultDragMessage<T extends TimetableItem>(m: DragMessage<T>): 
     return "Press Space to pick up, arrow keys to move, Space or Enter to drop, Escape to cancel. Shift and Space resizes.";
   }
   if (m.type === "cancel") return `${m.label}: cancelled`;
+  if (m.moveToPinnedTop !== undefined && m.moveToPinnedTop !== null) {
+    const colLabel = [...(m.column?.pathLabels ?? []), m.column?.label ?? m.moveToPinnedTop.column]
+      .filter(Boolean)
+      .join(", ");
+    if (m.type === "over") {
+      return m.allowed ? colLabel : m.reason ? `${colLabel}, not allowed: ${m.reason}` : `${colLabel}, not allowed`;
+    }
+    return `${m.label} moved to ${colLabel}`;
+  }
   if (m.reorder !== undefined) {
     if (m.type === "pickup") return `Reordering ${m.label}. Up and Down change order, Enter confirms.`;
     if (m.type === "unavailable") return `${m.label} cannot be reordered here`;

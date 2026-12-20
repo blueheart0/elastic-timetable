@@ -24,10 +24,11 @@ import {
   resolveReorderGap,
 } from "../drag.js";
 import type { ResizeEdge } from "../edit.js";
+import { buildMoveToPinnedTop, type MoveToPinnedTopEvent } from "../pinned.js";
 import { toMinutes } from "../time.js";
 import type { CardPlacement, TimetableItem, TimetableLayout } from "../types.js";
 import type { EditSession, ReorderPreview } from "../view.js";
-import { clippingAncestors } from "./scroll.js";
+import { clippingAncestors, stickyTopHeight } from "./scroll.js";
 
 export interface PointerDownLike {
   readonly isPrimary: boolean;
@@ -64,6 +65,9 @@ export interface ItemEditOptions<T extends TimetableItem> {
   readonly onItemResize: ((event: ItemChangeEvent<T>) => void) | undefined;
   readonly onItemReorder?: ((event: ItemReorderEvent<T>) => void) | undefined;
   readonly canReorderItem?: ((event: ItemReorderEvent<T>) => DropResult) | undefined;
+  readonly hasPinnedTop?: boolean;
+  readonly onItemMoveToPinnedTop?: ((event: MoveToPinnedTopEvent<T>) => void) | undefined;
+  readonly canMoveToPinnedTop?: ((event: MoveToPinnedTopEvent<T>) => DropResult) | undefined;
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
@@ -143,21 +147,29 @@ export function createItemEditController<T extends TimetableItem>(
   };
 
   const isEditable = () =>
-    opts.onItemMove !== undefined || opts.onItemResize !== undefined || opts.onItemReorder !== undefined;
+    opts.onItemMove !== undefined ||
+    opts.onItemResize !== undefined ||
+    opts.onItemReorder !== undefined ||
+    (opts.hasPinnedTop === true && opts.onItemMoveToPinnedTop !== undefined);
 
   const message = (
     type: DragMessageType,
-    s: Pick<EditSession<T>, "kind" | "item" | "change" | "reorder" | "allowed" | "reason"> & {
+    s: Pick<
+      EditSession<T>,
+      "kind" | "item" | "change" | "reorder" | "moveToPinnedTop" | "pinnedTopColumn" | "allowed" | "reason"
+    > & {
       target?: DragTarget;
     },
   ) => {
-    const column = s.target ? opts.layout.columns[s.target.column] : undefined;
+    const colIndex = s.pinnedTopColumn ?? s.target?.column;
+    const column = colIndex === undefined ? undefined : opts.layout.columns[colIndex];
     const m: DragMessage<T> = {
       type,
       kind: s.kind,
       item: s.item,
       candidate: s.change,
-      ...(s.reorder === undefined ? {} : { reorder: s.reorder }),
+      ...(s.reorder === undefined || s.moveToPinnedTop ? {} : { reorder: s.reorder }),
+      ...(s.moveToPinnedTop === undefined ? {} : { moveToPinnedTop: s.moveToPinnedTop }),
       allowed: s.allowed,
       ...(s.reason === undefined ? {} : { reason: s.reason }),
       column,
@@ -230,9 +242,35 @@ export function createItemEditController<T extends TimetableItem>(
       change: null,
       reorder,
       reorderPreview,
+      pinnedTopColumn: null,
+      moveToPinnedTop: null,
       allowed: res.allowed,
       ...(res.reason === undefined ? {} : { reason: res.reason }),
       outside: false,
+    };
+  };
+
+  const buildPinnedTopState = (
+    base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement" | "target">,
+    columnIndex: number,
+  ): EditSession<T> => {
+    const moveToPinnedTop = buildMoveToPinnedTop(opts.layout, base.item, base.placement, columnIndex, base.via);
+    const res =
+      moveToPinnedTop === null ? { allowed: false } : normalizeDropResult(opts.canMoveToPinnedTop?.(moveToPinnedTop));
+    return {
+      kind: base.kind,
+      via: base.via,
+      item: base.item,
+      placement: base.placement,
+      target: { row: base.target.row, column: columnIndex },
+      change: null,
+      reorder: null,
+      reorderPreview: null,
+      pinnedTopColumn: moveToPinnedTop ? columnIndex : null,
+      moveToPinnedTop,
+      allowed: res.allowed,
+      ...(res.reason === undefined ? {} : { reason: res.reason }),
+      outside: moveToPinnedTop === null,
     };
   };
 
@@ -251,6 +289,8 @@ export function createItemEditController<T extends TimetableItem>(
       placement: base.placement,
       target,
       change,
+      pinnedTopColumn: null,
+      moveToPinnedTop: null,
       allowed: res.allowed,
       ...(res.reason === undefined ? {} : { reason: res.reason }),
       outside: false,
@@ -263,6 +303,8 @@ export function createItemEditController<T extends TimetableItem>(
       (session.target.row === target.row &&
         session.target.column === target.column &&
         !session.reorderPreview &&
+        session.pinnedTopColumn == null &&
+        session.moveToPinnedTop == null &&
         !session.outside)
     ) {
       return undefined;
@@ -281,9 +323,13 @@ export function createItemEditController<T extends TimetableItem>(
     cleanup = null;
     emit();
     if (!current) return;
+    const donePinned = commit && current.moveToPinnedTop != null && current.allowed && !current.outside;
     const doneReorder = commit && current.reorder != null && current.allowed && !current.outside;
     const doneChange = commit && current.change !== null && current.allowed && !current.outside;
-    if (doneReorder && current.reorder) {
+    if (donePinned && current.moveToPinnedTop) {
+      pendingFocus.current = null;
+      opts.onItemMoveToPinnedTop?.(current.moveToPinnedTop);
+    } else if (doneReorder && current.reorder) {
       if (current.via === "keyboard") {
         pendingFocus.current = { id: current.item.id, carriedOver: current.placement.carriedOver };
       }
@@ -295,8 +341,13 @@ export function createItemEditController<T extends TimetableItem>(
       (current.kind === "move" ? opts.onItemMove : opts.onItemResize)?.(current.change);
     }
     if (announceIt) {
-      const noChange = commit && current.change === null && current.reorder == null && !current.outside;
-      const type = doneReorder || doneChange || noChange ? "drop" : "cancel";
+      const noChange =
+        commit &&
+        current.change === null &&
+        current.reorder == null &&
+        current.moveToPinnedTop == null &&
+        !current.outside;
+      const type = donePinned || doneReorder || doneChange || noChange ? "drop" : "cancel";
       announce(message(type, current));
     }
   };
@@ -312,17 +363,28 @@ export function createItemEditController<T extends TimetableItem>(
     return placement && item ? { item, placement } : null;
   };
 
-  /** The cell under a viewport point, or `null` outside the table's body (header, gaps, other elements). */
-  const hit = (x: number, y: number): { row: number; column: number | null } | null => {
+  /** The body cell or pinned top cell under a viewport point, or `null` outside drop targets. */
+  const hit = (
+    x: number,
+    y: number,
+  ):
+    | { readonly kind: "body"; readonly row: number; readonly column: number | null }
+    | { readonly kind: "pinned-top"; readonly column: number | null }
+    | null => {
     const root = opts.getRoot();
     if (!root) return null;
     const el = root.ownerDocument.elementFromPoint(x, y);
     if (!el || !root.contains(el)) return null;
-    const holder = el.closest<HTMLElement>(".et-cell, .et-time");
+    const holder = el.closest<HTMLElement>(".et-cell, .et-time, .et-pinned-cell, .et-pinned-label");
     if (!holder || !root.contains(holder)) return null;
+    if (holder.classList.contains("et-pinned-cell") || holder.classList.contains("et-pinned-label")) {
+      const colId = holder.dataset.pinnedColumn;
+      const column = colId === undefined ? null : (opts.layout.columns.find((c) => c.id === colId)?.index ?? null);
+      return { kind: "pinned-top", column };
+    }
     const row = Number(holder.dataset.row);
     const column = opts.layout.columns.find((c) => c.id === holder.dataset.column)?.index ?? null;
-    return Number.isInteger(row) ? { row, column } : null;
+    return Number.isInteger(row) ? { kind: "body", row, column } : null;
   };
 
   const retarget = (x: number, y: number) => {
@@ -330,9 +392,55 @@ export function createItemEditController<T extends TimetableItem>(
     if (!current) return;
     const found = hit(x, y);
     if (!found) {
-      if (!current.outside || current.reorderPreview) {
-        const { reorder: _r, reorderPreview: _p, ...rest } = current;
-        session = { ...rest, outside: true, ...(current.reorderOnly ? { reorder: null } : {}), reorderPreview: null };
+      if (
+        !current.outside ||
+        current.reorderPreview ||
+        current.pinnedTopColumn != null ||
+        current.moveToPinnedTop != null
+      ) {
+        const { reorder: _r, reorderPreview: _p, pinnedTopColumn: _ptc, moveToPinnedTop: _mtp, ...rest } = current;
+        session = {
+          ...rest,
+          outside: true,
+          ...(current.reorderOnly ? { reorder: null } : {}),
+          reorderPreview: null,
+          pinnedTopColumn: null,
+          moveToPinnedTop: null,
+        };
+        emit();
+      }
+      return;
+    }
+    if (found.kind === "pinned-top") {
+      const canPin =
+        current.kind === "move" &&
+        !current.placement.carriedOver &&
+        opts.hasPinnedTop === true &&
+        opts.onItemMoveToPinnedTop !== undefined;
+      if (!canPin) {
+        if (!current.outside || current.reorderPreview || current.moveToPinnedTop != null) {
+          const { reorder: _r, reorderPreview: _p, pinnedTopColumn: _ptc, moveToPinnedTop: _mtp, ...rest } = current;
+          session = {
+            ...rest,
+            outside: true,
+            reorderPreview: null,
+            pinnedTopColumn: null,
+            moveToPinnedTop: null,
+          };
+          emit();
+        }
+        return;
+      }
+      const colIdx = found.column ?? current.target.column;
+      const next = buildPinnedTopState(current, colIdx);
+      if (
+        current.outside ||
+        current.pinnedTopColumn !== next.pinnedTopColumn ||
+        current.moveToPinnedTop?.column !== next.moveToPinnedTop?.column ||
+        current.allowed !== next.allowed ||
+        current.reason !== next.reason
+      ) {
+        session = next;
         emit();
       }
       return;
@@ -359,6 +467,7 @@ export function createItemEditController<T extends TimetableItem>(
         const next = buildReorderState(current, target, cellCards, gap, toIndex, cellEl);
         const same =
           !current.outside &&
+          current.pinnedTopColumn == null &&
           current.target.row === next.target.row &&
           current.target.column === next.target.column &&
           (current.reorder?.toIndex ?? null) === (next.reorder?.toIndex ?? null) &&
@@ -373,14 +482,23 @@ export function createItemEditController<T extends TimetableItem>(
         return;
       }
       if (!inOriginCell && opts.onItemMove === undefined) {
-        if (!current.outside || current.reorderPreview || current.allowed) {
-          const { reason: _reason, reorder: _r, reorderPreview: _p, ...rest } = current;
+        if (!current.outside || current.reorderPreview || current.moveToPinnedTop != null || current.allowed) {
+          const {
+            reason: _reason,
+            reorder: _r,
+            reorderPreview: _p,
+            pinnedTopColumn: _ptc,
+            moveToPinnedTop: _mtp,
+            ...rest
+          } = current;
           session = {
             ...rest,
             outside: true,
             change: null,
             ...(current.reorderOnly ? { reorder: null } : {}),
             reorderPreview: null,
+            pinnedTopColumn: null,
+            moveToPinnedTop: null,
             allowed: false,
           };
           emit();
@@ -388,8 +506,8 @@ export function createItemEditController<T extends TimetableItem>(
         return;
       }
     }
-    if (current.outside) {
-      session = { ...current, outside: false };
+    if (current.outside || current.pinnedTopColumn != null || current.moveToPinnedTop != null) {
+      session = { ...current, outside: false, pinnedTopColumn: null, moveToPinnedTop: null };
       emit();
     }
     setTarget(target);
@@ -470,7 +588,7 @@ export function createItemEditController<T extends TimetableItem>(
       const yBox = yScroller ? yScroller.getBoundingClientRect() : null;
       const xBox = xScroller ? xScroller.getBoundingClientRect() : null;
       const corner = opts.getCorner();
-      const top = (yBox && yScroller ? yBox.top + yScroller.clientTop : 0) + (corner?.offsetHeight ?? 0);
+      const top = (yBox && yScroller ? yBox.top + yScroller.clientTop : 0) + stickyTopHeight(root, corner);
       const left = (xBox && xScroller ? xBox.left + xScroller.clientLeft : 0) + (corner?.offsetWidth ?? 0);
       const bottom = yBox && yScroller ? yBox.top + yScroller.clientTop + yScroller.clientHeight : win.innerHeight;
       const right = xBox && xScroller ? xBox.left + xScroller.clientLeft + xScroller.clientWidth : win.innerWidth;
@@ -622,7 +740,40 @@ export function createItemEditController<T extends TimetableItem>(
         else if (action.type === "cancel") end(false, true);
         return true;
       }
+      if (current.pinnedTopColumn != null) {
+        if (action.type === "move") {
+          if (action.rows > 0 && opts.onItemMove !== undefined) {
+            const next = setTarget({ row: 0, column: current.pinnedTopColumn });
+            if (next) announce(message("over", next));
+          } else if (action.columns !== 0) {
+            const colDelta = opts.isRtl?.() ? -action.columns : action.columns;
+            const nextCol = Math.min(opts.layout.columns.length - 1, Math.max(0, current.pinnedTopColumn + colDelta));
+            if (nextCol !== current.pinnedTopColumn) {
+              const next = buildPinnedTopState(current, nextCol);
+              session = next;
+              emit();
+              announce(message("over", next));
+            }
+          }
+        } else if (action.type === "commit") end(true, true);
+        else if (action.type === "cancel") end(false, true);
+        return true;
+      }
       if (action.type === "move") {
+        if (
+          action.rows === -1 &&
+          current.target.row === 0 &&
+          current.kind === "move" &&
+          !current.placement.carriedOver &&
+          opts.hasPinnedTop === true &&
+          opts.onItemMoveToPinnedTop !== undefined
+        ) {
+          const next = buildPinnedTopState(current, current.target.column);
+          session = next;
+          emit();
+          announce(message("over", next));
+          return true;
+        }
         const row = clampDragRow(
           opts.layout,
           current.item,
@@ -829,7 +980,9 @@ export function createItemEditController<T extends TimetableItem>(
     const active =
       current.kind === "resize"
         ? opts.onItemResize !== undefined
-        : opts.onItemMove !== undefined || opts.onItemReorder !== undefined;
+        : opts.onItemMove !== undefined ||
+          opts.onItemReorder !== undefined ||
+          (opts.hasPinnedTop === true && opts.onItemMoveToPinnedTop !== undefined);
     if (
       !latest ||
       latest.column !== current.item.column ||

@@ -366,4 +366,35 @@ describe("same-cell reorder helpers", () => {
     expect(msg("cancel")).toBe("One: cancelled");
     expect(msg("unavailable", { reorder: null })).toBe("One cannot be reordered here");
   });
+
+  it("formats defaultDragMessage for moveToPinnedTop operations", () => {
+    const p1 = stack[0] as (typeof stack)[number];
+    const placement = cellCards[0] as (typeof cellCards)[number];
+    const moveToPinnedTop = {
+      item: p1,
+      placement,
+      column: "b",
+      columnIndex: 1,
+      previous: { column: "a", start: 540, end: 570, startOnAxis: 540, endOnAxis: 570 },
+      via: "keyboard" as const,
+    };
+    const msg = (type: DragMessage<typeof p1>["type"], extra: Partial<DragMessage<typeof p1>> = {}) =>
+      defaultDragMessage({
+        type,
+        kind: "move",
+        item: p1,
+        candidate: null,
+        moveToPinnedTop,
+        allowed: true,
+        column: layout.columns[1],
+        label: "One",
+        ...extra,
+      });
+
+    expect(msg("over")).toBe("B");
+    expect(msg("over", { allowed: false })).toBe("B, not allowed");
+    expect(msg("over", { allowed: false, reason: "Band full" })).toBe("B, not allowed: Band full");
+    expect(msg("drop")).toBe("One moved to B");
+    expect(msg("over", { column: undefined })).toBe("b");
+  });
 });

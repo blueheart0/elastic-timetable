@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     applyItemReorder,
+    applyPinnedTopMove,
     type CellInfo,
     ElasticTimetable,
     type ElasticTimetableHandle,
@@ -8,7 +9,11 @@
     formatMinutes,
     type ItemChangeEvent,
     type ItemReorderEvent,
+    type MoveToPinnedTopEvent,
+    type PinnedTopItem,
+    type PinnedTopMoveEvent,
     type RangeSelectEvent,
+    type ScheduleFromPinnedTopEvent,
     type SpanMode,
     type TimetableItem,
     toMinutes,
@@ -17,6 +22,9 @@
 
   type ColumnLayout = "rooms" | "days";
   type ThemeName = "default" | "neutral" | "matcha" | "y2k";
+  interface QueueItem extends PinnedTopItem {
+    readonly title: string;
+  }
 
   const params = new URLSearchParams(window.location.search);
   let mode = $state<SpanMode>(params.get("mode") === "repeat" ? "repeat" : "start");
@@ -28,18 +36,27 @@
   const now = "11:23";
 
   const columns = $derived(columnLayout === "rooms" ? roomColumns() : dayRoomColumns());
+  const colIds = $derived(leafIds(columns));
   let items = $state.raw<Booking[]>(makeBookings(leafIds(roomColumns()), 14, toMinutes(now)));
+  let pinnedItems = $state.raw<QueueItem[]>([
+    { id: "queue-1", column: leafIds(roomColumns())[0] ?? "room-a", order: 0, duration: 20, title: "All-day VIP hold" },
+    { id: "queue-2", column: leafIds(roomColumns())[0] ?? "room-a", order: 1, duration: 30, title: "Walk-in consult" },
+    { id: "queue-3", column: leafIds(roomColumns())[1] ?? "room-b", order: 0, duration: 20, title: "Equipment check" },
+  ]);
+  const visiblePinned = $derived(
+    pinnedItems.map((p, idx) => (colIds.includes(p.column) ? p : { ...p, column: colIds[idx % colIds.length] ?? p.column })),
+  );
   let selectedId = $state<string | null>(null);
   let statusText = $state(
-    "Drag cards to move or reorder inside a cell (Alt+ArrowUp/Down), drag edges to resize, select ranges, click headers, or drop a chip.",
+    "Drag cards between the sticky Queue band and time slots, reorder inside a cell (Alt+ArrowUp/Down), resize edges, select ranges, or drop a chip.",
   );
   let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
   let seq = 1;
 
   $effect(() => {
-    const colIds = leafIds(columns);
+    const ids = colIds;
     const count = density;
-    items = makeBookings(colIds, count, toMinutes(now));
+    items = makeBookings(ids, count, toMinutes(now));
     selectedId = null;
   });
 
@@ -92,6 +109,31 @@
   function onItemReorder(event: ItemReorderEvent<TimetableItem>) {
     items = applyItemReorder(items, event) as Booking[];
     statusText = `Reordered ${(event.item as Booking).title} to #${event.toIndex + 1} (${event.via})`;
+  }
+
+  function onItemMoveToPinnedTop(event: MoveToPinnedTopEvent<TimetableItem>) {
+    const moved = event.item as Booking;
+    items = items.filter((it) => it.id !== moved.id);
+    pinnedItems = [
+      ...pinnedItems.filter((p) => p.id !== moved.id),
+      { id: moved.id, column: event.column, duration: Math.max(step, event.previous.end - event.previous.start), title: moved.title },
+    ];
+    statusText = `Moved ${moved.title} to Queue (${event.column}, ${event.via})`;
+  }
+
+  function onPinnedTopItemSchedule(event: ScheduleFromPinnedTopEvent<PinnedTopItem>) {
+    const scheduled = event.item as QueueItem;
+    pinnedItems = pinnedItems.filter((p) => p.id !== scheduled.id);
+    items = [
+      ...items,
+      { id: scheduled.id, column: event.column, start: event.start, end: event.end, order: items.length + 1, title: scheduled.title, status: "booked" },
+    ];
+    statusText = `Scheduled ${scheduled.title} at ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+  }
+
+  function onPinnedTopItemMove(event: PinnedTopMoveEvent<PinnedTopItem>) {
+    pinnedItems = applyPinnedTopMove(pinnedItems, event) as QueueItem[];
+    statusText = `Queue: moved ${(event.item as QueueItem).title} to ${event.column} #${event.toIndex + 1}`;
   }
 
   function onRangeSelect(event: RangeSelectEvent) {
@@ -228,6 +270,8 @@
       bind:this={tableRef}
       {items}
       {columns}
+      pinnedTopItems={visiblePinned}
+      pinnedTopLabel="Queue"
       start="09:00"
       end="18:00"
       {step}
@@ -247,6 +291,9 @@
       {onItemMove}
       {onItemResize}
       {onItemReorder}
+      {onItemMoveToPinnedTop}
+      {onPinnedTopItemSchedule}
+      {onPinnedTopItemMove}
       {onRangeSelect}
       {onExternalDrop}
     >

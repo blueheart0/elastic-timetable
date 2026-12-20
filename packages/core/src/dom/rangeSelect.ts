@@ -5,7 +5,7 @@ import { type DropResult, dragKeyAction, exceedsThreshold, type InputVia, normal
 import type { LeafColumn, TimetableLayout } from "../types.js";
 import type { CellInfo, RangeSelectEvent, RangeSelectSession } from "../view.js";
 import type { KeyboardEventLike, KeyUpLike, PointerDownLike } from "./itemEdit.js";
-import { clippingAncestors } from "./scroll.js";
+import { clippingAncestors, stickyTopHeight } from "./scroll.js";
 
 export interface RangeSelectOptions {
   readonly layout: TimetableLayout;
@@ -167,7 +167,7 @@ export function createRangeSelectController(
       const { scroller: yScroller } = clippingAncestors(root);
       const yBox = yScroller ? yScroller.getBoundingClientRect() : null;
       const corner = opts.getCorner();
-      const top = (yBox && yScroller ? yBox.top + yScroller.clientTop : 0) + (corner?.offsetHeight ?? 0);
+      const top = (yBox && yScroller ? yBox.top + yScroller.clientTop : 0) + stickyTopHeight(root, corner);
       const bottom = yBox && yScroller ? yBox.top + yScroller.clientTop + yScroller.clientHeight : win.innerHeight;
       const dy = edgeSpeed(last.y - (bottom - EDGE)) - edgeSpeed(top + EDGE - last.y);
       if (dy === 0) return;

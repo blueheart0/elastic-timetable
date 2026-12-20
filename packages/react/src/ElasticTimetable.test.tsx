@@ -283,4 +283,49 @@ describe("ElasticTimetable", () => {
     expect(itemDblOnly).toContain('role="grid"');
     expect(itemDblOnly).toMatch(/<button type="button" class="et-card"[^>]*data-item="a1"/);
   });
+
+  it("renders sticky pinned top band in SSR only when pinnedTopItems is provided", () => {
+    const withoutBand = render({});
+    expect(withoutBand).not.toContain("et-row--pinned-top");
+    expect(withoutBand).not.toContain("et-pinned-cell");
+
+    const cols = [
+      { id: "a", label: "Room A" },
+      { id: "b", label: "Room B" },
+    ];
+    const withBand = renderToStaticMarkup(
+      <ElasticTimetable
+        items={items}
+        columns={cols}
+        start="09:00"
+        end="10:00"
+        step={10}
+        pinnedTopItems={[{ id: "pt1", column: "a", title: "All day seminar" }]}
+        pinnedTopLabel="Unscheduled"
+      />,
+    );
+    expect(withBand).toContain("et-row--pinned-top");
+    expect(withBand).toContain('role="rowheader"');
+    expect(withBand).toContain("Unscheduled");
+    expect(withBand).toContain('data-pinned-column="a"');
+    expect(withBand).toContain('data-pinned-item="pt1"');
+    expect(withBand).toContain('role="table"');
+    expect(withBand).toContain('aria-rowcount="8"');
+
+    const withPinnedClickOnly = renderToStaticMarkup(
+      <ElasticTimetable
+        items={items}
+        columns={cols}
+        start="09:00"
+        end="10:00"
+        step={10}
+        pinnedTopItems={[{ id: "pt1", column: "a", title: "Waitlist" }]}
+        onPinnedTopItemClick={() => {}}
+      />,
+    );
+    expect(withPinnedClickOnly).toContain('role="table"');
+    expect(withPinnedClickOnly).toMatch(
+      /<button type="button" class="et-card et-pinned-card"[^>]*data-pinned-item="pt1"/,
+    );
+  });
 });

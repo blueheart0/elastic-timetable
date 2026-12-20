@@ -11,6 +11,7 @@ import {
   type ElasticTimetableHandle,
   type ExternalDropEvent,
   formatMinutes,
+  groupPinnedTopItems,
   type HeaderActionInfo,
   type HeaderCell,
   type ItemActionInfo,
@@ -18,10 +19,15 @@ import {
   type ItemReorderEvent,
   type LayoutOptions,
   type LeafColumn,
+  type MoveToPinnedTopEvent,
+  type PinnedTopItem,
+  type PinnedTopMoveEvent,
   type RangeSelectEvent,
   type RenderItemContext,
+  type RenderPinnedTopItemContext,
   type ResizeEdges,
   type Row,
+  type ScheduleFromPinnedTopEvent,
   type ScrollToOptions,
   type SpanMode,
   type TimeInput,
@@ -38,6 +44,7 @@ import {
   computeGuardedCanDrop,
   computeRowsToRender,
   createItemEditController,
+  createPinnedEditController,
   createRangeSelectController,
   createVirtualWindowController,
   defaultGetCellLabel,
@@ -54,6 +61,7 @@ import {
   nextPosition,
   observeStickyHeaders,
   PAGE_ROWS,
+  type PinnedEditSession,
   parsePosition,
   positionKey,
   type RangeSelectSession,
@@ -88,9 +96,25 @@ import {
   watch,
 } from "vue";
 
-export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem> extends LayoutOptions {
+export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, P extends PinnedTopItem = PinnedTopItem>
+  extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  readonly pinnedTopItems?: readonly P[];
+  readonly pinnedTopLabel?: string;
+  readonly pinnedTopDropDuration?: number | ((item: P) => number);
+  readonly pinnedTopItemClassName?: (item: P) => string | undefined;
+  readonly getPinnedTopItemText?: (item: P) => string;
+  readonly renderPinnedTopItem?: (ctx: RenderPinnedTopItemContext<P>) => VNodeChild;
+  readonly onPinnedTopItemClick?: (item: P, info: ItemActionInfo) => void;
+  readonly onPinnedTopItemDoubleClick?: (item: P, info: ItemActionInfo) => void;
+  readonly onPinnedTopCellClick?: (column: LeafColumn) => void;
+  readonly onItemMoveToPinnedTop?: (event: MoveToPinnedTopEvent<T>) => void;
+  readonly canMoveToPinnedTop?: (event: MoveToPinnedTopEvent<T>) => DropResult;
+  readonly onPinnedTopItemSchedule?: (event: ScheduleFromPinnedTopEvent<P>) => void;
+  readonly canScheduleFromPinnedTop?: (event: ScheduleFromPinnedTopEvent<P>) => DropResult;
+  readonly onPinnedTopItemMove?: (event: PinnedTopMoveEvent<P>) => void;
+  readonly canMovePinnedTopItem?: (event: PinnedTopMoveEvent<P>) => DropResult;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
   /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
@@ -129,14 +153,21 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem> 
   readonly timeColumnLabel?: string;
 }
 
-export interface ElasticTimetableSlots<T extends TimetableItem = TimetableItem> {
+export interface ElasticTimetableSlots<
+  T extends TimetableItem = TimetableItem,
+  P extends PinnedTopItem = PinnedTopItem,
+> {
   item?: (ctx: RenderItemContext<T>) => VNode[];
+  "pinned-top-item"?: (ctx: RenderPinnedTopItemContext<P>) => VNode[];
+  pinnedTopItem?: (ctx: RenderPinnedTopItemContext<P>) => VNode[];
   time?: (ctx: { readonly row: Row }) => VNode[];
   "column-header"?: (ctx: { readonly cell: HeaderCell; readonly meta: ColumnHeaderMeta }) => VNode[];
   columnHeader?: (ctx: { readonly cell: HeaderCell; readonly meta: ColumnHeaderMeta }) => VNode[];
 }
 
 const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<T>): VNodeChild =>
+  defaultGetItemText(item);
+const defaultRenderPinnedTopItem = <P extends PinnedTopItem>({ item }: RenderPinnedTopItemContext<P>): VNodeChild =>
   defaultGetItemText(item);
 const defaultRenderTime = (row: Row): VNodeChild => formatMinutes(row.start);
 const defaultRenderColumnHeader = (cell: HeaderCell, meta: ColumnHeaderMeta): VNodeChild => {
@@ -251,8 +282,62 @@ const ElasticTimetableImpl = defineComponent({
       default: defaultGetCellLabel,
     },
     timeColumnLabel: { type: String, default: "Time" },
+    pinnedTopItems: { type: Array as PropType<readonly PinnedTopItem[]>, default: undefined },
+    pinnedTopLabel: { type: String, default: "All day" },
+    pinnedTopDropDuration: {
+      type: [Number, Function] as PropType<number | ((item: PinnedTopItem) => number)>,
+      default: undefined,
+    },
+    pinnedTopItemClassName: {
+      type: Function as PropType<(item: PinnedTopItem) => string | undefined>,
+      default: undefined,
+    },
+    getPinnedTopItemText: {
+      type: Function as PropType<(item: PinnedTopItem) => string>,
+      default: defaultGetItemText,
+    },
+    renderPinnedTopItem: {
+      type: Function as PropType<(ctx: RenderPinnedTopItemContext<PinnedTopItem>) => VNodeChild>,
+      default: defaultRenderPinnedTopItem,
+    },
+    onPinnedTopItemClick: {
+      type: Function as PropType<(item: PinnedTopItem, info: ItemActionInfo) => void>,
+      default: undefined,
+    },
+    onPinnedTopItemDoubleClick: {
+      type: Function as PropType<(item: PinnedTopItem, info: ItemActionInfo) => void>,
+      default: undefined,
+    },
+    onPinnedTopCellClick: {
+      type: Function as PropType<(column: LeafColumn) => void>,
+      default: undefined,
+    },
+    onItemMoveToPinnedTop: {
+      type: Function as PropType<(event: MoveToPinnedTopEvent<TimetableItem>) => void>,
+      default: undefined,
+    },
+    canMoveToPinnedTop: {
+      type: Function as PropType<(event: MoveToPinnedTopEvent<TimetableItem>) => DropResult>,
+      default: undefined,
+    },
+    onPinnedTopItemSchedule: {
+      type: Function as PropType<(event: ScheduleFromPinnedTopEvent<PinnedTopItem>) => void>,
+      default: undefined,
+    },
+    canScheduleFromPinnedTop: {
+      type: Function as PropType<(event: ScheduleFromPinnedTopEvent<PinnedTopItem>) => DropResult>,
+      default: undefined,
+    },
+    onPinnedTopItemMove: {
+      type: Function as PropType<(event: PinnedTopMoveEvent<PinnedTopItem>) => void>,
+      default: undefined,
+    },
+    canMovePinnedTopItem: {
+      type: Function as PropType<(event: PinnedTopMoveEvent<PinnedTopItem>) => DropResult>,
+      default: undefined,
+    },
   },
-  slots: Object as SlotsType<ElasticTimetableSlots<TimetableItem>>,
+  slots: Object as SlotsType<ElasticTimetableSlots<TimetableItem, PinnedTopItem>>,
   setup(props, { attrs, slots, expose }) {
     const describedById = useId();
     const rootRef = shallowRef<HTMLDivElement | null>(null);
@@ -285,6 +370,11 @@ const ElasticTimetableImpl = defineComponent({
       }),
     );
 
+    const hasPinnedTop = computed(() => props.pinnedTopItems !== undefined);
+    const pinnedTopGroup = computed(() =>
+      props.pinnedTopItems ? groupPinnedTopItems(props.pinnedTopItems, layout.value.columns) : null,
+    );
+    const pinnedItemById = computed(() => new Map((props.pinnedTopItems ?? []).map((item) => [item.id, item])));
     const itemById = computed(() => new Map(props.items.map((item) => [item.id, item])));
     const nowRow = computed(() =>
       props.now === null || props.now === undefined ? -1 : findRowForTime(layout.value.rows, props.now),
@@ -309,6 +399,7 @@ const ElasticTimetableImpl = defineComponent({
     });
 
     const editSession = shallowRef<EditSession<TimetableItem> | null>(null);
+    const pinnedSession = shallowRef<PinnedEditSession<PinnedTopItem> | null>(null);
     const liveText = shallowRef("");
     const rangeSession = shallowRef<RangeSelectSession | null>(null);
     const externalDrag = shallowRef<ExternalDragState | null>(null);
@@ -356,6 +447,9 @@ const ElasticTimetableImpl = defineComponent({
       onItemResize: props.onItemResize,
       onItemReorder: props.onItemReorder,
       canReorderItem: props.canReorderItem,
+      hasPinnedTop: hasPinnedTop.value,
+      onItemMoveToPinnedTop: props.onItemMoveToPinnedTop,
+      canMoveToPinnedTop: props.canMoveToPinnedTop,
       resizeEdges: props.resizeEdges,
       canDragItem: props.canDragItem,
       canDropItem: guardedCanDrop,
@@ -368,6 +462,29 @@ const ElasticTimetableImpl = defineComponent({
 
     const editController = createItemEditController(buildEditOptions(), (snapshot) => {
       editSession.value = snapshot.session;
+      liveText.value = snapshot.liveText;
+    });
+
+    const emptyPinnedMap = new Map<string, readonly PinnedTopItem[]>();
+    const buildPinnedOptions = () => ({
+      layout: layout.value,
+      itemsByColumn: pinnedTopGroup.value?.itemsByColumn ?? emptyPinnedMap,
+      itemById: pinnedItemById.value,
+      getRoot: () => rootRef.value,
+      getCorner: () => cornerRef.value,
+      isCellDisabled: props.isCellDisabled,
+      pinnedTopDropDuration: props.pinnedTopDropDuration,
+      onPinnedTopItemSchedule: props.onPinnedTopItemSchedule,
+      canScheduleFromPinnedTop: props.canScheduleFromPinnedTop,
+      onPinnedTopItemMove: props.onPinnedTopItemMove,
+      canMovePinnedTopItem: props.canMovePinnedTopItem,
+      getPinnedTopItemText: props.getPinnedTopItemText,
+      hasPinnedTopItemClick: props.onPinnedTopItemClick !== undefined,
+      isRtl,
+    });
+
+    const pinnedController = createPinnedEditController(buildPinnedOptions(), (snapshot) => {
+      pinnedSession.value = snapshot.session;
       liveText.value = snapshot.liveText;
     });
 
@@ -391,7 +508,8 @@ const ElasticTimetableImpl = defineComponent({
         props.onItemContextMenu !== undefined ||
         props.onItemMove !== undefined ||
         props.onItemResize !== undefined ||
-        props.onItemReorder !== undefined,
+        props.onItemReorder !== undefined ||
+        (hasPinnedTop.value && props.onItemMoveToPinnedTop !== undefined),
     );
     const cellTargets = computed(() => props.onCellClick !== undefined || props.onCellDoubleClick !== undefined);
     const interactive = computed(() => cellTargets.value || props.onRangeSelect !== undefined || itemTargets.value);
@@ -447,7 +565,18 @@ const ElasticTimetableImpl = defineComponent({
 
     const syncHeaderObserver = () => {
       detachHeaders?.();
-      detachHeaders = observeStickyHeaders(rootRef.value, layout.value.headerRowCount);
+      detachHeaders = observeStickyHeaders(rootRef.value, layout.value.headerRowCount, hasPinnedTop.value);
+    };
+
+    const focusPendingPinned = () => {
+      const pendingId = pinnedController.pendingFocus.current;
+      if (!pendingId) return;
+      const escaped = typeof CSS !== "undefined" ? CSS.escape(pendingId) : pendingId;
+      const el = rootRef.value?.querySelector<HTMLElement>(`.et-pinned-card[data-pinned-item="${escaped}"]`);
+      if (el) {
+        pinnedController.pendingFocus.current = null;
+        el.focus();
+      }
     };
 
     onMounted(() => {
@@ -459,11 +588,22 @@ const ElasticTimetableImpl = defineComponent({
 
     onUpdated(() => {
       editController.updateOptions(buildEditOptions());
+      pinnedController.updateOptions(buildPinnedOptions());
       rangeController.updateOptions(buildRangeOptions());
       editController.reconcile();
+      pinnedController.reconcile();
       if (virtual.value) virtualController.afterCommit(getRefs());
       focusActiveTarget();
+      focusPendingPinned();
     });
+
+    watch(
+      pinnedTopGroup,
+      () => {
+        void nextTick(focusPendingPinned);
+      },
+      { flush: "post" },
+    );
 
     watch(
       layout,
@@ -491,6 +631,7 @@ const ElasticTimetableImpl = defineComponent({
       detachHeaders?.();
       if (findTimer !== null) window.clearTimeout(findTimer);
       editController.destroy();
+      pinnedController.destroy();
       rangeController.destroy();
     });
 
@@ -509,14 +650,21 @@ const ElasticTimetableImpl = defineComponent({
     );
 
     watch(
-      () => [layout.value.headerRowCount, layout.value.header],
+      () => [layout.value.headerRowCount, layout.value.header, hasPinnedTop.value],
       () => {
         void nextTick(syncHeaderObserver);
       },
     );
 
     watch(
-      () => [virtual.value, layout.value.rows, layout.value.columns.length, hasCustomColumnWidths.value] as const,
+      () =>
+        [
+          virtual.value,
+          layout.value.rows,
+          layout.value.columns.length,
+          hasCustomColumnWidths.value,
+          hasPinnedTop.value ? (pinnedTopGroup.value?.maxLines ?? 1) : 0,
+        ] as const,
       ([isVirtual, rows, colCount, customWidths]) => {
         virtualController.syncData(rows, colCount, customWidths);
         if (isVirtual && rootRef.value) {
@@ -528,8 +676,10 @@ const ElasticTimetableImpl = defineComponent({
     watch(
       () =>
         editSession.value?.via === "keyboard"
-          ? `${editSession.value.target.row}:${editSession.value.target.column}`
-          : "",
+          ? `b:${editSession.value.pinnedTopColumn ?? editSession.value.target.row}:${editSession.value.target.column}`
+          : pinnedSession.value?.via === "keyboard" && pinnedSession.value.schedule
+            ? `p:${pinnedSession.value.schedule.row}:${pinnedSession.value.schedule.columnIndex}`
+            : "",
       (scrollKey) => {
         if (!scrollKey) return;
         void nextTick(() => scrollKeyboardDragPreviewIntoView(rootRef.value, cornerRef.value, dropAnchorRef.value));
@@ -576,11 +726,13 @@ const ElasticTimetableImpl = defineComponent({
     expose(handle);
 
     const onKeydown = (event: KeyboardEvent) => {
+      if (pinnedController.onKeyDown(event)) return;
       if (editController.onKeyDown(event)) return;
       if (rangeController.onKeyDown(event)) return;
       editController.pendingFocus.current = null;
+      pinnedController.pendingFocus.current = null;
       if (props.onItemContextMenu && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
-        const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card") : null;
+        const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
         const found = card && editController.cardPlacement(card);
         if (card && found) {
           event.preventDefault();
@@ -606,7 +758,7 @@ const ElasticTimetableImpl = defineComponent({
     };
 
     const onContextmenu = (event: MouseEvent) => {
-      const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card") : null;
+      const card = event.target instanceof Element ? event.target.closest<HTMLElement>(".et-card[data-item]") : null;
       if (!card) return;
       if (editController.touchPress.current) return event.preventDefault();
       if (!props.onItemContextMenu) return;
@@ -623,7 +775,11 @@ const ElasticTimetableImpl = defineComponent({
     };
 
     const onClickCapture = (event: MouseEvent) => {
-      if (editController.shouldSuppressClick() || rangeController.shouldSuppressClick()) {
+      if (
+        editController.shouldSuppressClick() ||
+        pinnedController.shouldSuppressClick() ||
+        rangeController.shouldSuppressClick()
+      ) {
         event.stopPropagation();
         event.preventDefault();
       }
@@ -645,8 +801,9 @@ const ElasticTimetableImpl = defineComponent({
 
     const onFocusout = (event: FocusEvent) => {
       const root = rootRef.value;
-      if (root && (editController.isEditable() || props.onRangeSelect)) {
+      if (root && (editController.isEditable() || pinnedController.isEditable() || props.onRangeSelect)) {
         editController.onBlur(event.target, event.relatedTarget, root);
+        pinnedController.onBlur(event.target, event.relatedTarget, root);
         rangeController.onBlur(event.target, event.relatedTarget);
       }
       const related = event.relatedTarget;
@@ -717,6 +874,7 @@ const ElasticTimetableImpl = defineComponent({
 
     return () => {
       editController.updateOptions(buildEditOptions());
+      pinnedController.updateOptions(buildPinnedOptions());
       rangeController.updateOptions(buildRangeOptions());
 
       const currentLayout = layout.value;
@@ -730,13 +888,18 @@ const ElasticTimetableImpl = defineComponent({
       const allCards = isVirtual && snap.contentVaries;
 
       const editable = editController.isEditable();
+      const pinnedEditable = pinnedController.isEditable();
+      const anyEditable = editable || pinnedEditable;
       const session = editSession.value;
+      const curPinnedSession = pinnedSession.value;
       const drag = computeDragPreview(session, layoutOptions.value);
       const pinned = session ? session.placement : null;
       const curRange = rangeSession.value;
       const curExternal = externalDrag.value;
       const headerRows = currentLayout.headerRowCount;
-      const bodyRow = (rowIndex: number) => headerRows + rowIndex + 1;
+      const topBandRows = hasPinnedTop.value ? 1 : 0;
+      const topRows = headerRows + topBandRows;
+      const bodyRow = (rowIndex: number) => topRows + rowIndex + 1;
       const bodyColumn = (columnIndex: number) => columnIndex + 2;
 
       const headerByRow = Array.from({ length: headerRows }, (_, level) =>
@@ -746,6 +909,9 @@ const ElasticTimetableImpl = defineComponent({
       const colHeaderSlot = slots["column-header"] ?? slots.columnHeader;
       const renderColHeader = (cell: HeaderCell, meta: ColumnHeaderMeta) =>
         colHeaderSlot ? colHeaderSlot({ cell, meta }) : props.renderColumnHeader(cell, meta);
+      const pinnedSlot = slots["pinned-top-item"] ?? slots.pinnedTopItem;
+      const renderPinnedCard = (ctx: RenderPinnedTopItemContext<PinnedTopItem>) =>
+        pinnedSlot ? pinnedSlot(ctx) : props.renderPinnedTopItem(ctx);
       const renderRowTime = (row: Row) => (slots.time ? slots.time({ row }) : props.renderTime(row));
       const renderCardItem = (ctx: RenderItemContext<TimetableItem>) =>
         slots.item ? slots.item(ctx) : props.renderItem(ctx);
@@ -754,11 +920,17 @@ const ElasticTimetableImpl = defineComponent({
       const rowsToRender = computeRowsToRender(first, last, currentActive?.row, pinned?.row);
       const { cardsByCell, cardsByRow, bars } = placements.value;
       const itemsMap = itemById.value;
-      const movable = props.onItemMove !== undefined;
+      const movable =
+        props.onItemMove !== undefined || (hasPinnedTop.value && props.onItemMoveToPinnedTop !== undefined);
       const resizable = props.onItemResize !== undefined;
       const reorderable = props.onItemReorder !== undefined;
       const cardsFocusable = itemTargets.value;
       const isInteractive = interactive.value;
+      const pinnedCardsFocusable =
+        props.onPinnedTopItemClick !== undefined ||
+        props.onPinnedTopItemDoubleClick !== undefined ||
+        props.onPinnedTopItemSchedule !== undefined ||
+        props.onPinnedTopItemMove !== undefined;
 
       const bodyRows = rowsToRender.map((r) => {
         const row = currentLayout.rows[r];
@@ -1085,8 +1257,37 @@ const ElasticTimetableImpl = defineComponent({
           )
         : [];
 
+      const pinnedScheduleNode =
+        !drag &&
+        curPinnedSession &&
+        !curPinnedSession.outside &&
+        curPinnedSession.schedule &&
+        curPinnedSession.scheduleRowEnd !== null
+          ? [
+              h(
+                "div",
+                {
+                  class: ["et-drop", !curPinnedSession.allowed && "et-drop--refused"].filter(Boolean).join(" "),
+                  "aria-hidden": "true",
+                  style: {
+                    gridRow: `${bodyRow(curPinnedSession.schedule.row)} / ${bodyRow(curPinnedSession.scheduleRowEnd) + 1}`,
+                    gridColumn: bodyColumn(curPinnedSession.schedule.columnIndex),
+                  },
+                },
+                [
+                  h("span", { ref: dropAnchorRef, class: "et-drop-label" }, [
+                    `${formatMinutes(curPinnedSession.schedule.start)}–${formatMinutes(curPinnedSession.schedule.end)}`,
+                    !curPinnedSession.allowed && curPinnedSession.reason
+                      ? h("span", { class: "et-drop-reason" }, ` · ${curPinnedSession.reason}`)
+                      : null,
+                  ]),
+                ],
+              ),
+            ]
+          : [];
+
       const externalNode =
-        !drag && curExternal
+        !drag && !curPinnedSession && curExternal
           ? [
               h(
                 "div",
@@ -1147,6 +1348,7 @@ const ElasticTimetableImpl = defineComponent({
               cardsByRow,
               itemsMap,
               props.getItemText,
+              topBandRows,
             ).map((entry) =>
               h(
                 "div",
@@ -1167,10 +1369,149 @@ const ElasticTimetableImpl = defineComponent({
             )
           : [];
 
+      const pinnedTopRowNode = hasPinnedTop.value
+        ? [
+            h(
+              "div",
+              { role: "row", class: "et-row et-row--pinned-top", key: "pinned-top", "aria-rowindex": headerRows + 1 },
+              [
+                h(
+                  "div",
+                  {
+                    role: "rowheader",
+                    class: "et-pinned-label",
+                    "aria-colindex": isVirtual ? 1 : undefined,
+                    style: { gridRow: headerRows + 1, gridColumn: 1 },
+                  },
+                  props.pinnedTopLabel,
+                ),
+                ...currentLayout.columns.map((col) => {
+                  const colItems = pinnedTopGroup.value?.itemsByColumn.get(col.id) ?? [];
+                  const bodyDrop = Boolean(session && !session.outside && session.pinnedTopColumn === col.index);
+                  const pinnedDrop = Boolean(
+                    curPinnedSession && !curPinnedSession.outside && curPinnedSession.targetPinnedColumn === col.index,
+                  );
+                  const isDropTarget = bodyDrop || pinnedDrop;
+                  const dropAllowed = bodyDrop
+                    ? Boolean(session?.allowed)
+                    : pinnedDrop
+                      ? Boolean(curPinnedSession?.allowed)
+                      : true;
+                  const dropReason = bodyDrop ? session?.reason : pinnedDrop ? curPinnedSession?.reason : undefined;
+                  const reorderPreview =
+                    curPinnedSession &&
+                    !curPinnedSession.outside &&
+                    curPinnedSession.pinnedReorderPreview?.columnIndex === col.index
+                      ? curPinnedSession.pinnedReorderPreview
+                      : null;
+                  return h(
+                    "div",
+                    {
+                      key: col.id,
+                      role: isInteractive ? "gridcell" : "cell",
+                      class: [
+                        "et-pinned-cell",
+                        isDropTarget && (dropAllowed ? "et-pinned-cell--drop" : "et-pinned-cell--drop-refused"),
+                      ]
+                        .filter(Boolean)
+                        .join(" "),
+                      "data-pinned-column": col.id,
+                      "aria-colindex": isVirtual ? bodyColumn(col.index) : undefined,
+                      style: { gridRow: headerRows + 1, gridColumn: bodyColumn(col.index) },
+                    },
+                    [
+                      props.onPinnedTopCellClick
+                        ? h("button", {
+                            type: "button",
+                            class: "et-cell-hit",
+                            "aria-label": `${props.pinnedTopLabel}, ${col.label}`,
+                            onClick: () => props.onPinnedTopCellClick?.(col),
+                          })
+                        : null,
+                      ...colItems.map((pItem, idx) => {
+                        const extra = props.pinnedTopItemClassName?.(pItem);
+                        const cardClasses = [
+                          "et-card",
+                          "et-pinned-card",
+                          props.activeItemId === pItem.id && "et-card--active",
+                          curPinnedSession?.item.id === pItem.id && "et-card--dragging",
+                          extra,
+                        ]
+                          .filter(Boolean)
+                          .join(" ");
+                        const content = renderPinnedCard({ item: pItem, column: col, index: idx });
+                        return pinnedCardsFocusable
+                          ? h(
+                              "button",
+                              {
+                                key: pItem.id,
+                                type: "button",
+                                class: cardClasses,
+                                "data-pinned-item": pItem.id,
+                                "data-et-pinned-draggable": pinnedEditable ? "" : undefined,
+                                onClick: props.onPinnedTopItemClick
+                                  ? (event: MouseEvent) =>
+                                      props.onPinnedTopItemClick?.(pItem, {
+                                        anchor: event.currentTarget as HTMLElement,
+                                        point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                                        via: event.detail === 0 ? "keyboard" : "pointer",
+                                      })
+                                  : undefined,
+                                onDblclick: props.onPinnedTopItemDoubleClick
+                                  ? (event: MouseEvent) =>
+                                      props.onPinnedTopItemDoubleClick?.(pItem, {
+                                        anchor: event.currentTarget as HTMLElement,
+                                        point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                                        via: event.detail === 0 ? "keyboard" : "pointer",
+                                      })
+                                  : undefined,
+                              },
+                              [content],
+                            )
+                          : h("div", { key: pItem.id, class: cardClasses, "data-pinned-item": pItem.id }, [content]);
+                      }),
+                      isDropTarget && !dropAllowed && dropReason
+                        ? h("span", { class: "et-pinned-drop-label" }, [
+                            h("span", { class: "et-drop-reason" }, dropReason),
+                          ])
+                        : null,
+                      reorderPreview
+                        ? h(
+                            "div",
+                            {
+                              class: ["et-drop-line", !reorderPreview.allowed && "et-drop-line--refused"]
+                                .filter(Boolean)
+                                .join(" "),
+                              "aria-hidden": "true",
+                              "data-gap": reorderPreview.gap,
+                              style: {
+                                "--et-drop-line-index": reorderPreview.gap,
+                                ...(reorderPreview.top === undefined
+                                  ? {}
+                                  : { "--et-drop-line-top": `${reorderPreview.top}px` }),
+                              },
+                            },
+                            !reorderPreview.allowed && reorderPreview.reason
+                              ? [
+                                  h("span", { class: "et-drop-line-label" }, [
+                                    h("span", { class: "et-drop-reason" }, reorderPreview.reason),
+                                  ]),
+                                ]
+                              : [],
+                          )
+                        : null,
+                    ],
+                  );
+                }),
+              ],
+            ),
+          ]
+        : [];
+
       const colStyles = buildGridColumnStyles(currentLayout.columns, hasCustomColumnWidths.value);
       const gridStyle = {
         ...colStyles,
-        "grid-template-rows": `repeat(${headerRows}, auto) ${isVirtual ? snap.tracks : `repeat(${rowCount}, auto)`}`,
+        "grid-template-rows": `repeat(${topRows}, auto) ${isVirtual ? snap.tracks : `repeat(${rowCount}, auto)`}`,
       };
 
       const { class: attrClass, style: attrStyle, "aria-label": ariaLabel, ...restAttrs } = attrs;
@@ -1179,13 +1520,15 @@ const ElasticTimetableImpl = defineComponent({
         "et",
         `et--${props.mode}`,
         isVirtual && "et--virtual",
-        editable && "et--editable",
-        session && "et--dragging",
+        anyEditable && "et--editable",
+        (session || curPinnedSession) && "et--dragging",
         session && `et--${session.kind}`,
+        curPinnedSession && "et--move",
         session?.kind === "resize" && (session.edge === "start" ? "et--resize-start" : "et--resize-end"),
         curRange && "et--selecting",
         curExternal && "et--external-dragging",
         ((session && (!session.allowed || session.outside)) ||
+          (curPinnedSession && (!curPinnedSession.allowed || curPinnedSession.outside)) ||
           (curRange && (!curRange.allowed || curRange.outside)) ||
           (curExternal && !curExternal.allowed)) &&
           "et--drop-refused",
@@ -1201,31 +1544,33 @@ const ElasticTimetableImpl = defineComponent({
           style: [attrStyle, gridStyle],
           role: isInteractive ? "grid" : "table",
           "aria-label": typeof ariaLabel === "string" ? ariaLabel : "Timetable",
-          "aria-rowcount": headerRows + rowCount,
+          "aria-rowcount": topRows + rowCount,
           "aria-colcount": columnCount + 1,
-          onKeydown: isInteractive ? onKeydown : undefined,
+          onKeydown: isInteractive || pinnedEditable ? onKeydown : undefined,
           onKeyup:
-            editable || props.onRangeSelect
+            anyEditable || props.onRangeSelect
               ? (event: KeyboardEvent) => {
                   editController.onKeyUp(event);
+                  pinnedController.onKeyUp(event);
                   rangeController.onKeyUp(event);
                 }
               : undefined,
           onFocusin: isInteractive ? onFocusin : undefined,
-          onFocusout: isInteractive || editable || props.onRangeSelect ? onFocusout : undefined,
+          onFocusout: isInteractive || anyEditable || props.onRangeSelect ? onFocusout : undefined,
           onPointerover,
           onPointerout,
           onPointerleave,
           onPointerdown:
-            editable || props.onItemContextMenu || props.onRangeSelect
+            anyEditable || props.onItemContextMenu || props.onRangeSelect
               ? (event: PointerEvent) => {
+                  pinnedController.onPointerDown(event);
                   editController.onPointerDown(event);
                   rangeController.onPointerDown(event);
                 }
               : undefined,
-          onClickCapture: editable || props.onItemContextMenu || props.onRangeSelect ? onClickCapture : undefined,
+          onClickCapture: anyEditable || props.onItemContextMenu || props.onRangeSelect ? onClickCapture : undefined,
           onContextmenu: props.onItemContextMenu || editable ? onContextmenu : undefined,
-          onDragstart: editable ? preventDefault : undefined,
+          onDragstart: anyEditable ? preventDefault : undefined,
           onDragover: props.onExternalDrop ? onDragover : undefined,
           onDragleave: props.onExternalDrop ? onDragleave : undefined,
           onDrop: props.onExternalDrop ? onDrop : undefined,
@@ -1299,9 +1644,11 @@ const ElasticTimetableImpl = defineComponent({
               }),
             ]),
           ),
+          ...pinnedTopRowNode,
           ...bodyRows,
           ...barNodes,
           ...dragNodes,
+          ...pinnedScheduleNode,
           ...externalNode,
           ...selectNode,
           ...findNodes,
@@ -1315,12 +1662,12 @@ const ElasticTimetableImpl = defineComponent({
         ],
       );
 
-      if (!editable) return grid;
+      if (!anyEditable) return grid;
       return [
         grid,
         h("div", { class: "et-sr-only" }, [
           h("div", { role: "status", "aria-live": "polite", "aria-atomic": "true" }, liveText.value),
-          h("div", { id: describedById }, editController.getInstructions()),
+          editable ? h("div", { id: describedById }, editController.getInstructions()) : null,
         ]),
       ];
     };
@@ -1328,10 +1675,10 @@ const ElasticTimetableImpl = defineComponent({
 });
 
 export type ElasticTimetableComponent = DefineSetupFnComponent<
-  ElasticTimetableProps<TimetableItem>,
+  ElasticTimetableProps<TimetableItem, PinnedTopItem>,
   Record<never, never>,
-  SlotsType<ElasticTimetableSlots<TimetableItem>>,
-  ElasticTimetableProps<TimetableItem> & PublicProps & HTMLAttributes,
+  SlotsType<ElasticTimetableSlots<TimetableItem, PinnedTopItem>>,
+  ElasticTimetableProps<TimetableItem, PinnedTopItem> & PublicProps & HTMLAttributes,
   PublicProps
 >;
 

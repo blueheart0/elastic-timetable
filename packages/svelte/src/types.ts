@@ -15,19 +15,43 @@ import type {
   ItemReorderEvent,
   LayoutOptions,
   LeafColumn,
+  MoveToPinnedTopEvent,
+  PinnedTopItem,
+  PinnedTopMoveEvent,
   RangeSelectEvent,
   RenderItemContext,
+  RenderPinnedTopItemContext,
   ResizeEdges,
   Row,
+  ScheduleFromPinnedTopEvent,
   TimeInput,
   TimetableItem,
   VirtualizeOption,
 } from "@blueheart0/elastic-timetable";
 import type { Component, Snippet } from "svelte";
 
-export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem> extends LayoutOptions {
+export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, P extends PinnedTopItem = PinnedTopItem>
+  extends LayoutOptions {
   readonly items: readonly T[];
   readonly columns: readonly ColumnDef[];
+  /** Items pinned in a sticky band above the timed body rows (e.g. all-day or unscheduled queue). Pass `[]` for an empty drop band. */
+  readonly pinnedTopItems?: readonly P[];
+  /** Label shown in the pinned top band's row header. Defaults to `"All day"`. */
+  readonly pinnedTopLabel?: string;
+  /** Default duration in minutes (or resolver) when scheduling a pinned top item without `duration`. */
+  readonly pinnedTopDropDuration?: number | ((item: P) => number);
+  readonly pinnedTopItemClassName?: (item: P) => string | undefined;
+  readonly getPinnedTopItemText?: (item: P) => string;
+  readonly pinnedTopItem?: Snippet<[RenderPinnedTopItemContext<P>]>;
+  readonly onPinnedTopItemClick?: (item: P, info: ItemActionInfo) => void;
+  readonly onPinnedTopItemDoubleClick?: (item: P, info: ItemActionInfo) => void;
+  readonly onPinnedTopCellClick?: (column: LeafColumn) => void;
+  readonly onItemMoveToPinnedTop?: (event: MoveToPinnedTopEvent<T>) => void;
+  readonly canMoveToPinnedTop?: (event: MoveToPinnedTopEvent<T>) => DropResult;
+  readonly onPinnedTopItemSchedule?: (event: ScheduleFromPinnedTopEvent<P>) => void;
+  readonly canScheduleFromPinnedTop?: (event: ScheduleFromPinnedTopEvent<P>) => DropResult;
+  readonly onPinnedTopItemMove?: (event: PinnedTopMoveEvent<P>) => void;
+  readonly canMovePinnedTopItem?: (event: PinnedTopMoveEvent<P>) => DropResult;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
   /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
@@ -71,4 +95,7 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem> 
   readonly style?: string | Record<string, string | number | undefined>;
 }
 
-export type ElasticTimetableComponent = Component<ElasticTimetableProps<TimetableItem>, ElasticTimetableHandle>;
+export type ElasticTimetableComponent = Component<
+  ElasticTimetableProps<TimetableItem, PinnedTopItem>,
+  ElasticTimetableHandle
+>;

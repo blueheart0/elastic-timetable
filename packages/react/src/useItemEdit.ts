@@ -6,6 +6,7 @@ import type {
   ItemActionInfo,
   ItemChangeEvent,
   ItemReorderEvent,
+  MoveToPinnedTopEvent,
   ResizeEdges,
   TimetableItem,
   TimetableLayout,
@@ -27,6 +28,9 @@ export interface EditOptions<T extends TimetableItem> {
   readonly onItemResize: ((event: ItemChangeEvent<T>) => void) | undefined;
   readonly onItemReorder: ((event: ItemReorderEvent<T>) => void) | undefined;
   readonly canReorderItem: ((event: ItemReorderEvent<T>) => DropResult) | undefined;
+  readonly hasPinnedTop?: boolean;
+  readonly onItemMoveToPinnedTop?: ((event: MoveToPinnedTopEvent<T>) => void) | undefined;
+  readonly canMoveToPinnedTop?: ((event: MoveToPinnedTopEvent<T>) => DropResult) | undefined;
   readonly resizeEdges: ResizeEdges;
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
@@ -51,6 +55,9 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     onItemResize: options.onItemResize,
     onItemReorder: options.onItemReorder,
     canReorderItem: options.canReorderItem,
+    hasPinnedTop: options.hasPinnedTop ?? false,
+    onItemMoveToPinnedTop: options.onItemMoveToPinnedTop,
+    canMoveToPinnedTop: options.canMoveToPinnedTop,
     resizeEdges: options.resizeEdges,
     canDragItem: options.canDragItem,
     canDropItem: options.canDropItem,
