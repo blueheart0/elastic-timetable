@@ -6,6 +6,8 @@ import type {
   CollapsedRangeSummary,
   ColumnDef,
   ColumnHeaderMeta,
+  ColumnReorderEvent,
+  ColumnResizeEvent,
   DragMessage,
   DropResult,
   EditKind,
@@ -108,6 +110,14 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly onCellClick?: (cell: CellInfo) => void;
   readonly onCellDoubleClick?: (cell: CellInfo) => void;
   readonly onHeaderClick?: (cell: HeaderCell, info: HeaderActionInfo) => void;
+  /** Enables interactive column width resize handles. Defaults to `onColumnResize !== undefined`. */
+  readonly resizableColumns?: boolean;
+  /** Fired when a column width is resized via pointer drag or keyboard arrows on its resize handle. */
+  readonly onColumnResize?: (event: ColumnResizeEvent) => void;
+  /** Fired when a leaf column is reordered among its same-group, same-pin siblings. */
+  readonly onColumnReorder?: (event: ColumnReorderEvent) => void;
+  /** Return `false` or a refusal reason string to reject a column reorder. */
+  readonly canReorderColumn?: (event: ColumnReorderEvent) => DropResult;
   readonly onRangeSelect?: (event: RangeSelectEvent) => void;
   readonly canSelectRange?: (event: RangeSelectEvent) => DropResult;
   readonly onExternalDrop?: (event: ExternalDropEvent) => void;

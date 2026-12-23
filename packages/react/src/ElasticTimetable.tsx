@@ -9,11 +9,14 @@ import {
   type ColumnDef,
   type ColumnHeaderMeta,
   type ColumnPin,
+  type ColumnReorderEvent,
+  type ColumnResizeEvent,
   collapsedRangeKey,
   composeCellDisabled,
   computeCollapsedRanges,
   computeLayout,
   computeNowIndicator,
+  DEFAULT_COLUMN_RESIZE_MIN,
   DEFAULT_VIRTUALIZE_THRESHOLD,
   type DragMessage,
   type DropResult,
@@ -21,6 +24,7 @@ import {
   type EditKind,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
+  findReorderableSiblings,
   formatMinutes,
   groupPinnedTopItems,
   type HeaderActionInfo,
@@ -112,6 +116,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useColumnEdit } from "./useColumnEdit.js";
 import { useItemEdit } from "./useItemEdit.js";
 import { usePinnedEdit } from "./usePinnedEdit.js";
 import { useRangeSelect } from "./useRangeSelect.js";
@@ -209,6 +214,14 @@ export interface ElasticTimetableProps<T extends TimetableItem, P extends Pinned
   readonly onCellClick?: (cell: CellInfo) => void;
   readonly onCellDoubleClick?: (cell: CellInfo) => void;
   readonly onHeaderClick?: (cell: HeaderCell, info: HeaderActionInfo) => void;
+  /** Enables interactive column width resize handles. Defaults to `onColumnResize !== undefined`. */
+  readonly resizableColumns?: boolean;
+  /** Fired when a column width is resized via pointer drag or keyboard arrows on its resize handle. */
+  readonly onColumnResize?: (event: ColumnResizeEvent) => void;
+  /** Fired when a leaf column is reordered among its same-group, same-pin siblings. */
+  readonly onColumnReorder?: (event: ColumnReorderEvent) => void;
+  /** Return `false` or a refusal reason string to reject a column reorder. */
+  readonly canReorderColumn?: (event: ColumnReorderEvent) => DropResult;
   readonly onRangeSelect?: (event: RangeSelectEvent) => void;
   readonly canSelectRange?: (event: RangeSelectEvent) => DropResult;
   readonly onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -317,6 +330,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     onCellClick,
     onCellDoubleClick,
     onHeaderClick,
+    resizableColumns,
+    onColumnResize,
+    onColumnReorder,
+    canReorderColumn,
     onRangeSelect,
     canSelectRange,
     onExternalDrop,
@@ -544,6 +561,16 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     onRangeSelect,
     canSelectRange,
   });
+  const canResizeColumns = resizableColumns ?? onColumnResize !== undefined;
+  const columnEdit = useColumnEdit({
+    layout,
+    getRoot: () => rootRef.current,
+    isRtl,
+    resizableColumns: canResizeColumns && onColumnResize !== undefined,
+    onColumnResize,
+    onColumnReorder,
+    canReorderColumn,
+  });
 
   const [externalDrag, setExternalDrag] = useState<ExternalDragState | null>(null);
   const externalEventFromDrag = useCallback(
@@ -653,6 +680,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
+      if (columnEdit.onKeyDown(event)) return;
       if (pinnedEdit.onKeyDown(event)) return;
       if (edit.onKeyDown(event)) return;
       if (rangeSelect.onKeyDown(event)) return;
@@ -718,6 +746,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     },
     [
       shape,
+      columnEdit,
       edit,
       pinnedEdit,
       rangeSelect,
@@ -761,12 +790,13 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   );
   const onClickCapture = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
+      if (columnEdit.onClickCapture(event)) return;
       if (edit.shouldSuppressClick() || pinnedEdit.shouldSuppressClick() || rangeSelect.shouldSuppressClick()) {
         event.stopPropagation();
         event.preventDefault();
       }
     },
-    [edit, pinnedEdit, rangeSelect],
+    [columnEdit, edit, pinnedEdit, rangeSelect],
   );
   const onBlur = useCallback(
     (event: FocusEvent<HTMLDivElement>) => {
@@ -865,7 +895,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   const dropAnchorRef = useRef<HTMLSpanElement>(null);
   const session = edit.session;
   const pinnedSession = pinnedEdit.session;
-  const anyEditable = edit.editable || pinnedEdit.editable;
+  const columnEditable = (canResizeColumns && onColumnResize !== undefined) || onColumnReorder !== undefined;
+  const anyEditable = edit.editable || pinnedEdit.editable || columnEditable;
   const drag = useMemo(() => computeDragPreview(session, layoutOptions), [session, layoutOptions]);
   const pinned = session ? session.placement : null;
 
@@ -891,7 +922,11 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   );
   useIsomorphicLayoutEffect(() => observeStickyColumns(rootRef.current, layout.columns), [layout.columns]);
 
-  const columnStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths);
+  const widthOverrides = useMemo(
+    () => (columnEdit.resizing ? new Map([[columnEdit.resizing.columnId, columnEdit.resizing.width]]) : undefined),
+    [columnEdit.resizing],
+  );
+  const columnStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths, widthOverrides);
   const nonVirtualTracks =
     collapsed.hiddenRows.size > 0
       ? bodyRowTracks(layout.rows, 0, layout.rows.length, undefined, collapsed.hiddenRows)
@@ -1138,6 +1173,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         `et--${mode}`,
         virtual && "et--virtual",
         anyEditable && "et--editable",
+        columnEdit.resizing && "et--col-resizing",
+        columnEdit.reordering && "et--col-reordering",
         (session || pinnedSession) && "et--dragging",
         session && `et--${session.kind}`,
         pinnedSession && "et--move",
@@ -1158,7 +1195,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       aria-multiselectable={interactive && onSelectionChange !== undefined ? "true" : undefined}
       aria-label={props["aria-label"] ?? "Timetable"}
       onClick={onSelectionChange ? onRootClick : undefined}
-      onKeyDown={interactive || pinnedEdit.editable ? onKeyDown : undefined}
+      onKeyDown={interactive || pinnedEdit.editable || columnEditable ? onKeyDown : undefined}
       onKeyUp={
         anyEditable || onRangeSelect
           ? (event) => {
@@ -1176,6 +1213,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       onPointerDown={
         anyEditable || onItemContextMenu || onRangeSelect
           ? (event) => {
+              columnEdit.onPointerDown(event);
               pinnedEdit.onPointerDown(event);
               edit.onPointerDown(event);
               rangeSelect.onPointerDown(event);
@@ -1214,16 +1252,31 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
               cell.pinned === "start" && endColIndex === pinnedEdges.startEdgeIndex,
               cell.pinned === "end" && cell.columnStart === pinnedEdges.endEdgeIndex,
             );
+            const leafCol = cell.isLeaf ? layout.columns[cell.columnStart] : undefined;
+            const canReorderCol =
+              cell.isLeaf &&
+              onColumnReorder !== undefined &&
+              (findReorderableSiblings(layout.columns, cell.id)?.siblings.length ?? 0) > 1;
+            const canResizeCol = cell.isLeaf && canResizeColumns && onColumnResize !== undefined;
+            const isDraggingCol = columnEdit.reordering?.columnId === cell.id;
+            const dropLine =
+              columnEdit.reordering?.preview?.targetColumnIndex === cell.columnStart
+                ? columnEdit.reordering.preview
+                : null;
             const headerClasses = [
               "et-header",
               cell.isLeaf ? "et-header--leaf" : "et-header--group",
               cell.pinned && `et-header--pinned-${cell.pinned}`,
               ...pinClasses,
               onHeaderClick && "et-header--clickable",
+              canReorderCol && "et-header--reorderable",
+              isDraggingCol && "et-header--dragging",
             ]
               .filter(Boolean)
               .join(" ");
             const headerContent = renderColumnHeader(cell, meta);
+            const currentResizingWidth =
+              columnEdit.resizing?.columnId === cell.id ? columnEdit.resizing.width : undefined;
             return (
               <div
                 key={cell.id}
@@ -1232,7 +1285,9 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                 data-column={cell.id}
                 data-pinned={cell.pinned}
                 data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
+                data-et-col-reorder={canReorderCol ? cell.id : undefined}
                 data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
+                tabIndex={canReorderCol && !onHeaderClick ? 0 : undefined}
                 aria-colindex={virtual ? bodyColumn(cell.columnStart) : undefined}
                 aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
                 aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
@@ -1264,6 +1319,32 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                   </button>
                 ) : (
                   headerContent
+                )}
+                {canResizeCol && (
+                  <span
+                    className="et-col-resize-handle"
+                    data-et-col-resize={cell.id}
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={`Resize ${cell.label}`}
+                    aria-valuemin={DEFAULT_COLUMN_RESIZE_MIN}
+                    aria-valuenow={Math.round(
+                      currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
+                    )}
+                    tabIndex={0}
+                  />
+                )}
+                {dropLine && (
+                  <span
+                    className={[
+                      "et-col-drop-line",
+                      `et-col-drop-line--${dropLine.edge}`,
+                      !dropLine.allowed && "et-col-drop-line--refused",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    aria-hidden="true"
+                  />
                 )}
               </div>
             );
@@ -1658,17 +1739,35 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       {virtual && <div ref={probeRef} className="et-probe" aria-hidden="true" />}
     </div>
   );
-  const lastLiveRef = useRef<{ source: "body" | "pinned"; body: string; pinned: string }>({
+  const lastLiveRef = useRef<{ source: "body" | "pinned" | "col"; body: string; pinned: string; col: string }>({
     source: "body",
     body: "",
     pinned: "",
+    col: "",
   });
-  if (pinnedEdit.liveText !== lastLiveRef.current.pinned) {
-    lastLiveRef.current = { source: "pinned", body: edit.liveText, pinned: pinnedEdit.liveText };
+  if (columnEdit.liveText !== lastLiveRef.current.col) {
+    lastLiveRef.current = { source: "col", body: edit.liveText, pinned: pinnedEdit.liveText, col: columnEdit.liveText };
+  } else if (pinnedEdit.liveText !== lastLiveRef.current.pinned) {
+    lastLiveRef.current = {
+      source: "pinned",
+      body: edit.liveText,
+      pinned: pinnedEdit.liveText,
+      col: columnEdit.liveText,
+    };
   } else if (edit.liveText !== lastLiveRef.current.body) {
-    lastLiveRef.current = { source: "body", body: edit.liveText, pinned: pinnedEdit.liveText };
+    lastLiveRef.current = {
+      source: "body",
+      body: edit.liveText,
+      pinned: pinnedEdit.liveText,
+      col: columnEdit.liveText,
+    };
   }
-  const activeLiveText = lastLiveRef.current.source === "pinned" ? pinnedEdit.liveText : edit.liveText;
+  const activeLiveText =
+    lastLiveRef.current.source === "col"
+      ? columnEdit.liveText
+      : lastLiveRef.current.source === "pinned"
+        ? pinnedEdit.liveText
+        : edit.liveText;
   if (!anyEditable) return grid;
   return (
     <>

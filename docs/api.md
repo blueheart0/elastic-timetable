@@ -122,6 +122,10 @@ const columns = [
 | `onCellClick`          | `(cell) => void`                                | —       | Makes empty cell space a button (`{ column, row, start, end }`)      |
 | `onCellDoubleClick`    | `(cell) => void`                                | —       | Double click on an empty cell button (skipped on disabled cells)     |
 | `onHeaderClick`        | `(cell, info: HeaderActionInfo) => void`        | —       | Clickable header button with `meta` (keeps `role="table"` alone)     |
+| `resizableColumns`     | `boolean`                                       | `false` | Adds trailing resize handles on leaf column headers                  |
+| `onColumnResize`       | `(event: ColumnResizeEvent) => void`            | —       | Controlled leaf column width resize callback (`applyColumnResize`)   |
+| `onColumnReorder`      | `(event: ColumnReorderEvent) => void`           | —       | Sibling leaf column drag / `Alt+ArrowLeft/Right` reorder callback    |
+| `canReorderColumn`     | `(event: ColumnReorderEvent) => DropResult`     | —       | Return `false` or a reason string to refuse a column reorder         |
 | `ref`                  | `Ref<ElasticTimetableHandle>`                   | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`         |
 
 ### Virtualization and accessibility
@@ -143,24 +147,26 @@ Without click or edit handlers the table renders as `role="table"`. Passing `onI
 
 ### Keyboard shortcuts
 
-| Key                             | Navigation mode                              | Keyboard move / resize mode                |
-| ------------------------------- | -------------------------------------------- | ------------------------------------------ |
-| `ArrowUp` / `ArrowDown`         | Move across targets and rows                 | Shift target row up or down                |
-| `ArrowLeft` / `ArrowRight`      | Move between columns (mirrors in RTL)        | Shift target column (mirrors in RTL)       |
-| `Page Up` / `Page Down`         | Jump 10 rows                                 | Jump target 10 rows                        |
-| `Home` / `End`                  | First / last column in the row               | —                                          |
-| `Ctrl` / `Cmd` + `Home` / `End` | Table corners                                | —                                          |
-| `Space`                         | Activate or pick up item to move             | Drop item at target                        |
-| `Enter`                         | Activate item or cell                        | Drop item (clicks if `onItemClick` is set) |
-| `Shift+Space`                   | Start end-edge resize                        | —                                          |
-| `Alt+Shift+Space`               | Start start-edge resize (`"start"`/`"both"`) | —                                          |
-| `Alt+ArrowUp` / `ArrowDown`     | Reorder card inside same cell                | —                                          |
-| `Shift+ArrowUp` / `ArrowDown`   | Extend range selection on empty cells        | —                                          |
-| `Ctrl`/`Cmd`+`A`                | Select all items (`onSelectionChange`)       | —                                          |
-| `Ctrl`/`Cmd`+`Space`            | Toggle selection on focused card             | —                                          |
-| `Shift+Enter`                   | Select visual range to focused card          | —                                          |
-| `Escape`                        | Clear selection (when idle)                  | Cancel move, resize, or range selection    |
-| `ContextMenu` / `Shift+F10`     | Call `onItemContextMenu`                     | —                                          |
+| Key                                    | Navigation mode                              | Keyboard move / resize mode                |
+| -------------------------------------- | -------------------------------------------- | ------------------------------------------ |
+| `ArrowUp` / `ArrowDown`                | Move across targets and rows                 | Shift target row up or down                |
+| `ArrowLeft` / `ArrowRight`             | Move between columns (mirrors in RTL)        | Shift target column (mirrors in RTL)       |
+| `Page Up` / `Page Down`                | Jump 10 rows                                 | Jump target 10 rows                        |
+| `Home` / `End`                         | First / last column in the row               | —                                          |
+| `Ctrl` / `Cmd` + `Home` / `End`        | Table corners                                | —                                          |
+| `Space`                                | Activate or pick up item to move             | Drop item at target                        |
+| `Enter`                                | Activate item or cell                        | Drop item (clicks if `onItemClick` is set) |
+| `Shift+Space`                          | Start end-edge resize                        | —                                          |
+| `Alt+Shift+Space`                      | Start start-edge resize (`"start"`/`"both"`) | —                                          |
+| `Alt+ArrowUp` / `ArrowDown`            | Reorder card inside same cell                | —                                          |
+| `Alt+ArrowLeft` / `ArrowRight`         | Reorder leaf column header (mirrors in RTL)  | —                                          |
+| `ArrowLeft` / `ArrowRight` (on handle) | Resize column width (`Shift` for 48px step)  | —                                          |
+| `Shift+ArrowUp` / `ArrowDown`          | Extend range selection on empty cells        | —                                          |
+| `Ctrl`/`Cmd`+`A`                       | Select all items (`onSelectionChange`)       | —                                          |
+| `Ctrl`/`Cmd`+`Space`                   | Toggle selection on focused card             | —                                          |
+| `Shift+Enter`                          | Select visual range to focused card          | —                                          |
+| `Escape`                               | Clear selection (when idle)                  | Cancel move, resize, or range selection    |
+| `ContextMenu` / `Shift+F10`            | Call `onItemContextMenu`                     | —                                          |
 
 ### ARIA and RTL details
 
@@ -330,7 +336,8 @@ for (const p of layout.placements) {
 
 ### Exported TypeScript types
 
-- **Core (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`.
+- **Core (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`.
+- **Column resize & reorder helpers (`@blueheart0/elastic-timetable`)**: `DEFAULT_COLUMN_RESIZE_MIN`, `DEFAULT_COLUMN_RESIZE_STEP`, `DEFAULT_COLUMN_RESIZE_LARGE_STEP`, `clampColumnWidth`, `computeResizedWidth`, `applyColumnResize`, `findReorderableSiblings`, `computeColumnReorderTarget`, `buildColumnReorder`, `applyColumnReorder`, `resolveColumnDropResult`.
 - **Selection, batch & overlap helpers (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.
 - **Range helpers (`@blueheart0/elastic-timetable`)**: `collapsedRangeKey`, `resolveBackgroundRanges`, `composeCellDisabled`, `computeCollapsedRanges`, `defaultCollapsedRangeLabel`, `computeNowIndicator`.
 - **React (`@blueheart0/elastic-timetable-react`)**: `ElasticTimetableProps`, `ElasticTimetableHandle`, `ScrollToOptions`, `ItemChangeEvent`, `ResizeEdges` (`"end" | "start" | "both"`), `DropResult` (`boolean | string`), `DragMessage`, `RangeSelectEvent`, `ExternalDropEvent`, `CellInfo`, `RenderItemContext`, `ItemActionInfo`.

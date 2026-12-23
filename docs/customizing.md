@@ -90,6 +90,10 @@ The class names and `data-*` attributes below are part of the public API and rem
 | `.et-col--pinned-start`, `.et-col--pinned-end`, `.et-col--pinned-start-edge`, `.et-col--pinned-end-edge` | Pinned column regions and boundary shadow classes (mirrored in RTL)         |
 | `.et-header--pinned-*`, `.et-pinned-cell--pinned-*`, `.et-cell--pinned-*`, `.et-bar--pinned-*`           | Sticky pinned column headers, pinned-top cells, body cells, and bars        |
 | `.et-row--footer`, `.et-footer-label`, `.et-footer-cell`, `.et-footer-cell--pinned-*`                    | Sticky column summary footer row, row header, and leaf cells                |
+| `.et--col-resizing`, `.et--col-reordering`                                                               | Table states: column width resize or column header reorder active           |
+| `.et-header--reorderable`, `.et-header--dragging`                                                        | Reorderable leaf column header and actively dragged column header           |
+| `.et-col-resize-handle`                                                                                  | Leaf column trailing resize handle (`role="separator"`)                     |
+| `.et-col-drop-line`, `.et-col-drop-line--start`, `--end`, `--refused`                                    | Column reorder insertion indicator line and refused state                   |
 
 ### Data and accessibility attributes
 
@@ -107,6 +111,8 @@ The class names and `data-*` attributes below are part of the public API and rem
 | `[data-disabled]`                | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`) |
 | `[data-pinned="start"\|"end"]`   | Pin side on pinned headers, pinned-top cells, body cells, and footers   |
 | `[data-footer-column="<id>"]`    | Leaf column id on `.et-footer-cell`                                     |
+| `[data-et-col-resize="<id>"]`    | Leaf column id on `.et-col-resize-handle`                               |
+| `[data-et-col-reorder="<id>"]`   | Leaf column id on reorderable leaf `.et-header`                         |
 | `[aria-current="time"]`          | Time label and body cells of the current row                            |
 
 Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version—do not target them.

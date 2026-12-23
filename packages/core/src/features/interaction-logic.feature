@@ -149,3 +149,12 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       Then the batch move is allowed and applies updated times immutably
       When guarding a batch move that falls out of bounds
       Then computeGuardedCanDropBatch returns false
+
+  Rule: Interactive column resizing and sibling reordering
+
+    Scenario: Column resize clamps width and sibling reorder preserves pin and group boundaries
+      Given columns with pinned start, unpinned siblings, and a nested group
+      When resizing column "a" by delta 40 in LTR and RTL
+      Then resized widths respect direction and minimum bounds
+      When reordering column "a" to sibling index 1
+      Then applyColumnReorder swaps only the targeted sibling slots immutably

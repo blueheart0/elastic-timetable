@@ -90,6 +90,10 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 | `.et-col--pinned-start`, `.et-col--pinned-end`, `.et-col--pinned-start-edge`, `.et-col--pinned-end-edge` | 고정 열 영역 및 RTL 반전 경계 그림자 클래스                           |
 | `.et-header--pinned-*`, `.et-pinned-cell--pinned-*`, `.et-cell--pinned-*`, `.et-bar--pinned-*`           | 고정 열 헤더·상단 고정 셀·본문 셀·기간 막대                           |
 | `.et-row--footer`, `.et-footer-label`, `.et-footer-cell`, `.et-footer-cell--pinned-*`                    | 하단 고정 요약 푸터 행·행 머리글·리프 셀                              |
+| `.et--col-resizing`, `.et--col-reordering`                                                               | 표 상태: 열 너비 리사이즈 중 또는 열 헤더 순서 변경 중                |
+| `.et-header--reorderable`, `.et-header--dragging`                                                        | 순서 변경 가능한 리프 열 헤더 및 현재 드래그 중인 열 헤더             |
+| `.et-col-resize-handle`                                                                                  | 리프 열 끝 가장자리 리사이즈 핸들 (`role="separator"`)                |
+| `.et-col-drop-line`, `.et-col-drop-line--start`, `--end`, `--refused`                                    | 열 순서 변경 삽입선 및 거부 상태                                      |
 
 ### 데이터 및 접근성 속성
 
@@ -107,6 +111,8 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 | `[data-disabled]`                | `isCellDisabled` 비활성화 셀 (`aria-disabled="true"` 동시 부여) |
 | `[data-pinned="start"\|"end"]`   | 고정 헤더·상단 고정 셀·본문 셀·푸터 셀의 고정 방향              |
 | `[data-footer-column="<id>"]`    | `.et-footer-cell`의 리프 열 ID                                  |
+| `[data-et-col-resize="<id>"]`    | `.et-col-resize-handle`의 리프 열 ID                            |
+| `[data-et-col-reorder="<id>"]`   | 순서 변경 가능한 리프 `.et-header`의 열 ID                      |
 | `[aria-current="time"]`          | 현재 시각 행의 시간 라벨과 본문 셀                              |
 
 내부 전용 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 예고 없이 바뀔 수 있으므로 선택자로 사용하지 마세요.

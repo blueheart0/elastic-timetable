@@ -954,6 +954,80 @@ button.et-card {
   z-index: 5;
 }
 
+.et--col-resizing,
+.et--col-resizing * {
+  cursor: col-resize;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.et--col-reordering,
+.et--col-reordering * {
+  cursor: grabbing;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.et-header--reorderable {
+  cursor: grab;
+}
+
+.et-header--dragging {
+  opacity: var(--_et-drag-opacity);
+}
+
+.et-col-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: var(--_et-handle-size);
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 2;
+}
+
+.et-col-resize-handle::after {
+  content: "";
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-end: 1px;
+  width: 2px;
+  border-radius: 1px;
+  background: transparent;
+}
+
+.et-header:hover .et-col-resize-handle::after,
+.et-col-resize-handle:hover::after,
+.et-col-resize-handle:focus-visible::after {
+  background: var(--_et-focus);
+}
+
+.et-col-resize-handle:focus-visible {
+  outline: 2px solid var(--_et-focus);
+  outline-offset: -2px;
+}
+
+.et-col-drop-line {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  background: var(--_et-drop);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.et-col-drop-line--start {
+  inset-inline-start: 0;
+}
+
+.et-col-drop-line--end {
+  inset-inline-end: 0;
+}
+
+.et-col-drop-line--refused {
+  background: var(--_et-drop-refused);
+}
+
 /* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so
    give cards, bars and the current row real borders in system colours. */
 @media (forced-colors: active) {
@@ -1034,6 +1108,16 @@ button.et-card {
   .et-drop-line--refused {
     background: GrayText;
   }
+  .et-col-drop-line {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .et-col-drop-line--refused {
+    background: GrayText;
+  }
+  .et-col-resize-handle:focus-visible {
+    outline: 2px solid Highlight;
+  }
   .et-resize-handle::after {
     background: CanvasText;
   }
@@ -1092,6 +1176,8 @@ button.et-card {
     break-inside: avoid;
   }
   .et-resize-handle,
+  .et-col-resize-handle,
+  .et-col-drop-line,
   .et-drop,
   .et-drop-line,
   .et-pinned-drop-label,

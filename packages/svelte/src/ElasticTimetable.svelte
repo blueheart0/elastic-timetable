@@ -9,9 +9,11 @@
     computeCollapsedRanges,
     computeLayout,
     computeNowIndicator,
+    DEFAULT_COLUMN_RESIZE_MIN,
     DEFAULT_VIRTUALIZE_THRESHOLD,
     type DropResult,
     defaultCollapsedRangeLabel,
+    findReorderableSiblings,
     formatMinutes,
     groupPinnedTopItems,
     type HeaderCell,
@@ -33,6 +35,8 @@
     computeNextSelection,
     computePinnedColumnEdges,
     computeRowsToRender,
+    type ColumnEditSnapshot,
+    createColumnEditController,
     createItemEditController,
     createPinnedEditController,
     createRangeSelectController,
@@ -148,6 +152,10 @@
     onCellClick,
     onCellDoubleClick,
     onHeaderClick,
+    resizableColumns,
+    onColumnResize,
+    onColumnReorder,
+    canReorderColumn,
     onRangeSelect,
     canSelectRange,
     onExternalDrop,
@@ -370,6 +378,22 @@
     rangeSession = next;
   });
 
+  let columnEditSnap = $state.raw<ColumnEditSnapshot>({ resizing: null, reordering: null, liveText: "" });
+  const canResizeColumns = $derived((resizableColumns ?? onColumnResize !== undefined) && onColumnResize !== undefined);
+  const buildColumnEditOptions = () => ({
+    layout,
+    getRoot: () => rootEl,
+    isRtl: () => isElementRtl(rootEl),
+    resizableColumns: canResizeColumns,
+    onColumnResize,
+    onColumnReorder,
+    canReorderColumn,
+  });
+  const columnEditController = createColumnEditController(buildColumnEditOptions(), (next) => {
+    if (next.liveText !== columnEditSnap.liveText) liveText = next.liveText;
+    columnEditSnap = next;
+  });
+
   const virtualController = createVirtualWindowController([], 0, (sync) => {
     if (sync) {
       flushSync(() => {
@@ -401,7 +425,8 @@
       (hasPinnedTop && onItemMoveToPinnedTop !== undefined),
   );
   const pinnedEditable = $derived(onPinnedTopItemSchedule !== undefined || onPinnedTopItemMove !== undefined);
-  const anyEditable = $derived(editable || pinnedEditable);
+  const columnEditable = $derived(canResizeColumns || onColumnReorder !== undefined);
+  const anyEditable = $derived(editable || pinnedEditable || columnEditable);
   const pinnedCardsFocusable = $derived(
     onPinnedTopItemClick !== undefined ||
       onPinnedTopItemDoubleClick !== undefined ||
@@ -504,6 +529,8 @@
       `et--${mode}`,
       isVirtual && "et--virtual",
       anyEditable && "et--editable",
+      columnEditSnap.resizing && "et--col-resizing",
+      columnEditSnap.reordering && "et--col-reordering",
       (editSession || pinnedSession) && "et--dragging",
       editSession && `et--${editSession.kind}`,
       pinnedSession && "et--move",
@@ -522,7 +549,10 @@
   );
 
   const rootStyle = $derived.by(() => {
-    const colStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths);
+    const widthOverrides = columnEditSnap.resizing
+      ? new Map([[columnEditSnap.resizing.columnId, columnEditSnap.resizing.width]])
+      : undefined;
+    const colStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths, widthOverrides);
     const nonVirtualTracks =
       collapsed.hiddenRows.size > 0
         ? bodyRowTracks(layout.rows, 0, layout.rows.length, undefined, collapsed.hiddenRows)
@@ -784,6 +814,7 @@
   }
 
   function handleKeydown(event: KeyboardEvent) {
+    if (columnEditController.onKeyDown(event)) return;
     if (pinnedController.onKeyDown(event)) return;
     if (editController.onKeyDown(event)) return;
     if (rangeController.onKeyDown(event)) return;
@@ -907,12 +938,14 @@
   }
 
   function handlePointerdown(event: PointerEvent) {
+    columnEditController.onPointerDown(event);
     pinnedController.onPointerDown(event);
     editController.onPointerDown(event);
     rangeController.onPointerDown(event);
   }
 
   function handleClickCapture(event: MouseEvent) {
+    if (columnEditController.onClickCapture(event)) return;
     if (
       editController.shouldSuppressClick() ||
       pinnedController.shouldSuppressClick() ||
@@ -1032,6 +1065,7 @@
     editController.updateOptions(buildEditOptions());
     pinnedController.updateOptions(buildPinnedOptions());
     rangeController.updateOptions(buildRangeOptions());
+    columnEditController.updateOptions(buildColumnEditOptions());
     editController.reconcile();
     pinnedController.reconcile();
   });
@@ -1041,6 +1075,7 @@
       editController.destroy();
       pinnedController.destroy();
       rangeController.destroy();
+      columnEditController.destroy();
     };
   });
 
@@ -1149,7 +1184,7 @@
   aria-rowcount={topRows + layout.rows.length + (hasFooter ? 1 : 0)}
   aria-colcount={layout.columns.length + 1}
   onclick={onSelectionChange ? handleRootClick : undefined}
-  onkeydown={interactive || pinnedEditable ? handleKeydown : undefined}
+  onkeydown={interactive || pinnedEditable || columnEditable ? handleKeydown : undefined}
   onkeyup={anyEditable || onRangeSelect ? handleKeyup : undefined}
   onfocusin={interactive ? handleFocusin : undefined}
   onfocusout={interactive || anyEditable || onRangeSelect ? handleFocusout : undefined}
@@ -1192,6 +1227,22 @@
             : cell.pinned === "end"
               ? `; inset-inline-end: var(--_et-pin-end-${endColIndex}, 0px)`
               : ""}
+        {@const leafCol = cell.isLeaf ? layout.columns[cell.columnStart] : undefined}
+        {@const canReorderCol =
+          cell.isLeaf &&
+          onColumnReorder !== undefined &&
+          (findReorderableSiblings(layout.columns, cell.id)?.siblings.length ?? 0) > 1}
+        {@const canResizeCol = cell.isLeaf && canResizeColumns}
+        {@const isDraggingCol = columnEditSnap.reordering?.columnId === cell.id}
+        {@const dropLine =
+          columnEditSnap.reordering?.preview?.targetColumnIndex === cell.columnStart
+            ? columnEditSnap.reordering.preview
+            : null}
+        {@const currentResizingWidth =
+          columnEditSnap.reordering === null && columnEditSnap.resizing?.columnId === cell.id
+            ? columnEditSnap.resizing.width
+            : undefined}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div
           role="columnheader"
           class={[
@@ -1200,13 +1251,17 @@
             cell.pinned && `et-header--pinned-${cell.pinned}`,
             ...pinClasses,
             onHeaderClick && "et-header--clickable",
+            canReorderCol && "et-header--reorderable",
+            isDraggingCol && "et-header--dragging",
           ]
             .filter(Boolean)
             .join(" ")}
           data-column={cell.id}
           data-pinned={cell.pinned}
           data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
+          data-et-col-reorder={canReorderCol ? cell.id : undefined}
           data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
+          tabindex={canReorderCol && !onHeaderClick ? 0 : undefined}
           aria-colindex={isVirtual ? bodyColumn(cell.columnStart) : undefined}
           aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
           aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
@@ -1230,6 +1285,30 @@
             {cell.label}<span class="et-header-badge" data-hidden-bars={meta.hiddenBars} title={badgeLabel}><span aria-hidden="true">+{meta.hiddenBars}</span><span class="et-sr-only"> ({badgeLabel})</span></span>
           {:else}
             {cell.label}
+          {/if}
+          {#if canResizeCol}
+            <span
+              class="et-col-resize-handle"
+              data-et-col-resize={cell.id}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={`Resize ${cell.label}`}
+              aria-valuemin={DEFAULT_COLUMN_RESIZE_MIN}
+              aria-valuenow={Math.round(currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144))}
+              tabindex="0"
+            ></span>
+          {/if}
+          {#if dropLine}
+            <span
+              class={[
+                "et-col-drop-line",
+                `et-col-drop-line--${dropLine.edge}`,
+                !dropLine.allowed && "et-col-drop-line--refused",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              aria-hidden="true"
+            ></span>
           {/if}
         </div>
       {/each}
