@@ -12,7 +12,6 @@
     DEFAULT_COLUMN_RESIZE_MIN,
     DEFAULT_VIRTUALIZE_THRESHOLD,
     type DropResult,
-    defaultCollapsedRangeLabel,
     findReorderableSiblings,
     formatMinutes,
     groupPinnedTopItems,
@@ -20,6 +19,7 @@
     type ItemChangeEvent,
     type PinnedTopItem,
     resolveBackgroundRanges,
+    resolveMessages,
     type TimetableItem,
   } from "@blueheart0/elastic-timetable";
   import {
@@ -43,7 +43,6 @@
     createVirtualWindowController,
     defaultGetCellLabel,
     defaultGetItemText,
-    defaultHiddenBarsLabel,
     type EditSession,
     type ExternalDragState,
     findRowForTime,
@@ -101,7 +100,7 @@
     collapsedRange: collapsedRangeSnippet,
     onCollapsedRangeToggle,
     pinnedTopItems,
-    pinnedTopLabel = "All day",
+    pinnedTopLabel,
     pinnedTopDropDuration,
     pinnedTopItemClassName,
     getPinnedTopItemText = defaultGetItemText,
@@ -162,7 +161,8 @@
     canDropExternal,
     externalDropDuration,
     getCellLabel = defaultGetCellLabel,
-    timeColumnLabel = "Time",
+    messages,
+    timeColumnLabel,
     "aria-label": ariaLabelProp,
     ariaLabel,
     dir,
@@ -190,6 +190,10 @@
   let selectionAnchorId: string | null = null;
   let moveFocus = false;
   let prevCollapseEnabled = false;
+
+  const resolvedMessages = $derived(resolveMessages(messages));
+  const effectiveTimeColumnLabel = $derived(timeColumnLabel ?? resolvedMessages.timeColumnLabel);
+  const effectivePinnedTopLabel = $derived(pinnedTopLabel ?? resolvedMessages.pinnedTopLabel);
 
   const layout = $derived(
     computeLayout(items, columns, {
@@ -329,7 +333,7 @@
     canDragItem,
     canDropItem: guardedCanDrop,
     canDropItems: guardedCanDropItems,
-    getDragMessage,
+    getDragMessage: getDragMessage ?? resolvedMessages.dragMessage,
     getItemText,
     hasItemClick: onItemClick !== undefined || onSelectionChange !== undefined,
     onItemContextMenu,
@@ -355,6 +359,7 @@
     onPinnedTopItemMove,
     canMovePinnedTopItem,
     getPinnedTopItemText,
+    formatAnnouncement: resolvedMessages.pinnedMoveMessage,
     hasPinnedTopItemClick: onPinnedTopItemClick !== undefined,
     isRtl,
   });
@@ -388,6 +393,7 @@
     onColumnResize,
     onColumnReorder,
     canReorderColumn,
+    messages: resolvedMessages,
   });
   const columnEditController = createColumnEditController(buildColumnEditOptions(), (next) => {
     if (next.liveText !== columnEditSnap.liveText) liveText = next.liveText;
@@ -467,7 +473,7 @@
   const firstColumn = $derived(range[2]);
   const lastColumn = $derived(range[3]);
   const allCards = $derived(isVirtual && virtualSnap.contentVaries);
-  const drag = $derived(computeDragPreview(editSession, layoutOptions));
+  const drag = $derived(computeDragPreview(editSession, layoutOptions, resolvedMessages.batchItemsCount));
   const pinned = $derived(editSession ? editSession.placement : null);
   const rowsToRender = $derived(computeRowsToRender(first, last, active?.row, pinned?.row));
   const headerRows = $derived(layout.headerRowCount);
@@ -1180,7 +1186,7 @@
   {dir}
   role={interactive ? "grid" : "table"}
   aria-multiselectable={interactive && onSelectionChange !== undefined ? "true" : undefined}
-  aria-label={ariaLabelProp ?? ariaLabel ?? "Timetable"}
+  aria-label={ariaLabelProp ?? ariaLabel ?? resolvedMessages.tableLabel}
   aria-rowcount={topRows + layout.rows.length + (hasFooter ? 1 : 0)}
   aria-colcount={layout.columns.length + 1}
   onclick={onSelectionChange ? handleRootClick : undefined}
@@ -1210,7 +1216,7 @@
           aria-colindex={isVirtual ? 1 : undefined}
           style="grid-row: 1 / span {headerRows}; grid-column: 1"
         >
-          <span class="et-sr-only">{timeColumnLabel}</span>
+          <span class="et-sr-only">{effectiveTimeColumnLabel}</span>
         </div>
       {/if}
       {#each cells as cell (cell.id)}
@@ -1272,7 +1278,7 @@
               {#if columnHeaderSnippet}
                 {@render columnHeaderSnippet(cell, meta)}
               {:else if cell.isLeaf && meta.hiddenBars > 0}
-                {@const badgeLabel = defaultHiddenBarsLabel(meta.hiddenBars)}
+                {@const badgeLabel = resolvedMessages.hiddenBarsLabel(meta.hiddenBars)}
                 {cell.label}<span class="et-header-badge" data-hidden-bars={meta.hiddenBars} title={badgeLabel}><span aria-hidden="true">+{meta.hiddenBars}</span><span class="et-sr-only"> ({badgeLabel})</span></span>
               {:else}
                 {cell.label}
@@ -1281,7 +1287,7 @@
           {:else if columnHeaderSnippet}
             {@render columnHeaderSnippet(cell, meta)}
           {:else if cell.isLeaf && meta.hiddenBars > 0}
-            {@const badgeLabel = defaultHiddenBarsLabel(meta.hiddenBars)}
+            {@const badgeLabel = resolvedMessages.hiddenBarsLabel(meta.hiddenBars)}
             {cell.label}<span class="et-header-badge" data-hidden-bars={meta.hiddenBars} title={badgeLabel}><span aria-hidden="true">+{meta.hiddenBars}</span><span class="et-sr-only"> ({badgeLabel})</span></span>
           {:else}
             {cell.label}
@@ -1292,7 +1298,7 @@
               data-et-col-resize={cell.id}
               role="separator"
               aria-orientation="vertical"
-              aria-label={`Resize ${cell.label}`}
+              aria-label={resolvedMessages.resizeColumnLabel(cell.label)}
               aria-valuemin={DEFAULT_COLUMN_RESIZE_MIN}
               aria-valuenow={Math.round(currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144))}
               tabindex="0"
@@ -1323,7 +1329,7 @@
         aria-colindex={isVirtual ? 1 : undefined}
         style="grid-row: {headerRows + 1}; grid-column: 1"
       >
-        {pinnedTopLabel}
+        {effectivePinnedTopLabel}
       </div>
       {#each layout.columns as col (col.id)}
         {@const colItems = pinnedTopGroup?.itemsByColumn.get(col.id) ?? []}
@@ -1366,60 +1372,66 @@
             <button
               type="button"
               class="et-cell-hit"
-              aria-label="{pinnedTopLabel}, {col.label}"
+              aria-label="{effectivePinnedTopLabel}, {col.label}"
               onclick={() => onPinnedTopCellClick(col)}
             ></button>
           {/if}
-          {#each colItems as pItem, idx (pItem.id)}
-            {@const extra = pinnedTopItemClassName?.(pItem)}
-            {@const pClasses = [
-              "et-card",
-              "et-pinned-card",
-              activeItemId === pItem.id && "et-card--active",
-              pinnedSession?.item.id === pItem.id && "et-card--dragging",
-              extra,
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            {#if pinnedCardsFocusable}
-              <button
-                type="button"
-                class={pClasses}
-                data-pinned-item={pItem.id}
-                data-et-pinned-draggable={pinnedEditable ? "" : undefined}
-                onclick={onPinnedTopItemClick
-                  ? (e) =>
-                      onPinnedTopItemClick(pItem, {
-                        anchor: e.currentTarget,
-                        point: e.detail === 0 ? null : { x: e.clientX, y: e.clientY },
-                        via: e.detail === 0 ? "keyboard" : "pointer",
-                      })
-                  : undefined}
-                ondblclick={onPinnedTopItemDoubleClick
-                  ? (e) =>
-                      onPinnedTopItemDoubleClick(pItem, {
-                        anchor: e.currentTarget,
-                        point: e.detail === 0 ? null : { x: e.clientX, y: e.clientY },
-                        via: e.detail === 0 ? "keyboard" : "pointer",
-                      })
-                  : undefined}
-              >
-                {#if pinnedTopItemSnippet}
-                  {@render pinnedTopItemSnippet({ item: pItem, column: col, index: idx })}
-                {:else}
-                  {defaultGetItemText(pItem)}
-                {/if}
-              </button>
-            {:else}
-              <div class={pClasses} data-pinned-item={pItem.id}>
-                {#if pinnedTopItemSnippet}
-                  {@render pinnedTopItemSnippet({ item: pItem, column: col, index: idx })}
-                {:else}
-                  {defaultGetItemText(pItem)}
-                {/if}
-              </div>
-            {/if}
-          {/each}
+          {#if colItems.length > 0}
+            <div role="list" class="et-card-list">
+              {#each colItems as pItem, idx (pItem.id)}
+                {@const extra = pinnedTopItemClassName?.(pItem)}
+                {@const pClasses = [
+                  "et-card",
+                  "et-pinned-card",
+                  activeItemId === pItem.id && "et-card--active",
+                  pinnedSession?.item.id === pItem.id && "et-card--dragging",
+                  extra,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                <div role="listitem" class="et-card-item" aria-posinset={idx + 1} aria-setsize={colItems.length}>
+                  {#if pinnedCardsFocusable}
+                    <button
+                      type="button"
+                      class={pClasses}
+                      data-pinned-item={pItem.id}
+                      data-et-pinned-draggable={pinnedEditable ? "" : undefined}
+                      onclick={onPinnedTopItemClick
+                        ? (e) =>
+                            onPinnedTopItemClick(pItem, {
+                              anchor: e.currentTarget,
+                              point: e.detail === 0 ? null : { x: e.clientX, y: e.clientY },
+                              via: e.detail === 0 ? "keyboard" : "pointer",
+                            })
+                        : undefined}
+                      ondblclick={onPinnedTopItemDoubleClick
+                        ? (e) =>
+                            onPinnedTopItemDoubleClick(pItem, {
+                              anchor: e.currentTarget,
+                              point: e.detail === 0 ? null : { x: e.clientX, y: e.clientY },
+                              via: e.detail === 0 ? "keyboard" : "pointer",
+                            })
+                        : undefined}
+                    >
+                      {#if pinnedTopItemSnippet}
+                        {@render pinnedTopItemSnippet({ item: pItem, column: col, index: idx })}
+                      {:else}
+                        {defaultGetItemText(pItem)}
+                      {/if}
+                    </button>
+                  {:else}
+                    <div class={pClasses} data-pinned-item={pItem.id}>
+                      {#if pinnedTopItemSnippet}
+                        {@render pinnedTopItemSnippet({ item: pItem, column: col, index: idx })}
+                      {:else}
+                        {defaultGetItemText(pItem)}
+                      {/if}
+                    </div>
+                  {/if}
+                </div>
+              {/each}
+            </div>
+          {/if}
           {#if isDropTarget && !dropAllowed && dropReason}
             <span class="et-pinned-drop-label"><span class="et-drop-reason">{dropReason}</span></span>
           {/if}
@@ -1494,7 +1506,7 @@
                 {#if collapsedRangeSnippet}
                   {@render collapsedRangeSnippet(summary)}
                 {:else}
-                  {defaultCollapsedRangeLabel(summary)}
+                  {resolvedMessages.collapsedRangeLabel(summary)}
                 {/if}
               </button>
             </div>
@@ -1561,51 +1573,62 @@
                     ></button>
                   {/if}
 
-                  {#each entry.cards as card (`${card.placement.itemId}:${card.placement.row}`)}
-                    {#if itemTargets}
-                      <button
-                        type="button"
-                        class={card.classes}
-                        data-item={card.placement.itemId}
-                        data-line={card.placement.line}
-                        data-selected={card.isSelected ? "" : undefined}
-                        aria-pressed={selectionEnabled ? (card.isSelected ? "true" : "false") : undefined}
-                        data-et-draggable={card.canMove || card.canReorder ? "" : undefined}
-                        aria-describedby={card.canMove || card.canReorder || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
-                        tabindex={card.tabIndex}
-                        data-et-pos={card.pos}
-                        onclick={(e) => handleItemClick(e, card.item, card.placement)}
-                        ondblclick={onItemDoubleClick ? (e) => handleItemDoubleClick(e, card.item, card.placement) : undefined}
-                      >
-                        {#if card.canResizeStart}
-                          <span class="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true"></span>
-                        {/if}
-                        <span class="et-sr-only">{timeRange(card.item)} </span>
-                        {#if itemSnippet}
-                          {@render itemSnippet({ item: card.item, placement: card.placement })}
-                        {:else}
-                          {defaultGetItemText(card.item)}
-                        {/if}
-                        {#if card.canResizeEnd}
-                          <span class="et-resize-handle et-resize-handle--end" data-et-resize="end" aria-hidden="true"></span>
-                        {/if}
-                      </button>
-                    {:else}
-                      <div
-                        class={card.classes}
-                        data-item={card.placement.itemId}
-                        data-line={card.placement.line}
-                        data-selected={card.isSelected ? "" : undefined}
-                      >
-                        <span class="et-sr-only">{timeRange(card.item)} </span>
-                        {#if itemSnippet}
-                          {@render itemSnippet({ item: card.item, placement: card.placement })}
-                        {:else}
-                          {defaultGetItemText(card.item)}
-                        {/if}
-                      </div>
-                    {/if}
-                  {/each}
+                  {#if entry.cards.length > 0}
+                    <div role="list" class="et-card-list">
+                      {#each entry.cards as card, cardIndex (`${card.placement.itemId}:${card.placement.row}`)}
+                        <div
+                          role="listitem"
+                          class="et-card-item"
+                          aria-posinset={cardIndex + 1}
+                          aria-setsize={entry.cards.length}
+                        >
+                          {#if itemTargets}
+                            <button
+                              type="button"
+                              class={card.classes}
+                              data-item={card.placement.itemId}
+                              data-line={card.placement.line}
+                              data-selected={card.isSelected ? "" : undefined}
+                              aria-pressed={selectionEnabled ? (card.isSelected ? "true" : "false") : undefined}
+                              data-et-draggable={card.canMove || card.canReorder ? "" : undefined}
+                              aria-describedby={card.canMove || card.canReorder || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
+                              tabindex={card.tabIndex}
+                              data-et-pos={card.pos}
+                              onclick={(e) => handleItemClick(e, card.item, card.placement)}
+                              ondblclick={onItemDoubleClick ? (e) => handleItemDoubleClick(e, card.item, card.placement) : undefined}
+                            >
+                              {#if card.canResizeStart}
+                                <span class="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true"></span>
+                              {/if}
+                              <span class="et-sr-only">{timeRange(card.item)} </span>
+                              {#if itemSnippet}
+                                {@render itemSnippet({ item: card.item, placement: card.placement })}
+                              {:else}
+                                {defaultGetItemText(card.item)}
+                              {/if}
+                              {#if card.canResizeEnd}
+                                <span class="et-resize-handle et-resize-handle--end" data-et-resize="end" aria-hidden="true"></span>
+                              {/if}
+                            </button>
+                          {:else}
+                            <div
+                              class={card.classes}
+                              data-item={card.placement.itemId}
+                              data-line={card.placement.line}
+                              data-selected={card.isSelected ? "" : undefined}
+                            >
+                              <span class="et-sr-only">{timeRange(card.item)} </span>
+                              {#if itemSnippet}
+                                {@render itemSnippet({ item: card.item, placement: card.placement })}
+                              {:else}
+                                {defaultGetItemText(card.item)}
+                              {/if}
+                            </div>
+                          {/if}
+                        </div>
+                      {/each}
+                    </div>
+                  {/if}
 
                   {#if entry.reorderPreview}
                     <div
@@ -1738,7 +1761,7 @@
         {#if columnFooterLabel}
           {columnFooterLabel}
         {:else}
-          <span class="et-sr-only">Summary</span>
+          <span class="et-sr-only">{resolvedMessages.columnFooterLabel}</span>
         {/if}
       </div>
       {#each layout.columns as col (col.id)}

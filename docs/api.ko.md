@@ -130,16 +130,17 @@ const columns = [
 
 ### 가상화와 접근성
 
-| Prop                  | 타입                       | 기본값                      | 설명                                       |
-| --------------------- | -------------------------- | --------------------------- | ------------------------------------------ |
-| `virtualize`          | `"auto" \| boolean`        | `"auto"`                    | 화면 근처 행·열만 렌더링                   |
-| `virtualizeThreshold` | `number`                   | `1500`                      | `"auto"`에서 가상화를 켜는 본문 셀 기준 수 |
-| `findInPage`          | `boolean`                  | `true`                      | 미렌더링 행·열의 `Ctrl+F` 찾기 유지        |
-| `getItemText`         | `(item) => string`         | `item.title` 또는 `item.id` | 미렌더링 일정의 페이지 내 찾기 대상 텍스트 |
-| `getDragMessage`      | `(message) => string`      | 영어                        | 키보드 편집 시 스크린리더 안내 문구        |
-| `getCellLabel`        | `(cell, column) => string` | 그룹, 열 이름, `HH:mm`      | 빈 셀 버튼의 접근 가능한 이름              |
-| `timeColumnLabel`     | `string`                   | `"Time"`                    | 좌상단 코너 헤더의 스크린리더 텍스트       |
-| `aria-label`          | `string`                   | `"Timetable"`               | 표 전체의 접근 가능한 이름                 |
+| Prop                  | 타입                         | 기본값                      | 설명                                                                    |
+| --------------------- | ---------------------------- | --------------------------- | ----------------------------------------------------------------------- |
+| `virtualize`          | `"auto" \| boolean`          | `"auto"`                    | 화면 근처 행·열만 렌더링                                                |
+| `virtualizeThreshold` | `number`                     | `1500`                      | `"auto"`에서 가상화를 켜는 본문 셀 기준 수                              |
+| `findInPage`          | `boolean`                    | `true`                      | 미렌더링 행·열의 `Ctrl+F` 찾기 유지                                     |
+| `getItemText`         | `(item) => string`           | `item.title` 또는 `item.id` | 미렌더링 일정의 페이지 내 찾기 대상 텍스트                              |
+| `messages`            | `Partial<TimetableMessages>` | `enMessages`                | 내장·부분 다국어 메시지 번들 (`enMessages`, `koMessages`, `jaMessages`) |
+| `getDragMessage`      | `(message) => string`        | `messages.dragMessage`      | 키보드 편집 시 스크린리더 안내 문구                                     |
+| `getCellLabel`        | `(cell, column) => string`   | 그룹, 열 이름, `HH:mm`      | 빈 셀 버튼의 접근 가능한 이름                                           |
+| `timeColumnLabel`     | `string`                     | `messages.timeColumnLabel`  | 좌상단 코너 헤더의 스크린리더 텍스트                                    |
+| `aria-label`          | `string`                     | `messages.tableLabel`       | 표 전체의 접근 가능한 이름                                              |
 
 ## 키보드와 스크린리더
 
@@ -171,11 +172,11 @@ const columns = [
 ### ARIA 및 RTL 동작
 
 - 셀 버튼 이름은 그룹 라벨·열 라벨·시각으로 구성됩니다(예: `"Mon, Room A, 09:00"`, `getCellLabel`로 변경 가능).
-- 각 카드는 스크린리더용 시간 범위 텍스트로 시작합니다.
+- 각 카드는 스크린리더용 시간 범위 텍스트로 시작하며, 본문 셀과 상단 고정 셀의 쌓인 카드는 `role="list"` / `role="listitem"`으로 감싸 `aria-posinset`과 `aria-setsize`를 제공합니다.
 - 그룹 열 헤더는 `aria-colspan` / `aria-rowspan`을 제공해 가상화 상태에서도 올바른 열 구조로 읽힙니다.
 - `now`가 포함된 행의 시간 라벨과 셀에는 `aria-current="time"`이 부여됩니다.
 - 가상화 표에서도 포커스된 행과 열은 항상 렌더링되며 자동으로 화면 안으로 스크롤됩니다.
-- 키보드 편집 단계와 거부 사유는 live region으로 안내하며 `getDragMessage`로 문구를 바꿀 수 있습니다.
+- 키보드 편집 단계, 상단 고정 이동, 열 리사이즈·순서 변경 및 거부 사유는 live region으로 안내합니다. `messages={koMessages}` / `messages={jaMessages}` / `messages={enMessages}`(또는 부분 `TimetableMessages`)로 모든 기본 라벨과 라이브 리전 문구를 한 번에 번역할 수 있으며, `aria-label`·`timeColumnLabel`·`pinnedTopLabel`·`columnFooterLabel`·`getDragMessage` 같은 명시적 prop이 우선합니다.
 - `dir="rtl"` 환경에서는 좌우 방향키와 레이아웃·가상화 오프셋이 시각적 열 순서에 맞춰 반전됩니다.
 
 ## 항목 옮기기와 길이 바꾸기

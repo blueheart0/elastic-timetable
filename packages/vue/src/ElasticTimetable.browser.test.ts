@@ -12,6 +12,8 @@ import {
   findOverlappingItems,
   type ItemChangeEvent,
   type ItemReorderEvent,
+  jaMessages,
+  koMessages,
   type PinnedTopItem,
   type PinnedTopMoveEvent,
   type RangeSelectEvent,
@@ -1581,5 +1583,108 @@ describe("Vue ElasticTimetable in Chromium", () => {
         })
       ).violations,
     ).toEqual([]);
+  });
+
+  it("supports aria-posinset/aria-setsize and built-in i18n message presets with axe-core", async () => {
+    const cols = ref<ColumnDef[]>([
+      { id: "a", label: "Room A", width: 160 },
+      { id: "b", label: "Room B", width: 160 },
+    ]);
+    const App = defineComponent({
+      setup: () => () =>
+        h("main", [
+          h(
+            ElasticTimetable,
+            {
+              items: [
+                { id: "1", column: "a", start: "09:00", end: "10:00", order: 0 },
+                { id: "2", column: "a", start: "09:00", end: "10:00", order: 1 },
+                { id: "3", column: "a", start: "09:00", end: "10:00", order: 2 },
+                { id: "4", column: "b", start: "11:30", end: "12:00" },
+              ],
+              columns: cols.value,
+              pinnedTopItems: [
+                { id: "p1", column: "a", order: 0 },
+                { id: "p2", column: "a", order: 1 },
+              ],
+              start: "09:00",
+              end: "12:00",
+              step: 30,
+              maxBarLanes: 1,
+              collapseEmptyRanges: true,
+              messages: koMessages,
+              onColumnResize: (ev) => {
+                cols.value = applyColumnResize(cols.value, ev);
+              },
+            },
+            {
+              "column-footer": ({ meta }: { meta: { itemCount: number } }) => h("span", String(meta.itemCount)),
+            },
+          ),
+        ]),
+    });
+
+    render(App);
+    await nextTick();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const root = document.querySelector(".et") as HTMLElement;
+    expect(root.getAttribute("aria-label")).toBe("시간표");
+    expect(document.querySelector(".et-corner")?.textContent).toBe("시간");
+    expect(document.querySelector(".et-pinned-label")?.textContent).toBe("종일");
+    expect(document.querySelector(".et-footer-label")?.textContent).toBe("요약");
+    expect(document.querySelector(".et-header-badge")?.getAttribute("title")).toBe("숨겨진 기간 막대 2개");
+    expect(document.querySelector(".et-collapsed-toggle")?.textContent).toContain("빈 슬롯 3개");
+    expect(document.querySelector('[data-et-col-resize="a"]')?.getAttribute("aria-label")).toBe("Room A 너비 조절");
+
+    const bodyListItems = [
+      ...document.querySelectorAll('.et-cell[data-column="a"][data-row="0"] > .et-card-list > [role="listitem"]'),
+    ];
+    expect(bodyListItems.map((el) => [el.getAttribute("aria-posinset"), el.getAttribute("aria-setsize")])).toEqual([
+      ["1", "3"],
+      ["2", "3"],
+      ["3", "3"],
+    ]);
+    const pinnedListItems = [
+      ...document.querySelectorAll('.et-pinned-cell[data-pinned-column="a"] > .et-card-list > [role="listitem"]'),
+    ];
+    expect(pinnedListItems.map((el) => [el.getAttribute("aria-posinset"), el.getAttribute("aria-setsize")])).toEqual([
+      ["1", "2"],
+      ["2", "2"],
+    ]);
+
+    const handle = document.querySelector('[data-et-col-resize="a"]') as HTMLElement;
+    handle.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await nextTick();
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("Room A 너비 176px로 변경됨");
+    expect(
+      (
+        await axe.run(root, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+
+    cleanup();
+    render(
+      defineComponent({
+        setup: () => () =>
+          h(ElasticTimetable, {
+            items: [{ id: "1", column: "a", start: "09:00", end: "09:30" }],
+            columns: [{ id: "a", label: "Room A" }],
+            pinnedTopItems: [],
+            start: "09:00",
+            end: "10:00",
+            step: 30,
+            messages: jaMessages,
+            "aria-label": "カスタム",
+          }),
+      }),
+    );
+    await nextTick();
+    expect(document.querySelector(".et")?.getAttribute("aria-label")).toBe("カスタム");
+    expect(document.querySelector(".et-corner")?.textContent).toBe("時刻");
+    expect(document.querySelector(".et-pinned-label")?.textContent).toBe("終日");
   });
 });

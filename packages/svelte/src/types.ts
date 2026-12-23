@@ -33,6 +33,7 @@ import type {
   SelectionChangeEvent,
   TimeInput,
   TimetableItem,
+  TimetableMessages,
   VirtualizeOption,
 } from "@blueheart0/elastic-timetable";
 import type { Component, Snippet } from "svelte";
@@ -124,6 +125,8 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly canDropExternal?: (event: ExternalDropEvent) => DropResult;
   readonly externalDropDuration?: number | ((dataTransfer: DataTransfer) => number);
   readonly getCellLabel?: (cell: CellInfo, column: LeafColumn) => string;
+  /** Localized UI labels and live-region announcements (e.g. `koMessages`, `enMessages`, `jaMessages`). Explicit props take precedence. */
+  readonly messages?: Partial<TimetableMessages>;
   readonly timeColumnLabel?: string;
   readonly "aria-label"?: string;
   readonly ariaLabel?: string;

@@ -11,6 +11,7 @@ import {
   reorderIndexToGap,
   resolveReorderGap,
 } from "../drag.js";
+import { enMessages, type PinnedAnnouncement } from "../messages.js";
 import {
   buildPinnedTopMove,
   buildScheduleFromPinnedTop,
@@ -63,6 +64,7 @@ export interface PinnedEditOptions<P extends PinnedTopItem> {
   readonly getPinnedTopItemText: (item: P) => string;
   readonly hasPinnedTopItemClick: boolean;
   readonly isRtl?: () => boolean;
+  readonly formatAnnouncement?: ((event: PinnedAnnouncement) => string) | undefined;
 }
 
 export interface PinnedEditSnapshot<P extends PinnedTopItem> {
@@ -113,6 +115,10 @@ export function createPinnedEditController<P extends PinnedTopItem>(
     liveCount += 1;
     liveText = liveCount % 2 ? text : `${text}\u00a0`;
     emit();
+  };
+
+  const announceEvent = (event: PinnedAnnouncement) => {
+    announce((opts.formatAnnouncement ?? enMessages.pinnedMoveMessage)(event));
   };
 
   const isEditable = () => opts.onPinnedTopItemSchedule !== undefined || opts.onPinnedTopItemMove !== undefined;
@@ -279,17 +285,17 @@ export function createPinnedEditController<P extends PinnedTopItem>(
     if (doneSchedule && current.schedule) {
       pendingFocus.current = null;
       opts.onPinnedTopItemSchedule?.(current.schedule);
-      if (announceIt) announce(`${label} scheduled in ${current.schedule.column}`);
+      if (announceIt) announceEvent({ type: "scheduled", label, column: current.schedule.column });
       return;
     }
     if (doneMove && current.pinnedMove) {
       if (current.via === "keyboard") pendingFocus.current = current.item.id;
       opts.onPinnedTopItemMove?.(current.pinnedMove);
-      if (announceIt) announce(`${label} moved to ${current.pinnedMove.column}`);
+      if (announceIt) announceEvent({ type: "moved", label, column: current.pinnedMove.column });
       return;
     }
     if (announceIt) {
-      announce(commit && !current.outside ? `${label} dropped, no change` : `${label}: cancelled`);
+      announceEvent(commit && !current.outside ? { type: "noChange", label } : { type: "cancelled", label });
     }
   };
 
@@ -587,13 +593,13 @@ export function createPinnedEditController<P extends PinnedTopItem>(
           const next = evaluateSchedule(current, 0, colIdx);
           session = next;
           emit();
-          announce(
-            next.allowed
-              ? `${label}: ${next.schedule?.column ?? ""}`
-              : next.reason
-                ? `${label}, not allowed: ${next.reason}`
-                : `${label}, not allowed`,
-          );
+          announceEvent({
+            type: "overColumn",
+            label,
+            target: next.schedule?.column ?? "",
+            allowed: next.allowed,
+            ...(next.reason === undefined ? {} : { reason: next.reason }),
+          });
           return true;
         }
         if (action.rows !== 0 && opts.onPinnedTopItemMove) {
@@ -606,13 +612,14 @@ export function createPinnedEditController<P extends PinnedTopItem>(
           const next = evaluatePinnedMove(current, current.fromColumnIndex, nextIndex, gap);
           session = next;
           emit();
-          announce(
-            next.allowed
-              ? `${label} position ${nextIndex + 1} of ${list.length}`
-              : next.reason
-                ? `Not allowed: ${next.reason}`
-                : "Not allowed",
-          );
+          announceEvent({
+            type: "overPosition",
+            label,
+            position: nextIndex + 1,
+            total: list.length,
+            allowed: next.allowed,
+            ...(next.reason === undefined ? {} : { reason: next.reason }),
+          });
           return true;
         }
         if (action.columns !== 0 && opts.onPinnedTopItemMove) {
@@ -629,13 +636,13 @@ export function createPinnedEditController<P extends PinnedTopItem>(
           const next = evaluatePinnedMove(current, nextCol, toIndex, null);
           session = next;
           emit();
-          announce(
-            next.allowed
-              ? `${label}: ${targetCol.label}`
-              : next.reason
-                ? `${targetCol.label}, not allowed: ${next.reason}`
-                : `${targetCol.label}, not allowed`,
-          );
+          announceEvent({
+            type: "overColumn",
+            label,
+            target: targetCol.label,
+            allowed: next.allowed,
+            ...(next.reason === undefined ? {} : { reason: next.reason }),
+          });
           return true;
         }
         return true;
@@ -646,7 +653,7 @@ export function createPinnedEditController<P extends PinnedTopItem>(
         const next = evaluatePinnedMove(current, current.schedule.columnIndex, current.fromIndex, null);
         session = next;
         emit();
-        announce(`${label}: pinned band`);
+        announceEvent({ type: "pinnedBand", label });
         return true;
       }
       const nextRow = Math.min(opts.layout.rows.length - 1, Math.max(0, current.schedule.row + action.rows));
@@ -655,13 +662,13 @@ export function createPinnedEditController<P extends PinnedTopItem>(
       const next = evaluateSchedule(current, nextRow, nextCol);
       session = next;
       emit();
-      announce(
-        next.allowed
-          ? `${label}: ${next.schedule?.column ?? ""}`
-          : next.reason
-            ? `${label}, not allowed: ${next.reason}`
-            : `${label}, not allowed`,
-      );
+      announceEvent({
+        type: "overColumn",
+        label,
+        target: next.schedule?.column ?? "",
+        allowed: next.allowed,
+        ...(next.reason === undefined ? {} : { reason: next.reason }),
+      });
       return true;
     }
 
@@ -682,7 +689,7 @@ export function createPinnedEditController<P extends PinnedTopItem>(
       const toIndex = found.index + (event.key === "ArrowUp" ? -1 : 1);
       const label = opts.getPinnedTopItemText(found.item);
       if (toIndex < 0 || toIndex >= list.length) {
-        announce(`${label}: no change`);
+        announceEvent({ type: "noChange", label });
         return true;
       }
       const move = buildPinnedTopMove(
@@ -695,12 +702,18 @@ export function createPinnedEditController<P extends PinnedTopItem>(
       );
       const res = move === null ? { allowed: false } : normalizeDropResult(opts.canMovePinnedTopItem?.(move));
       if (!move || !res.allowed) {
-        announce(res.reason ? `${label}, not allowed: ${res.reason}` : `${label}, not allowed`);
+        announceEvent({
+          type: "overColumn",
+          label,
+          target: label,
+          allowed: false,
+          ...(res.reason === undefined ? {} : { reason: res.reason }),
+        });
         return true;
       }
       pendingFocus.current = found.item.id;
       opts.onPinnedTopItemMove(move);
-      announce(`${label} moved to position ${toIndex + 1} of ${list.length}`);
+      announceEvent({ type: "reordered", label, position: toIndex + 1, total: list.length });
       return true;
     }
 
@@ -730,7 +743,7 @@ export function createPinnedEditController<P extends PinnedTopItem>(
       outside: false,
     };
     emit();
-    announce(`${opts.getPinnedTopItemText(found.item)} picked up. Arrow keys move it, Enter drops it.`);
+    announceEvent({ type: "pickup", label: opts.getPinnedTopItemText(found.item) });
     return true;
   };
 

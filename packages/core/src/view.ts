@@ -515,6 +515,7 @@ export function computeGuardedCanDropBatch<T extends TimetableItem>(
 export function computeDragPreview<T extends TimetableItem>(
   session: EditSession<T> | null,
   options: GuardedDropOptions<T>,
+  formatBatchCount: (count: number) => string = (count) => `${count} items`,
 ): DragPreview | null {
   if (!session?.change || session.outside) return null;
   if (session.batchMove && session.batchMove.changes.length > 1) {
@@ -534,7 +535,7 @@ export function computeDragPreview<T extends TimetableItem>(
       labelIndex,
       allowed: session.allowed,
       ...(session.reason === undefined ? {} : { reason: session.reason }),
-      label: `${formatMinutes(primary.start)}–${formatMinutes(primary.end)} (${session.batchMove.changes.length} items)`,
+      label: `${formatMinutes(primary.start)}–${formatMinutes(primary.end)} (${formatBatchCount(session.batchMove.changes.length)})`,
     };
   }
   const preview = layoutOfCandidate(session.item, session.change, options);

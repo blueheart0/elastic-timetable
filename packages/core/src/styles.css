@@ -327,6 +327,19 @@
   border: 0;
 }
 
+.et-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--_et-line-gap);
+  min-width: 0;
+}
+
+.et-card-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .et-card {
   /* Above the cell's click area. */
   position: relative;

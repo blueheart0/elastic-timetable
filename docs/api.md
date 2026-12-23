@@ -130,16 +130,17 @@ const columns = [
 
 ### Virtualization and accessibility
 
-| Prop                  | Type                       | Default                   | Description                                              |
-| --------------------- | -------------------------- | ------------------------- | -------------------------------------------------------- |
-| `virtualize`          | `"auto" \| boolean`        | `"auto"`                  | Render only rows and columns near the viewport           |
-| `virtualizeThreshold` | `number`                   | `1500`                    | Body cell count at which `"auto"` enables virtualization |
-| `findInPage`          | `boolean`                  | `true`                    | Keep `Ctrl+F` working for unrendered rows and columns    |
-| `getItemText`         | `(item) => string`         | `item.title` or `item.id` | Searchable text used for off-screen find in page         |
-| `getDragMessage`      | `(message) => string`      | English                   | Screen-reader announcements for keyboard editing         |
-| `getCellLabel`        | `(cell, column) => string` | groups, label, `HH:mm`    | Accessible name for empty-cell buttons                   |
-| `timeColumnLabel`     | `string`                   | `"Time"`                  | Screen-reader label for the top-left corner header       |
-| `aria-label`          | `string`                   | `"Timetable"`             | Accessible name of the table                             |
+| Prop                  | Type                         | Default                    | Description                                                                        |
+| --------------------- | ---------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| `virtualize`          | `"auto" \| boolean`          | `"auto"`                   | Render only rows and columns near the viewport                                     |
+| `virtualizeThreshold` | `number`                     | `1500`                     | Body cell count at which `"auto"` enables virtualization                           |
+| `findInPage`          | `boolean`                    | `true`                     | Keep `Ctrl+F` working for unrendered rows and columns                              |
+| `getItemText`         | `(item) => string`           | `item.title` or `item.id`  | Searchable text used for off-screen find in page                                   |
+| `messages`            | `Partial<TimetableMessages>` | `enMessages`               | Built-in or partial i18n message bundle (`enMessages`, `koMessages`, `jaMessages`) |
+| `getDragMessage`      | `(message) => string`        | `messages.dragMessage`     | Screen-reader announcements for keyboard editing                                   |
+| `getCellLabel`        | `(cell, column) => string`   | groups, label, `HH:mm`     | Accessible name for empty-cell buttons                                             |
+| `timeColumnLabel`     | `string`                     | `messages.timeColumnLabel` | Screen-reader label for the top-left corner header                                 |
+| `aria-label`          | `string`                     | `messages.tableLabel`      | Accessible name of the table                                                       |
 
 ## Keyboard and screen readers
 
@@ -171,11 +172,11 @@ Without click or edit handlers the table renders as `role="table"`. Passing `onI
 ### ARIA and RTL details
 
 - Empty-cell buttons are named from group labels, column label, and start time (e.g. `"Mon, Room A, 09:00"`, customizable via `getCellLabel`).
-- Each card starts with its time range for screen readers.
+- Each card starts with its time range for screen readers, and stacked cards inside a body or pinned-top cell are wrapped in `role="list"` / `role="listitem"` with `aria-posinset` and `aria-setsize`.
 - Group headers expose `aria-colspan` and `aria-rowspan` so cells stay properly associated even when virtualized.
 - The `now` row's time label and body cells carry `aria-current="time"`.
 - In virtualized tables, the focused row and column remain rendered and scroll into view automatically.
-- Each keyboard edit step and refusal reason announces through a live region (customize via `getDragMessage`).
+- Each keyboard edit step, pinned-band move, column resize/reorder, and refusal reason announces through a live region. Pass `messages={koMessages}` / `messages={jaMessages}` / `messages={enMessages}` (or a partial `TimetableMessages` override) to localize every built-in label and live-region announcement at once; explicit props such as `aria-label`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, and `getDragMessage` take precedence.
 - Inside `dir="rtl"`, arrow keys, layout direction, and virtualization offsets mirror automatically.
 
 ## Moving and resizing items

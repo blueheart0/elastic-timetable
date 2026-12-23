@@ -20,6 +20,8 @@
     type ItemActionInfo,
     type ItemChangeEvent,
     type ItemReorderEvent,
+    jaMessages,
+    koMessages,
     type MoveToPinnedTopEvent,
     type PinnedTopItem,
     type PinnedTopMoveEvent,
@@ -72,7 +74,9 @@
       | "ranges"
       | "selection"
       | "pinned-columns"
-      | "column-edit";
+      | "column-edit"
+      | "a11y-messages"
+      | "a11y-messages-ja";
     onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
     onRangeSelect?: (event: RangeSelectEvent) => void;
     onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -445,6 +449,36 @@
     onItemMove={() => {}}
     onItemResize={() => {}}
   />
+{:else if mode === "a11y-messages" || mode === "a11y-messages-ja"}
+  <main>
+    <ElasticTimetable
+      items={[
+        { id: "1", column: "a", start: "09:00", end: "10:00", order: 0, title: "One" },
+        { id: "2", column: "a", start: "09:00", end: "10:00", order: 1, title: "Two" },
+        { id: "3", column: "a", start: "09:00", end: "10:00", order: 2, title: "Three" },
+        { id: "4", column: "b", start: "11:30", end: "12:00", title: "Four" },
+      ]}
+      columns={editableCols.slice(1, 3)}
+      pinnedTopItems={[
+        { id: "p1", column: "a", order: 0, title: "Pin 1" },
+        { id: "p2", column: "a", order: 1, title: "Pin 2" },
+      ]}
+      start="09:00"
+      end="12:00"
+      step={30}
+      maxBarLanes={1}
+      collapseEmptyRanges
+      messages={mode === "a11y-messages-ja" ? jaMessages : koMessages}
+      aria-label={mode === "a11y-messages-ja" ? "カスタム" : undefined}
+      onColumnResize={(ev) => {
+        editableCols = applyColumnResize(editableCols, ev);
+      }}
+    >
+      {#snippet columnFooter(_col: ColumnDef, meta: ColumnHeaderMeta)}
+        <span>{meta.itemCount}</span>
+      {/snippet}
+    </ElasticTimetable>
+  </main>
 {:else if mode === "column-edit"}
   <ElasticTimetable
     {items}
