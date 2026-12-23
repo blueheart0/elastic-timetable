@@ -258,7 +258,9 @@ const PRESETS = {
 } as const;
 
 function A11yAndMessagesDemo() {
-  const [locale, setLocale] = useState<"en" | "ko" | "ja">("ko");
+  const [locale, setLocale] = useState<"en" | "ko" | "ja">(() =>
+    typeof document !== "undefined" && document.documentElement.dataset.locale === "ko" ? "ko" : "en",
+  );
   const [cols, setCols] = useState<ColumnDef[]>([
     { id: "A", label: "Room A", width: 170 },
     { id: "B", label: "Room B", width: 170 },
