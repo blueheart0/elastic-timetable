@@ -1,5 +1,7 @@
 <script lang="ts">
   import {
+    applyColumnReorder,
+    applyColumnResize,
     applyItemReorder,
     applyItemsMove,
     applyPinnedTopMove,
@@ -69,7 +71,8 @@
       | "pinned-readonly"
       | "ranges"
       | "selection"
-      | "pinned-columns";
+      | "pinned-columns"
+      | "column-edit";
     onHandle?: (handle: ElasticTimetableHandle | undefined) => void;
     onRangeSelect?: (event: RangeSelectEvent) => void;
     onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -109,6 +112,12 @@
     { id: "d2", label: "Day 2" },
   ];
   const bigCols: ColumnDef[] = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, label: `Col ${i}` }));
+  let editableCols = $state.raw<ColumnDef[]>([
+    { id: "p", label: "Pinned", pinned: "start", width: 120 },
+    { id: "a", label: "Room A", width: 150, minWidth: 80 },
+    { id: "b", label: "Room B", width: 150 },
+    { id: "c", label: "Room C", width: 150 },
+  ]);
   const pinnedCols: ColumnDef[] = [
     { id: "c0", label: "Pinned Start", pinned: "start", width: 140 },
     { id: "c1", label: "Room 1", width: 160 },
@@ -435,6 +444,21 @@
     nextDayColumn={(id) => (id === "d1" ? "d2" : undefined)}
     onItemMove={() => {}}
     onItemResize={() => {}}
+  />
+{:else if mode === "column-edit"}
+  <ElasticTimetable
+    {items}
+    columns={editableCols}
+    start="09:00"
+    end="10:00"
+    step={30}
+    resizableColumns={true}
+    onColumnResize={(ev) => {
+      editableCols = applyColumnResize(editableCols, ev);
+    }}
+    onColumnReorder={(ev) => {
+      editableCols = applyColumnReorder(editableCols, ev);
+    }}
   />
 {:else if mode === "pinned-columns"}
   <div class="scroller" style="width: 480px; height: 320px; overflow: auto">

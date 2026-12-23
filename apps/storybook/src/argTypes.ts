@@ -425,6 +425,55 @@ export const timetableArgTypes = {
     },
     control: "text",
   },
+  resizableColumns: {
+    description: bi(
+      "Adds a resize handle to the trailing edge of each leaf column header (drag or ArrowLeft/ArrowRight with Shift for larger steps). Requires `onColumnResize` to commit width changes.",
+      "각 리프 열 머리글의 끝 가장자리에 리사이즈 핸들을 표시합니다(드래그 또는 ArrowLeft/ArrowRight, Shift로 큰 단위 조절). 너비 변경을 확정하려면 `onColumnResize`가 필요합니다.",
+    ),
+    type: { name: "boolean" },
+    table: {
+      category: "Interaction",
+      type: { summary: "boolean" },
+      defaultValue: { summary: "false" },
+    },
+    control: "boolean",
+  },
+  onColumnResize: {
+    description: bi(
+      "Called when a leaf column header resize finishes. Receives `ColumnResizeEvent` (`column`, `fromWidth`, `toWidth`, `via`); pair with `applyColumnResize(columns, event)`.",
+      "리프 열 머리글 리사이즈가 끝나면 호출됩니다. `ColumnResizeEvent`(`column`, `fromWidth`, `toWidth`, `via`)를 받으며 `applyColumnResize(columns, event)`와 함께 사용합니다.",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Events",
+      type: { summary: "(event: ColumnResizeEvent) => void" },
+    },
+    control: false,
+  },
+  onColumnReorder: {
+    description: bi(
+      "Makes leaf column headers draggable (and Alt+ArrowLeft/Right reorderable) within the same parent group and pin section. Pair with `applyColumnReorder(columns, event)`.",
+      "리프 열 머리글을 같은 부모 그룹·고정 구역 안에서 드래그(또는 Alt+ArrowLeft/Right)로 재정렬할 수 있게 합니다. `applyColumnReorder(columns, event)`와 함께 사용합니다.",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Events",
+      type: { summary: "(event: ColumnReorderEvent) => void" },
+    },
+    control: false,
+  },
+  canReorderColumn: {
+    description: bi(
+      "Optional guard for column reordering. Receives the proposed `ColumnReorderEvent` and returns `true`, `false`, or a refusal reason string.",
+      "열 순서 변경을 검증하는 선택적 가드입니다. 예정된 `ColumnReorderEvent`를 받아 `true`, `false` 또는 거부 사유 문자열을 반환합니다.",
+    ),
+    type: { name: "function" },
+    table: {
+      category: "Interaction",
+      type: { summary: "(event: ColumnReorderEvent) => DropResult" },
+    },
+    control: false,
+  },
   onItemClick: {
     description: bi(
       "Makes cards buttons (keyboard reachable). Called with the item, its placement and `{ anchor, point, via }`: the card to anchor a popover to, the pointer position (`null` from the keyboard) and how it started.",

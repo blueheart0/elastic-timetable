@@ -122,6 +122,10 @@ const columns = [
 | `onCellClick`          | `(cell) => void`                                | —       | 빈 셀을 버튼으로 전환 (`{ column, row, start, end }`)                |
 | `onCellDoubleClick`    | `(cell) => void`                                | —       | 빈 셀 버튼 더블클릭 콜백 (비활성 셀 무시)                            |
 | `onHeaderClick`        | `(cell, info: HeaderActionInfo) => void`        | —       | 열 헤더 버튼 클릭 (`meta` 포함, 단독 시 `role="table"` 유지)         |
+| `resizableColumns`     | `boolean`                                       | `false` | 리프 열 헤더 끝 가장자리에 리사이즈 핸들 표시                        |
+| `onColumnResize`       | `(event: ColumnResizeEvent) => void`            | —       | 제어형 리프 열 너비 리사이즈 콜백 (`applyColumnResize`)              |
+| `onColumnReorder`      | `(event: ColumnReorderEvent) => void`           | —       | 형제 리프 열 드래그·`Alt+ArrowLeft/Right` 순서 변경 콜백             |
+| `canReorderColumn`     | `(event: ColumnReorderEvent) => DropResult`     | —       | `false` 또는 거부 사유 문자열 반환 시 열 순서 변경 거부              |
 | `ref`                  | `Ref<ElasticTimetableHandle>`                   | —       | `focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`         |
 
 ### 가상화와 접근성
@@ -143,24 +147,26 @@ const columns = [
 
 ### 단축키
 
-| 키                              | 탐색 모드                                   | 키보드 이동·리사이즈 모드               |
-| ------------------------------- | ------------------------------------------- | --------------------------------------- |
-| `ArrowUp` / `ArrowDown`         | 셀 내 대상 및 위아래 행 이동                | 목표 행 위아래 이동                     |
-| `ArrowLeft` / `ArrowRight`      | 좌우 열 이동 (RTL 반전)                     | 목표 열 이동 (RTL 반전)                 |
-| `Page Up` / `Page Down`         | 10행 단위 이동                              | 목표 행 10행 단위 이동                  |
-| `Home` / `End`                  | 현재 행 첫/마지막 열 이동                   | —                                       |
-| `Ctrl` / `Cmd` + `Home` / `End` | 표의 시작/끝 모서리 이동                    | —                                       |
-| `Space`                         | 실행 또는 포커스 일정 집기                  | 목표 위치에 놓기                        |
-| `Enter`                         | 일정 또는 셀 실행                           | 놓기 (`onItemClick`이 있으면 클릭 우선) |
-| `Shift+Space`                   | 끝 가장자리 리사이즈 시작                   | —                                       |
-| `Alt+Shift+Space`               | 시작 가장자리 리사이즈 (`"start"`/`"both"`) | —                                       |
-| `Alt+ArrowUp` / `ArrowDown`     | 같은 셀 안에서 카드 순서 재정렬             | —                                       |
-| `Shift+ArrowUp` / `ArrowDown`   | 빈 셀에서 범위 선택 확장                    | —                                       |
-| `Ctrl`/`Cmd`+`A`                | 전체 일정 선택 (`onSelectionChange`)        | —                                       |
-| `Ctrl`/`Cmd`+`Space`            | 포커스 카드 선택 토글                       | —                                       |
-| `Shift+Enter`                   | 포커스 카드까지 시각 순서 범위 선택         | —                                       |
-| `Escape`                        | 선택 해제 (대기 상태일 때)                  | 이동·리사이즈·범위 선택 취소            |
-| `ContextMenu` / `Shift+F10`     | `onItemContextMenu` 호출                    | —                                       |
+| 키                                | 탐색 모드                                   | 키보드 이동·리사이즈 모드               |
+| --------------------------------- | ------------------------------------------- | --------------------------------------- |
+| `ArrowUp` / `ArrowDown`           | 셀 내 대상 및 위아래 행 이동                | 목표 행 위아래 이동                     |
+| `ArrowLeft` / `ArrowRight`        | 좌우 열 이동 (RTL 반전)                     | 목표 열 이동 (RTL 반전)                 |
+| `Page Up` / `Page Down`           | 10행 단위 이동                              | 목표 행 10행 단위 이동                  |
+| `Home` / `End`                    | 현재 행 첫/마지막 열 이동                   | —                                       |
+| `Ctrl` / `Cmd` + `Home` / `End`   | 표의 시작/끝 모서리 이동                    | —                                       |
+| `Space`                           | 실행 또는 포커스 일정 집기                  | 목표 위치에 놓기                        |
+| `Enter`                           | 일정 또는 셀 실행                           | 놓기 (`onItemClick`이 있으면 클릭 우선) |
+| `Shift+Space`                     | 끝 가장자리 리사이즈 시작                   | —                                       |
+| `Alt+Shift+Space`                 | 시작 가장자리 리사이즈 (`"start"`/`"both"`) | —                                       |
+| `Alt+ArrowUp` / `ArrowDown`       | 같은 셀 안에서 카드 순서 재정렬             | —                                       |
+| `Alt+ArrowLeft` / `ArrowRight`    | 리프 열 헤더 순서 변경 (RTL 반전)           | —                                       |
+| `ArrowLeft` / `ArrowRight` (핸들) | 열 너비 조절 (`Shift` 시 48px 단위)         | —                                       |
+| `Shift+ArrowUp` / `ArrowDown`     | 빈 셀에서 범위 선택 확장                    | —                                       |
+| `Ctrl`/`Cmd`+`A`                  | 전체 일정 선택 (`onSelectionChange`)        | —                                       |
+| `Ctrl`/`Cmd`+`Space`              | 포커스 카드 선택 토글                       | —                                       |
+| `Shift+Enter`                     | 포커스 카드까지 시각 순서 범위 선택         | —                                       |
+| `Escape`                          | 선택 해제 (대기 상태일 때)                  | 이동·리사이즈·범위 선택 취소            |
+| `ContextMenu` / `Shift+F10`       | `onItemContextMenu` 호출                    | —                                       |
 
 ### ARIA 및 RTL 동작
 
@@ -330,7 +336,8 @@ for (const p of layout.placements) {
 
 ### 내보내는 TypeScript 타입
 
-- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`), `LeafColumn`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`.
+- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`.
+- **열 리사이즈·순서 변경 헬퍼 (`@blueheart0/elastic-timetable`)**: `DEFAULT_COLUMN_RESIZE_MIN`, `DEFAULT_COLUMN_RESIZE_STEP`, `DEFAULT_COLUMN_RESIZE_LARGE_STEP`, `clampColumnWidth`, `computeResizedWidth`, `applyColumnResize`, `findReorderableSiblings`, `computeColumnReorderTarget`, `buildColumnReorder`, `applyColumnReorder`, `resolveColumnDropResult`.
 - **선택·일괄 이동·겹침 탐지 헬퍼 (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.
 - **범위·접기·현재선 헬퍼 (`@blueheart0/elastic-timetable`)**: `collapsedRangeKey`, `resolveBackgroundRanges`, `composeCellDisabled`, `computeCollapsedRanges`, `defaultCollapsedRangeLabel`, `computeNowIndicator`.
 - **React (`@blueheart0/elastic-timetable-react`)**: `ElasticTimetableProps`, `ElasticTimetableHandle`, `ScrollToOptions`, `ItemChangeEvent`, `ResizeEdges` (`"end" | "start" | "both"`), `DropResult` (`boolean | string`), `DragMessage`, `RangeSelectEvent`, `ExternalDropEvent`, `CellInfo`, `RenderItemContext`, `ItemActionInfo`.

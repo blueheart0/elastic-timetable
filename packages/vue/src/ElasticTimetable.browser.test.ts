@@ -1,4 +1,6 @@
 import {
+  applyColumnReorder,
+  applyColumnResize,
   applyItemReorder,
   applyItemsMove,
   applyPinnedTopMove,
@@ -1523,6 +1525,58 @@ describe("Vue ElasticTimetable in Chromium", () => {
     expect(
       (
         await axe.run(root, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+  });
+
+  it("supports interactive column resize and reorder with axe-core", async () => {
+    const cols = ref<ColumnDef[]>([
+      { id: "p", label: "Pinned", pinned: "start", width: 120 },
+      { id: "a", label: "Room A", width: 150, minWidth: 80 },
+      { id: "b", label: "Room B", width: 150 },
+    ]);
+    const App = defineComponent({
+      setup: () => () =>
+        h(ElasticTimetable, {
+          items: [{ id: "1", column: "a", start: "09:00", end: "09:30" }],
+          columns: cols.value,
+          start: "09:00",
+          end: "10:00",
+          step: 30,
+          resizableColumns: true,
+          onColumnResize: (ev) => {
+            cols.value = applyColumnResize(cols.value, ev);
+          },
+          onColumnReorder: (ev) => {
+            cols.value = applyColumnReorder(cols.value, ev);
+          },
+        }),
+    });
+
+    render(App);
+    await nextTick();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const handle = document.querySelector('[data-et-col-resize="a"]') as HTMLElement;
+    const headerA = document.querySelector('.et-header[data-column="a"]') as HTMLElement;
+    handle.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await nextTick();
+    expect(Math.round(headerA.getBoundingClientRect().width)).toBe(166);
+
+    headerA.focus();
+    await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    await nextTick();
+    expect([...document.querySelectorAll<HTMLElement>(".et-header--leaf")].map((el) => el.dataset.column)).toEqual([
+      "p",
+      "b",
+      "a",
+    ]);
+    expect(
+      (
+        await axe.run(document.querySelector(".et") as HTMLElement, {
           rules: { "color-contrast": { enabled: false } },
         })
       ).violations,

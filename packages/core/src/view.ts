@@ -260,13 +260,21 @@ export function columnMinExpr(col: LeafColumn): string {
 export function buildGridColumnStyles(
   columns: readonly LeafColumn[],
   hasCustomColumnWidths: boolean,
+  widthOverrides?: ReadonlyMap<string, number>,
 ): Record<string, string> {
   const columnCount = columns.length;
-  if (hasCustomColumnWidths) {
+  const effectiveCols =
+    widthOverrides && widthOverrides.size > 0
+      ? columns.map((col) => {
+          const override = widthOverrides.get(col.id);
+          return override === undefined ? col : { ...col, width: override };
+        })
+      : columns;
+  if (hasCustomColumnWidths || (widthOverrides !== undefined && widthOverrides.size > 0)) {
     return {
       "--_et-columns": String(columnCount),
-      "--_et-table-min-width": `calc(var(--_et-time-width) + ${columns.map(columnMinExpr).join(" + ")} + 1px)`,
-      "grid-template-columns": `var(--_et-time-width) ${columns.map(columnTrack).join(" ")}`,
+      "--_et-table-min-width": `calc(var(--_et-time-width) + ${effectiveCols.map(columnMinExpr).join(" + ")} + 1px)`,
+      "grid-template-columns": `var(--_et-time-width) ${effectiveCols.map(columnTrack).join(" ")}`,
     };
   }
   return {

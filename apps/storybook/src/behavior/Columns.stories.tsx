@@ -1,4 +1,9 @@
-import { computeLayout } from "@blueheart0/elastic-timetable-react";
+import {
+  applyColumnReorder,
+  applyColumnResize,
+  type ColumnDef,
+  computeLayout,
+} from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Example, item, Throws } from "../helpers";
@@ -185,3 +190,37 @@ export const C6PinnedAndFooter: Story = {
     </div>
   ),
 };
+
+export const C7ResizableAndReorderable: Story = {
+  name: "C7 · Resizable & reorderable columns",
+  render: () => <ResizableReorderableDemo />,
+};
+
+function ResizableReorderableDemo() {
+  const [cols, setCols] = useState<ColumnDef[]>([
+    { id: "lead", label: "Pinned", pinned: "start", width: 120 },
+    { id: "r1", label: "Room 1", width: 150, minWidth: 90 },
+    { id: "r2", label: "Room 2", width: 150, minWidth: 90 },
+    { id: "r3", label: "Room 3", width: 150, minWidth: 90 },
+  ]);
+  return (
+    <Example
+      note={{
+        en: "Drag column edges (or press ArrowLeft/ArrowRight on a resize handle; Shift for 48px) to resize, and drag sibling headers (or press Alt+ArrowLeft/ArrowRight) to reorder.",
+        ko: "열 오른쪽 가장자리를 드래그하거나 핸들에서 ArrowLeft/ArrowRight(Shift 48px)로 너비를 조절하고, 형제 헤더를 드래그하거나 Alt+ArrowLeft/ArrowRight로 순서를 바꿀 수 있습니다.",
+      }}
+      columns={cols}
+      items={[
+        item("x1", "lead", "09:00", "09:30", "Triage"),
+        item("x2", "r1", "09:00", "10:00", "Consult"),
+        item("x3", "r2", "09:30", "10:00", "Follow-up"),
+      ]}
+      start="09:00"
+      end="11:00"
+      step={30}
+      resizableColumns={true}
+      onColumnResize={(ev) => setCols((prev) => applyColumnResize(prev, ev))}
+      onColumnReorder={(ev) => setCols((prev) => applyColumnReorder(prev, ev))}
+    />
+  );
+}

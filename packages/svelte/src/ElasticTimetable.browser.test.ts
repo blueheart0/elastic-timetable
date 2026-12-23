@@ -1038,4 +1038,34 @@ describe("Svelte 5 ElasticTimetable in Chromium", () => {
       ).violations,
     ).toEqual([]);
   });
+
+  it("supports interactive column resize and reorder with axe-core", async () => {
+    render(TestHarness, { mode: "column-edit" });
+    await tick();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const handle = document.querySelector('[data-et-col-resize="a"]') as HTMLElement;
+    const headerA = document.querySelector('.et-header[data-column="a"]') as HTMLElement;
+    handle.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await tick();
+    expect(Math.round(headerA.getBoundingClientRect().width)).toBe(166);
+
+    headerA.focus();
+    await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    await tick();
+    expect([...document.querySelectorAll<HTMLElement>(".et-header--leaf")].map((el) => el.dataset.column)).toEqual([
+      "p",
+      "b",
+      "a",
+      "c",
+    ]);
+    expect(
+      (
+        await axe.run(document.querySelector(".et") as HTMLElement, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+  });
 });

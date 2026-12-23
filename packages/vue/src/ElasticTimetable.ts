@@ -7,11 +7,14 @@ import {
   type ColumnDef,
   type ColumnHeaderMeta,
   type ColumnPin,
+  type ColumnReorderEvent,
+  type ColumnResizeEvent,
   collapsedRangeKey,
   composeCellDisabled,
   computeCollapsedRanges,
   computeLayout,
   computeNowIndicator,
+  DEFAULT_COLUMN_RESIZE_MIN,
   DEFAULT_VIRTUALIZE_THRESHOLD,
   type DragMessage,
   type DropResult,
@@ -19,6 +22,7 @@ import {
   type EditKind,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
+  findReorderableSiblings,
   formatMinutes,
   groupPinnedTopItems,
   type HeaderActionInfo,
@@ -50,6 +54,7 @@ import {
   bodyRowTracks,
   buildFindRowEntries,
   buildGridColumnStyles,
+  type ColumnEditSnapshot,
   clampPosition,
   computeCardCapabilities,
   computeColumnHeaderMeta,
@@ -59,6 +64,7 @@ import {
   computeNextSelection,
   computePinnedColumnEdges,
   computeRowsToRender,
+  createColumnEditController,
   createItemEditController,
   createPinnedEditController,
   createRangeSelectController,
@@ -186,6 +192,14 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly onCellClick?: (cell: CellInfo) => void;
   readonly onCellDoubleClick?: (cell: CellInfo) => void;
   readonly onHeaderClick?: (cell: HeaderCell, info: HeaderActionInfo) => void;
+  /** Enables interactive column width resize handles. Defaults to `onColumnResize !== undefined`. */
+  readonly resizableColumns?: boolean;
+  /** Fired when a column width is resized via pointer drag or keyboard arrows on its resize handle. */
+  readonly onColumnResize?: (event: ColumnResizeEvent) => void;
+  /** Fired when a leaf column is reordered among its same-group, same-pin siblings. */
+  readonly onColumnReorder?: (event: ColumnReorderEvent) => void;
+  /** Return `false` or a refusal reason string to reject a column reorder. */
+  readonly canReorderColumn?: (event: ColumnReorderEvent) => DropResult;
   readonly onRangeSelect?: (event: RangeSelectEvent) => void;
   readonly canSelectRange?: (event: RangeSelectEvent) => DropResult;
   readonly onExternalDrop?: (event: ExternalDropEvent) => void;
@@ -351,6 +365,10 @@ const ElasticTimetableImpl = defineComponent({
       type: Function as PropType<(cell: HeaderCell, info: HeaderActionInfo) => void>,
       default: undefined,
     },
+    resizableColumns: { type: Boolean as PropType<boolean | undefined>, default: undefined },
+    onColumnResize: { type: Function as PropType<(event: ColumnResizeEvent) => void>, default: undefined },
+    onColumnReorder: { type: Function as PropType<(event: ColumnReorderEvent) => void>, default: undefined },
+    canReorderColumn: { type: Function as PropType<(event: ColumnReorderEvent) => DropResult>, default: undefined },
     onRangeSelect: { type: Function as PropType<(event: RangeSelectEvent) => void>, default: undefined },
     canSelectRange: { type: Function as PropType<(event: RangeSelectEvent) => DropResult>, default: undefined },
     onExternalDrop: { type: Function as PropType<(event: ExternalDropEvent) => void>, default: undefined },
@@ -641,6 +659,23 @@ const ElasticTimetableImpl = defineComponent({
     const rangeController = createRangeSelectController(buildRangeOptions(), (next) => {
       rangeSession.value = next;
     });
+    const canResizeColumns = computed(
+      () => (props.resizableColumns ?? props.onColumnResize !== undefined) && props.onColumnResize !== undefined,
+    );
+    const columnEditSnap = shallowRef<ColumnEditSnapshot>({ resizing: null, reordering: null, liveText: "" });
+    const buildColumnEditOptions = () => ({
+      layout: layout.value,
+      getRoot: () => rootRef.value,
+      isRtl: () => isElementRtl(rootRef.value),
+      resizableColumns: canResizeColumns.value,
+      onColumnResize: props.onColumnResize,
+      onColumnReorder: props.onColumnReorder,
+      canReorderColumn: props.canReorderColumn,
+    });
+    const columnEditController = createColumnEditController(buildColumnEditOptions(), (next) => {
+      if (next.liveText !== columnEditSnap.value.liveText) liveText.value = next.liveText;
+      columnEditSnap.value = next;
+    });
 
     const itemTargets = computed(
       () =>
@@ -740,6 +775,7 @@ const ElasticTimetableImpl = defineComponent({
       editController.updateOptions(buildEditOptions());
       pinnedController.updateOptions(buildPinnedOptions());
       rangeController.updateOptions(buildRangeOptions());
+      columnEditController.updateOptions(buildColumnEditOptions());
       editController.reconcile();
       pinnedController.reconcile();
       if (virtual.value) virtualController.afterCommit(getRefs());
@@ -783,6 +819,7 @@ const ElasticTimetableImpl = defineComponent({
       editController.destroy();
       pinnedController.destroy();
       rangeController.destroy();
+      columnEditController.destroy();
     });
 
     watch(virtual, () => {
@@ -880,6 +917,7 @@ const ElasticTimetableImpl = defineComponent({
     expose(handle);
 
     const onKeydown = (event: KeyboardEvent) => {
+      if (columnEditController.onKeyDown(event)) return;
       if (pinnedController.onKeyDown(event)) return;
       if (editController.onKeyDown(event)) return;
       if (rangeController.onKeyDown(event)) return;
@@ -987,6 +1025,7 @@ const ElasticTimetableImpl = defineComponent({
     };
 
     const onClickCapture = (event: MouseEvent) => {
+      if (columnEditController.onClickCapture(event)) return;
       if (
         editController.shouldSuppressClick() ||
         pinnedController.shouldSuppressClick() ||
@@ -1090,6 +1129,7 @@ const ElasticTimetableImpl = defineComponent({
       editController.updateOptions(buildEditOptions());
       pinnedController.updateOptions(buildPinnedOptions());
       rangeController.updateOptions(buildRangeOptions());
+      columnEditController.updateOptions(buildColumnEditOptions());
 
       const currentLayout = layout.value;
       const currentCollapsed = collapsed.value;
@@ -1112,7 +1152,9 @@ const ElasticTimetableImpl = defineComponent({
 
       const editable = editController.isEditable();
       const pinnedEditable = pinnedController.isEditable();
-      const anyEditable = editable || pinnedEditable;
+      const colEditable = canResizeColumns.value || props.onColumnReorder !== undefined;
+      const anyEditable = editable || pinnedEditable || colEditable;
+      const colEdit = columnEditSnap.value;
       const session = editSession.value;
       const curPinnedSession = pinnedSession.value;
       const drag = computeDragPreview(session, layoutOptions.value);
@@ -1931,7 +1973,10 @@ const ElasticTimetableImpl = defineComponent({
             ]
           : [];
 
-      const colStyles = buildGridColumnStyles(currentLayout.columns, hasCustomColumnWidths.value);
+      const widthOverrides = colEdit.resizing
+        ? new Map([[colEdit.resizing.columnId, colEdit.resizing.width]])
+        : undefined;
+      const colStyles = buildGridColumnStyles(currentLayout.columns, hasCustomColumnWidths.value, widthOverrides);
       const nonVirtualTracks =
         currentCollapsed.hiddenRows.size > 0
           ? bodyRowTracks(currentLayout.rows, 0, rowCount, undefined, currentCollapsed.hiddenRows)
@@ -1948,6 +1993,8 @@ const ElasticTimetableImpl = defineComponent({
         `et--${props.mode}`,
         isVirtual && "et--virtual",
         anyEditable && "et--editable",
+        colEdit.resizing && "et--col-resizing",
+        colEdit.reordering && "et--col-reordering",
         (session || curPinnedSession) && "et--dragging",
         session && `et--${session.kind}`,
         curPinnedSession && "et--move",
@@ -1975,7 +2022,7 @@ const ElasticTimetableImpl = defineComponent({
           "aria-rowcount": topRows + rowCount + (hasFooter ? 1 : 0),
           "aria-colcount": columnCount + 1,
           onClick: props.onSelectionChange ? onRootClick : undefined,
-          onKeydown: isInteractive || pinnedEditable ? onKeydown : undefined,
+          onKeydown: isInteractive || pinnedEditable || colEditable ? onKeydown : undefined,
           onKeyup:
             anyEditable || props.onRangeSelect
               ? (event: KeyboardEvent) => {
@@ -1992,6 +2039,7 @@ const ElasticTimetableImpl = defineComponent({
           onPointerdown:
             anyEditable || props.onItemContextMenu || props.onRangeSelect
               ? (event: PointerEvent) => {
+                  columnEditController.onPointerDown(event);
                   pinnedController.onPointerDown(event);
                   editController.onPointerDown(event);
                   rangeController.onPointerDown(event);
@@ -2029,12 +2077,27 @@ const ElasticTimetableImpl = defineComponent({
                   cell.pinned === "start" && endColIndex === pinnedEdges.startEdgeIndex,
                   cell.pinned === "end" && cell.columnStart === pinnedEdges.endEdgeIndex,
                 );
+                const leafCol = cell.isLeaf ? currentLayout.columns[cell.columnStart] : undefined;
+                const canReorderCol =
+                  cell.isLeaf &&
+                  props.onColumnReorder !== undefined &&
+                  (findReorderableSiblings(currentLayout.columns, cell.id)?.siblings.length ?? 0) > 1;
+                const canResizeCol = cell.isLeaf && canResizeColumns.value;
+                const isDraggingCol = colEdit.reordering?.columnId === cell.id;
+                const dropLine =
+                  colEdit.reordering?.preview?.targetColumnIndex === cell.columnStart
+                    ? colEdit.reordering.preview
+                    : null;
+                const currentResizingWidth =
+                  colEdit.resizing?.columnId === cell.id ? colEdit.resizing.width : undefined;
                 const headerClasses = [
                   "et-header",
                   cell.isLeaf ? "et-header--leaf" : "et-header--group",
                   cell.pinned && `et-header--pinned-${cell.pinned}`,
                   ...pinClasses,
                   props.onHeaderClick && "et-header--clickable",
+                  canReorderCol && "et-header--reorderable",
+                  isDraggingCol && "et-header--dragging",
                 ]
                   .filter(Boolean)
                   .join(" ");
@@ -2048,7 +2111,9 @@ const ElasticTimetableImpl = defineComponent({
                     "data-column": cell.id,
                     "data-pinned": cell.pinned,
                     "data-et-col-index": cell.isLeaf ? cell.columnStart : undefined,
+                    "data-et-col-reorder": canReorderCol ? cell.id : undefined,
                     "data-et-header-row": headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined,
+                    tabindex: canReorderCol && !props.onHeaderClick ? 0 : undefined,
                     "aria-colindex": isVirtual ? bodyColumn(cell.columnStart) : undefined,
                     "aria-colspan": cell.columnSpan > 1 ? cell.columnSpan : undefined,
                     "aria-rowspan": cell.rowSpan > 1 ? cell.rowSpan : undefined,
@@ -2063,9 +2128,9 @@ const ElasticTimetableImpl = defineComponent({
                           : {}),
                     },
                   },
-                  props.onHeaderClick
-                    ? [
-                        h(
+                  [
+                    props.onHeaderClick
+                      ? h(
                           "button",
                           {
                             type: "button",
@@ -2080,9 +2145,35 @@ const ElasticTimetableImpl = defineComponent({
                             },
                           },
                           [headerContent],
-                        ),
-                      ]
-                    : [headerContent],
+                        )
+                      : headerContent,
+                    canResizeCol
+                      ? h("span", {
+                          class: "et-col-resize-handle",
+                          "data-et-col-resize": cell.id,
+                          role: "separator",
+                          "aria-orientation": "vertical",
+                          "aria-label": `Resize ${cell.label}`,
+                          "aria-valuemin": DEFAULT_COLUMN_RESIZE_MIN,
+                          "aria-valuenow": Math.round(
+                            currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
+                          ),
+                          tabindex: 0,
+                        })
+                      : null,
+                    dropLine
+                      ? h("span", {
+                          class: [
+                            "et-col-drop-line",
+                            `et-col-drop-line--${dropLine.edge}`,
+                            !dropLine.allowed && "et-col-drop-line--refused",
+                          ]
+                            .filter(Boolean)
+                            .join(" "),
+                          "aria-hidden": "true",
+                        })
+                      : null,
+                  ],
                 );
               }),
             ]),

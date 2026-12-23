@@ -1,4 +1,6 @@
 import {
+  applyColumnReorder,
+  applyColumnResize,
   applyItemReorder,
   applyPinnedTopMove,
   type BackgroundRange,
@@ -45,6 +47,13 @@ export function App() {
   const [collapseEmpty, setCollapseEmpty] = useState(false);
   const [preventOverlap, setPreventOverlap] = useState(false);
   const [pinFirstColumn, setPinFirstColumn] = useState(false);
+  const [columnDefs, setColumnDefs] = useState<ColumnDef[]>(() =>
+    initialColumns === "rooms" ? roomColumns() : dayRoomColumns(),
+  );
+  const handleColumnLayoutChange = (next: ColumnLayout) => {
+    setColumnLayout(next);
+    setColumnDefs(next === "rooms" ? roomColumns() : dayRoomColumns());
+  };
   const [selected, setSelected] = useState<Booking | null>(null);
   const [selectedIds, setSelectedIds] = useState<readonly string[]>([]);
   const [orderMap, setOrderMap] = useState<Record<string, number>>({});
@@ -61,9 +70,10 @@ export function App() {
   // A fixed "now" keeps the demo stable; 11:23 sits inside the busiest part of the day.
   const now = "11:23";
   const columns = useMemo(() => {
-    const base = columnLayout === "rooms" ? roomColumns() : dayRoomColumns();
-    return pinFirstColumn && base[0] ? [{ ...base[0], pinned: "start" as const }, ...base.slice(1)] : base;
-  }, [columnLayout, pinFirstColumn]);
+    return pinFirstColumn && columnDefs[0]
+      ? [{ ...columnDefs[0], pinned: "start" as const }, ...columnDefs.slice(1)]
+      : columnDefs;
+  }, [columnDefs, pinFirstColumn]);
   const colIds = useMemo(() => leafIds(columns), [columns]);
   const backgroundRanges = useMemo<BackgroundRange[]>(
     () => [
@@ -209,7 +219,7 @@ export function App() {
               type="radio"
               name="columns"
               checked={columnLayout === "rooms"}
-              onChange={() => setColumnLayout("rooms")}
+              onChange={() => handleColumnLayoutChange("rooms")}
             />
             Rooms
           </label>
@@ -218,7 +228,7 @@ export function App() {
               type="radio"
               name="columns"
               checked={columnLayout === "days"}
-              onChange={() => setColumnLayout("days")}
+              onChange={() => handleColumnLayoutChange("days")}
             />
             Days × rooms
           </label>
@@ -325,6 +335,15 @@ export function App() {
               `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.totalMinutes}m, ${Math.round(info.meta.occupancy * 100)}%, ${info.meta.hiddenBars} hidden bars.`,
             )
           }
+          resizableColumns={true}
+          onColumnResize={(ev) => {
+            setColumnDefs((prev) => applyColumnResize(prev, ev));
+            setStatusNote(`Resized ${ev.column.label} to ${ev.width}px (${ev.via}).`);
+          }}
+          onColumnReorder={(ev) => {
+            setColumnDefs((prev) => applyColumnReorder(prev, ev));
+            setStatusNote(`Moved column ${ev.column.label} to #${ev.toIndex + 1} (${ev.via}).`);
+          }}
           columnFooterLabel="Summary"
           renderColumnFooter={(_col, meta) => (
             <span>

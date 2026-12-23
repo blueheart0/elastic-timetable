@@ -88,6 +88,12 @@ export {
   visibleColumns,
   visibleRows,
 } from "../virtual.js";
+export {
+  type ColumnEditController,
+  type ColumnEditOptions,
+  type ColumnEditSnapshot,
+  createColumnEditController,
+} from "./columnEdit.js";
 export { type ExternalDragOptions, resolveExternalDrag } from "./externalDrag.js";
 export {
   createItemEditController,

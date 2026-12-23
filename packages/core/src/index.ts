@@ -1,4 +1,21 @@
 export {
+  applyColumnReorder,
+  applyColumnResize,
+  buildColumnReorder,
+  type ColumnReorderEvent,
+  type ColumnReorderPreview,
+  type ColumnReorderTarget,
+  type ColumnResizeEvent,
+  type ColumnSiblingInfo,
+  clampColumnWidth,
+  computeColumnReorderTarget,
+  computeResizedWidth,
+  DEFAULT_COLUMN_RESIZE_LARGE_STEP,
+  DEFAULT_COLUMN_RESIZE_MIN,
+  DEFAULT_COLUMN_RESIZE_STEP,
+  findReorderableSiblings,
+} from "./columnEdit.js";
+export {
   computePinnedColumnEdges,
   computePinnedOffsets,
   flattenColumns,

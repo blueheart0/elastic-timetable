@@ -1,5 +1,7 @@
 import { describeFeature, loadFeature } from "@amiceli/vitest-cucumber";
 import { expect } from "vitest";
+import { applyColumnReorder, applyColumnResize, buildColumnReorder, computeResizedWidth } from "../columnEdit.js";
+import { flattenColumns } from "../columns.js";
 import {
   applyItemReorder,
   buildChange,
@@ -41,6 +43,7 @@ import {
   findOverlappingItems,
   orderedItemIds,
 } from "../selection.js";
+import type { ColumnDef } from "../types.js";
 import {
   computeColumnHeaderMeta,
   computeGuardedCanDropBatch,
@@ -785,6 +788,47 @@ describeFeature(feature, ({ Rule }) => {
         });
         Then("computeGuardedCanDropBatch returns false", () => {
           expect(guardOob).toBe(false);
+        });
+      },
+    );
+  });
+
+  Rule("Interactive column resizing and sibling reordering", ({ RuleScenario }) => {
+    RuleScenario(
+      "Column resize clamps width and sibling reorder preserves pin and group boundaries",
+      ({ Given, When, Then }) => {
+        let defs: ColumnDef[] = [];
+        let ltrWidth = 0;
+        let rtlWidth = 0;
+        let reordered: ColumnDef[] = [];
+
+        Given("columns with pinned start, unpinned siblings, and a nested group", () => {
+          defs = [
+            { id: "p", pinned: "start", width: 120 },
+            { id: "a", width: 150, minWidth: 80 },
+            { id: "b", width: 150 },
+            { id: "g", children: [{ id: "g1" }, { id: "g2" }] },
+          ];
+        });
+        When('resizing column "a" by delta 40 in LTR and RTL', () => {
+          ltrWidth = computeResizedWidth(150, 40, false, 80);
+          rtlWidth = computeResizedWidth(150, 40, true, 80);
+        });
+        Then("resized widths respect direction and minimum bounds", () => {
+          expect(ltrWidth).toBe(190);
+          expect(rtlWidth).toBe(110);
+          expect(applyColumnResize(defs, { columnId: "a", width: ltrWidth })[1]?.width).toBe(190);
+          expect(defs[1]?.width).toBe(150);
+        });
+        When('reordering column "a" to sibling index 1', () => {
+          const { leaves } = flattenColumns(defs);
+          const ev = buildColumnReorder(leaves, "a", 1, "keyboard");
+          if (!ev) throw new Error("Expected column reorder event");
+          reordered = applyColumnReorder(defs, ev);
+        });
+        Then("applyColumnReorder swaps only the targeted sibling slots immutably", () => {
+          expect(reordered.map((c) => c.id)).toEqual(["p", "b", "a", "g"]);
+          expect(defs.map((c) => c.id)).toEqual(["p", "a", "b", "g"]);
         });
       },
     );

@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import {
+  applyColumnReorder,
+  applyColumnResize,
   applyItemReorder,
   applyItemsMove,
   applyPinnedTopMove,
   type BackgroundRange,
   type BatchItemMoveEvent,
   type CollapsedRangeSummary,
+  type ColumnDef,
+  type ColumnReorderEvent,
+  type ColumnResizeEvent,
   ElasticTimetable,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
@@ -46,10 +51,12 @@ const pinFirstColumn = ref(false);
 const theme = ref<ThemeName>("default");
 const now = "11:23";
 
-const columns = computed(() => {
-  const base = columnLayout.value === "rooms" ? roomColumns() : dayRoomColumns();
-  return pinFirstColumn.value && base[0] ? [{ ...base[0], pinned: "start" as const }, ...base.slice(1)] : base;
-});
+const columnDefs = ref<ColumnDef[]>(columnLayout.value === "rooms" ? roomColumns() : dayRoomColumns());
+const columns = computed(() =>
+  pinFirstColumn.value && columnDefs.value[0]
+    ? [{ ...columnDefs.value[0], pinned: "start" as const }, ...columnDefs.value.slice(1)]
+    : columnDefs.value,
+);
 const colIds = computed(() => leafIds(columns.value));
 const backgroundRanges = computed<BackgroundRange[]>(() => [
   { id: "open", start: "09:30", end: "17:30", kind: "business", label: "Business hours" },
@@ -81,6 +88,10 @@ const statusText = ref(
 );
 const tableRef = useTemplateRef<ElasticTimetableHandle>("table");
 let seq = 1;
+
+watch(columnLayout, (next) => {
+  columnDefs.value = next === "rooms" ? roomColumns() : dayRoomColumns();
+});
 
 watch([columnLayout, density], () => {
   items.value = makeBookings(colIds.value, density.value, toMinutes(now));
@@ -127,6 +138,16 @@ function onItemDoubleClick(item: TimetableItem) {
   const b = item as Booking;
   selectedId.value = b.id;
   statusText.value = `Double-clicked: ${b.title} (${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))})`;
+}
+
+function onColumnResize(event: ColumnResizeEvent) {
+  columnDefs.value = applyColumnResize(columnDefs.value, event);
+  statusText.value = `Resized ${event.column.label} to ${event.width}px (${event.via})`;
+}
+
+function onColumnReorder(event: ColumnReorderEvent) {
+  columnDefs.value = applyColumnReorder(columnDefs.value, event);
+  statusText.value = `Moved column ${event.column.label} to #${event.toIndex + 1} (${event.via})`;
 }
 
 function onHeaderClick(
@@ -362,6 +383,7 @@ function scrollToNow() {
         :can-drop-item="(e) => (hasOverlap([e]) ? 'Overlap blocked' : true)"
         :can-drop-items="(e) => (hasOverlap(e.changes) ? 'Overlap blocked' : true)"
         column-footer-label="Summary"
+        :resizable-columns="true"
         resize-edges="both"
         aria-label="Vue studio bookings"
         :external-drop-duration="externalDropDuration"
@@ -370,6 +392,8 @@ function scrollToNow() {
         @item-click="onItemClick"
         @item-double-click="onItemDoubleClick"
         @header-click="onHeaderClick"
+        @column-resize="onColumnResize"
+        @column-reorder="onColumnReorder"
         @item-move="onItemMove"
         @items-move="onItemsMove"
         @item-resize="onItemResize"

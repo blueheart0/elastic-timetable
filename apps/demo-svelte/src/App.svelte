@@ -1,11 +1,16 @@
 <script lang="ts">
   import {
+    applyColumnReorder,
+    applyColumnResize,
     applyItemReorder,
     applyItemsMove,
     applyPinnedTopMove,
     type BackgroundRange,
     type BatchItemMoveEvent,
     type CollapsedRangeSummary,
+    type ColumnDef,
+    type ColumnReorderEvent,
+    type ColumnResizeEvent,
     ElasticTimetable,
     type ElasticTimetableHandle,
     type ExternalDropEvent,
@@ -45,10 +50,12 @@
   let theme = $state<ThemeName>("default");
   const now = "11:23";
 
-  const columns = $derived.by(() => {
-    const base = columnLayout === "rooms" ? roomColumns() : dayRoomColumns();
-    return pinFirstColumn && base[0] ? [{ ...base[0], pinned: "start" as const }, ...base.slice(1)] : base;
-  });
+  let columnDefs = $state.raw<ColumnDef[]>(columnLayout === "rooms" ? roomColumns() : dayRoomColumns());
+  const columns = $derived(
+    pinFirstColumn && columnDefs[0]
+      ? [{ ...columnDefs[0], pinned: "start" as const }, ...columnDefs.slice(1)]
+      : columnDefs,
+  );
   const colIds = $derived(leafIds(columns));
   const backgroundRanges: BackgroundRange[] = [
     { id: "open", start: "09:30", end: "17:30", kind: "business", label: "Business hours" },
@@ -78,6 +85,11 @@
   );
   let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
   let seq = 1;
+
+  $effect(() => {
+    const layout = columnLayout;
+    columnDefs = layout === "rooms" ? roomColumns() : dayRoomColumns();
+  });
 
   $effect(() => {
     const ids = colIds;
@@ -126,6 +138,16 @@
     const b = item as Booking;
     selectedId = b.id;
     statusText = `Double-clicked: ${b.title} (${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))})`;
+  }
+
+  function onColumnResize(event: ColumnResizeEvent) {
+    columnDefs = applyColumnResize(columnDefs, event);
+    statusText = `Resized ${event.column.label} to ${event.width}px (${event.via})`;
+  }
+
+  function onColumnReorder(event: ColumnReorderEvent) {
+    columnDefs = applyColumnReorder(columnDefs, event);
+    statusText = `Moved column ${event.column.label} to #${event.toIndex + 1} (${event.via})`;
   }
 
   function onHeaderClick(
@@ -366,6 +388,9 @@
       canDropItem={(e) => (hasOverlap([e]) ? "Overlap blocked" : true)}
       canDropItems={(e) => (hasOverlap(e.changes) ? "Overlap blocked" : true)}
       columnFooterLabel="Summary"
+      resizableColumns={true}
+      {onColumnResize}
+      {onColumnReorder}
       resizeEdges="both"
       aria-label="Svelte studio bookings"
       {externalDropDuration}
