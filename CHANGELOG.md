@@ -14,6 +14,8 @@ changes; they are listed under **Breaking**.
 
 ### Added
 
+- Korean / English switching in the Vue 3 and Svelte 5 demo apps.
+- Interactive `--et-*` theme builder on the documentation site (`/theme-builder`, `/ko/theme-builder`): presets, light/dark editing, a live timetable preview, and copyable CSS.
 - Undo / redo history for controlled schedules: `createScheduleHistory` (`push`, `replace`, `undo`, `redo`, `batch`, `clear`, `reset`, `getSnapshot`, `subscribe`; options `limit`, `isEqual`, `clone`), `historyKeyAction`, and `applyItemChange`, exported by the core and the React, Vue, and Svelte packages, with Storybook `E12ScheduleHistory` and behavior rule `V18`.
 - Web Component package `@blueheart0/elastic-timetable-wc` with no third-party runtime dependencies: `defineElasticTimetableElement`, `ELASTIC_TIMETABLE_TAG`, and `ElasticTimetableElement` (Light DOM rendering, HTML attributes, JS properties, callback properties plus bubbling and composed `et-*` `CustomEvent`s, `string | Node | null` renderers, and `ElasticTimetableHandle` methods), with re-exported core types and utilities, `styles.css`, and `themes/astryx*.css`.
 

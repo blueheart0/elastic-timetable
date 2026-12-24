@@ -9,11 +9,13 @@ import { NPM_URL, REPO_URL } from "./docs";
 import { strings } from "./i18n";
 import { DocPage, NotFound } from "./pages/DocPage";
 import { HomePage } from "./pages/HomePage";
+import { ThemeBuilderPage } from "./pages/ThemeBuilderPage";
 import { BASE, href, type Route, RouterLink, useRoute } from "./router";
 
 type Mode = "system" | "light" | "dark";
 
 function routePath(route: Route): string {
+  if (route.page === "theme-builder") return "theme-builder";
   return route.page === "doc" ? `docs/${route.slug}` : "";
 }
 
@@ -35,6 +37,11 @@ export function App() {
       startContent={
         <>
           <TopNavItem label={t.nav.docs} href={href(route.lang, "docs/api")} isSelected={route.page === "doc"} />
+          <TopNavItem
+            label={t.nav.themeBuilder}
+            href={href(route.lang, "theme-builder")}
+            isSelected={route.page === "theme-builder"}
+          />
           <TopNavItem label={t.nav.storybook} href={`${BASE}storybook/`} />
           <TopNavItem label={t.nav.github} href={REPO_URL} />
           <TopNavItem label={t.nav.npm} href={NPM_URL} />
@@ -60,6 +67,7 @@ export function App() {
       <LinkProvider component={RouterLink}>
         <AppShell topNav={topNav} height="auto" variant="surface">
           {route.page === "home" && <HomePage lang={route.lang} />}
+          {route.page === "theme-builder" && <ThemeBuilderPage lang={route.lang} mode={mode} />}
           {route.page === "doc" && <DocPage lang={route.lang} slug={route.slug} mode={mode} />}
           {route.page === "not-found" && <NotFound lang={route.lang} />}
         </AppShell>

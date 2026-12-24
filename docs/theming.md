@@ -16,6 +16,10 @@ The default stylesheet (`styles.css`) is plain CSS with no runtime, shared ident
 
 For element selectors, render functions, `@layer`, Tailwind, and CSS Modules, see [Customizing styles](./customizing.md).
 
+## Interactive theme builder
+
+The documentation site has an [interactive `--et-*` theme builder](https://blueheart0.github.io/elastic-timetable/theme-builder). Start from the Default, Astryx Neutral, Astryx Matcha, or Astryx Y2K preset, adjust colors, corners, font size, and spacing in light and dark, check the result on a live timetable, and copy either the changed variables or all of the builder's tokens as a CSS block.
+
 ## Where to set variables
 
 | Scope                       | Example                                     | Best for                   |

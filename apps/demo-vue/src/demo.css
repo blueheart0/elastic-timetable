@@ -47,6 +47,7 @@ body {
   margin: 0 0 0.25rem;
   font-size: 1.5rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -54,6 +55,7 @@ body {
 .demo-badge {
   font-size: 0.75rem;
   font-weight: 600;
+  white-space: nowrap;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
   border: 1px solid var(--demo-border);
@@ -108,6 +110,37 @@ body {
   padding: 0.35rem 0.65rem;
   font: inherit;
   cursor: pointer;
+}
+
+.demo-language {
+  display: inline-flex;
+  border: 1px solid var(--demo-border);
+  border-radius: 6px;
+}
+
+.demo-language .demo-btn {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.demo-language .demo-btn:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.demo-language .demo-btn:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.demo-language .demo-btn[aria-pressed="true"] {
+  background: var(--demo-fg);
+  color: var(--demo-bg);
+}
+
+.demo-language .demo-btn:focus-visible {
+  position: relative;
+  outline: 2px solid var(--demo-fg);
+  outline-offset: 2px;
 }
 
 .demo-chips {

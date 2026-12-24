@@ -1,12 +1,21 @@
 import type { Lang } from "./router";
 
 const en = {
-  nav: { docs: "Docs", storybook: "Storybook", github: "GitHub", npm: "npm", other: "한국어", otherLang: "ko" as Lang },
+  nav: {
+    docs: "Docs",
+    themeBuilder: "Theme builder",
+    storybook: "Storybook",
+    github: "GitHub",
+    npm: "npm",
+    other: "한국어",
+    otherLang: "ko" as Lang,
+  },
   scheme: { light: "Light", dark: "Dark", system: "Auto", label: "Color scheme" },
   hero: {
     title: "A timetable whose rows grow with the bookings",
-    body: "Official React 19, Vue 3.5+, and Svelte 5 components for booking screens. When bookings share a time slot, that row grows in every column and they stack in order. Nothing is squeezed or hidden, and times stay aligned across rooms.",
+    body: "Official React 19, Vue 3.5+, Svelte 5, and Web Component packages for booking screens. When bookings share a time slot, that row grows in every column and they stack in order. Nothing is squeezed or hidden, and times stay aligned across rooms.",
     start: "Read the docs",
+    themeBuilder: "Theme builder",
     storybook: "Open Storybook",
     vueDemo: "Vue 3 demo",
     svelteDemo: "Svelte 5 demo",
@@ -79,7 +88,7 @@ const en = {
     use: "Render",
     frameworkLabel: "Framework",
     needs:
-      "React 19, Vue 3.5+, and Svelte 5 packages share the same spec, CSS, and TypeScript types (ESM only). The layout engine and DOM controllers are also on npm as `@blueheart0/elastic-timetable`.",
+      "React 19, Vue 3.5+, Svelte 5, and Web Component (`@blueheart0/elastic-timetable-wc`) packages share the same spec, CSS, and TypeScript types (ESM only). The layout engine and DOM controllers are also on npm as `@blueheart0/elastic-timetable`.",
     guideLink: "Compare React, Vue & Svelte →",
     vueDemo: "Open Vue 3 live demo →",
     svelteDemo: "Open Svelte 5 live demo →",
@@ -102,13 +111,13 @@ const en = {
     desc: {
       api: "Props, keyboard & a11y, move & resize, core API.",
       frameworks: "React 19, Vue 3.5+, and Svelte 5 setup, examples, and differences.",
-      behavior: "Numbered layout rules (R1–V13) backed by tests and stories.",
+      behavior: "Numbered layout rules (R1–V18) backed by tests and stories.",
       theming: "--et-* CSS variables, light/dark mode, Astryx themes.",
       customizing: "Public selectors, style recipes, @layer, Tailwind, CSS Modules.",
       performance: "CSS Grid benchmarks, 2D virtualization, and Ctrl+F.",
       comparison: "Calendar library comparison and framework guide.",
       storybook: "Rule & showcase stories plus CI browser verification.",
-      releasing: "4-package npm release flow and GitHub Pages deploy.",
+      releasing: "5-package npm release flow and GitHub Pages deploy.",
     } as Record<string, string>,
     onThisPage: "On this page",
     edit: "Edit this page on GitHub",
@@ -129,12 +138,21 @@ const en = {
 type Strings = typeof en;
 
 const ko: Strings = {
-  nav: { docs: "문서", storybook: "Storybook", github: "GitHub", npm: "npm", other: "English", otherLang: "en" },
+  nav: {
+    docs: "문서",
+    themeBuilder: "테마 빌더",
+    storybook: "Storybook",
+    github: "GitHub",
+    npm: "npm",
+    other: "English",
+    otherLang: "en",
+  },
   scheme: { light: "라이트", dark: "다크", system: "자동", label: "색상 모드" },
   hero: {
     title: "예약이 몰리면 행이 늘어나는 시간표",
-    body: "예약 화면용 React 19 · Vue 3.5+ · Svelte 5 공식 컴포넌트입니다. 한 시간대에 일정이 몰리면 그 행이 모든 열에서 함께 높아지고 카드는 순서대로 쌓입니다. 카드가 좁아지거나 가려지지 않고, 방이 달라도 시간이 정확히 맞습니다.",
+    body: "예약 화면용 React 19 · Vue 3.5+ · Svelte 5 · Web Components 공식 패키지입니다. 한 시간대에 일정이 몰리면 그 행이 모든 열에서 함께 높아지고 카드는 순서대로 쌓입니다. 카드가 좁아지거나 가려지지 않고, 방이 달라도 시간이 정확히 맞습니다.",
     start: "문서 보기",
+    themeBuilder: "테마 빌더",
     storybook: "Storybook 열기",
     vueDemo: "Vue 3 데모",
     svelteDemo: "Svelte 5 데모",
@@ -207,7 +225,7 @@ const ko: Strings = {
     use: "그리기",
     frameworkLabel: "프레임워크",
     needs:
-      "React 19, Vue 3.5+, Svelte 5 패키지가 동일한 기능·CSS·TypeScript 타입(ESM 전용)을 공유합니다. 레이아웃 엔진과 DOM 컨트롤러는 `@blueheart0/elastic-timetable` 패키지로 따로 쓸 수 있습니다.",
+      "React 19, Vue 3.5+, Svelte 5, Web Component(`@blueheart0/elastic-timetable-wc`) 패키지가 동일한 기능·CSS·TypeScript 타입(ESM 전용)을 공유합니다. 레이아웃 엔진과 DOM 컨트롤러는 `@blueheart0/elastic-timetable` 패키지로 따로 쓸 수 있습니다.",
     guideLink: "React · Vue · Svelte 비교 →",
     vueDemo: "Vue 3 라이브 데모 열기 →",
     svelteDemo: "Svelte 5 라이브 데모 열기 →",
@@ -230,13 +248,13 @@ const ko: Strings = {
     desc: {
       api: "Props, 키보드·스크린리더, 이동·리사이즈, 코어 API",
       frameworks: "React 19 · Vue 3.5+ · Svelte 5 설치, 예제, 프레임워크별 차이점",
-      behavior: "테스트·스토리와 연결된 레이아웃 규칙 명세 (R1–V13)",
+      behavior: "테스트·스토리와 연결된 레이아웃 규칙 명세 (R1–V18)",
       theming: "--et-* CSS 변수, 라이트/다크 모드, Astryx 테마",
       customizing: "공개 선택자, 스타일 레시피, @layer·Tailwind·CSS Modules",
       performance: "CSS Grid 벤치마크와 2D 가상화·Ctrl+F 동작 원리",
       comparison: "주요 캘린더 라이브러리 비교와 프레임워크 선택 가이드",
       storybook: "규칙·쇼케이스 스토리 구성과 CI 실제 브라우저 검증",
-      releasing: "npm 4패키지 동시 배포 절차와 GitHub Pages 자동 배포",
+      releasing: "npm 5패키지 동시 배포 절차와 GitHub Pages 자동 배포",
     },
     onThisPage: "이 페이지 목차",
     edit: "GitHub에서 이 문서 수정하기",

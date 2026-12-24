@@ -5,9 +5,14 @@ export const BASE = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BAS
 
 export type Lang = "en" | "ko";
 
-export type Route = { lang: Lang } & ({ page: "home" } | { page: "doc"; slug: string } | { page: "not-found" });
+export type Route = { lang: Lang } & (
+  | { page: "home" }
+  | { page: "theme-builder" }
+  | { page: "doc"; slug: string }
+  | { page: "not-found" }
+);
 
-/** Path inside the site, without the base: "", "docs/theming", "ko/", "ko/docs/theming". */
+/** Path inside the site, without the base: "", "theme-builder", "docs/theming", "ko/", "ko/docs/theming". */
 export function parsePath(pathname: string): Route {
   let rest = pathname.startsWith(BASE) ? pathname.slice(BASE.length) : pathname.replace(/^\//, "");
   let lang: Lang = "en";
@@ -17,6 +22,7 @@ export function parsePath(pathname: string): Route {
   }
   rest = rest.replace(/\/$/, "").replace(/\/index\.html$/, "");
   if (rest === "" || rest === "index.html") return { lang, page: "home" };
+  if (rest === "theme-builder") return { lang, page: "theme-builder" };
   const doc = /^docs\/([a-z0-9-]+)$/.exec(rest);
   if (doc?.[1]) return { lang, page: "doc", slug: doc[1] };
   return { lang, page: "not-found" };

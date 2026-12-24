@@ -9,13 +9,14 @@
     type BatchItemMoveEvent,
     type CollapsedRangeSummary,
     type ColumnDef,
+    type ColumnHeaderMeta,
     type ColumnReorderEvent,
     type ColumnResizeEvent,
     ElasticTimetable,
     type ElasticTimetableHandle,
     type ExternalDropEvent,
     findOverlappingItems,
-    formatMinutes,
+    type HeaderCell,
     type ItemChangeEvent,
     type ItemReorderEvent,
     type MoveToPinnedTopEvent,
@@ -29,19 +30,40 @@
     type TimetableItem,
     toMinutes,
   } from "@blueheart0/elastic-timetable-svelte";
-  import { type Booking, dayRoomColumns, leafIds, makeBookings, roomColumns } from "./data";
+  import { untrack } from "svelte";
+  import {
+    type Booking,
+    columnLabel,
+    leafIds,
+    localizeColumns,
+    makeBookings,
+    makeColumns,
+    makeQueueItems,
+    type QueueItem,
+  } from "./data";
+  import { type Chip, inBothLanguages, initialLang, type Lang, locales, persistLang, syncDocument } from "./i18n";
 
   type ColumnLayout = "rooms" | "days";
   type ThemeName = "default" | "neutral" | "matcha" | "y2k";
-  interface QueueItem extends PinnedTopItem {
-    readonly title: string;
-  }
 
   const params = new URLSearchParams(window.location.search);
+  const framework = "Svelte 5";
+  const otherFramework = "Vue 3.5+";
+  let lang = $state<Lang>(initialLang(params));
+  const t = $derived(locales[lang]);
+  $effect(() => syncDocument(lang, t.title(framework)));
+
+  function setLang(next: Lang) {
+    lang = next;
+    persistLang(next);
+  }
+
   let mode = $state<SpanMode>(params.get("mode") === "repeat" ? "repeat" : "start");
-  let columnLayout = $state<ColumnLayout>(params.get("columns") === "days" ? "days" : "rooms");
+  const initialLayout: ColumnLayout = params.get("columns") === "days" ? "days" : "rooms";
+  let columnLayout = $state(initialLayout);
   let step = $state(10);
-  let density = $state(14);
+  const initialDensity = 14;
+  let density = $state(initialDensity);
   let showNow = $state(true);
   let nowIndicator = $state<NowIndicatorMode>("line");
   let collapseEmpty = $state(false);
@@ -49,52 +71,61 @@
   let pinFirstColumn = $state(false);
   let theme = $state<ThemeName>("default");
   const now = "11:23";
+  const lunchStart = "12:00";
+  const lunchEnd = "12:30";
+  const chipTemplates = [
+    { key: "walkIn", duration: 20 },
+    { key: "consult", duration: 30 },
+  ] as const;
 
-  let columnDefs = $state.raw<ColumnDef[]>(columnLayout === "rooms" ? roomColumns() : dayRoomColumns());
+  const initialColumns = makeColumns(initialLayout);
+  const initialColIds = leafIds(initialColumns);
+  let columnDefs = $state.raw<ColumnDef[]>(initialColumns);
   const columns = $derived(
     pinFirstColumn && columnDefs[0]
       ? [{ ...columnDefs[0], pinned: "start" as const }, ...columnDefs.slice(1)]
       : columnDefs,
   );
-  const colIds = $derived(leafIds(columns));
-  const backgroundRanges: BackgroundRange[] = [
-    { id: "open", start: "09:30", end: "17:30", kind: "business", label: "Business hours" },
+  const colIds = $derived(leafIds(columnDefs));
+  const localizedColumns = $derived(localizeColumns(columns, lang));
+  const backgroundRanges = $derived<BackgroundRange[]>([
+    { id: "open", start: "09:30", end: "17:30", kind: "business", label: t.business },
     {
       id: "lunch",
-      start: "12:00",
-      end: "12:30",
+      start: lunchStart,
+      end: lunchEnd,
       kind: "blocked",
-      label: "Lunch break",
-      reason: "Lunch break",
+      label: t.lunch,
+      reason: t.lunch,
       collapsible: true,
     },
-  ];
-  let items = $state.raw<Booking[]>(makeBookings(leafIds(roomColumns()), 14, toMinutes(now)));
-  let pinnedItems = $state.raw<QueueItem[]>([
-    { id: "queue-1", column: leafIds(roomColumns())[0] ?? "room-a", order: 0, duration: 20, title: "All-day VIP hold" },
-    { id: "queue-2", column: leafIds(roomColumns())[0] ?? "room-a", order: 1, duration: 30, title: "Walk-in consult" },
-    { id: "queue-3", column: leafIds(roomColumns())[1] ?? "room-b", order: 0, duration: 20, title: "Equipment check" },
   ]);
+  let items = $state.raw<Booking[]>(makeBookings(initialColIds, initialDensity, toMinutes(now)));
+  let pinnedItems = $state.raw<QueueItem[]>(makeQueueItems(initialColIds));
   const visiblePinned = $derived(
-    pinnedItems.map((p, idx) => (colIds.includes(p.column) ? p : { ...p, column: colIds[idx % colIds.length] ?? p.column })),
+    pinnedItems.map((p, idx) =>
+      colIds.includes(p.column) ? p : { ...p, column: colIds[idx % colIds.length] ?? p.column },
+    ),
   );
   let selectedId = $state<string | null>(null);
   let selectedIds = $state.raw<readonly string[]>([]);
-  let statusText = $state(
-    "Ctrl/Cmd+Click or Shift+Click to multi-select, drag selected cards together, reorder inside a cell (Alt+ArrowUp/Down), or drop a chip.",
-  );
+  let statusText = $state.raw(inBothLanguages((lang) => locales[lang].instructions));
   let tableRef = $state.raw<ElasticTimetableHandle | undefined>(undefined);
   let seq = 1;
 
+  let previousLayout = initialLayout;
   $effect(() => {
     const layout = columnLayout;
-    columnDefs = layout === "rooms" ? roomColumns() : dayRoomColumns();
-  });
-
-  $effect(() => {
-    const ids = colIds;
-    const count = density;
-    items = makeBookings(ids, count, toMinutes(now));
+    if (layout !== previousLayout) {
+      columnDefs = makeColumns(layout);
+      previousLayout = layout;
+    }
+    // Only the layout and density controls rebuild bookings. Column edits preserve them.
+    items = makeBookings(
+      untrack(() => colIds),
+      density,
+      toMinutes(now),
+    );
     selectedId = null;
     selectedIds = [];
   });
@@ -116,76 +147,115 @@
 
   function onSelectionChange(ids: readonly string[], ev: SelectionChangeEvent<TimetableItem>) {
     selectedIds = ids;
-    if (ev.action !== "replace") statusText = `Selected ${ids.length} item(s) (${ev.action}, ${ev.via})`;
+    if (ev.action !== "replace")
+      statusText = inBothLanguages((lang) => {
+        const l = locales[lang];
+        return l.selected(ids.length, l.action[ev.action], l.via[ev.via]);
+      });
   }
 
   function clearSelection() {
     selectedIds = [];
-    statusText = "Selection cleared";
+    statusText = inBothLanguages((lang) => locales[lang].selectionCleared);
   }
 
   function onCollapsedRangeToggle(range: CollapsedRangeSummary, expanded: boolean) {
-    statusText = `Collapsed range ${formatMinutes(range.start)}–${formatMinutes(range.end)} expanded=${expanded}`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.collapsedRange(l.time.formatTimeRange(range.start, range.end), expanded);
+    });
   }
 
   function onItemClick(item: TimetableItem) {
     const b = item as Booking;
     selectedId = b.id;
-    statusText = `Clicked: ${b.title} — ${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))} (${b.status})`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.clicked(
+        b.title[lang],
+        l.time.formatTimeRange(toMinutes(b.start), toMinutes(b.end)),
+        l.bookingStatus[b.status],
+      );
+    });
   }
 
   function onItemDoubleClick(item: TimetableItem) {
     const b = item as Booking;
     selectedId = b.id;
-    statusText = `Double-clicked: ${b.title} (${formatMinutes(toMinutes(b.start))}–${formatMinutes(toMinutes(b.end))})`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.doubleClicked(b.title[lang], l.time.formatTimeRange(toMinutes(b.start), toMinutes(b.end)));
+    });
   }
 
   function onColumnResize(event: ColumnResizeEvent) {
     columnDefs = applyColumnResize(columnDefs, event);
-    statusText = `Resized ${event.column.label} to ${event.width}px (${event.via})`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.columnResized(columnLabel(event.column.id, lang), event.width, l.via[event.via]);
+    });
   }
 
   function onColumnReorder(event: ColumnReorderEvent) {
     columnDefs = applyColumnReorder(columnDefs, event);
-    statusText = `Moved column ${event.column.label} to #${event.toIndex + 1} (${event.via})`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.columnMoved(columnLabel(event.column.id, lang), event.toIndex + 1, l.via[event.via]);
+    });
   }
 
-  function onHeaderClick(
-    cell: { readonly label: string },
-    info: {
-      readonly meta: {
-        readonly itemCount: number;
-        readonly totalMinutes: number;
-        readonly occupancy: number;
-        readonly hiddenBars: number;
-      };
-    },
-  ) {
-    statusText = `${cell.label}: ${info.meta.itemCount} bookings, ${info.meta.totalMinutes}m, ${Math.round(info.meta.occupancy * 100)}%, ${info.meta.hiddenBars} hidden bars`;
+  function onHeaderClick(cell: HeaderCell, { meta }: { readonly meta: ColumnHeaderMeta }) {
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.header(columnLabel(cell.id, lang), meta);
+    });
   }
 
   function onItemMove(event: ItemChangeEvent<TimetableItem>) {
     items = items.map((it) =>
       it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
     );
-    statusText = `Moved ${(event.item as Booking).title} to ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.itemMoved(
+        (event.item as Booking).title[lang],
+        columnLabel(event.column, lang),
+        l.time.formatTimeRange(event.start, event.end),
+      );
+    });
   }
 
   function onItemsMove(event: BatchItemMoveEvent<TimetableItem>) {
     items = applyItemsMove(items, event) as Booking[];
-    statusText = `Moved ${event.changes.length} items (primary → ${event.primary.column} ${formatMinutes(event.primary.start)}–${formatMinutes(event.primary.end)}, ${event.via})`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.itemsMoved(
+        event.changes.length,
+        columnLabel(event.primary.column, lang),
+        l.time.formatTimeRange(event.primary.start, event.primary.end),
+        l.via[event.via],
+      );
+    });
   }
 
   function onItemResize(event: ItemChangeEvent<TimetableItem>) {
-    items = items.map((it) =>
-      it.id === event.item.id ? { ...it, start: event.start, end: event.end } : it,
-    );
-    statusText = `Resized (${event.edge}) ${(event.item as Booking).title} to ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+    items = items.map((it) => (it.id === event.item.id ? { ...it, start: event.start, end: event.end } : it));
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.itemResized(
+        (event.item as Booking).title[lang],
+        l.time.formatTimeRange(event.start, event.end),
+        l.edge[event.edge ?? "end"],
+      );
+    });
   }
 
   function onItemReorder(event: ItemReorderEvent<TimetableItem>) {
     items = applyItemReorder(items, event) as Booking[];
-    statusText = `Reordered ${(event.item as Booking).title} to #${event.toIndex + 1} (${event.via})`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.itemReordered((event.item as Booking).title[lang], event.toIndex + 1, l.via[event.via]);
+    });
   }
 
   function onItemMoveToPinnedTop(event: MoveToPinnedTopEvent<TimetableItem>) {
@@ -193,9 +263,17 @@
     items = items.filter((it) => it.id !== moved.id);
     pinnedItems = [
       ...pinnedItems.filter((p) => p.id !== moved.id),
-      { id: moved.id, column: event.column, duration: Math.max(step, event.previous.end - event.previous.start), title: moved.title },
+      {
+        id: moved.id,
+        column: event.column,
+        duration: Math.max(step, event.previous.end - event.previous.start),
+        title: moved.title,
+      },
     ];
-    statusText = `Moved ${moved.title} to Queue (${event.column}, ${event.via})`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.movedToQueue(moved.title[lang], columnLabel(event.column, lang), l.via[event.via]);
+    });
   }
 
   function onPinnedTopItemSchedule(event: ScheduleFromPinnedTopEvent<PinnedTopItem>) {
@@ -203,34 +281,60 @@
     pinnedItems = pinnedItems.filter((p) => p.id !== scheduled.id);
     items = [
       ...items,
-      { id: scheduled.id, column: event.column, start: event.start, end: event.end, order: items.length + 1, title: scheduled.title, status: "booked" },
+      {
+        id: scheduled.id,
+        column: event.column,
+        start: event.start,
+        end: event.end,
+        order: items.length + 1,
+        title: scheduled.title,
+        status: "booked",
+      },
     ];
-    statusText = `Scheduled ${scheduled.title} at ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.scheduled(
+        scheduled.title[lang],
+        columnLabel(event.column, lang),
+        l.time.formatTimeRange(event.start, event.end),
+      );
+    });
   }
 
   function onPinnedTopItemMove(event: PinnedTopMoveEvent<PinnedTopItem>) {
     pinnedItems = applyPinnedTopMove(pinnedItems, event) as QueueItem[];
-    statusText = `Queue: moved ${(event.item as QueueItem).title} to ${event.column} #${event.toIndex + 1}`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.queueMoved((event.item as QueueItem).title[lang], columnLabel(event.column, lang), event.toIndex + 1);
+    });
   }
 
   function onRangeSelect(event: RangeSelectEvent) {
-    const id = `new-${seq++}`;
+    const bookingNumber = seq++;
+    const id = `new-${bookingNumber}`;
     const booking: Booking = {
       id,
       column: event.column,
       start: event.start,
       end: event.end,
       order: items.length + 1,
-      title: `New Booking #${seq - 1}`,
+      title: inBothLanguages((lang) => locales[lang].newBooking(bookingNumber)),
       status: "booked",
     };
     items = [...items, booking];
-    statusText = `Created ${booking.title} at ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.created(
+        booking.title[lang],
+        columnLabel(event.column, lang),
+        l.time.formatTimeRange(event.start, event.end),
+      );
+    });
   }
 
-  function onChipDragStart(event: DragEvent, label: string, duration: number) {
+  function onChipDragStart(event: DragEvent, chip: Chip, duration: number) {
     if (!event.dataTransfer) return;
-    event.dataTransfer.setData("application/x-et-label", label);
+    event.dataTransfer.setData("application/x-et-template", chip);
     event.dataTransfer.setData("application/x-et-duration", String(duration));
     event.dataTransfer.effectAllowed = "copy";
   }
@@ -240,18 +344,27 @@
   }
 
   function onExternalDrop(event: ExternalDropEvent) {
-    const label = event.dataTransfer.getData("application/x-et-label") || "Walk-in";
+    const template = event.dataTransfer.getData("application/x-et-template");
+    const label = event.dataTransfer.getData("application/x-et-label");
+    const title = inBothLanguages((lang) =>
+      template === "walkIn" || template === "consult"
+        ? locales[lang].chips[template]
+        : label || locales[lang].chips.walkIn,
+    );
     const booking: Booking = {
       id: `ext-${seq++}`,
       column: event.column,
       start: event.start,
       end: event.end,
       order: items.length + 1,
-      title: label,
+      title,
       status: "booked",
     };
     items = [...items, booking];
-    statusText = `Dropped "${label}" at ${event.column} ${formatMinutes(event.start)}–${formatMinutes(event.end)}`;
+    statusText = inBothLanguages((lang) => {
+      const l = locales[lang];
+      return l.dropped(title[lang], columnLabel(event.column, lang), l.time.formatTimeRange(event.start, event.end));
+    });
   }
 
   function scrollToNow() {
@@ -263,119 +376,119 @@
   <header class="demo-header">
     <div>
       <h1>
-        elastic-timetable
-        <span class="demo-badge">Svelte 5</span>
+        {t.heading}
+        <span class="demo-badge">{framework}</span>
       </h1>
-      <p>
-        Full interactive Svelte 5 Runes demo: rows grow across every column when bookings overlap. Try drag-to-move,
-        both-edge resize, lunch break blocking (12:00–12:30), range selection, and external chip drops.
-      </p>
+      <p>{t.subtitle(t.time.formatTimeRange(toMinutes(lunchStart), toMinutes(lunchEnd)))}</p>
     </div>
-    <nav class="demo-header-links" aria-label="Links">
-      <a href="../../ko/docs/frameworks">Docs</a>
-      <a href="../vue/">Vue 3 Demo</a>
+    <nav class="demo-header-links" aria-label={t.links}>
+      <a href={`../../${lang === "ko" ? "ko/" : ""}docs/frameworks`}>{t.docs}</a>
+      <a href={`../vue/?lang=${lang}`}>{t.otherDemo(otherFramework)}</a>
     </nav>
   </header>
 
-  <div class="demo-controls" role="toolbar" aria-label="Demo options">
+  <div class="demo-controls" role="toolbar" aria-label={t.options}>
+    <div class="demo-language" role="group" aria-label={t.language}>
+      <button type="button" class="demo-btn" lang="ko" aria-pressed={lang === "ko"} onclick={() => setLang("ko")}>한국어</button>
+      <button type="button" class="demo-btn" lang="en" aria-pressed={lang === "en"} onclick={() => setLang("en")}>English</button>
+    </div>
     <fieldset>
-      <legend>Long items</legend>
+      <legend>{t.longItems}</legend>
       <label>
         <input type="radio" bind:group={mode} name="mode" value="start" />
-        Card + duration bar
+        {t.durationBar}
       </label>
       <label>
         <input type="radio" bind:group={mode} name="mode" value="repeat" />
-        Repeat in every row
+        {t.repeat}
       </label>
     </fieldset>
     <fieldset>
-      <legend>Columns</legend>
+      <legend>{t.columns}</legend>
       <label>
         <input type="radio" bind:group={columnLayout} name="columns" value="rooms" />
-        Rooms
+        {t.rooms}
       </label>
       <label>
         <input type="radio" bind:group={columnLayout} name="columns" value="days" />
-        Days × rooms
+        {t.daysAndRooms}
       </label>
     </fieldset>
     <label>
-      Step
+      {t.step}
       <select bind:value={step}>
-        <option value={10}>10 min</option>
-        <option value={15}>15 min</option>
-        <option value={30}>30 min</option>
+        <option value={10}>{t.minutes(10)}</option>
+        <option value={15}>{t.minutes(15)}</option>
+        <option value={30}>{t.minutes(30)}</option>
       </select>
     </label>
     <label>
-      Theme
+      {t.theme}
       <select bind:value={theme}>
-        <option value="default">Default</option>
-        <option value="neutral">Astryx Neutral</option>
-        <option value="matcha">Astryx Matcha</option>
-        <option value="y2k">Astryx Y2K</option>
+        <option value="default">{t.themes.default}</option>
+        <option value="neutral">{t.themes.neutral}</option>
+        <option value="matcha">{t.themes.matcha}</option>
+        <option value="y2k">{t.themes.y2k}</option>
       </select>
     </label>
     <label>
-      Bookings / col: {density}
+      {t.density(density)}
       <input type="range" bind:value={density} min={2} max={30} />
     </label>
     <label>
       <input type="checkbox" bind:checked={collapseEmpty} />
-      Collapse empty
+      {t.collapseEmpty}
     </label>
     <label>
       <input type="checkbox" bind:checked={preventOverlap} />
-      Prevent overlap
+      {t.preventOverlap}
     </label>
     <label>
       <input type="checkbox" bind:checked={pinFirstColumn} />
-      Pin first column
+      {t.pinFirst}
     </label>
     <label>
       <input type="checkbox" bind:checked={showNow} />
-      Now ({now})
+      {t.now(t.time.formatTime(toMinutes(now)))}
     </label>
     <label>
-      Now style
+      {t.nowStyle}
       <select bind:value={nowIndicator} disabled={!showNow}>
-        <option value="row">Row</option>
-        <option value="line">Line</option>
+        <option value="row">{t.row}</option>
+        <option value="line">{t.line}</option>
       </select>
     </label>
     {#if selectedIds.length > 0}
       <button type="button" class="demo-btn" onclick={clearSelection}>
-        Clear selection ({selectedIds.length})
+        {t.clearSelection(selectedIds.length)}
       </button>
     {/if}
-    <button type="button" class="demo-btn" disabled={!showNow} onclick={scrollToNow}>Scroll to now</button>
+    <button type="button" class="demo-btn" disabled={!showNow} onclick={scrollToNow}>{t.scrollToNow}</button>
   </div>
 
-  <div class="demo-chips" aria-label="External draggable templates">
-    <span>External drop:</span>
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <span class="demo-chip" draggable="true" ondragstart={(e) => onChipDragStart(e, "Walk-in", 20)}>
-      + Walk-in (20m)
-    </span>
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <span class="demo-chip" draggable="true" ondragstart={(e) => onChipDragStart(e, "Consult", 30)}>
-      + Consult (30m)
-    </span>
+  <div class="demo-chips" aria-label={t.templates}>
+    <span>{t.drop}</span>
+    {#each chipTemplates as { key, duration } (key)}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <span class="demo-chip" draggable="true" ondragstart={(e) => onChipDragStart(e, key, duration)}>
+        + {t.chips[key]} ({t.minutes(duration)})
+      </span>
+    {/each}
   </div>
 
-  <p class="demo-status" aria-live="polite">{statusText}</p>
+  <p class="demo-status" aria-live="polite">{statusText[lang]}</p>
 
   <div class="demo-scroll">
     <ElasticTimetable
       bind:this={tableRef}
       {items}
-      {columns}
+      columns={localizedColumns}
       {backgroundRanges}
       collapseEmptyRanges={collapseEmpty}
       {onCollapsedRangeToggle}
       pinnedTopItems={visiblePinned}
-      pinnedTopLabel="Queue"
+      pinnedTopLabel={t.queue}
+      getPinnedTopItemText={(item) => (item as QueueItem).title[lang]}
       start="09:00"
       end="18:00"
       {step}
@@ -385,14 +498,17 @@
       {selectedIds}
       {onSelectionChange}
       activeItemId={selectedId}
-      canDropItem={(e) => (hasOverlap([e]) ? "Overlap blocked" : true)}
-      canDropItems={(e) => (hasOverlap(e.changes) ? "Overlap blocked" : true)}
-      columnFooterLabel="Summary"
+      canDropItem={(e) => (hasOverlap([e]) ? t.overlap : true)}
+      canDropItems={(e) => (hasOverlap(e.changes) ? t.overlap : true)}
+      columnFooterLabel={t.summary}
       resizableColumns={true}
       {onColumnResize}
       {onColumnReorder}
       resizeEdges="both"
-      aria-label="Svelte studio bookings"
+      aria-label={t.table}
+      messages={t.messages}
+      timeAdapter={t.time}
+      getItemText={(item) => (item as Booking).title[lang]}
       {externalDropDuration}
       {onItemClick}
       {onItemDoubleClick}
@@ -411,12 +527,15 @@
         {@const b = it as Booking}
         <span class="booking booking--{b.status}">
           <span class="booking-dot" aria-hidden="true"></span>
-          <span class="booking-time">{formatMinutes(toMinutes(b.start))}</span>
-          <span class="booking-title">{b.title}</span>
+          <span class="booking-time">{t.time.formatTime(toMinutes(b.start))}</span>
+          <span class="booking-title">{b.title[lang]}</span>
         </span>
       {/snippet}
+      {#snippet pinnedTopItem({ item })}
+        {(item as QueueItem).title[lang]}
+      {/snippet}
       {#snippet columnFooter(_col, meta)}
-        <span>{meta.itemCount} · {meta.totalMinutes}m · {Math.round(meta.occupancy * 100)}%</span>
+        <span>{t.footer(meta)}</span>
       {/snippet}
     </ElasticTimetable>
   </div>
