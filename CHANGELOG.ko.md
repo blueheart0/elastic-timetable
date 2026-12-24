@@ -11,6 +11,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 제어형 시간표를 위한 실행 취소·다시 실행: `createScheduleHistory`(`push`, `replace`, `undo`, `redo`, `batch`, `clear`, `reset`, `getSnapshot`, `subscribe`, 옵션 `limit`·`isEqual`·`clone`), `historyKeyAction`, `applyItemChange`를 코어와 React·Vue·Svelte 패키지에서 export하고, Storybook `E12ScheduleHistory`와 동작 명세 `V18`을 반영했습니다.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

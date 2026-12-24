@@ -20,6 +20,18 @@
 
 세 어댑터는 같은 `timeAdapter` 객체도 받습니다. React는 `timeAdapter={timeAdapter}`, Vue 3.5+는 `:time-adapter="timeAdapter"`, Svelte 5는 `{timeAdapter}`로 전달합니다. [시간 표기와 `TimeAdapter`](./api.ko.md#시간-표기와-timeadapter)를 참고하세요.
 
+## 실행 취소·다시 실행
+
+`createScheduleHistory`는 모든 프레임워크에서 같은 저장소이며 구독 방법만 다릅니다. 세 패키지 모두 `historyKeyAction`과 `applyItemChange`도 export합니다.
+
+| 프레임워크 | 스냅샷 읽기                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| React      | `useSyncExternalStore(history.subscribe, history.getSnapshot)`                               |
+| Vue 3.5+   | `shallowRef(history.getSnapshot())`를 `history.subscribe`로 갱신하고 `onScopeDispose`로 해제 |
+| Svelte 5   | `$state.raw(history.getSnapshot())`를 `$effect` 안에서 구독하고 해제 함수를 반환             |
+
+API와 코드 예시는 [실행 취소·다시 실행](./api.ko.md#실행-취소다시-실행-createschedulehistory)을 참고하세요.
+
 ## Vue 3.5+
 
 ### 설치

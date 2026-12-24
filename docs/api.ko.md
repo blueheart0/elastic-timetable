@@ -402,6 +402,107 @@ const timeAdapter = createIntlTimeAdapter("ar-SA", { numberingSystem: "arab" });
 </div>;
 ```
 
+## 실행 취소·다시 실행 (`createScheduleHistory`)
+
+표는 제어형이므로 실행 취소·다시 실행은 앱의 상태에서 처리합니다. `createScheduleHistory(initial, options?)`는 이를 위한 작은 프레임워크 무관 저장소이며, 코어와 세 어댑터에서 모두 export합니다.
+
+| 옵션      | 기본값      | 설명                                                                                                                           |
+| --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `limit`   | `50`        | 실행 취소 항목의 최대 개수입니다. `Infinity`는 무제한, `0`은 기록하지 않으며, 음수나 정수가 아닌 값은 `RangeError`를 던집니다. |
+| `isEqual` | `Object.is` | 새 상태가 변경인지 판단합니다.                                                                                                 |
+| `clone`   | 그대로 사용 | 상태를 넣고 꺼낼 때 복사합니다. 중첩 객체를 직접 수정한다면 깊은 복사를 전달하세요.                                            |
+
+| API                             | 동작                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `push(next, label?)`            | 새 상태(값 또는 `(current) => next`)를 기록하고 다시 실행 목록을 비웁니다. `isEqual`이 같다고 판단하면 아무 일도 하지 않습니다. |
+| `replace(next, label?)`         | 실행 취소 항목을 만들지 않고 현재 상태만 바꿉니다. 기존 실행 취소·다시 실행 목록은 유지됩니다.                                  |
+| `undo()` / `redo()`             | 한 단계 이동해 새 상태를 반환하며, 이동할 곳이 없으면 `undefined`를 반환합니다.                                                 |
+| `batch(fn, label?)`             | `fn` 안의 동기 `push`를 실행 취소 한 단계로 묶습니다. 중첩할 수 있고, `fn`이 예외를 던지면 변경을 되돌린 뒤 다시 던집니다.      |
+| `clear()`                       | 현재 상태는 두고 실행 취소·다시 실행 목록을 비웁니다.                                                                           |
+| `reset(initial, label?)`        | 현재 상태를 바꾸고 이력을 모두 버립니다. 다른 날짜를 불러온 때처럼 사용합니다.                                                  |
+| `getSnapshot()`                 | `{ present, past, future, canUndo, canRedo, label? }`를 반환합니다. 이력이 바뀌기 전까지 같은 객체를 돌려줍니다.                |
+| `subscribe(listener)`           | 변경될 때마다(가장 바깥 batch는 한 번) `listener(snapshot)`을 호출하고 구독 해제 함수를 반환합니다.                             |
+| `historyKeyAction(event)`       | `Ctrl/Cmd+Z`는 `"undo"`, `Ctrl/Cmd+Shift+Z`나 `Ctrl+Y`는 `"redo"`, 그 외는 `null`을 반환합니다.                                 |
+| `applyItemChange(items, event)` | `ItemChangeEvent` 하나의 열·시작·끝을 반영한 새 배열을 반환합니다.                                                              |
+
+단축키 처리기는 `window`가 아니라 시간표를 감싼 요소에 연결해야 다른 입력란의 자체 실행 취소가 유지됩니다.
+
+```tsx
+import {
+  applyItemChange,
+  applyItemReorder,
+  createScheduleHistory,
+  ElasticTimetable,
+  historyKeyAction,
+  type ItemChangeEvent,
+} from "@blueheart0/elastic-timetable-react";
+import { useState, useSyncExternalStore } from "react";
+
+function Schedule() {
+  const [history] = useState(() => createScheduleHistory(initialItems));
+  const { present, canUndo, canRedo } = useSyncExternalStore(
+    history.subscribe,
+    history.getSnapshot,
+    history.getSnapshot,
+  );
+  const change = (e: ItemChangeEvent<Booking>) => history.push((items) => applyItemChange(items, e), e.kind);
+
+  return (
+    <div
+      onKeyDown={(event) => {
+        const action = historyKeyAction(event);
+        if (!action) return;
+        event.preventDefault();
+        history[action]();
+      }}
+    >
+      <button type="button" disabled={!canUndo} onClick={() => history.undo()}>
+        실행 취소
+      </button>
+      <button type="button" disabled={!canRedo} onClick={() => history.redo()}>
+        다시 실행
+      </button>
+      <ElasticTimetable
+        items={present}
+        columns={columns}
+        start="09:00"
+        end="18:00"
+        step={30}
+        onItemMove={change}
+        onItemResize={change}
+        onItemReorder={(e) => history.push((items) => applyItemReorder(items, e), "reorder")}
+      />
+    </div>
+  );
+}
+```
+
+```vue
+<script setup lang="ts">
+import { createScheduleHistory } from "@blueheart0/elastic-timetable-vue";
+import { onScopeDispose, shallowRef } from "vue";
+
+const history = createScheduleHistory(initialItems);
+const snapshot = shallowRef(history.getSnapshot());
+onScopeDispose(history.subscribe((next) => (snapshot.value = next)));
+// 템플릿: :items="snapshot.present", :disabled="!snapshot.canUndo"
+</script>
+```
+
+```svelte
+<script lang="ts">
+  import { createScheduleHistory } from "@blueheart0/elastic-timetable-svelte";
+
+  const history = createScheduleHistory(initialItems);
+  let snapshot = $state.raw(history.getSnapshot());
+  $effect(() => {
+    snapshot = history.getSnapshot();
+    return history.subscribe((next) => (snapshot = next));
+  });
+  // 마크업: items={snapshot.present}, disabled={!snapshot.canUndo}
+</script>
+```
+
 ## 큰 표와 테마 요약
 
 - **자동 2D 가상화:** 본문 셀이 `1,500`개 이상이면 화면 근처 행·열만 CSS Grid로 렌더링하며, 미렌더링 일정도 `hidden="until-found"`로 `Ctrl+F` 검색이 됩니다(`virtualize={false}`로 해제 가능). 측정 수치와 한계는 [렌더링 성능](./performance.ko.md)을 참고하세요.
@@ -446,7 +547,8 @@ for (const p of layout.placements) {
 
 ### 내보내는 TypeScript 타입
 
-- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`, `TimeAdapter`, `ResolvedTimeAdapter`, `IntlTimeAdapterOptions`.
+- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`, `TimeAdapter`, `ResolvedTimeAdapter`, `IntlTimeAdapterOptions`, `ScheduleHistory`, `ScheduleHistoryOptions`, `ScheduleHistorySnapshot`, `HistoryKeyAction`.
+- **실행 취소 헬퍼 (`@blueheart0/elastic-timetable`)**: `createScheduleHistory`, `historyKeyAction`, `applyItemChange`.
 - **시간·메시지 헬퍼 (`@blueheart0/elastic-timetable`)**: `createIntlTimeAdapter`, `resolveTimeAdapter`, `defaultTimeAdapter`, `enMessages`, `koMessages`, `jaMessages`, `arMessages`.
 - **열 리사이즈·순서 변경 헬퍼 (`@blueheart0/elastic-timetable`)**: `DEFAULT_COLUMN_RESIZE_MIN`, `DEFAULT_COLUMN_RESIZE_STEP`, `DEFAULT_COLUMN_RESIZE_LARGE_STEP`, `clampColumnWidth`, `computeResizedWidth`, `applyColumnResize`, `findReorderableSiblings`, `computeColumnReorderTarget`, `buildColumnReorder`, `applyColumnReorder`, `resolveColumnDropResult`.
 - **선택·일괄 이동·겹침 탐지 헬퍼 (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.

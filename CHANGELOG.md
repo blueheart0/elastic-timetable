@@ -12,6 +12,10 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- Undo / redo history for controlled schedules: `createScheduleHistory` (`push`, `replace`, `undo`, `redo`, `batch`, `clear`, `reset`, `getSnapshot`, `subscribe`; options `limit`, `isEqual`, `clone`), `historyKeyAction`, and `applyItemChange`, exported by the core and the React, Vue, and Svelte packages, with Storybook `E12ScheduleHistory` and behavior rule `V18`.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added

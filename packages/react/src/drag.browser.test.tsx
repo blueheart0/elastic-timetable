@@ -2,14 +2,18 @@
 // and a table that is virtualized.
 
 import {
+  applyItemChange,
   applyItemReorder,
   type ColumnDef,
+  createScheduleHistory,
+  historyKeyAction,
   type ItemChangeEvent,
   type ItemReorderEvent,
+  type ScheduleHistory,
   type TimetableItem,
 } from "@blueheart0/elastic-timetable";
 import axe from "axe-core";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -21,6 +25,28 @@ const columns: ColumnDef[] = [
 ];
 const base = { columns, start: "09:00", end: "12:00", step: 30 } as const;
 const items: TimetableItem[] = [{ id: "x", column: "a", start: "09:30", end: "10:30" }];
+
+function WithHistory({ history }: { history: ScheduleHistory<TimetableItem[]> }) {
+  const snapshot = useSyncExternalStore(history.subscribe, history.getSnapshot);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = historyKeyAction(event);
+      if (!action) return;
+      event.preventDefault();
+      history[action]();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [history]);
+
+  return (
+    <ElasticTimetable
+      {...base}
+      items={snapshot.present}
+      onItemMove={(event) => history.push((current) => applyItemChange(current, event))}
+    />
+  );
+}
 
 afterEach(() => {
   cleanup();
@@ -491,6 +517,28 @@ describe("moving with the keyboard", () => {
     expect(clicks).toEqual(["x"]);
     await userEvent.keyboard(" {Escape}");
     expect(clicks).toEqual(["x"]);
+  });
+
+  it("renders keyboard moves, undo, and redo from a schedule history store", async () => {
+    const history = createScheduleHistory(items);
+
+    await render(<WithHistory history={history} />);
+    const card = () => document.querySelector<HTMLElement>('.et-card[data-item="x"]');
+    const expectPosition = (column: string, row: number) =>
+      vi.waitFor(() => expect(card()?.closest(".et-cell")).toBe(cell(column, row)));
+
+    await expectPosition("a", 1);
+    card()?.focus();
+    await userEvent.keyboard(" {ArrowDown}{ArrowRight}{Enter}");
+    await expectPosition("b", 2);
+
+    card()?.focus();
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expectPosition("a", 1);
+
+    card()?.focus();
+    await userEvent.keyboard("{Control>}{Shift>}Z{/Shift}{/Control}");
+    await expectPosition("b", 2);
   });
 
   it("moves focus to the card where the update put it", async () => {
