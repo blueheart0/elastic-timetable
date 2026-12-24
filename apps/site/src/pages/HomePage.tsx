@@ -103,6 +103,7 @@ export function HomePage({ lang }: { lang: Lang }) {
         </Text>
         <div className="hero-actions">
           <Button label={t.hero.start} variant="primary" href={href(lang, "docs/api")} />
+          <Button label={t.hero.themeBuilder} href={href(lang, "theme-builder")} />
           <Button label={t.hero.storybook} href={`${BASE}storybook/`} />
           <Button label={t.hero.vueDemo} variant="ghost" href={`${BASE}demos/vue/`} />
           <Button label={t.hero.svelteDemo} variant="ghost" href={`${BASE}demos/svelte/`} />

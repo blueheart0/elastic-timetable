@@ -16,6 +16,10 @@
 
 개별 요소 선택자, 렌더 함수, `@layer`, Tailwind, CSS Modules 연동 방법은 [스타일 커스터마이징](./customizing.ko.md)을 참고하세요.
 
+## 인터랙티브 테마 빌더
+
+문서 사이트의 [인터랙티브 `--et-*` 테마 빌더](https://blueheart0.github.io/elastic-timetable/ko/theme-builder)에서는 Default, Astryx Neutral, Astryx Matcha, Astryx Y2K 프리셋을 바탕으로 라이트·다크 색상, 모서리, 글자 크기, 간격을 조정합니다. 실시간 시간표로 결과를 확인한 뒤 변경한 변수만 또는 빌더의 전체 토큰을 CSS 블록으로 복사할 수 있습니다.
+
 ## 변수 지정 위치와 우선순위
 
 | 지정 위치                 | 예시                                        | 적합한 용도                  |

@@ -13,6 +13,8 @@
 
 ### Added
 
+- Vue 3·Svelte 5 데모 앱에 한국어·영어 전환을 추가했습니다.
+- 문서 사이트에 인터랙티브 `--et-*` 테마 빌더(`/theme-builder`, `/ko/theme-builder`)를 추가했습니다. 프리셋, 라이트·다크 편집, 실시간 시간표 미리보기, CSS 복사를 제공합니다.
 - 제어형 시간표를 위한 실행 취소·다시 실행: `createScheduleHistory`(`push`, `replace`, `undo`, `redo`, `batch`, `clear`, `reset`, `getSnapshot`, `subscribe`, 옵션 `limit`·`isEqual`·`clone`), `historyKeyAction`, `applyItemChange`를 코어와 React·Vue·Svelte 패키지에서 export하고, Storybook `E12ScheduleHistory`와 동작 명세 `V18`을 반영했습니다.
 - 외부 런타임 의존성이 없는 Web Component 패키지 `@blueheart0/elastic-timetable-wc`를 추가했습니다. `defineElasticTimetableElement`, `ELASTIC_TIMETABLE_TAG`, `ElasticTimetableElement`(Light DOM 렌더링, HTML 속성, JS 프로퍼티, 콜백 프로퍼티와 버블링·composed `et-*` `CustomEvent`, `string | Node | null` 렌더러, `ElasticTimetableHandle` 메서드)를 제공하며, 코어 타입·유틸을 재수출하고 `styles.css`와 `themes/astryx*.css`를 포함합니다.
 

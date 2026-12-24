@@ -10,7 +10,8 @@ const docs = readdirSync(join(site, "../../docs"))
   .filter((f) => f.endsWith(".md") && !f.endsWith(".ko.md"))
   .map((f) => f.slice(0, -3));
 
-const routes = ["ko", ...docs.flatMap((slug) => [`docs/${slug}`, `ko/docs/${slug}`])];
+const pages = ["ko", "theme-builder", "ko/theme-builder"];
+const routes = [...pages, ...docs.flatMap((slug) => [`docs/${slug}`, `ko/docs/${slug}`])];
 for (const route of routes) {
   mkdirSync(join(dist, route), { recursive: true });
   copyFileSync(join(dist, "index.html"), join(dist, route, "index.html"));
