@@ -11,6 +11,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-24
+
 ### Added
 
 - Vue 3·Svelte 5 데모 앱에 한국어·영어 전환을 추가했습니다.
@@ -176,6 +178,7 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.7.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.0
 [0.6.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.6.0
 [0.5.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.5.0
 [0.4.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.4.0

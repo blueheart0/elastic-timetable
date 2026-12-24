@@ -5,7 +5,7 @@
 - Package (React): `@blueheart0/elastic-timetable-react` (MIT, ESM only, React 19)
 - Package (Vue): `@blueheart0/elastic-timetable-vue` (MIT, ESM only, Vue 3.5+)
 - Package (Svelte): `@blueheart0/elastic-timetable-svelte` (MIT, ESM only, Svelte 5)
-- Package (Web Component): `@blueheart0/elastic-timetable-wc` (MIT, ESM only, no third-party runtime dependencies, `<elastic-timetable>` custom element; on npm from the next release)
+- Package (Web Component): `@blueheart0/elastic-timetable-wc` (MIT, ESM only, no third-party runtime dependencies, `<elastic-timetable>` custom element)
 - Package (Core): `@blueheart0/elastic-timetable` (MIT, ESM only, 0 dependencies, `./dom` controllers, shared CSS)
 - Live site & docs: https://blueheart0.github.io/elastic-timetable/
 - Korean docs: https://blueheart0.github.io/elastic-timetable/ko/
