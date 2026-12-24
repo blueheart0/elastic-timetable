@@ -119,7 +119,7 @@ table.items = [
 | [`@blueheart0/elastic-timetable-wc`](./packages/wc)         | `<elastic-timetable>` 커스텀 엘리먼트와 스타일 (코어 재내보내기)   |
 | [`@blueheart0/elastic-timetable`](./packages/core)          | 프레임워크·외부 의존성이 없는 레이아웃 엔진, DOM 컨트롤러, CSS     |
 
-다섯 패키지는 항상 동일한 버전으로 함께 배포합니다. Web Component 패키지는 다음 릴리스부터 npm에 게시됩니다. 현재 게시된 패키지: [react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [vue](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [svelte](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable). 라이브 데모는 [React/랜딩](https://blueheart0.github.io/elastic-timetable/ko/), [Vue 3](https://blueheart0.github.io/elastic-timetable/demos/vue/), [Svelte 5](https://blueheart0.github.io/elastic-timetable/demos/svelte/)에서 바로 확인할 수 있으며, React 18이나 순수 DOM/Canvas에서는 코어와 `./dom` 컨트롤러를 직접 쓸 수 있습니다([프레임워크 가이드](./docs/frameworks.ko.md)).
+다섯 패키지는 항상 동일한 버전으로 함께 npm에 배포합니다: [react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [vue](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [svelte](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte), [wc](https://www.npmjs.com/package/@blueheart0/elastic-timetable-wc), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable). 라이브 데모는 [React/랜딩](https://blueheart0.github.io/elastic-timetable/ko/), [Vue 3](https://blueheart0.github.io/elastic-timetable/demos/vue/), [Svelte 5](https://blueheart0.github.io/elastic-timetable/demos/svelte/)에서 바로 확인할 수 있으며, React 18이나 순수 DOM/Canvas에서는 코어와 `./dom` 컨트롤러를 직접 쓸 수 있습니다([프레임워크 가이드](./docs/frameworks.ko.md)).
 
 ## 문서
 

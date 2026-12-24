@@ -1,6 +1,6 @@
 {
   "name": "@blueheart0/elastic-timetable",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Framework-agnostic layout engine, DOM controllers, and stylesheets for elastic timetables.",
   "license": "MIT",
   "author": "blueheart0 (https://github.com/blueheart0)",
