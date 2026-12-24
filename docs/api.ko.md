@@ -528,7 +528,7 @@ layout.hiddenBars; // maxBarLanes 제한으로 열별 생략된 막대 수
 layout.skipped; // 범위 밖이거나 존재하지 않는 열의 일정
 ```
 
-React 19, Vue 3.5+, Svelte 5는 공식 패키지와 [Vue · Svelte 가이드](./frameworks.ko.md)를 사용할 수 있습니다. React 18, 순수 DOM, 또는 다른 프레임워크에서는 `@blueheart0/elastic-timetable`과 `/dom` 컨트롤러로 CSS Grid에 직접 연결할 수 있습니다.
+React 19, Vue 3.5+, Svelte 5는 공식 패키지와 [Vue · Svelte · Web Component 가이드](./frameworks.ko.md)를 사용할 수 있고, 다른 프레임워크에서는 [Web Component](#web-component)도 쓸 수 있습니다. React 18, 순수 DOM, 또는 다른 프레임워크에서는 `@blueheart0/elastic-timetable`과 `/dom` 컨트롤러로 CSS Grid에 직접 연결할 수 있습니다.
 
 ```ts
 const grid = document.querySelector<HTMLElement>("#schedule")!;
@@ -554,3 +554,63 @@ for (const p of layout.placements) {
 - **선택·일괄 이동·겹침 탐지 헬퍼 (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.
 - **범위·접기·현재선 헬퍼 (`@blueheart0/elastic-timetable`)**: `collapsedRangeKey`, `resolveBackgroundRanges`, `composeCellDisabled`, `computeCollapsedRanges`, `defaultCollapsedRangeLabel`, `computeNowIndicator`.
 - **React (`@blueheart0/elastic-timetable-react`)**: `ElasticTimetableProps`, `ElasticTimetableHandle`, `ScrollToOptions`, `ItemChangeEvent`, `ResizeEdges` (`"end" | "start" | "both"`), `DropResult` (`boolean | string`), `DragMessage`, `RangeSelectEvent`, `ExternalDropEvent`, `CellInfo`, `RenderItemContext`, `ItemActionInfo`.
+
+## Web Component
+
+`@blueheart0/elastic-timetable-wc`는 `<elastic-timetable>` 커스텀 엘리먼트를 제공합니다. 외부 런타임 의존성이 없고 `@blueheart0/elastic-timetable`의 코어 타입·유틸을 재수출합니다. 스타일은 `@blueheart0/elastic-timetable-wc/styles.css`와 `themes/astryx*.css`입니다. 사용 예시는 [Web Component 가이드](./frameworks.ko.md#web-component)를 참고하세요.
+
+### 내보내기
+
+- `defineElasticTimetableElement(tagName = "elastic-timetable"): boolean` — 엘리먼트를 등록합니다. SSR·Node에서 안전하며, 중복 등록이면 `false`를 반환합니다.
+- `ELASTIC_TIMETABLE_TAG` — `"elastic-timetable"`
+- `ElasticTimetableElement` — Light DOM에 렌더링하는 엘리먼트 클래스이며 `ElasticTimetableHandle`(`focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`)을 구현하고 `refresh`를 추가로 제공합니다.
+
+### 속성과 프로퍼티
+
+- 관찰하는 HTML 속성: `start`, `end`, `step`, `mode`, `min-lines`, `max-bar-lanes`, `now`, `now-indicator`, `virtualize`, `virtualize-threshold`, `find-in-page`, `pinned-top-label`, `column-footer-label`, `time-column-label`, `resizable-columns`, `collapse-empty-ranges`, `dir`, `aria-label`
+- JS 프로퍼티: `items`, `columns`, `backgroundRanges`, `pinnedTopItems`, `selectedIds`, `activeItemId`, `messages`, `timeAdapter`, `resizeEdges`, `nextDayColumn`, `externalDropDuration`, `pinnedTopDropDuration`, `isCellDisabled`, `cellClassName`, `itemClassName`, `getItemText`, `getCellLabel`, `getDragMessage`
+- 가드 콜백 프로퍼티: `canDragItem`, `canDropItem`, `canDropItems`, `canReorderItem`, `canMoveToPinnedTop`, `canScheduleFromPinnedTop`, `canMovePinnedTopItem`, `canSelectRange`, `canDropExternal`, `canReorderColumn`
+- 불리언 속성(`find-in-page`, `resizable-columns`)은 속성이 있으면 켜지고 `"false"`로 지정하면 꺼집니다.
+
+### 이벤트 맵
+
+각 상호작용은 콜백 프로퍼티와 버블링·composed `CustomEvent`를 모두 지원합니다. `addEventListener("et-item-move", ...)`처럼 리스너를 등록하기만 해도 해당 편집 기능이 켜집니다.
+
+`event.detail`은 콜백이 받는 객체와 같습니다. 인자가 여러 개인 콜백은 아래처럼 묶이며, 나머지 이벤트는 콜백의 이벤트·셀 객체를 그대로 전달합니다.
+
+| 이벤트                                                          | `event.detail`              |
+| --------------------------------------------------------------- | --------------------------- |
+| `et-item-click`, `et-item-double-click`, `et-item-context-menu` | `{ item, placement, info }` |
+| `et-item-hover`                                                 | `{ item, placement }`       |
+| `et-header-click`                                               | `{ cell, info }`            |
+| `et-selection-change`                                           | `SelectionChangeEvent`      |
+| `et-collapsed-range-toggle`                                     | `{ range, expanded }`       |
+
+`ElasticTimetableEventMap` 타입은 각 이벤트 이름을 `CustomEvent` 타입에 연결합니다.
+
+| 이벤트                        | 콜백 프로퍼티             |
+| ----------------------------- | ------------------------- |
+| `et-item-click`               | `onItemClick`             |
+| `et-item-double-click`        | `onItemDoubleClick`       |
+| `et-item-context-menu`        | `onItemContextMenu`       |
+| `et-item-hover`               | `onItemHover`             |
+| `et-cell-click`               | `onCellClick`             |
+| `et-cell-double-click`        | `onCellDoubleClick`       |
+| `et-header-click`             | `onHeaderClick`           |
+| `et-item-move`                | `onItemMove`              |
+| `et-items-move`               | `onItemsMove`             |
+| `et-item-resize`              | `onItemResize`            |
+| `et-item-reorder`             | `onItemReorder`           |
+| `et-range-select`             | `onRangeSelect`           |
+| `et-external-drop`            | `onExternalDrop`          |
+| `et-selection-change`         | `onSelectionChange`       |
+| `et-column-resize`            | `onColumnResize`          |
+| `et-column-reorder`           | `onColumnReorder`         |
+| `et-item-move-to-pinned-top`  | `onItemMoveToPinnedTop`   |
+| `et-pinned-top-item-schedule` | `onPinnedTopItemSchedule` |
+| `et-pinned-top-item-move`     | `onPinnedTopItemMove`     |
+| `et-collapsed-range-toggle`   | `onCollapsedRangeToggle`  |
+
+### 렌더러
+
+`renderItem`, `renderTime`, `renderColumnHeader`, `renderColumnFooter`, `renderPinnedTopItem`, `renderCollapsedRange` 프로퍼티는 `string | Node | null`을 반환합니다. 문자열은 `textContent`로 안전하게 삽입됩니다.

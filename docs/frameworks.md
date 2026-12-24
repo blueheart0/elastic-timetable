@@ -1,4 +1,4 @@
-# Vue & Svelte guides
+# Vue, Svelte & Web Component guides
 
 [한국어](./frameworks.ko.md)
 
@@ -9,12 +9,13 @@
 
 ## Package matrix
 
-| Framework | Package                                | Minimum version | Custom rendering                                                                                                                                                           | Event handling                                                                                                                                                                                                                                                                                                                    | Imperative handle |
-| --------- | -------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| React     | `@blueheart0/elastic-timetable-react`  | React `^19.0.0` | `renderItem`, `renderPinnedTopItem`, `renderCollapsedRange`, `renderTime`, `renderColumnHeader(cell, meta)`, `renderColumnFooter(col, meta)`                               | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                              | `ref`             |
-| Vue       | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`    | `#item`, `#pinned-top-item`, `#collapsed-range`, `#time`, `#column-header="{ cell, meta }"`, `#column-footer="{ column, meta }"` (plus `render*` props)                    | `@item-move`, `@item-resize`, `@item-reorder`, `@item-move-to-pinned-top`, `@pinned-top-item-schedule`, `@pinned-top-item-move`, `@collapsed-range-toggle`, `@item-double-click`, `@cell-double-click`, `@header-click`, `@item-hover`, `@range-select`, `@external-drop`, `@column-resize`, `@column-reorder` (or `:on-*` props) | `useTemplateRef`  |
-| Svelte    | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0` | `{#snippet item}`, `{#snippet pinnedTopItem}`, `{#snippet collapsedRange}`, `{#snippet time}`, `{#snippet columnHeader(cell, meta)}`, `{#snippet columnFooter(col, meta)}` | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                              | `bind:this`       |
-| Any / DOM | `@blueheart0/elastic-timetable`        | ESM / Node 22+  | Your renderer + `/dom` controllers                                                                                                                                         | Direct callbacks                                                                                                                                                                                                                                                                                                                  | Direct DOM        |
+| Framework     | Package                                | Minimum version      | Custom rendering                                                                                                                                                           | Event handling                                                                                                                                                                                                                                                                                                                    | Imperative handle |
+| ------------- | -------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| React         | `@blueheart0/elastic-timetable-react`  | React `^19.0.0`      | `renderItem`, `renderPinnedTopItem`, `renderCollapsedRange`, `renderTime`, `renderColumnHeader(cell, meta)`, `renderColumnFooter(col, meta)`                               | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                              | `ref`             |
+| Vue           | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`         | `#item`, `#pinned-top-item`, `#collapsed-range`, `#time`, `#column-header="{ cell, meta }"`, `#column-footer="{ column, meta }"` (plus `render*` props)                    | `@item-move`, `@item-resize`, `@item-reorder`, `@item-move-to-pinned-top`, `@pinned-top-item-schedule`, `@pinned-top-item-move`, `@collapsed-range-toggle`, `@item-double-click`, `@cell-double-click`, `@header-click`, `@item-hover`, `@range-select`, `@external-drop`, `@column-resize`, `@column-reorder` (or `:on-*` props) | `useTemplateRef`  |
+| Svelte        | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0`      | `{#snippet item}`, `{#snippet pinnedTopItem}`, `{#snippet collapsedRange}`, `{#snippet time}`, `{#snippet columnHeader(cell, meta)}`, `{#snippet columnFooter(col, meta)}` | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                              | `bind:this`       |
+| Web Component | `@blueheart0/elastic-timetable-wc`     | ESM, Custom Elements | `render*` properties (`string \| Node \| null`)                                                                                                                            | `on*` properties or `et-*` `CustomEvent`s                                                                                                                                                                                                                                                                                         | Element methods   |
+| Any / DOM     | `@blueheart0/elastic-timetable`        | ESM / Node 22+       | Your renderer + `/dom` controllers                                                                                                                                         | Direct callbacks                                                                                                                                                                                                                                                                                                                  | Direct DOM        |
 
 Every package re-exports core utilities (`computeLayout`, `flattenColumns`, `toMinutes`, `formatMinutes`, `moveSpan`, `resizeSpan`, `applyItemReorder`, `applyPinnedTopMove`, `applyColumnResize`, `applyColumnReorder`, `groupPinnedTopItems`, `resolveBackgroundRanges`, `computeCollapsedRanges`, `computeNowIndicator`, `defaultCollapsedRangeLabel`, `defaultDragMessage`, `enMessages`, `koMessages`, `jaMessages`, `arMessages`, `resolveMessages`, `createIntlTimeAdapter`, `resolveTimeAdapter`, `defaultTimeAdapter`) and ships its own standalone `./styles.css` and `./themes/astryx*.css` files. All three framework adapters share `activeItemId`, card/bar/overnight linked highlight sync, default `+N` `hiddenBars` header badges, sticky `pinnedTopItems` bands with bidirectional drag, `backgroundRanges`, `collapseEmptyRanges`, `nowIndicator` (`"row" | "line"`), pinned columns, sticky column summary footers, interactive column width resize (`resizableColumns`) and sibling reordering (`canReorderColumn`), `role="list"` / `role="listitem"` (`aria-posinset` / `aria-setsize`), and the `messages` i18n prop (including `arMessages`).
 
@@ -24,11 +25,12 @@ All three adapters also accept the same `timeAdapter` object: pass `timeAdapter=
 
 `createScheduleHistory` is the same store in every framework; only the subscription differs. All three packages also export `historyKeyAction` and `applyItemChange`.
 
-| Framework | Read the snapshot                                                                                      |
-| --------- | ------------------------------------------------------------------------------------------------------ |
-| React     | `useSyncExternalStore(history.subscribe, history.getSnapshot)`                                         |
-| Vue 3.5+  | `shallowRef(history.getSnapshot())`, updated by `history.subscribe` and released with `onScopeDispose` |
-| Svelte 5  | `$state.raw(history.getSnapshot())`, subscribed inside an `$effect` that returns the unsubscribe       |
+| Framework     | Read the snapshot                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| React         | `useSyncExternalStore(history.subscribe, history.getSnapshot)`                                         |
+| Vue 3.5+      | `shallowRef(history.getSnapshot())`, updated by `history.subscribe` and released with `onScopeDispose` |
+| Svelte 5      | `$state.raw(history.getSnapshot())`, subscribed inside an `$effect` that returns the unsubscribe       |
+| Web Component | Assign `element.items = snapshot.present` inside `history.subscribe`                                   |
 
 See [Undo / redo history](./api.md#undo--redo-history-createschedulehistory) for the API and code.
 
@@ -265,9 +267,93 @@ import "@blueheart0/elastic-timetable-svelte/themes/astryx-y2k.css";
 
 > **Tip:** Prefer `$state.raw` for large `items` arrays in Svelte 5 to avoid deep proxy overhead during layout computation and virtualization.
 
+## Web Component
+
+`@blueheart0/elastic-timetable-wc` provides the `<elastic-timetable>` custom element. It has no third-party runtime dependencies and re-exports core types and utilities. It renders into the Light DOM, so `--et-*` CSS variables, Astryx themes, and `hidden="until-found"` find in page apply as usual, and it is compatible with `axe-core`.
+
+### Install
+
+```bash
+npm install @blueheart0/elastic-timetable-wc
+```
+
+### Styles and themes
+
+```ts
+import "@blueheart0/elastic-timetable-wc/styles.css";
+// Optional standalone Astryx presets:
+import "@blueheart0/elastic-timetable-wc/themes/astryx-neutral.css";
+import "@blueheart0/elastic-timetable-wc/themes/astryx-matcha.css";
+import "@blueheart0/elastic-timetable-wc/themes/astryx-y2k.css";
+```
+
+### Register the element
+
+Call `defineElasticTimetableElement(tagName = "elastic-timetable")` to register it. It is safe to call during SSR or in Node, and returns `false` when the element is already registered.
+
+### Interactive example
+
+```html
+<button type="button" id="scroll-now">Scroll to now</button>
+<elastic-timetable start="09:00" end="18:00" step="10" now="11:23" now-indicator="line" resizable-columns></elastic-timetable>
+```
+
+```ts
+import {
+  applyItemChange,
+  defineElasticTimetableElement,
+  type ElasticTimetableElement,
+  type ItemChangeEvent,
+  type TimetableItem,
+} from "@blueheart0/elastic-timetable-wc";
+import "@blueheart0/elastic-timetable-wc/styles.css";
+
+defineElasticTimetableElement();
+
+interface Booking extends TimetableItem {
+  readonly title: string;
+}
+
+const table = document.querySelector<ElasticTimetableElement>("elastic-timetable")!;
+let items: Booking[] = [
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2 },
+];
+
+// JS properties
+table.columns = [
+  { id: "a", label: "Studio A" },
+  { id: "b", label: "Studio B" },
+];
+table.items = items;
+table.resizeEdges = "both";
+table.canDropItem = (e) => (e.start < 12 * 60 + 30 && e.end > 12 * 60 ? "Lunch break" : true);
+
+// Renderers return string | Node | null
+table.renderItem = ({ item }) => (item as Booking).title;
+
+// CustomEvent: adding a listener enables that editing feature
+const apply = (event: Event) => {
+  const change = (event as CustomEvent<ItemChangeEvent<Booking>>).detail;
+  items = applyItemChange(items, change);
+  table.items = items;
+};
+table.addEventListener("et-item-move", apply);
+table.addEventListener("et-item-resize", apply);
+
+// Methods
+document.querySelector("#scroll-now")!.addEventListener("click", () => {
+  table.scrollToNow({ block: "center", behavior: "smooth" });
+});
+```
+
+The table is controlled and never mutates `items`; assign a new array to `table.items`. You can use callback properties such as `table.onItemMove` instead of events. Strings returned by renderers are inserted as `textContent`, so they are never parsed as HTML.
+
+See the [Web Component API](./api.md#web-component) for attributes, properties, and events.
+
 ## Shared architecture (`@blueheart0/elastic-timetable/dom`)
 
-If you are building a custom adapter (e.g., Solid, Preact, Angular, or vanilla TypeScript), import the framework-agnostic DOM controllers directly:
+If you are building a custom adapter instead of using the [Web Component](#web-component) (e.g., Solid, Preact, Angular, or vanilla TypeScript), import the framework-agnostic DOM controllers directly:
 
 ```ts
 import {

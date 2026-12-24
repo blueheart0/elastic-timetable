@@ -3,7 +3,7 @@
 [한국어](./CHANGELOG.ko.md)
 
 All notable changes to `@blueheart0/elastic-timetable`, `@blueheart0/elastic-timetable-react`,
-`@blueheart0/elastic-timetable-vue`, and `@blueheart0/elastic-timetable-svelte` are recorded here. All four packages
+`@blueheart0/elastic-timetable-vue`, `@blueheart0/elastic-timetable-svelte`, and `@blueheart0/elastic-timetable-wc` are recorded here. All five packages
 are released together and always share the same version.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
@@ -15,6 +15,7 @@ changes; they are listed under **Breaking**.
 ### Added
 
 - Undo / redo history for controlled schedules: `createScheduleHistory` (`push`, `replace`, `undo`, `redo`, `batch`, `clear`, `reset`, `getSnapshot`, `subscribe`; options `limit`, `isEqual`, `clone`), `historyKeyAction`, and `applyItemChange`, exported by the core and the React, Vue, and Svelte packages, with Storybook `E12ScheduleHistory` and behavior rule `V18`.
+- Web Component package `@blueheart0/elastic-timetable-wc` with no third-party runtime dependencies: `defineElasticTimetableElement`, `ELASTIC_TIMETABLE_TAG`, and `ElasticTimetableElement` (Light DOM rendering, HTML attributes, JS properties, callback properties plus bubbling and composed `et-*` `CustomEvent`s, `string | Node | null` renderers, and `ElasticTimetableHandle` methods), with re-exported core types and utilities, `styles.css`, and `themes/astryx*.css`.
 
 ## [0.6.0] - 2026-12-24
 

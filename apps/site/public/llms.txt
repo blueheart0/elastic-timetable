@@ -1,10 +1,11 @@
 # elastic-timetable
 
-> Dense, multi-resource React 19, Vue 3.5+, and Svelte 5 timetable with a zero-dependency layout engine whose time rows grow to stack concurrent bookings cleanly instead of squeezing them into narrow columns.
+> Dense, multi-resource timetable for React 19, Vue 3.5+, Svelte 5, and Web Components, with a zero-dependency layout engine whose time rows grow to stack concurrent bookings cleanly instead of squeezing them into narrow columns.
 
 - Package (React): `@blueheart0/elastic-timetable-react` (MIT, ESM only, React 19)
 - Package (Vue): `@blueheart0/elastic-timetable-vue` (MIT, ESM only, Vue 3.5+)
 - Package (Svelte): `@blueheart0/elastic-timetable-svelte` (MIT, ESM only, Svelte 5)
+- Package (Web Component): `@blueheart0/elastic-timetable-wc` (MIT, ESM only, no third-party runtime dependencies, `<elastic-timetable>` custom element; on npm from the next release)
 - Package (Core): `@blueheart0/elastic-timetable` (MIT, ESM only, 0 dependencies, `./dom` controllers, shared CSS)
 - Live site & docs: https://blueheart0.github.io/elastic-timetable/
 - Korean docs: https://blueheart0.github.io/elastic-timetable/ko/
@@ -29,15 +30,16 @@
 - Fine-grained stacked card accessibility (`role="list"` / `role="listitem"` with `aria-posinset` and `aria-setsize`) and built-in i18n presets (`enMessages`, `koMessages`, `jaMessages`, `arMessages`, `resolveMessages`, `messages` prop).
 - Injectable time formatting/parsing via the `timeAdapter` prop (`TimeAdapter`: `formatTime`, optional `formatTimeRange`/`parseTime`), with `createIntlTimeAdapter(locale, options)` on `Intl.DateTimeFormat` and no runtime dependency; combine with `arMessages` and `dir="rtl"` for Arabic.
 - Undo / redo for controlled items: `createScheduleHistory(initial, { limit, isEqual, clone })` (`push`, `replace`, `undo`, `redo`, `batch`, `clear`, `reset`, `getSnapshot`, `subscribe`), `historyKeyAction(event)` (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl+Y`), and `applyItemChange(items, event)`.
-- Imperative handle (`ref` / `bind:this`): `focusItem(id)`, `scrollToTime(time, opts)`, `scrollToNow(opts)`, and `scrollToColumn(columnId, opts)`.
+- Web Component: `defineElasticTimetableElement(tagName = "elastic-timetable")` (SSR safe, returns `false` if already registered); Light DOM `ElasticTimetableElement` with HTML attributes, JS properties, callback properties or `et-*` CustomEvents (e.g. `et-item-move`; adding the listener enables the editing feature), and renderers returning `string | Node | null`.
+- Imperative handle (`ref` / `bind:this` / element methods): `focusItem(id)`, `scrollToTime(time, opts)`, `scrollToNow(opts)`, and `scrollToColumn(columnId, opts)`; the custom element also has `refresh()`.
 - Automatic 2D CSS Grid virtualization (`virtualize="auto"`, threshold `1500` cells) with `hidden="until-found"` browser Ctrl+F support (`findInPage`).
 
 ## Documentation (Raw Markdown)
 
 - [React Component API (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.md)
 - [React Component API (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md)
-- [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.md)
-- [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.ko.md)
+- [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 / Web Component (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.md)
+- [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 / Web Component (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.ko.md)
 - [Layout Behavior Specification R1–V18 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
 - [Layout Behavior Specification R1–V18 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
 - [Theming & Dark Mode (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md)

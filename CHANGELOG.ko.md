@@ -3,7 +3,7 @@
 [English](./CHANGELOG.md)
 
 `@blueheart0/elastic-timetable`, `@blueheart0/elastic-timetable-react`, `@blueheart0/elastic-timetable-vue`,
-`@blueheart0/elastic-timetable-svelte`의 주요 변경 사항을 기록합니다. 네 패키지는 항상 함께, 같은 버전으로 배포합니다.
+`@blueheart0/elastic-timetable-svelte`, `@blueheart0/elastic-timetable-wc`의 주요 변경 사항을 기록합니다. 다섯 패키지는 항상 함께, 같은 버전으로 배포합니다.
 
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를, 버전은 [유의적 버전](https://semver.org/lang/ko/)을
 따릅니다. 0.x 동안에는 마이너 버전(0.**x**.0)에 호환되지 않는 변경이 들어갈 수 있고, 그런 변경은 **Breaking**
@@ -14,6 +14,7 @@
 ### Added
 
 - 제어형 시간표를 위한 실행 취소·다시 실행: `createScheduleHistory`(`push`, `replace`, `undo`, `redo`, `batch`, `clear`, `reset`, `getSnapshot`, `subscribe`, 옵션 `limit`·`isEqual`·`clone`), `historyKeyAction`, `applyItemChange`를 코어와 React·Vue·Svelte 패키지에서 export하고, Storybook `E12ScheduleHistory`와 동작 명세 `V18`을 반영했습니다.
+- 외부 런타임 의존성이 없는 Web Component 패키지 `@blueheart0/elastic-timetable-wc`를 추가했습니다. `defineElasticTimetableElement`, `ELASTIC_TIMETABLE_TAG`, `ElasticTimetableElement`(Light DOM 렌더링, HTML 속성, JS 프로퍼티, 콜백 프로퍼티와 버블링·composed `et-*` `CustomEvent`, `string | Node | null` 렌더러, `ElasticTimetableHandle` 메서드)를 제공하며, 코어 타입·유틸을 재수출하고 `styles.css`와 `themes/astryx*.css`를 포함합니다.
 
 ## [0.6.0] - 2026-12-24
 
