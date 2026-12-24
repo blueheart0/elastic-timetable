@@ -9,6 +9,7 @@ import type {
   ItemReorderEvent,
   MoveToPinnedTopEvent,
   ResizeEdges,
+  ResolvedTimeAdapter,
   TimetableItem,
   TimetableLayout,
 } from "@blueheart0/elastic-timetable";
@@ -39,6 +40,8 @@ export interface EditOptions<T extends TimetableItem> {
   readonly canDropItem: ((event: ItemChangeEvent<T>) => DropResult) | undefined;
   readonly canDropItems?: ((event: BatchItemMoveEvent<T>, outOfBounds: boolean) => DropResult) | undefined;
   readonly getDragMessage: ((message: DragMessage<T>) => string) | undefined;
+  readonly formatTimeRange: ResolvedTimeAdapter["formatTimeRange"];
+  readonly parseTime: ResolvedTimeAdapter["parseTime"];
   readonly getItemText: (item: T) => string;
   readonly hasItemClick: boolean;
   readonly onItemContextMenu: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
@@ -69,6 +72,8 @@ export function useItemEdit<T extends TimetableItem>(options: EditOptions<T>) {
     canDropItem: options.canDropItem,
     canDropItems: options.canDropItems,
     getDragMessage: options.getDragMessage,
+    formatTimeRange: options.formatTimeRange,
+    parseTime: options.parseTime,
     getItemText: options.getItemText,
     hasItemClick: options.hasItemClick,
     onItemContextMenu: options.onItemContextMenu,

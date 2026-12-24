@@ -62,18 +62,21 @@ const columns = [
 
 ### 데이터와 시간 축
 
-| Prop            | 타입                      | 기본값              | 설명                                                               |
-| --------------- | ------------------------- | ------------------- | ------------------------------------------------------------------ |
-| `items`         | `TimetableItem[]`         | —                   | `{ id, column, start, end, order? }` 및 사용자 필드                |
-| `columns`       | `ColumnDef[]`             | —                   | `{ id, label?, width?, minWidth?, pinned?: ColumnPin, children? }` |
-| `start` / `end` | `TimeInput`               | —                   | 표시 시간 범위 (`end` 미포함)                                      |
-| `step`          | `number`                  | —                   | 한 행의 간격(분)                                                   |
-| `mode`          | `"start" \| "repeat"`     | `"start"`           | 여러 행에 걸친 일정 표시 방식                                      |
-| `minLines`      | `number`                  | `1`                 | 행별 최소 줄 수                                                    |
-| `maxBarLanes`   | `number`                  | `Infinity`          | `"start"` 모드 열당 최대 막대 레인 수 (`0`이면 숨김)               |
-| `nextDayColumn` | `(id) => string \| false` | 다음 그룹 같은 위치 | 밤샘 일정 뒷부분을 이어 그릴 열 (`undefined`는 기본값)             |
-| `now`           | `TimeInput \| null`       | —                   | 현재 시각이 포함된 행 강조                                         |
-| `nowIndicator`  | `"row" \| "line"`         | `"row"`             | 행 배경 강조(`"row"`) 또는 비례 가로선(`"line"`) 표시              |
+| Prop            | 타입                      | 기본값               | 설명                                                               |
+| --------------- | ------------------------- | -------------------- | ------------------------------------------------------------------ |
+| `items`         | `TimetableItem[]`         | —                    | `{ id, column, start, end, order? }` 및 사용자 필드                |
+| `columns`       | `ColumnDef[]`             | —                    | `{ id, label?, width?, minWidth?, pinned?: ColumnPin, children? }` |
+| `start` / `end` | `TimeInput`               | —                    | 표시 시간 범위 (`end` 미포함)                                      |
+| `step`          | `number`                  | —                    | 한 행의 간격(분)                                                   |
+| `mode`          | `"start" \| "repeat"`     | `"start"`            | 여러 행에 걸친 일정 표시 방식                                      |
+| `minLines`      | `number`                  | `1`                  | 행별 최소 줄 수                                                    |
+| `maxBarLanes`   | `number`                  | `Infinity`           | `"start"` 모드 열당 최대 막대 레인 수 (`0`이면 숨김)               |
+| `nextDayColumn` | `(id) => string \| false` | 다음 그룹 같은 위치  | 밤샘 일정 뒷부분을 이어 그릴 열 (`undefined`는 기본값)             |
+| `now`           | `TimeInput \| null`       | —                    | 현재 시각이 포함된 행 강조                                         |
+| `nowIndicator`  | `"row" \| "line"`         | `"row"`              | 행 배경 강조(`"row"`) 또는 비례 가로선(`"line"`) 표시              |
+| `timeAdapter`   | `TimeAdapter`             | `defaultTimeAdapter` | 시간 입력을 파싱하고 기본 시간 라벨과 범위를 포맷합니다.           |
+
+멤버와 레시피는 [시간 표기와 `TimeAdapter`](#시간-표기와-timeadapter)를 참고하세요.
 
 ### 렌더링과 셀 스타일
 
@@ -130,17 +133,17 @@ const columns = [
 
 ### 가상화와 접근성
 
-| Prop                  | 타입                         | 기본값                      | 설명                                                                    |
-| --------------------- | ---------------------------- | --------------------------- | ----------------------------------------------------------------------- |
-| `virtualize`          | `"auto" \| boolean`          | `"auto"`                    | 화면 근처 행·열만 렌더링                                                |
-| `virtualizeThreshold` | `number`                     | `1500`                      | `"auto"`에서 가상화를 켜는 본문 셀 기준 수                              |
-| `findInPage`          | `boolean`                    | `true`                      | 미렌더링 행·열의 `Ctrl+F` 찾기 유지                                     |
-| `getItemText`         | `(item) => string`           | `item.title` 또는 `item.id` | 미렌더링 일정의 페이지 내 찾기 대상 텍스트                              |
-| `messages`            | `Partial<TimetableMessages>` | `enMessages`                | 내장·부분 다국어 메시지 번들 (`enMessages`, `koMessages`, `jaMessages`) |
-| `getDragMessage`      | `(message) => string`        | `messages.dragMessage`      | 키보드 편집 시 스크린리더 안내 문구                                     |
-| `getCellLabel`        | `(cell, column) => string`   | 그룹, 열 이름, `HH:mm`      | 빈 셀 버튼의 접근 가능한 이름                                           |
-| `timeColumnLabel`     | `string`                     | `messages.timeColumnLabel`  | 좌상단 코너 헤더의 스크린리더 텍스트                                    |
-| `aria-label`          | `string`                     | `messages.tableLabel`       | 표 전체의 접근 가능한 이름                                              |
+| Prop                  | 타입                         | 기본값                      | 설명                                                                                  |
+| --------------------- | ---------------------------- | --------------------------- | ------------------------------------------------------------------------------------- |
+| `virtualize`          | `"auto" \| boolean`          | `"auto"`                    | 화면 근처 행·열만 렌더링                                                              |
+| `virtualizeThreshold` | `number`                     | `1500`                      | `"auto"`에서 가상화를 켜는 본문 셀 기준 수                                            |
+| `findInPage`          | `boolean`                    | `true`                      | 미렌더링 행·열의 `Ctrl+F` 찾기 유지                                                   |
+| `getItemText`         | `(item) => string`           | `item.title` 또는 `item.id` | 미렌더링 일정의 페이지 내 찾기 대상 텍스트                                            |
+| `messages`            | `Partial<TimetableMessages>` | `enMessages`                | 내장·부분 다국어 메시지 번들 (`enMessages`, `koMessages`, `jaMessages`, `arMessages`) |
+| `getDragMessage`      | `(message) => string`        | `messages.dragMessage`      | 키보드 편집 시 스크린리더 안내 문구                                                   |
+| `getCellLabel`        | `(cell, column) => string`   | 그룹, 열 이름, 시각         | 빈 셀 버튼의 접근 가능한 이름                                                         |
+| `timeColumnLabel`     | `string`                     | `messages.timeColumnLabel`  | 좌상단 코너 헤더의 스크린리더 텍스트                                                  |
+| `aria-label`          | `string`                     | `messages.tableLabel`       | 표 전체의 접근 가능한 이름                                                            |
 
 ## 키보드와 스크린리더
 
@@ -176,7 +179,7 @@ const columns = [
 - 그룹 열 헤더는 `aria-colspan` / `aria-rowspan`을 제공해 가상화 상태에서도 올바른 열 구조로 읽힙니다.
 - `now`가 포함된 행의 시간 라벨과 셀에는 `aria-current="time"`이 부여됩니다.
 - 가상화 표에서도 포커스된 행과 열은 항상 렌더링되며 자동으로 화면 안으로 스크롤됩니다.
-- 키보드 편집 단계, 상단 고정 이동, 열 리사이즈·순서 변경 및 거부 사유는 live region으로 안내합니다. `messages={koMessages}` / `messages={jaMessages}` / `messages={enMessages}`(또는 부분 `TimetableMessages`)로 모든 기본 라벨과 라이브 리전 문구를 한 번에 번역할 수 있으며, `aria-label`·`timeColumnLabel`·`pinnedTopLabel`·`columnFooterLabel`·`getDragMessage` 같은 명시적 prop이 우선합니다.
+- 키보드 편집 단계, 상단 고정 이동, 열 리사이즈·순서 변경 및 거부 사유는 live region으로 안내합니다. `messages={koMessages}` / `messages={jaMessages}` / `messages={arMessages}` / `messages={enMessages}`(또는 부분 `TimetableMessages`)로 모든 기본 라벨과 라이브 리전 문구를 한 번에 번역할 수 있으며, `aria-label`·`timeColumnLabel`·`pinnedTopLabel`·`columnFooterLabel`·`getDragMessage` 같은 명시적 prop이 우선합니다.
 - `dir="rtl"` 환경에서는 좌우 방향키와 레이아웃·가상화 오프셋이 시각적 열 순서에 맞춰 반전됩니다.
 
 ## 항목 옮기기와 길이 바꾸기
@@ -293,6 +296,112 @@ const apply = (e: ItemChangeEvent<Booking>) => {
 
 `minutesToDate`는 자정부터 벽시계 기준으로 분을 계산해 서머타임 전환일에도 표시 시각이 어긋나지 않습니다(`addMinutes` 등은 경과 시간을 더해 1시간 오차가 날 수 있습니다). dayjs와 date-fns는 패키지 의존성이 아닙니다.
 
+## 시간 표기와 `TimeAdapter`
+
+`timeAdapter`를 전달하면 시각을 쓰고 읽는 방식을 바꿀 수 있습니다. 라이브러리에는 런타임 의존성이 추가되지 않으며, prop이 없으면 `HH:mm`으로 표시합니다.
+
+| 멤버              | 시그니처                                               | 기본값                                   |
+| ----------------- | ------------------------------------------------------ | ---------------------------------------- |
+| `formatTime`      | `(minutes: number) => string`                          | 필수                                     |
+| `formatTimeRange` | `(startMinutes: number, endMinutes: number) => string` | `formatTime` 결과 두 개를 en dash로 연결 |
+| `parseTime`       | `(input: TimeInput) => number`                         | `toMinutes`                              |
+
+- `minutes`는 00:00부터의 분이며 자정을 넘는 축에서는 `1440` 이상일 수 있으므로 `splitMinutes`로 감아 사용하세요.
+- 어댑터는 시간축 라벨, 빈 셀 `aria-label`, 카드의 스크린리더용 시간 범위, 접힌 구간 행 헤더와 토글, 드래그·리사이즈·상단 고정 배정·외부 드롭·범위 선택 미리보기, 키보드 드래그 안내, 가상화 표의 숨김 찾기 텍스트에 적용됩니다. `renderTime`, `renderCollapsedRange`, `getCellLabel`이 그리는 부분은 해당 prop이 우선합니다.
+- 직접 만든 `parseTime`은 레이아웃, `backgroundRanges`, `now`, `scrollToTime`에도 적용됩니다. 이동·리사이즈 이벤트는 숫자를 돌려주므로 `number` 입력도 계속 받아야 합니다.
+- 참조가 안정적이도록 어댑터는 컴포넌트 밖에서 만들거나 메모이즈하세요.
+- `resolveTimeAdapter(adapter?)`는 세 메서드를 모두 채운 `ResolvedTimeAdapter`를 반환하며, 어댑터가 없으면 `defaultTimeAdapter`를 반환합니다.
+
+`createIntlTimeAdapter(locale?, options?)`는 `Intl.DateTimeFormat` 기반이며 실행 환경의 시간대와 무관하게 벽시계 시각을 보여 줍니다. `IntlTimeAdapterOptions`는 `hour12`, `hourCycle`, `numberingSystem`, `hour`·`minute`(`"numeric" | "2-digit"`, 기본값 `"2-digit"`), `rangeSeparator`입니다. 자정을 넘기거나 하루 전체인 구간(`24:00` 끝 포함)은 두 시각을 대시로 이어 표시합니다.
+
+### 레시피
+
+아래 날짜 라이브러리는 패키지가 아니라 앱의 의존성입니다. 모든 레시피는 고정된 날짜로 포맷하므로 서머타임 때문에 라벨이 밀리지 않습니다.
+
+#### `Intl.DateTimeFormat`
+
+```tsx
+import { createIntlTimeAdapter, ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+
+const timeAdapter = createIntlTimeAdapter("ko-KR");
+
+<ElasticTimetable items={items} columns={columns} start="09:00" end="18:00" step={30} timeAdapter={timeAdapter} />;
+```
+
+#### dayjs
+
+```ts
+import { splitMinutes, type TimeAdapter } from "@blueheart0/elastic-timetable-react";
+import dayjs from "dayjs";
+
+const timeAdapter: TimeAdapter = {
+  formatTime: (minutes) => {
+    const { hour, minute } = splitMinutes(minutes);
+    return dayjs(new Date(2000, 0, 1, hour, minute)).format("h:mm A");
+  },
+};
+```
+
+#### date-fns
+
+```ts
+import { splitMinutes, type TimeAdapter } from "@blueheart0/elastic-timetable-react";
+import { format } from "date-fns";
+
+const timeAdapter: TimeAdapter = {
+  formatTime: (minutes) => {
+    const { hour, minute } = splitMinutes(minutes);
+    return format(new Date(2000, 0, 1, hour, minute), "h:mm a");
+  },
+};
+```
+
+#### Luxon
+
+```ts
+import { splitMinutes, type TimeAdapter } from "@blueheart0/elastic-timetable-react";
+import { DateTime } from "luxon";
+
+const timeAdapter: TimeAdapter = {
+  formatTime: (minutes) =>
+    DateTime.fromObject({ year: 2000, month: 1, day: 1, ...splitMinutes(minutes) }, { zone: "utc" }).toFormat("h:mm a"),
+};
+```
+
+#### Temporal
+
+```ts
+import { splitMinutes, type TimeAdapter } from "@blueheart0/elastic-timetable-react";
+
+// Temporal을 지원하는 런타임이나 polyfill이 필요합니다.
+const timeAdapter: TimeAdapter = {
+  formatTime: (minutes) =>
+    Temporal.PlainTime.from(splitMinutes(minutes)).toLocaleString("ko-KR", { hour: "numeric", minute: "2-digit" }),
+};
+```
+
+### 아랍어와 RTL
+
+`dir="rtl"`(레이아웃과 방향키), `arMessages`(내장 라벨과 안내), 아랍어 어댑터(숫자와 오전·오후 표기)를 함께 사용합니다.
+
+```tsx
+import { arMessages, createIntlTimeAdapter, ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+
+const timeAdapter = createIntlTimeAdapter("ar-SA", { numberingSystem: "arab" });
+
+<div dir="rtl">
+  <ElasticTimetable
+    items={items}
+    columns={columns}
+    start="09:00"
+    end="18:00"
+    step={30}
+    timeAdapter={timeAdapter}
+    messages={arMessages}
+  />
+</div>;
+```
+
 ## 큰 표와 테마 요약
 
 - **자동 2D 가상화:** 본문 셀이 `1,500`개 이상이면 화면 근처 행·열만 CSS Grid로 렌더링하며, 미렌더링 일정도 `hidden="until-found"`로 `Ctrl+F` 검색이 됩니다(`virtualize={false}`로 해제 가능). 측정 수치와 한계는 [렌더링 성능](./performance.ko.md)을 참고하세요.
@@ -337,7 +446,8 @@ for (const p of layout.placements) {
 
 ### 내보내는 TypeScript 타입
 
-- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`.
+- **코어 (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`, `TimeAdapter`, `ResolvedTimeAdapter`, `IntlTimeAdapterOptions`.
+- **시간·메시지 헬퍼 (`@blueheart0/elastic-timetable`)**: `createIntlTimeAdapter`, `resolveTimeAdapter`, `defaultTimeAdapter`, `enMessages`, `koMessages`, `jaMessages`, `arMessages`.
 - **열 리사이즈·순서 변경 헬퍼 (`@blueheart0/elastic-timetable`)**: `DEFAULT_COLUMN_RESIZE_MIN`, `DEFAULT_COLUMN_RESIZE_STEP`, `DEFAULT_COLUMN_RESIZE_LARGE_STEP`, `clampColumnWidth`, `computeResizedWidth`, `applyColumnResize`, `findReorderableSiblings`, `computeColumnReorderTarget`, `buildColumnReorder`, `applyColumnReorder`, `resolveColumnDropResult`.
 - **선택·일괄 이동·겹침 탐지 헬퍼 (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.
 - **범위·접기·현재선 헬퍼 (`@blueheart0/elastic-timetable`)**: `collapsedRangeKey`, `resolveBackgroundRanges`, `composeCellDisabled`, `computeCollapsedRanges`, `defaultCollapsedRangeLabel`, `computeNowIndicator`.

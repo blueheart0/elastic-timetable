@@ -24,7 +24,6 @@ import {
   type ElasticTimetableHandle,
   type ExternalDropEvent,
   findReorderableSiblings,
-  formatMinutes,
   groupPinnedTopItems,
   type HeaderActionInfo,
   type HeaderCell,
@@ -41,12 +40,15 @@ import {
   type RenderItemContext,
   type RenderPinnedTopItemContext,
   type ResizeEdges,
+  type ResolvedTimeAdapter,
   type Row,
   resolveBackgroundRanges,
   resolveMessages,
+  resolveTimeAdapter,
   type ScheduleFromPinnedTopEvent,
   type ScrollToOptions,
   type SelectionChangeEvent,
+  type TimeAdapter,
   type TimeInput,
   type TimetableItem,
   type TimetableLayout,
@@ -182,6 +184,8 @@ export interface ElasticTimetableProps<T extends TimetableItem, P extends Pinned
   readonly ref?: Ref<ElasticTimetableHandle>;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
+  /** Formats and parses timetable times. */
+  readonly timeAdapter?: TimeAdapter;
   /** Visual style of `now`: highlight the row background (`"row"`, default) or draw a proportional line (`"line"`). */
   readonly nowIndicator?: NowIndicatorMode;
   /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
@@ -233,6 +237,7 @@ export interface ElasticTimetableProps<T extends TimetableItem, P extends Pinned
   /** Built-in or custom i18n message preset (`enMessages`, `koMessages`, `jaMessages`, or partial override). */
   readonly messages?: Partial<TimetableMessages>;
   readonly "aria-label"?: string;
+  readonly dir?: "ltr" | "rtl" | "auto";
   readonly className?: string;
   readonly style?: CSSProperties;
 }
@@ -241,7 +246,6 @@ const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<
   defaultGetItemText(item);
 const defaultRenderPinnedTopItem = <P extends PinnedTopItem>({ item }: RenderPinnedTopItemContext<P>): ReactNode =>
   defaultGetItemText(item);
-const defaultRenderTime = (row: Row): ReactNode => formatMinutes(row.start);
 const defaultRenderColumnHeader = (
   cell: HeaderCell,
   meta: ColumnHeaderMeta,
@@ -308,6 +312,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     maxBarLanes,
     nextDayColumn,
     now,
+    timeAdapter,
     nowIndicator = "row",
     activeItemId,
     virtualize = "auto",
@@ -316,7 +321,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     itemClassName,
     cellClassName,
     isCellDisabled,
-    renderTime = defaultRenderTime,
+    renderTime: renderTimeProp,
     renderColumnHeader: renderColumnHeaderProp,
     renderColumnFooter,
     columnFooterLabel,
@@ -347,17 +352,30 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     canDropExternal,
     externalDropDuration,
     ref,
-    getCellLabel = defaultGetCellLabel,
+    getCellLabel: getCellLabelProp,
     timeColumnLabel: timeColumnLabelProp,
     messages,
+    dir,
     className,
     style,
   } = props;
 
+  const resolvedTimeAdapter = useMemo(() => resolveTimeAdapter(timeAdapter), [timeAdapter]);
+  const { formatTime, formatTimeRange, parseTime } = resolvedTimeAdapter;
+  const renderTime = useMemo(
+    () => renderTimeProp ?? ((row: Row) => formatTime(row.start)),
+    [renderTimeProp, formatTime],
+  );
+  const getCellLabel = useMemo(
+    () => getCellLabelProp ?? ((cell: CellInfo, column: LeafColumn) => defaultGetCellLabel(cell, column, formatTime)),
+    [getCellLabelProp, formatTime],
+  );
   const resolvedMessages = useMemo(() => resolveMessages(messages), [messages]);
   const timeColumnLabel = timeColumnLabelProp ?? resolvedMessages.timeColumnLabel;
   const pinnedTopLabel = pinnedTopLabelProp ?? resolvedMessages.pinnedTopLabel;
-  const renderCollapsedRange = renderCollapsedRangeProp ?? resolvedMessages.collapsedRangeLabel;
+  const renderCollapsedRange =
+    renderCollapsedRangeProp ??
+    ((summary: CollapsedRangeSummary) => resolvedMessages.collapsedRangeLabel(summary, formatTimeRange));
   const effectiveGetDragMessage = getDragMessage ?? resolvedMessages.dragMessage;
   const renderColumnHeader = useCallback(
     (cell: HeaderCell, meta: ColumnHeaderMeta): ReactNode =>
@@ -375,10 +393,11 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         step,
         mode,
         minLines,
+        parseTime,
         ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
         ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
       }),
-    [items, columns, start, end, step, mode, minLines, maxBarLanes, nextDayColumn],
+    [items, columns, start, end, step, mode, minLines, maxBarLanes, nextDayColumn, parseTime],
   );
   const selectedIdList = useMemo(() => normalizeSelectedIds(selectedIds), [selectedIds]);
   const selectedIdSet = useMemo(() => new Set(selectedIdList), [selectedIdList]);
@@ -421,9 +440,12 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     [pinnedTopItems],
   );
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const nowInfo = useMemo(() => computeNowIndicator(layout.rows, now), [layout.rows, now]);
+  const nowInfo = useMemo(() => computeNowIndicator(layout.rows, now, parseTime), [layout.rows, now, parseTime]);
   const nowRow = nowInfo?.row ?? -1;
-  const resolvedRanges = useMemo(() => resolveBackgroundRanges(backgroundRanges, layout), [backgroundRanges, layout]);
+  const resolvedRanges = useMemo(
+    () => resolveBackgroundRanges(backgroundRanges, layout, parseTime),
+    [backgroundRanges, layout, parseTime],
+  );
   const { isCellDisabled: effectiveIsCellDisabled, getCellDisabledReason } = useMemo(
     () => composeCellDisabled(isCellDisabled, resolvedRanges.disabledCellReasons),
     [isCellDisabled, resolvedRanges.disabledCellReasons],
@@ -497,6 +519,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       step,
       mode,
       minLines,
+      parseTime,
       ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
       ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
       isCellDisabled: effectiveIsCellDisabled,
@@ -511,6 +534,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       step,
       mode,
       minLines,
+      parseTime,
       maxBarLanes,
       nextDayColumn,
       effectiveIsCellDisabled,
@@ -550,6 +574,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     canDropItems: guardedCanDropItems,
     canDragItem,
     getDragMessage: effectiveGetDragMessage,
+    formatTimeRange,
+    parseTime,
     getItemText,
     hasItemClick: onItemClick !== undefined || onSelectionChange !== undefined,
     onItemContextMenu,
@@ -906,13 +932,13 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         return true;
       },
       scrollToTime: (time, options) => {
-        const rawRow = findRowForTime(layout.rows, time);
+        const rawRow = findRowForTime(layout.rows, time, parseTime);
         return rawRow >= 0 ? scrollToRow(collapsed.ownerByRow.get(rawRow) ?? rawRow, options) : false;
       },
       scrollToNow: (options) => (nowRow >= 0 ? scrollToRow(nowRow, options) : false),
       scrollToColumn: (columnId, options) => scrollToColumnDom(rootRef.current, cornerRef.current, columnId, options),
     }),
-    [itemTargets, layout, cardsByCell, cellTargets, scrollToRow, nowRow, collapsed.ownerByRow],
+    [itemTargets, layout, cardsByCell, cellTargets, scrollToRow, nowRow, collapsed.ownerByRow, parseTime],
   );
 
   const dropAnchorRef = useRef<HTMLSpanElement>(null);
@@ -921,8 +947,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   const columnEditable = (canResizeColumns && onColumnResize !== undefined) || onColumnReorder !== undefined;
   const anyEditable = edit.editable || pinnedEdit.editable || columnEditable;
   const drag = useMemo(
-    () => computeDragPreview(session, layoutOptions, resolvedMessages.batchItemsCount),
-    [session, layoutOptions, resolvedMessages.batchItemsCount],
+    () => computeDragPreview(session, layoutOptions, resolvedMessages.batchItemsCount, formatTimeRange),
+    [session, layoutOptions, resolvedMessages.batchItemsCount, formatTimeRange],
   );
   const pinned = session ? session.placement : null;
 
@@ -1062,7 +1088,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
             aria-colindex={virtual ? 1 : undefined}
             style={{ gridRow: gRow, gridColumn: 1 }}
           >
-            {`${formatMinutes(summary.start)}–${formatMinutes(summary.end)}`}
+            {resolvedTimeAdapter.formatTimeRange(summary.start, summary.end)}
           </div>
           {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-colindex and aria-colspan are supported by both "cell" and "gridcell"; the rule cannot see the role through the expression. */}
           <div
@@ -1115,6 +1141,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         cellClassName={cellClassName}
         isCellDisabled={effectiveIsCellDisabled}
         renderTime={renderTime}
+        timeAdapter={resolvedTimeAdapter}
         onItemClick={onItemClick}
         onItemDoubleClick={onItemDoubleClick}
         onCardSelect={onSelectionChange ? handleCardSelect : undefined}
@@ -1220,6 +1247,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       role={interactive ? "grid" : "table"}
       aria-multiselectable={interactive && onSelectionChange !== undefined ? "true" : undefined}
       aria-label={props["aria-label"] ?? resolvedMessages.tableLabel}
+      dir={dir}
       onClick={onSelectionChange ? onRootClick : undefined}
       onKeyDown={interactive || pinnedEdit.editable || columnEditable ? onKeyDown : undefined}
       onKeyUp={
@@ -1669,7 +1697,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
             }}
           >
             <span ref={dropAnchorRef} className="et-drop-label">
-              {`${formatMinutes(pinnedSession.schedule.start)}–${formatMinutes(pinnedSession.schedule.end)}`}
+              {resolvedTimeAdapter.formatTimeRange(pinnedSession.schedule.start, pinnedSession.schedule.end)}
               {!pinnedSession.allowed && pinnedSession.reason && (
                 <span className="et-drop-reason"> · {pinnedSession.reason}</span>
               )}
@@ -1687,7 +1715,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
           }}
         >
           <span className="et-drop-label">
-            {`${formatMinutes(externalDrag.start)}–${formatMinutes(externalDrag.end)}`}
+            {resolvedTimeAdapter.formatTimeRange(externalDrag.start, externalDrag.end)}
             {!externalDrag.allowed && externalDrag.reason && (
               <span className="et-drop-reason"> · {externalDrag.reason}</span>
             )}
@@ -1705,7 +1733,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
           }}
         >
           <span className="et-select-label">
-            {`${formatMinutes(rangeSelect.session.start)}–${formatMinutes(rangeSelect.session.end)}`}
+            {resolvedTimeAdapter.formatTimeRange(rangeSelect.session.start, rangeSelect.session.end)}
             {!rangeSelect.session.allowed && rangeSelect.session.reason && (
               <span className="et-drop-reason"> · {rangeSelect.session.reason}</span>
             )}
@@ -1721,7 +1749,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
           data-row={entry.row.index}
           style={{ gridRow: entry.gridRow }}
         >
-          {!entry.rendered && <div style={{ gridColumn: 1 }}>{formatMinutes(entry.row.start)}</div>}
+          {!entry.rendered && <div style={{ gridColumn: 1 }}>{formatTime(entry.row.start)}</div>}
           {entry.byColumn.map(([column, text]) => (
             <div key={column} style={{ gridColumn: column + 2 }}>
               {text}
@@ -1845,6 +1873,7 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly cellClassName: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly isCellDisabled: ((cell: CellInfo, column: LeafColumn) => boolean) | undefined;
   readonly renderTime: (row: Row) => ReactNode;
+  readonly timeAdapter: ResolvedTimeAdapter;
   readonly onItemClick: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
   readonly onItemDoubleClick: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
   readonly onCardSelect:
@@ -1900,6 +1929,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     cellClassName,
     isCellDisabled,
     renderTime,
+    timeAdapter,
     onItemClick,
     onItemDoubleClick,
     onCardSelect,
@@ -2050,7 +2080,9 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
               if (extra) classes.push(extra);
               const content = (
                 <>
-                  <span className="et-sr-only">{timeRange(item)} </span>
+                  <span className="et-sr-only">
+                    {timeRange(item, timeAdapter.formatTimeRange, timeAdapter.parseTime)}{" "}
+                  </span>
                   {renderItem({ item, placement })}
                 </>
               );

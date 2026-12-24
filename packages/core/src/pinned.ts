@@ -3,7 +3,8 @@
  */
 import type { InputVia } from "./drag.js";
 import { type ItemTimes, itemSpan, toItemTimes } from "./edit.js";
-import type { CardPlacement, LeafColumn, SkippedItem, TimetableItem, TimetableLayout } from "./types.js";
+import { toMinutes } from "./time.js";
+import type { CardPlacement, LeafColumn, SkippedItem, TimeInput, TimetableItem, TimetableLayout } from "./types.js";
 
 /** An item placed in the sticky pinned top band above the timed body rows. */
 export interface PinnedTopItem {
@@ -135,11 +136,12 @@ export function buildMoveToPinnedTop<T extends TimetableItem>(
   placement: CardPlacement,
   columnIndex: number,
   via: InputVia,
+  parseTime: (input: TimeInput) => number = toMinutes,
 ): MoveToPinnedTopEvent<T> | null {
   if (placement.carriedOver) return null;
   const col = layout.columns[columnIndex];
   if (!col) return null;
-  const previous = toItemTimes(itemSpan(layout, item));
+  const previous = toItemTimes(itemSpan(layout, item, parseTime));
   return { item, placement, column: col.id, columnIndex, previous, via };
 }
 

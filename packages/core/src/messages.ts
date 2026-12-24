@@ -41,7 +41,10 @@ export interface TimetableMessages {
   /** Tooltip / accessible label for the `+N` hidden duration bars header badge. */
   readonly hiddenBarsLabel: (count: number) => string;
   /** Default toggle label for a collapsed empty or background time range. */
-  readonly collapsedRangeLabel: (range: CollapsedRangeSummary) => string;
+  readonly collapsedRangeLabel: (
+    range: CollapsedRangeSummary,
+    formatTimeRange?: (startMinutes: number, endMinutes: number) => string,
+  ) => string;
   /** Accessible name for a leaf column header's vertical resize separator. */
   readonly resizeColumnLabel: (columnLabel: string) => string;
   /** Live-region announcement when a leaf column width changes. */
@@ -58,8 +61,10 @@ export interface TimetableMessages {
   readonly pinnedMoveMessage: (event: PinnedAnnouncement) => string;
 }
 
-const rangeText = (c: { readonly start: number; readonly end: number }) =>
-  `${formatMinutes(c.start)}–${formatMinutes(c.end)}`;
+const rangeText = (
+  c: { readonly start: number; readonly end: number },
+  formatTimeRange?: (startMinutes: number, endMinutes: number) => string,
+) => (formatTimeRange ? formatTimeRange(c.start, c.end) : `${formatMinutes(c.start)}–${formatMinutes(c.end)}`);
 
 const columnWhere = <T extends TimetableItem>(
   m: DragMessage<T>,
@@ -68,7 +73,7 @@ const columnWhere = <T extends TimetableItem>(
   const parts: string[] = [...(m.column?.pathLabels ?? [])];
   if (m.column?.label) parts.push(m.column.label);
   else if (m.moveToPinnedTop?.column) parts.push(m.moveToPinnedTop.column);
-  if (span) parts.push(rangeText(span));
+  if (span) parts.push(rangeText(span, m.formatTimeRange));
   return parts.filter(Boolean).join(", ");
 };
 
@@ -219,8 +224,8 @@ export const koMessages: TimetableMessages = {
   pinnedTopLabel: "종일",
   columnFooterLabel: "요약",
   hiddenBarsLabel: (count) => `숨겨진 기간 막대 ${count}개`,
-  collapsedRangeLabel: (range) => {
-    const span = rangeText(range);
+  collapsedRangeLabel: (range, formatTimeRange) => {
+    const span = rangeText(range, formatTimeRange);
     return range.label ? `${span} · ${range.label}` : `${span} · 빈 슬롯 ${range.rowCount}개`;
   },
   resizeColumnLabel: (columnLabel) => `${columnLabel} 너비 조절`,
@@ -330,8 +335,8 @@ export const jaMessages: TimetableMessages = {
   pinnedTopLabel: "終日",
   columnFooterLabel: "集計",
   hiddenBarsLabel: (count) => `非表示の期間バー ${count}件`,
-  collapsedRangeLabel: (range) => {
-    const span = rangeText(range);
+  collapsedRangeLabel: (range, formatTimeRange) => {
+    const span = rangeText(range, formatTimeRange);
     return range.label ? `${span} · ${range.label}` : `${span} · 空き枠 ${range.rowCount}件`;
   },
   resizeColumnLabel: (columnLabel) => `${columnLabel}の幅を変更`,
@@ -341,6 +346,122 @@ export const jaMessages: TimetableMessages = {
   batchItemsCount: (count) => `${count}件`,
   dragMessage: formatJaDragMessage,
   pinnedMoveMessage: formatJaPinned,
+};
+
+function formatArDragMessage<T extends TimetableItem>(m: DragMessage<T>): string {
+  if (m.type === "instructions") {
+    return "اضغط مفتاح المسافة للالتقاط، ومفاتيح الأسهم للتحريك، والمسافة أو Enter للإفلات، وEscape للإلغاء. ويغيّر Shift مع المسافة المدة.";
+  }
+  const batchCount = Math.max(m.selectedCount ?? 0, m.batchMove?.changes.length ?? 0);
+  if (m.type === "cancel") {
+    return batchCount > 1 ? `عدد العناصر ${batchCount}: أُلغيت العملية` : `${m.label}: أُلغيت العملية`;
+  }
+  if (m.moveToPinnedTop !== undefined && m.moveToPinnedTop !== null) {
+    const colLabel = columnWhere(m);
+    if (m.type === "over") {
+      return m.allowed ? colLabel : m.reason ? `${colLabel}، غير مسموح: ${m.reason}` : `${colLabel}، غير مسموح`;
+    }
+    return `تم نقل ${m.label} إلى ${colLabel}`;
+  }
+  if (m.reorder !== undefined) {
+    if (m.type === "pickup") {
+      return `جارٍ تغيير ترتيب ${m.label}. استخدم السهمين لأعلى ولأسفل، ثم اضغط Enter للتأكيد.`;
+    }
+    if (m.type === "unavailable") return `لا يمكن تغيير ترتيب ${m.label} هنا`;
+    if (m.type === "over") {
+      if (!m.reorder) return "لا تغيير";
+      const pos = `الموضع ${m.reorder.toIndex + 1} من ${m.reorder.orderedIds.length}`;
+      return m.allowed ? pos : m.reason ? `${pos}، غير مسموح: ${m.reason}` : `${pos}، غير مسموح`;
+    }
+    return m.reorder
+      ? `تم نقل ${m.label} إلى الموضع ${m.reorder.toIndex + 1} من ${m.reorder.orderedIds.length}`
+      : `تم إفلات ${m.label} دون تغيير`;
+  }
+  if (batchCount > 1) {
+    const where = m.batchMove ? columnWhere(m, m.batchMove.primary) : "";
+    if (m.type === "pickup") {
+      return `تم التقاط العناصر المحددة وعددها ${batchCount} (${m.label}). حرّكها بمفاتيح الأسهم ثم اضغط Enter للإفلات.`;
+    }
+    if (m.type === "over") {
+      if (!m.batchMove) return "لا تغيير";
+      const targetText = `${where} (عدد العناصر: ${batchCount})`;
+      return m.allowed ? targetText : m.reason ? `${targetText}، غير مسموح: ${m.reason}` : `${targetText}، غير مسموح`;
+    }
+    if (m.type === "drop") {
+      return m.batchMove
+        ? `تم نقل العناصر وعددها ${batchCount} إلى ${where}`
+        : `تم إفلات العناصر وعددها ${batchCount} دون تغيير`;
+    }
+  }
+  const where = m.candidate ? columnWhere(m, m.candidate) : "";
+  switch (m.type) {
+    case "pickup":
+      return m.kind === "move"
+        ? `تم التقاط ${m.label}. حرّك بمفاتيح الأسهم ثم اضغط Enter للإفلات.`
+        : `جارٍ تغيير مدة ${m.label}. غيّر وقت الانتهاء بالسهمين لأعلى ولأسفل ثم اضغط Enter للتأكيد.`;
+    case "over":
+      if (!m.candidate) return "لا تغيير";
+      return m.allowed ? where : m.reason ? `${where}، غير مسموح: ${m.reason}` : `${where}، غير مسموح`;
+    case "drop":
+      return m.candidate
+        ? m.kind === "move"
+          ? `تم نقل ${m.label} إلى ${where}`
+          : `تم تغيير مدة ${m.label}: ${where}`
+        : `تم إفلات ${m.label} دون تغيير`;
+    case "unavailable":
+      return m.kind === "move" ? `لا يمكن نقل ${m.label} هنا` : `لا يمكن تغيير مدة ${m.label} هنا`;
+  }
+}
+
+const formatArPinned = (event: PinnedAnnouncement): string => {
+  switch (event.type) {
+    case "pickup":
+      return `تم التقاط ${event.label}. حرّك بمفاتيح الأسهم ثم اضغط Enter للإفلات.`;
+    case "scheduled":
+      return `تمت جدولة ${event.label} في ${event.column}`;
+    case "moved":
+      return `تم نقل ${event.label} إلى ${event.column}`;
+    case "reordered":
+      return `تم نقل ${event.label} إلى الموضع ${event.position} من ${event.total}`;
+    case "noChange":
+      return `تم إفلات ${event.label} دون تغيير`;
+    case "cancelled":
+      return `${event.label}: أُلغيت العملية`;
+    case "pinnedBand":
+      return `${event.label}: الشريط المثبت`;
+    case "overColumn":
+      return event.allowed
+        ? `${event.label}: ${event.target}`
+        : event.reason
+          ? `${event.target}، غير مسموح: ${event.reason}`
+          : `${event.target}، غير مسموح`;
+    case "overPosition":
+      return event.allowed
+        ? `${event.label} في الموضع ${event.position} من ${event.total}`
+        : event.reason
+          ? `غير مسموح: ${event.reason}`
+          : "غير مسموح";
+  }
+};
+
+/** Built-in Arabic (Modern Standard Arabic) message preset. */
+export const arMessages: TimetableMessages = {
+  tableLabel: "الجدول الزمني",
+  timeColumnLabel: "الوقت",
+  pinnedTopLabel: "طوال اليوم",
+  columnFooterLabel: "الملخص",
+  hiddenBarsLabel: (count) => `أشرطة المدة المخفية: ${count}`,
+  collapsedRangeLabel: (range, formatTimeRange) => {
+    const span = rangeText(range, formatTimeRange);
+    return range.label ? `${span} · ${range.label}` : `${span} · الفترات الفارغة: ${range.rowCount}`;
+  },
+  resizeColumnLabel: (columnLabel) => `تغيير عرض ${columnLabel}`,
+  columnResized: (columnLabel, width) => `تم تغيير عرض ${columnLabel} إلى ${width} بكسل`,
+  columnReordered: (columnLabel, position, total) => `تم نقل ${columnLabel} إلى الموضع ${position} من ${total}`,
+  columnReorderRefused: (reason) => (reason ? `تعذّر نقل العمود: ${reason}` : "تعذّر نقل العمود"),
+  batchItemsCount: (count) => `عدد العناصر: ${count}`,
+  dragMessage: formatArDragMessage,
+  pinnedMoveMessage: formatArPinned,
 };
 
 /** Merges partial overrides onto {@link enMessages}. */

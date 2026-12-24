@@ -21,6 +21,7 @@ export interface FindOverlappingOptions {
   readonly includeSelf?: boolean | undefined;
   readonly axisStart?: TimeInput | undefined;
   readonly axisEnd?: TimeInput | undefined;
+  readonly parseTime?: ((input: TimeInput) => number) | undefined;
 }
 
 const spansOverlap = (s1: number, e1: number, s2: number, e2: number): boolean => {
@@ -39,19 +40,22 @@ export function findOverlappingItems<T extends TimetableItem>(
   const exclude = new Set<string>(options?.excludeIds);
   if (candidate.id !== undefined && !options?.includeSelf) exclude.add(candidate.id);
 
+  const parseTime = options?.parseTime ?? toMinutes;
   const hasAxis = options?.axisStart !== undefined && options?.axisEnd !== undefined;
   let axisStart = 0;
   let axisEnd = 0;
   if (hasAxis) {
-    axisStart = toMinutes(options.axisStart as TimeInput);
-    axisEnd = toMinutes(options.axisEnd as TimeInput);
+    axisStart = parseTime(options.axisStart as TimeInput);
+    axisEnd = parseTime(options.axisEnd as TimeInput);
     if (axisEnd < axisStart && typeof options.axisEnd !== "number") axisEnd += MINUTES_PER_DAY;
   }
 
   const normalize = (start: TimeInput, end: TimeInput): [number, number] => {
-    if (hasAxis) return normalizeItemMinutes({ id: "", column: candidate.column, start, end }, axisStart, axisEnd);
-    const s = toMinutes(start);
-    let e = toMinutes(end);
+    if (hasAxis) {
+      return normalizeItemMinutes({ id: "", column: candidate.column, start, end }, axisStart, axisEnd, parseTime);
+    }
+    const s = parseTime(start);
+    let e = parseTime(end);
     if (e < s) e += MINUTES_PER_DAY;
     return [s, e];
   };
@@ -287,6 +291,7 @@ export function buildBatchMove<T extends TimetableItem>(
   members: readonly BatchMoveMember<T>[],
   target: DragTarget,
   via: InputVia,
+  parseTime: (input: TimeInput) => number = toMinutes,
 ): BatchMoveBuildResult<T> | null {
   const rowDelta = target.row - primary.placement.row;
   const columnDelta = target.column - primary.placement.columnIndex;
@@ -305,7 +310,7 @@ export function buildBatchMove<T extends TimetableItem>(
     if (destRow < 0 || destRow >= rowCount || destCol < 0 || destCol >= colCount) outOfBounds = true;
     const clampedRow = Math.min(rowCount - 1, Math.max(0, destRow));
     const clampedCol = Math.min(colCount - 1, Math.max(0, destCol));
-    const span = itemSpan(layout, member.item);
+    const span = itemSpan(layout, member.item, parseTime);
     const previous = toItemTimes(span);
     const colId = layout.columns[clampedCol]?.id ?? span.column;
     const next = moveSpan(layout, span, clampedRow - member.placement.row, colId);

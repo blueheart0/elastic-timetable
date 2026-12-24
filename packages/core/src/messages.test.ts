@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { DragMessage } from "./drag.js";
-import { enMessages, jaMessages, koMessages, type PinnedAnnouncement, resolveMessages } from "./messages.js";
+import {
+  arMessages,
+  enMessages,
+  jaMessages,
+  koMessages,
+  type PinnedAnnouncement,
+  resolveMessages,
+} from "./messages.js";
 import type { CollapsedRangeSummary } from "./ranges.js";
 import type { LeafColumn, TimetableItem } from "./types.js";
 
@@ -329,5 +336,108 @@ describe("built-in i18n message presets", () => {
       "移動不可",
       "移動不可: Pinned",
     ]);
+  });
+});
+
+describe("Arabic preset", () => {
+  it("provides every label", () => {
+    const ar = arMessages;
+    expect(ar.tableLabel).toBe("الجدول الزمني");
+    expect(ar.timeColumnLabel).toBe("الوقت");
+    expect(ar.pinnedTopLabel).toBe("طوال اليوم");
+    expect(ar.columnFooterLabel).toBe("الملخص");
+    expect(ar.hiddenBarsLabel(2)).toBe("أشرطة المدة المخفية: 2");
+    expect(ar.collapsedRangeLabel(collapsedUnlabeled)).toBe("09:00–10:30 · الفترات الفارغة: 3");
+    expect(ar.collapsedRangeLabel(collapsedLabeled)).toBe("09:00–10:30 · Lunch");
+    expect(ar.resizeColumnLabel("A")).toBe("تغيير عرض A");
+    expect(ar.columnResized("A", 180)).toBe("تم تغيير عرض A إلى 180 بكسل");
+    expect(ar.columnReordered("A", 2, 3)).toBe("تم نقل A إلى الموضع 2 من 3");
+    expect(ar.columnReorderRefused()).toBe("تعذّر نقل العمود");
+    expect(ar.columnReorderRefused("مثبت")).toBe("تعذّر نقل العمود: مثبت");
+    expect(ar.batchItemsCount(3)).toBe("عدد العناصر: 3");
+  });
+
+  it("formats every drag message branch", () => {
+    const d = arMessages.dragMessage;
+    const where = "Mon, Room A, 09:00–09:30";
+    const pos = "الموضع 2 من 3";
+    expect(d(msg("instructions"))).toContain("Shift");
+    expect(d(msg("cancel"))).toBe("Check-in: أُلغيت العملية");
+    expect(d(msg("cancel", { selectedCount: 1 }))).toBe("Check-in: أُلغيت العملية");
+    expect(d(msg("cancel", { selectedCount: 3 }))).toBe("عدد العناصر 3: أُلغيت العملية");
+
+    expect(d(msg("over", { moveToPinnedTop }))).toBe("Mon, Room A");
+    expect(d(msg("over", { moveToPinnedTop, allowed: false }))).toBe("Mon, Room A، غير مسموح");
+    expect(d(msg("over", { moveToPinnedTop, allowed: false, reason: "ممتلئ" }))).toBe("Mon, Room A، غير مسموح: ممتلئ");
+    expect(d(msg("drop", { moveToPinnedTop }))).toBe("تم نقل Check-in إلى Mon, Room A");
+    expect(d(msg("drop", { moveToPinnedTop: null, candidate }))).toBe(`تم نقل Check-in إلى ${where}`);
+
+    expect(d(msg("pickup", { reorder }))).toContain("تغيير ترتيب Check-in");
+    expect(d(msg("unavailable", { reorder: null }))).toBe("لا يمكن تغيير ترتيب Check-in هنا");
+    expect(d(msg("over", { reorder: null }))).toBe("لا تغيير");
+    expect(d(msg("over", { reorder }))).toBe(pos);
+    expect(d(msg("over", { reorder, allowed: false }))).toBe(`${pos}، غير مسموح`);
+    expect(d(msg("over", { reorder, allowed: false, reason: "مقفل" }))).toBe(`${pos}، غير مسموح: مقفل`);
+    expect(d(msg("drop", { reorder }))).toBe(`تم نقل Check-in إلى ${pos}`);
+    expect(d(msg("drop", { reorder: null }))).toBe("تم إفلات Check-in دون تغيير");
+
+    const batchWhere = `${where} (عدد العناصر: 2)`;
+    expect(d(msg("pickup", { selectedCount: 2 }))).toContain("وعددها 2 (Check-in)");
+    expect(d(msg("over", { selectedCount: 2 }))).toBe("لا تغيير");
+    expect(d(msg("over", { batchMove }))).toBe(batchWhere);
+    expect(d(msg("over", { batchMove, allowed: false }))).toBe(`${batchWhere}، غير مسموح`);
+    expect(d(msg("over", { batchMove, allowed: false, reason: "تداخل" }))).toBe(`${batchWhere}، غير مسموح: تداخل`);
+    expect(d(msg("drop", { batchMove }))).toBe(`تم نقل العناصر وعددها 2 إلى ${where}`);
+    expect(d(msg("drop", { selectedCount: 2 }))).toBe("تم إفلات العناصر وعددها 2 دون تغيير");
+    expect(d(msg("unavailable", { selectedCount: 2 }))).toBe("لا يمكن نقل Check-in هنا");
+
+    expect(d(msg("pickup"))).toContain("تم التقاط Check-in");
+    expect(d(msg("pickup", { kind: "resize" }))).toContain("تغيير مدة Check-in");
+    expect(d(msg("over"))).toBe("لا تغيير");
+    expect(d(msg("over", { candidate }))).toBe(where);
+    expect(d(msg("over", { candidate, allowed: false }))).toBe(`${where}، غير مسموح`);
+    expect(d(msg("over", { candidate, allowed: false, reason: "استراحة" }))).toBe(`${where}، غير مسموح: استراحة`);
+    expect(d(msg("drop", { kind: "resize", candidate }))).toBe(`تم تغيير مدة Check-in: ${where}`);
+    expect(d(msg("drop"))).toBe("تم إفلات Check-in دون تغيير");
+    expect(d(msg("unavailable"))).toBe("لا يمكن نقل Check-in هنا");
+    expect(d(msg("unavailable", { kind: "resize" }))).toBe("لا يمكن تغيير مدة Check-in هنا");
+  });
+
+  it("formats every pinned announcement branch", () => {
+    const label = "X";
+    const over = { type: "overColumn", label, target: "B" } as const;
+    const position = { type: "overPosition", label, position: 1, total: 2 } as const;
+    const cases: readonly (readonly [PinnedAnnouncement, string])[] = [
+      [{ type: "pickup", label }, "تم التقاط X. حرّك بمفاتيح الأسهم ثم اضغط Enter للإفلات."],
+      [{ type: "scheduled", label, column: "A" }, "تمت جدولة X في A"],
+      [{ type: "moved", label, column: "B" }, "تم نقل X إلى B"],
+      [{ type: "reordered", label, position: 2, total: 3 }, "تم نقل X إلى الموضع 2 من 3"],
+      [{ type: "noChange", label }, "تم إفلات X دون تغيير"],
+      [{ type: "cancelled", label }, "X: أُلغيت العملية"],
+      [{ type: "pinnedBand", label }, "X: الشريط المثبت"],
+      [{ ...over, allowed: true }, "X: B"],
+      [{ ...over, allowed: false }, "B، غير مسموح"],
+      [{ ...over, allowed: false, reason: "مغلق" }, "B، غير مسموح: مغلق"],
+      [{ ...position, allowed: true }, "X في الموضع 1 من 2"],
+      [{ ...position, allowed: false }, "غير مسموح"],
+      [{ ...position, allowed: false, reason: "مثبت" }, "غير مسموح: مثبت"],
+    ];
+    for (const [event, expected] of cases) expect(arMessages.pinnedMoveMessage(event)).toBe(expected);
+  });
+});
+
+describe("custom formatTimeRange", () => {
+  const formatTimeRange = (start: number, end: number) => `${start}~${end}`;
+
+  it.each([
+    ["en", enMessages],
+    ["ko", koMessages],
+    ["ja", jaMessages],
+    ["ar", arMessages],
+  ])("is used by the %s drag message and collapsed range label", (_locale, preset) => {
+    expect(preset.dragMessage(msg("over", { candidate, formatTimeRange }))).toContain("540~570");
+    expect(preset.dragMessage(msg("over", { batchMove, formatTimeRange }))).toContain("540~570");
+    expect(preset.collapsedRangeLabel(collapsedUnlabeled, formatTimeRange)).toContain("540~630");
+    expect(preset.collapsedRangeLabel(collapsedLabeled, formatTimeRange)).toBe("540~630 · Lunch");
   });
 });

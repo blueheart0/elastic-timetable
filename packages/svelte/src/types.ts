@@ -31,6 +31,7 @@ import type {
   Row,
   ScheduleFromPinnedTopEvent,
   SelectionChangeEvent,
+  TimeAdapter,
   TimeInput,
   TimetableItem,
   TimetableMessages,
@@ -78,6 +79,8 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly canMovePinnedTopItem?: (event: PinnedTopMoveEvent<P>) => DropResult;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
+  /** Formats and parses timetable times. */
+  readonly timeAdapter?: TimeAdapter;
   /** Visual style of `now`: highlight the row background (`"row"`, default) or draw a proportional line (`"line"`). */
   readonly nowIndicator?: NowIndicatorMode;
   /** Highlights all cards and duration bars belonging to this item id (controlled active state). */

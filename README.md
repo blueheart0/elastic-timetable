@@ -63,6 +63,7 @@ Built for front-desk scheduling screens at clinics, studios, and salons. Every r
 - **Editing and booking UX (v0.3.0–v0.5.0):** Pointer, touch long-press, and keyboard move (`onItemMove`), start/end edge resize (`onItemResize`, `resizeEdges`), same-cell `order` drag/keyboard reorder (`onItemReorder`), linked card↔bar highlight (`activeItemId`) and fine-grained callbacks, sticky pinned top band (`pinnedTopItems`) with bidirectional drag, declarative `backgroundRanges`, `collapseEmptyRanges`, `nowIndicator="line"`, refusal reasons (`.et-drop-reason`), `isCellDisabled`, empty-cell range selection (`onRangeSelect`), HTML5 external drops (`onExternalDrop`), and imperative `ref` scrolling.
 - **Accessibility, RTL, print, and large tables:** `role="grid"` roving tabindex, `aria-current="time"`, `dir="rtl"` mirroring, and `@media print` styling verified with `axe-core`, plus automatic 2D CSS Grid virtualization and `hidden="until-found"` `Ctrl+F` search from 1,500 cells upward.
 - **Strict validation:** Malformed times, duplicate IDs, and `NaN` `order` throw instead of silently drawing bad schedules.
+- **Time localization** — Use `timeAdapter` to customize time formatting and parsing and `arMessages` for Arabic labels and keyboard announcements in React, Vue, and Svelte. [API documentation](docs/api.md#time-formatting-and-timeadapter)
 
 Times accept minutes, `"HH:mm"`, ISO strings, `Date`, `Temporal`, and dayjs/Moment objects.
 

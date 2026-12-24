@@ -18,9 +18,23 @@ import {
   reorderIndexToGap,
   resolveReorderGap,
 } from "../drag.js";
-import { type CardPlacement, computeLayout, type Row, type TimetableItem, type TimetableLayout } from "../index.js";
+import {
+  type CardPlacement,
+  computeLayout,
+  type LeafColumn,
+  type Row,
+  type TimetableItem,
+  type TimetableLayout,
+} from "../index.js";
 import { clampPosition, type GridShape, nextPosition, parsePosition } from "../keyboard.js";
-import { enMessages, jaMessages, koMessages, resolveMessages, type TimetableMessages } from "../messages.js";
+import {
+  arMessages,
+  enMessages,
+  jaMessages,
+  koMessages,
+  resolveMessages,
+  type TimetableMessages,
+} from "../messages.js";
 import {
   applyPinnedTopMove,
   buildMoveToPinnedTop,
@@ -44,12 +58,18 @@ import {
   findOverlappingItems,
   orderedItemIds,
 } from "../selection.js";
+import { toMinutes } from "../time.js";
+import { createIntlTimeAdapter, type ResolvedTimeAdapter, resolveTimeAdapter } from "../timeAdapter.js";
 import type { ColumnDef } from "../types.js";
 import {
   computeColumnHeaderMeta,
+  computeDragPreview,
   computeGuardedCanDropBatch,
+  defaultGetCellLabel,
   defaultHiddenBarsLabel,
+  findRowForTime,
   indexPlacements,
+  timeRange,
 } from "../view.js";
 import {
   bodyRowTracks,
@@ -881,6 +901,138 @@ describeFeature(feature, ({ Rule }) => {
           expect(new Set([samples.en[1], samples.ko[1], samples.ja[1]]).size).toBe(3);
           expect(new Set([samples.en[2], samples.ko[2], samples.ja[2]]).size).toBe(3);
           expect(new Set([samples.en[3], samples.ko[3], samples.ja[3]]).size).toBe(3);
+        });
+      },
+    );
+
+    RuleScenario("arMessages formats Arabic labels and announcements with an injected time range", ({ When, Then }) => {
+      let announcement = "";
+      let collapsed = "";
+
+      When("formatting a move and a collapsed range with arMessages and an Arabic digit time adapter", () => {
+        const { formatTimeRange } = resolveTimeAdapter(
+          createIntlTimeAdapter("ar-SA", { numberingSystem: "arab", rangeSeparator: " - " }),
+        );
+        const item: TimetableItem = { id: "x", column: "a", start: "09:00", end: "09:30" };
+        const layout = computeLayout([item], [{ id: "a" }], { start: "09:00", end: "10:00", step: 30 });
+        const placement = layout.placements.find((p): p is CardPlacement => p.kind === "card") as CardPlacement;
+        const candidate = buildChange(layout, item, placement, "move", { row: 1, column: 0 }, "keyboard");
+        announcement = arMessages.dragMessage({
+          type: "drop",
+          kind: "move",
+          item,
+          candidate,
+          allowed: true,
+          column: layout.columns[0],
+          label: "Standup",
+          formatTimeRange,
+        });
+        collapsed = arMessages.collapsedRangeLabel(
+          { rowStart: 0, rowEnd: 1, start: 540, end: 600, rowCount: 2 },
+          formatTimeRange,
+        );
+      });
+      Then("the Arabic announcements contain Arabic text and Arabic digits", () => {
+        expect(announcement).toContain("تم نقل Standup");
+        expect(announcement).toContain("٠٩:٣٠");
+        expect(collapsed).toContain("الفترات الفارغة");
+        expect(collapsed).toContain("١٠:٠٠");
+      });
+    });
+  });
+
+  Rule("Dependency-injected time adapters (timeAdapter.ts)", ({ RuleScenario }) => {
+    RuleScenario("createIntlTimeAdapter formats 12-hour and Arabic digit wall-clock times", ({ When, Then, And }) => {
+      const english = resolveTimeAdapter(createIntlTimeAdapter("en-US"));
+      let englishRange = "";
+      let arabicTime = "";
+
+      When("formatting 570 to 630 with en-US and ar-SA Intl adapters", () => {
+        englishRange = english.formatTimeRange(570, 630);
+        arabicTime = resolveTimeAdapter(createIntlTimeAdapter("ar-SA", { numberingSystem: "arab" })).formatTime(570);
+      });
+      Then("the en-US range is in 12-hour form and the ar-SA time uses Arabic digits", () => {
+        expect(englishRange).toMatch(/0?9:30/);
+        expect(englishRange).toContain("10:30");
+        expect(englishRange).toContain("AM");
+        expect(arabicTime).toContain("٠٩:٣٠");
+      });
+      And("overnight 1320 to 1500 is joined with an en dash", () => {
+        expect(english.formatTimeRange(1320, 1500)).toBe(`${english.formatTime(1320)}–${english.formatTime(60)}`);
+      });
+    });
+
+    RuleScenario(
+      "A custom parseTime and formatTimeRange drive layout, ranges, and previews",
+      ({ Given, When, Then }) => {
+        let adapter: ResolvedTimeAdapter;
+        let layout: TimetableLayout;
+        const results: unknown[] = [];
+
+        Given("a custom adapter that reads hour-letter times and writes from-to ranges", () => {
+          adapter = resolveTimeAdapter({
+            formatTime: (m) => `@${m}`,
+            formatTimeRange: (s, e) => `${s}-${e}`,
+            parseTime: (input) => {
+              if (typeof input !== "string") return toMinutes(input);
+              const [hour, minute] = input.split("h");
+              return Number(hour) * 60 + Number(minute);
+            },
+          });
+        });
+        When("laying out and previewing items written in that form", () => {
+          const { parseTime, formatTime, formatTimeRange } = adapter;
+          const item: TimetableItem = { id: "x", column: "a", start: "9h00", end: "9h30" };
+          const options = { start: "9h00", end: "11h00", step: 30, parseTime };
+          layout = computeLayout([item], [{ id: "a" }], options);
+          const placement = layout.placements.find((p): p is CardPlacement => p.kind === "card") as CardPlacement;
+          const change = buildChange(
+            layout,
+            item,
+            placement,
+            "move",
+            { row: 1, column: 0 },
+            "keyboard",
+            "end",
+            parseTime,
+          );
+          const preview = computeDragPreview(
+            {
+              kind: "move",
+              via: "keyboard",
+              item,
+              placement,
+              target: { row: 1, column: 0 },
+              change,
+              allowed: true,
+              outside: false,
+            },
+            { ...options, columns: [{ id: "a" }], isCellDisabled: undefined, canDropItem: undefined },
+            undefined,
+            formatTimeRange,
+          );
+          const column = layout.columns[0] as LeafColumn;
+          results.push(
+            resolveBackgroundRanges([{ start: "10h00", end: "10h30" }], layout, parseTime).bands[0]?.rowStart,
+            computeNowIndicator(layout.rows, "9h45", parseTime),
+            findRowForTime(layout.rows, "10h30", parseTime),
+            timeRange(item, formatTimeRange, parseTime),
+            preview?.label,
+            defaultGetCellLabel({ column: "a", row: 0, start: 540, end: 570 }, column, formatTime),
+            defaultCollapsedRangeLabel({ rowStart: 2, rowEnd: 3, start: 600, end: 660, rowCount: 2 }, formatTimeRange),
+          );
+        });
+        Then("rows, ranges, the now indicator, and labels follow the adapter", () => {
+          expect(layout.rows).toHaveLength(4);
+          expect(results).toEqual([
+            2,
+            { row: 1, offset: 0.5, minutes: 585 },
+            3,
+            "540-570",
+            "570-600",
+            "a, @540",
+            "600-660 · 2 empty slots",
+          ]);
         });
       },
     );

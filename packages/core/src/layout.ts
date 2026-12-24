@@ -7,6 +7,7 @@ import type {
   LayoutOptions,
   Placement,
   Row,
+  TimeInput,
   TimetableItem,
   TimetableLayout,
 } from "./types.js";
@@ -32,9 +33,14 @@ interface Span {
  * An item's start and end in minutes on the axis: an item starting after midnight on an axis that runs
  * past midnight belongs to the next day, and an end before the start runs past midnight (R4, P2).
  */
-export function normalizeItemMinutes(item: TimetableItem, axisStart: number, axisEnd: number): [number, number] {
-  let s = toMinutes(item.start);
-  let e = toMinutes(item.end);
+export function normalizeItemMinutes(
+  item: TimetableItem,
+  axisStart: number,
+  axisEnd: number,
+  parseTime: (input: TimeInput) => number = toMinutes,
+): [number, number] {
+  let s = parseTime(item.start);
+  let e = parseTime(item.end);
   if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
     s += MINUTES_PER_DAY;
     e += MINUTES_PER_DAY;
@@ -65,8 +71,9 @@ export function computeLayout(
   const mode = options.mode ?? "start";
   const step = options.step;
   if (!(step > 0)) throw new RangeError(`step must be greater than 0 (got ${step})`);
-  const axisStart = toMinutes(options.start);
-  let axisEnd = toMinutes(options.end);
+  const parseTime = options.parseTime ?? toMinutes;
+  const axisStart = parseTime(options.start);
+  let axisEnd = parseTime(options.end);
   // An end before the start means the axis runs past midnight (e.g. "22:00" to "02:00").
   if (axisEnd < axisStart && typeof options.end !== "number") axisEnd += MINUTES_PER_DAY;
   if (!(axisEnd > axisStart)) throw new RangeError("end must be after start");
@@ -132,7 +139,7 @@ export function computeLayout(
       skipped.push({ itemId: item.id, reason: "unknown-column" });
       return;
     }
-    const [s, e] = normalizeItemMinutes(item, axisStart, axisEnd);
+    const [s, e] = normalizeItemMinutes(item, axisStart, axisEnd, parseTime);
     let placed = addSpan(item, inputIndex, item.column, columnIndex, s, e, false);
     // The part after midnight also shows in the next day's column, as far as that column's axis reaches.
     if (e > MINUTES_PER_DAY) {

@@ -74,6 +74,9 @@ const columns = [
 | `nextDayColumn` | `(id) => string \| false` | Next group, same position | Target column for overnight carry-over (`undefined` uses default)         |
 | `now`           | `TimeInput \| null`       | —                         | Highlights the row containing this time                                   |
 | `nowIndicator`  | `"row" \| "line"`         | `"row"`                   | Highlights row background (`"row"`) or draws proportional line (`"line"`) |
+| `timeAdapter`   | `TimeAdapter`             | `defaultTimeAdapter`      | Parses time inputs and formats built-in time labels and ranges.           |
+
+For members and recipes, see [Time formatting and `TimeAdapter`](#time-formatting-and-timeadapter).
 
 ### Rendering and cell styling
 
@@ -130,17 +133,17 @@ const columns = [
 
 ### Virtualization and accessibility
 
-| Prop                  | Type                         | Default                    | Description                                                                        |
-| --------------------- | ---------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
-| `virtualize`          | `"auto" \| boolean`          | `"auto"`                   | Render only rows and columns near the viewport                                     |
-| `virtualizeThreshold` | `number`                     | `1500`                     | Body cell count at which `"auto"` enables virtualization                           |
-| `findInPage`          | `boolean`                    | `true`                     | Keep `Ctrl+F` working for unrendered rows and columns                              |
-| `getItemText`         | `(item) => string`           | `item.title` or `item.id`  | Searchable text used for off-screen find in page                                   |
-| `messages`            | `Partial<TimetableMessages>` | `enMessages`               | Built-in or partial i18n message bundle (`enMessages`, `koMessages`, `jaMessages`) |
-| `getDragMessage`      | `(message) => string`        | `messages.dragMessage`     | Screen-reader announcements for keyboard editing                                   |
-| `getCellLabel`        | `(cell, column) => string`   | groups, label, `HH:mm`     | Accessible name for empty-cell buttons                                             |
-| `timeColumnLabel`     | `string`                     | `messages.timeColumnLabel` | Screen-reader label for the top-left corner header                                 |
-| `aria-label`          | `string`                     | `messages.tableLabel`      | Accessible name of the table                                                       |
+| Prop                  | Type                         | Default                    | Description                                                                                      |
+| --------------------- | ---------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `virtualize`          | `"auto" \| boolean`          | `"auto"`                   | Render only rows and columns near the viewport                                                   |
+| `virtualizeThreshold` | `number`                     | `1500`                     | Body cell count at which `"auto"` enables virtualization                                         |
+| `findInPage`          | `boolean`                    | `true`                     | Keep `Ctrl+F` working for unrendered rows and columns                                            |
+| `getItemText`         | `(item) => string`           | `item.title` or `item.id`  | Searchable text used for off-screen find in page                                                 |
+| `messages`            | `Partial<TimetableMessages>` | `enMessages`               | Built-in or partial i18n message bundle (`enMessages`, `koMessages`, `jaMessages`, `arMessages`) |
+| `getDragMessage`      | `(message) => string`        | `messages.dragMessage`     | Screen-reader announcements for keyboard editing                                                 |
+| `getCellLabel`        | `(cell, column) => string`   | groups, label, time        | Accessible name for empty-cell buttons                                                           |
+| `timeColumnLabel`     | `string`                     | `messages.timeColumnLabel` | Screen-reader label for the top-left corner header                                               |
+| `aria-label`          | `string`                     | `messages.tableLabel`      | Accessible name of the table                                                                     |
 
 ## Keyboard and screen readers
 
@@ -176,7 +179,7 @@ Without click or edit handlers the table renders as `role="table"`. Passing `onI
 - Group headers expose `aria-colspan` and `aria-rowspan` so cells stay properly associated even when virtualized.
 - The `now` row's time label and body cells carry `aria-current="time"`.
 - In virtualized tables, the focused row and column remain rendered and scroll into view automatically.
-- Each keyboard edit step, pinned-band move, column resize/reorder, and refusal reason announces through a live region. Pass `messages={koMessages}` / `messages={jaMessages}` / `messages={enMessages}` (or a partial `TimetableMessages` override) to localize every built-in label and live-region announcement at once; explicit props such as `aria-label`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, and `getDragMessage` take precedence.
+- Each keyboard edit step, pinned-band move, column resize/reorder, and refusal reason announces through a live region. Pass `messages={koMessages}` / `messages={jaMessages}` / `messages={arMessages}` / `messages={enMessages}` (or a partial `TimetableMessages` override) to localize every built-in label and live-region announcement at once; explicit props such as `aria-label`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, and `getDragMessage` take precedence.
 - Inside `dir="rtl"`, arrow keys, layout direction, and virtualization offsets mirror automatically.
 
 ## Moving and resizing items
@@ -293,6 +296,112 @@ const apply = (e: ItemChangeEvent<Booking>) => {
 
 `minutesToDate` computes wall-clock minutes from midnight, keeping displayed times stable across DST transitions (whereas `addMinutes` adds elapsed time and can drift by an hour). Neither dayjs nor date-fns is a package dependency.
 
+## Time formatting and `TimeAdapter`
+
+Pass `timeAdapter` to change how times are written and read. The library adds no runtime dependency; without the prop, times are shown as `HH:mm`.
+
+| Member            | Signature                                              | Default                                  |
+| ----------------- | ------------------------------------------------------ | ---------------------------------------- |
+| `formatTime`      | `(minutes: number) => string`                          | required                                 |
+| `formatTimeRange` | `(startMinutes: number, endMinutes: number) => string` | two `formatTime` results with an en dash |
+| `parseTime`       | `(input: TimeInput) => number`                         | `toMinutes`                              |
+
+- `minutes` counts from 00:00 and can be `1440` or more on an axis past midnight, so wrap it with `splitMinutes`.
+- The adapter applies to time-axis labels, empty-cell `aria-label`, the screen-reader time range on cards, collapsed range headers and toggles, drag, resize, pinned-top scheduling, external drop and range selection previews, keyboard drag announcements, and hidden find-in-page text of virtualized rows. `renderTime`, `renderCollapsedRange`, and `getCellLabel` still take precedence for what they render.
+- A custom `parseTime` also drives layout, `backgroundRanges`, `now`, and `scrollToTime`. Move and resize events report plain numbers, so it must keep accepting `number` input.
+- Create the adapter outside the component (or memoize it) so its reference stays stable.
+- `resolveTimeAdapter(adapter?)` returns a `ResolvedTimeAdapter` with all three methods filled in, or `defaultTimeAdapter` when there is no adapter.
+
+`createIntlTimeAdapter(locale?, options?)` is backed by `Intl.DateTimeFormat` and shows wall-clock time in any host time zone. `IntlTimeAdapterOptions`: `hour12`, `hourCycle`, `numberingSystem`, `hour` and `minute` (`"numeric" | "2-digit"`, default `"2-digit"`), and `rangeSeparator`. Ranges over midnight or a full day (including `24:00` ends) are formatted as two times joined by a dash.
+
+### Recipes
+
+The date libraries below are your app's dependencies, not the package's. Each recipe formats on a fixed date, so daylight saving time never shifts a label.
+
+#### `Intl.DateTimeFormat`
+
+```tsx
+import { createIntlTimeAdapter, ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+
+const timeAdapter = createIntlTimeAdapter("en-US", { hour12: true });
+
+<ElasticTimetable items={items} columns={columns} start="09:00" end="18:00" step={30} timeAdapter={timeAdapter} />;
+```
+
+#### dayjs
+
+```ts
+import { splitMinutes, type TimeAdapter } from "@blueheart0/elastic-timetable-react";
+import dayjs from "dayjs";
+
+const timeAdapter: TimeAdapter = {
+  formatTime: (minutes) => {
+    const { hour, minute } = splitMinutes(minutes);
+    return dayjs(new Date(2000, 0, 1, hour, minute)).format("h:mm A");
+  },
+};
+```
+
+#### date-fns
+
+```ts
+import { splitMinutes, type TimeAdapter } from "@blueheart0/elastic-timetable-react";
+import { format } from "date-fns";
+
+const timeAdapter: TimeAdapter = {
+  formatTime: (minutes) => {
+    const { hour, minute } = splitMinutes(minutes);
+    return format(new Date(2000, 0, 1, hour, minute), "h:mm a");
+  },
+};
+```
+
+#### Luxon
+
+```ts
+import { splitMinutes, type TimeAdapter } from "@blueheart0/elastic-timetable-react";
+import { DateTime } from "luxon";
+
+const timeAdapter: TimeAdapter = {
+  formatTime: (minutes) =>
+    DateTime.fromObject({ year: 2000, month: 1, day: 1, ...splitMinutes(minutes) }, { zone: "utc" }).toFormat("h:mm a"),
+};
+```
+
+#### Temporal
+
+```ts
+import { splitMinutes, type TimeAdapter } from "@blueheart0/elastic-timetable-react";
+
+// Requires a runtime with Temporal, or a polyfill.
+const timeAdapter: TimeAdapter = {
+  formatTime: (minutes) =>
+    Temporal.PlainTime.from(splitMinutes(minutes)).toLocaleString("en-US", { hour: "numeric", minute: "2-digit" }),
+};
+```
+
+### Arabic and RTL
+
+Combine `dir="rtl"` (layout and arrow keys), `arMessages` (built-in labels and announcements), and an Arabic adapter (digits and day period).
+
+```tsx
+import { arMessages, createIntlTimeAdapter, ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+
+const timeAdapter = createIntlTimeAdapter("ar-SA", { numberingSystem: "arab" });
+
+<div dir="rtl">
+  <ElasticTimetable
+    items={items}
+    columns={columns}
+    start="09:00"
+    end="18:00"
+    step={30}
+    timeAdapter={timeAdapter}
+    messages={arMessages}
+  />
+</div>;
+```
+
 ## Large tables and theming summary
 
 - **Automatic 2D virtualization:** From `1,500` body cells upward, only nearby rows and columns render via CSS Grid while keeping off-screen items searchable with `Ctrl+F` (`hidden="until-found"`, disable virtualization with `virtualize={false}`). See [Rendering performance](./performance.md).
@@ -337,7 +446,8 @@ for (const p of layout.placements) {
 
 ### Exported TypeScript types
 
-- **Core (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`.
+- **Core (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`, `TimeAdapter`, `ResolvedTimeAdapter`, `IntlTimeAdapterOptions`.
+- **Time and message helpers (`@blueheart0/elastic-timetable`)**: `createIntlTimeAdapter`, `resolveTimeAdapter`, `defaultTimeAdapter`, `enMessages`, `koMessages`, `jaMessages`, `arMessages`.
 - **Column resize & reorder helpers (`@blueheart0/elastic-timetable`)**: `DEFAULT_COLUMN_RESIZE_MIN`, `DEFAULT_COLUMN_RESIZE_STEP`, `DEFAULT_COLUMN_RESIZE_LARGE_STEP`, `clampColumnWidth`, `computeResizedWidth`, `applyColumnResize`, `findReorderableSiblings`, `computeColumnReorderTarget`, `buildColumnReorder`, `applyColumnReorder`, `resolveColumnDropResult`.
 - **Selection, batch & overlap helpers (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.
 - **Range helpers (`@blueheart0/elastic-timetable`)**: `collapsedRangeKey`, `resolveBackgroundRanges`, `composeCellDisabled`, `computeCollapsedRanges`, `defaultCollapsedRangeLabel`, `computeNowIndicator`.

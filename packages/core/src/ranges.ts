@@ -93,6 +93,7 @@ export const collapsedRangeKey = (rowStart: number, rowEnd: number): string => `
 export function resolveBackgroundRanges(
   ranges: readonly BackgroundRange[] | undefined,
   layout: TimetableLayout,
+  parseTime: (input: TimeInput) => number = toMinutes,
 ): ResolvedBackgroundRanges {
   const bands: BackgroundBandPlacement[] = [];
   const disabledCellReasons = new Map<string, string | true>();
@@ -109,8 +110,8 @@ export function resolveBackgroundRanges(
   const colById = new Map(layout.columns.map((c) => [c.id, c]));
 
   for (const [index, range] of ranges.entries()) {
-    let s = toMinutes(range.start);
-    let e = toMinutes(range.end);
+    let s = parseTime(range.start);
+    let e = parseTime(range.end);
     if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
       s += MINUTES_PER_DAY;
       e += MINUTES_PER_DAY;
@@ -331,8 +332,13 @@ export function computeCollapsedRanges(
 }
 
 /** Default toggle label for a collapsed empty or background time range. */
-export function defaultCollapsedRangeLabel(range: CollapsedRangeSummary): string {
-  const span = `${formatMinutes(range.start)}–${formatMinutes(range.end)}`;
+export function defaultCollapsedRangeLabel(
+  range: CollapsedRangeSummary,
+  formatTimeRange?: (startMinutes: number, endMinutes: number) => string,
+): string {
+  const span = formatTimeRange
+    ? formatTimeRange(range.start, range.end)
+    : `${formatMinutes(range.start)}–${formatMinutes(range.end)}`;
   if (range.label) return `${span} · ${range.label}`;
   return `${span} · ${range.rowCount} ${range.rowCount === 1 ? "empty slot" : "empty slots"}`;
 }
@@ -341,12 +347,13 @@ export function defaultCollapsedRangeLabel(range: CollapsedRangeSummary): string
 export function computeNowIndicator(
   rows: readonly Row[],
   now: TimeInput | null | undefined,
+  parseTime: (input: TimeInput) => number = toMinutes,
 ): NowIndicatorPosition | null {
   if (now == null) return null;
-  const row = findRowForTime(rows, now);
+  const row = findRowForTime(rows, now, parseTime);
   if (row < 0) return null;
   const target = rows[row] as Row;
-  let minutes = toMinutes(now);
+  let minutes = parseTime(now);
   if (minutes < target.start) minutes += MINUTES_PER_DAY;
   const duration = target.end - target.start;
   const rawOffset = duration > 0 ? (minutes - target.start) / duration : 0;

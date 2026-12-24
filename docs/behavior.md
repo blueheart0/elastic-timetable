@@ -2,7 +2,7 @@
 
 [한국어](./behavior.ko.md)
 
-This page defines the layout contract of `@blueheart0/elastic-timetable`. Each rule has an ID (`R1`–`V13`) shared with tests and Storybook stories; breaking any rule is treated as a breaking change.
+This page defines the layout contract of `@blueheart0/elastic-timetable`. Each rule has an ID (`R1`–`V17`) shared with tests and Storybook stories; breaking any rule is treated as a breaking change.
 
 > **Core principles**
 > - **Elastic row height:** Every column in a row shares the line count of its busiest cell so timestamps stay aligned.
@@ -79,7 +79,7 @@ This page defines the layout contract of `@blueheart0/elastic-timetable`. Each r
 | **I1** | Unique item IDs  | Duplicate item `id` values throw an error.                                                                                                                                                                              |
 | **I2** | Finite `order`   | `NaN` or infinite `order` throws `RangeError`.                                                                                                                                                                          |
 
-## Rendering contract (V1–V16)
+## Rendering contract (V1–V17)
 
 See [component API](./api.md) and [Customizing styles](./customizing.md) for props, shortcuts, ref methods, and CSS classes.
 
@@ -101,6 +101,7 @@ See [component API](./api.md) and [Customizing styles](./customizing.md) for pro
 | **V14** | Pinned columns & footer       | `ColumnDef.pinned` (`"start"` / `"end"`) renders sticky column headers, pinned-top cells, body cells, duration bars, and footer cells with edge shadows (mirrored in RTL), keeps pinned columns mounted during horizontal virtualization, omits pinned columns from find-in-page placeholders on rendered rows, and adjusts `scrollToColumn` around pinned widths. `ColumnHeaderMeta` adds `totalMinutes` (visible-axis sum) and `occupancy` (`0`–`1` occupied-row ratio; mean across group descendants) identical across `"start"` and `"repeat"` modes. `renderColumnFooter` (Vue `#column-footer`, Svelte `columnFooter` snippet) and `columnFooterLabel` render a sticky bottom `.et-row--footer` row, add `1` to `aria-rowcount`, and subtract footer height in `scrollToRow`.     |
 | **V15** | Column resize & reorder       | `resizableColumns` + `onColumnResize` adds a `role="separator"` trailing resize handle (`.et-col-resize-handle`) to leaf headers supporting pointer drag and `ArrowLeft`/`ArrowRight` (`Shift` for larger steps, `Escape` to cancel, RTL-mirrored, clamped to `minWidth` or `48px`), updating grid track widths live without mutating `columns` (`applyColumnResize`). `onColumnReorder` (with optional `canReorderColumn` guard) enables leaf header drag and `Alt+ArrowLeft`/`ArrowRight` sibling reordering within the same parent group and pin section (`start`/`none`/`end`), showing `.et-col-drop-line--start`/`--end`/`--refused`, suppressing accidental `onHeaderClick` after drag, and emitting `ColumnReorderEvent` (`applyColumnReorder`).                                |
 | **V16** | List positions & i18n presets | Stacked body cards and pinned-top cards inside each cell are grouped in `<div role="list" class="et-card-list">` with each card wrapped in `<div role="listitem" class="et-card-item" aria-posinset="…" aria-setsize="…">` (1-based index and cell count), keeping `<button>` roles and `axe-core` compliance intact. Passing `messages` (or built-in `enMessages`, `koMessages`, `jaMessages`, resolved via `resolveMessages`) localizes `tableLabel`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, `hiddenBarsLabel`, `collapsedRangeLabel`, `resizeColumnLabel`, `batchItemsCount`, and live-region drag/pinned/column announcements; explicit props (`aria-label`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, `getDragMessage`) always take precedence. |
+| **V17** | Time adapter & Arabic preset  | `timeAdapter` (`TimeAdapter`: `formatTime`, optional `formatTimeRange` and `parseTime`) formats every time the component shows: axis labels, empty-cell names, card screen-reader ranges, collapsed ranges, drag, resize, pinned-top, external drop and range previews, keyboard drag announcements, and hidden find-in-page text. An injected `parseTime` is used consistently by layout, `backgroundRanges`, `now`, and `scrollToTime`. Without an adapter, times are `HH:mm`. `createIntlTimeAdapter` builds a wall-clock adapter on `Intl.DateTimeFormat` that is safe across midnight and `24:00`; `arMessages` with `dir="rtl"` and an `ar-SA` adapter gives an Arabic table.                                                                                                     |
 
 ## Verifying rules with tests
 

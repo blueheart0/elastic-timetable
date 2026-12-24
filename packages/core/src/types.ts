@@ -64,6 +64,8 @@ export interface LayoutOptions {
   readonly end: TimeInput;
   /** Row size in minutes, e.g. `10`. */
   readonly step: number;
+  /** Converts item and axis times to minutes since 00:00. Defaults to `toMinutes`. */
+  readonly parseTime?: (input: TimeInput) => number;
   /** Defaults to `"start"`. */
   readonly mode?: SpanMode;
   /** Minimum number of lines per row, so empty rows keep a height. Defaults to `1`. */

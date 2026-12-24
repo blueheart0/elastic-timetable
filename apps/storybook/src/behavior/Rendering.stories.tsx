@@ -1,11 +1,16 @@
 import {
   applyColumnResize,
+  arMessages,
   type ColumnDef,
+  createIntlTimeAdapter,
   enMessages,
   formatMinutes,
   jaMessages,
   koMessages,
   type PinnedTopItem,
+  splitMinutes,
+  type TimeAdapter,
+  type TimetableMessages,
 } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -322,4 +327,103 @@ function A11yAndMessagesDemo() {
 export const V16A11yAndMessages: Story = {
   name: "V16 · aria-posinset/aria-setsize & i18n presets",
   render: () => <A11yAndMessagesDemo />,
+};
+
+/** A hand-written adapter: any object with `formatTime` works, with no library at all. */
+const customTimeAdapter: TimeAdapter = {
+  formatTime: (minutes) => {
+    const { hour, minute } = splitMinutes(minutes);
+    return `${hour}h${String(minute).padStart(2, "0")}`;
+  },
+  formatTimeRange: (start, end) => `${customTimeAdapter.formatTime(start)} → ${customTimeAdapter.formatTime(end)}`,
+};
+
+// Adapters are created once, outside the component, so their references stay stable between renders.
+const TIME_PRESETS = {
+  en: {
+    label: "en-US · 12h",
+    adapter: createIntlTimeAdapter("en-US", { hour12: true }),
+    messages: enMessages,
+    dir: "ltr",
+  },
+  ko: { label: "ko-KR", adapter: createIntlTimeAdapter("ko-KR"), messages: koMessages, dir: "ltr" },
+  ar: {
+    label: "ar-SA · RTL",
+    adapter: createIntlTimeAdapter("ar-SA", { numberingSystem: "arab" }),
+    messages: arMessages,
+    dir: "rtl",
+  },
+  custom: { label: "custom DI", adapter: customTimeAdapter, messages: enMessages, dir: "ltr" },
+} as const satisfies Record<
+  string,
+  { label: string; adapter: TimeAdapter; messages: TimetableMessages; dir: "ltr" | "rtl" }
+>;
+
+type TimePreset = keyof typeof TIME_PRESETS;
+
+function TimeAdapterDemo() {
+  const [preset, setPreset] = useState<TimePreset>(() =>
+    typeof document !== "undefined" && document.documentElement.dataset.locale === "ko" ? "ko" : "en",
+  );
+  const [demoItems, setDemoItems] = useState<TitledItem[]>([
+    item("t1", "A", "09:00", "10:00", "Kim · Consult", 0),
+    item("t2", "A", "09:00", "09:30", "Lee · Intake", 1),
+    item("t3", "B", "13:00", "14:00", "Choi · Review"),
+  ]);
+  const { adapter, messages, dir } = TIME_PRESETS[preset];
+  return (
+    <div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8, alignItems: "center", fontSize: 13 }}>
+        <span>timeAdapter:</span>
+        {(Object.keys(TIME_PRESETS) as TimePreset[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={preset === key}
+            onClick={() => setPreset(key)}
+            style={{
+              padding: "3px 10px",
+              borderRadius: 6,
+              border: "1px solid #cbd5e1",
+              background: preset === key ? "#1e293b" : "transparent",
+              color: preset === key ? "#ffffff" : "inherit",
+              cursor: "pointer",
+            }}
+          >
+            {TIME_PRESETS[key].label}
+          </button>
+        ))}
+      </div>
+      <div dir={dir}>
+        <Example<TitledItem>
+          note={{
+            en: "timeAdapter formats the time axis, accessible names, collapsed ranges, drag previews and announcements. Switch between Intl adapters (12-hour, Korean, Arabic digits with arMessages and RTL) and a hand-written adapter.",
+            ko: "timeAdapter는 시간축, 접근성 이름, 접힌 구간, 드래그 미리보기와 안내 문구의 시간 표기를 바꿉니다. Intl 어댑터(12시간제, 한국어, arMessages와 RTL을 조합한 아랍 숫자)와 직접 작성한 어댑터를 전환해 보세요.",
+          }}
+          columns={plainColumns("A", "B")}
+          items={demoItems}
+          start="09:00"
+          end="15:00"
+          step={30}
+          collapseEmptyRanges
+          timeAdapter={adapter}
+          messages={messages}
+          onItemClick={() => {}}
+          onCellClick={() => {}}
+          onItemMove={(event) =>
+            setDemoItems((list) =>
+              list.map((it) =>
+                it.id === event.item.id ? { ...it, column: event.column, start: event.start, end: event.end } : it,
+              ),
+            )
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+export const V17TimeAdapterAndArabicRtl: Story = {
+  name: "V17 · TimeAdapter injection & Arabic RTL",
+  render: () => <TimeAdapterDemo />,
 };

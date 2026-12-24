@@ -33,7 +33,7 @@ import {
   collectBatchMembers,
 } from "../selection.js";
 import { toMinutes } from "../time.js";
-import type { CardPlacement, TimetableItem, TimetableLayout } from "../types.js";
+import type { CardPlacement, TimeInput, TimetableItem, TimetableLayout } from "../types.js";
 import type { EditSession, ReorderPreview } from "../view.js";
 import { clippingAncestors, stickyTopHeight } from "./scroll.js";
 
@@ -83,6 +83,8 @@ export interface ItemEditOptions<T extends TimetableItem> {
   readonly canDropItems?: ((event: BatchItemMoveEvent<T>, outOfBounds: boolean) => DropResult) | undefined;
   readonly getDragMessage: ((message: DragMessage<T>) => string) | undefined;
   readonly getItemText: (item: T) => string;
+  readonly formatTimeRange?: ((start: number, end: number) => string) | undefined;
+  readonly parseTime?: ((input: TimeInput) => number) | undefined;
   /** The item has a click handler: then Enter clicks and only Space picks it up. */
   readonly hasItemClick: boolean;
   readonly onItemContextMenu: ((item: T, placement: CardPlacement, info: ItemActionInfo) => void) | undefined;
@@ -197,6 +199,7 @@ export function createItemEditController<T extends TimetableItem>(
       ...(s.reason === undefined ? {} : { reason: s.reason }),
       column,
       label: opts.getItemText(s.item),
+      ...(opts.formatTimeRange === undefined ? {} : { formatTimeRange: opts.formatTimeRange }),
     };
     return (opts.getDragMessage ?? defaultDragMessage)(m);
   };
@@ -278,7 +281,14 @@ export function createItemEditController<T extends TimetableItem>(
     base: Pick<EditSession<T>, "kind" | "edge" | "via" | "item" | "placement" | "target" | "batchMembers">,
     columnIndex: number,
   ): EditSession<T> => {
-    const moveToPinnedTop = buildMoveToPinnedTop(opts.layout, base.item, base.placement, columnIndex, base.via);
+    const moveToPinnedTop = buildMoveToPinnedTop(
+      opts.layout,
+      base.item,
+      base.placement,
+      columnIndex,
+      base.via,
+      opts.parseTime,
+    );
     const res =
       moveToPinnedTop === null ? { allowed: false } : normalizeDropResult(opts.canMoveToPinnedTop?.(moveToPinnedTop));
     return {
@@ -327,6 +337,7 @@ export function createItemEditController<T extends TimetableItem>(
         batchMembers,
         target,
         base.via,
+        opts.parseTime,
       );
       const res =
         built === null ? { allowed: true } : normalizeDropResult(opts.canDropItems?.(built.event, built.outOfBounds));
@@ -348,7 +359,16 @@ export function createItemEditController<T extends TimetableItem>(
       };
     }
     const edge = base.kind === "resize" ? (base.edge ?? "end") : undefined;
-    const change = buildChange(opts.layout, base.item, base.placement, base.kind, target, base.via, edge);
+    const change = buildChange(
+      opts.layout,
+      base.item,
+      base.placement,
+      base.kind,
+      target,
+      base.via,
+      edge,
+      opts.parseTime,
+    );
     const res = change === null ? { allowed: true } : normalizeDropResult(opts.canDropItem?.(change));
     return {
       kind: base.kind,
@@ -873,6 +893,7 @@ export function createItemEditController<T extends TimetableItem>(
                   current.kind,
                   current.target.row + action.rows,
                   current.edge,
+                  opts.parseTime,
                 ),
                 column: Math.min(opts.layout.columns.length - 1, Math.max(0, current.target.column + colDelta)),
               };
@@ -1080,22 +1101,23 @@ export function createItemEditController<T extends TimetableItem>(
           opts.onItemsMove !== undefined ||
           opts.onItemReorder !== undefined ||
           (opts.hasPinnedTop === true && opts.onItemMoveToPinnedTop !== undefined);
+    const parseTime = opts.parseTime ?? toMinutes;
     const batchChanged =
       current.batchMembers?.some((member) => {
         const next = opts.itemById.get(member.item.id);
         return (
           !next ||
           next.column !== member.item.column ||
-          toMinutes(next.start) !== toMinutes(member.item.start) ||
-          toMinutes(next.end) !== toMinutes(member.item.end) ||
+          parseTime(next.start) !== parseTime(member.item.start) ||
+          parseTime(next.end) !== parseTime(member.item.end) ||
           next.order !== member.item.order
         );
       }) ?? false;
     if (
       !latest ||
       latest.column !== current.item.column ||
-      toMinutes(latest.start) !== toMinutes(current.item.start) ||
-      toMinutes(latest.end) !== toMinutes(current.item.end) ||
+      parseTime(latest.start) !== parseTime(current.item.start) ||
+      parseTime(latest.end) !== parseTime(current.item.end) ||
       latest.order !== current.item.order ||
       !placed ||
       !active ||

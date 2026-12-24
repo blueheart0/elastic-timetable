@@ -6,7 +6,6 @@ import {
   type CollapsedRangeSummary,
   type ColumnDef,
   type ColumnHeaderMeta,
-  type ColumnPin,
   type ColumnReorderEvent,
   type ColumnResizeEvent,
   collapsedRangeKey,
@@ -22,7 +21,6 @@ import {
   type ElasticTimetableHandle,
   type ExternalDropEvent,
   findReorderableSiblings,
-  formatMinutes,
   groupPinnedTopItems,
   type HeaderActionInfo,
   type HeaderCell,
@@ -42,10 +40,12 @@ import {
   type Row,
   resolveBackgroundRanges,
   resolveMessages,
+  resolveTimeAdapter,
   type ScheduleFromPinnedTopEvent,
   type ScrollToOptions,
   type SelectionChangeEvent,
   type SpanMode,
+  type TimeAdapter,
   type TimeInput,
   type TimetableItem,
   type TimetableMessages,
@@ -160,6 +160,8 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly canMovePinnedTopItem?: (event: PinnedTopMoveEvent<P>) => DropResult;
   /** Highlights the row containing this time. Pass `null` to disable. */
   readonly now?: TimeInput | null;
+  /** Formats and parses timetable times. */
+  readonly timeAdapter?: TimeAdapter;
   /** Visual style of `now`: highlight the row background (`"row"`, default) or draw a proportional line (`"line"`). */
   readonly nowIndicator?: NowIndicatorMode;
   /** Highlights all cards and duration bars belonging to this item id (controlled active state). */
@@ -232,7 +234,6 @@ const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<
   defaultGetItemText(item);
 const defaultRenderPinnedTopItem = <P extends PinnedTopItem>({ item }: RenderPinnedTopItemContext<P>): VNodeChild =>
   defaultGetItemText(item);
-const defaultRenderTime = (row: Row): VNodeChild => formatMinutes(row.start);
 const defaultRenderColumnHeader = (
   cell: HeaderCell,
   meta: ColumnHeaderMeta,
@@ -303,6 +304,7 @@ const ElasticTimetableImpl = defineComponent({
       type: Function as PropType<LayoutOptions["nextDayColumn"]>,
       default: undefined,
     },
+    timeAdapter: { type: Object as PropType<TimeAdapter>, default: undefined },
     now: { type: [String, Number, Date, Object] as PropType<TimeInput | null>, default: undefined },
     nowIndicator: { type: String as PropType<NowIndicatorMode>, default: "row" },
     activeItemId: { type: String as PropType<string | null>, default: undefined },
@@ -323,7 +325,7 @@ const ElasticTimetableImpl = defineComponent({
       type: Function as PropType<(cell: CellInfo, column: LeafColumn) => boolean>,
       default: undefined,
     },
-    renderTime: { type: Function as PropType<(row: Row) => VNodeChild>, default: defaultRenderTime },
+    renderTime: { type: Function as PropType<(row: Row) => VNodeChild>, default: undefined },
     renderColumnHeader: {
       type: Function as PropType<(cell: HeaderCell, meta: ColumnHeaderMeta) => VNodeChild>,
       default: undefined,
@@ -386,7 +388,7 @@ const ElasticTimetableImpl = defineComponent({
     },
     getCellLabel: {
       type: Function as PropType<(cell: CellInfo, column: LeafColumn) => string>,
-      default: defaultGetCellLabel,
+      default: undefined,
     },
     timeColumnLabel: { type: String, default: undefined },
     messages: { type: Object as PropType<Partial<TimetableMessages>>, default: undefined },
@@ -452,6 +454,7 @@ const ElasticTimetableImpl = defineComponent({
     const probeRef = shallowRef<HTMLDivElement | null>(null);
     const cornerRef = shallowRef<HTMLDivElement | null>(null);
     const dropAnchorRef = shallowRef<HTMLSpanElement | null>(null);
+    const resolvedTimeAdapter = computed(() => resolveTimeAdapter(props.timeAdapter));
     const resolvedMessages = computed(() => resolveMessages(props.messages));
 
     const layout = computed(() =>
@@ -461,6 +464,7 @@ const ElasticTimetableImpl = defineComponent({
         step: props.step,
         mode: props.mode,
         minLines: props.minLines,
+        parseTime: resolvedTimeAdapter.value.parseTime,
         ...(props.maxBarLanes === undefined ? {} : { maxBarLanes: props.maxBarLanes }),
         ...(props.nextDayColumn === undefined ? {} : { nextDayColumn: props.nextDayColumn }),
       }),
@@ -472,9 +476,13 @@ const ElasticTimetableImpl = defineComponent({
     );
     const pinnedItemById = computed(() => new Map((props.pinnedTopItems ?? []).map((item) => [item.id, item])));
     const itemById = computed(() => new Map(props.items.map((item) => [item.id, item])));
-    const nowInfo = computed(() => computeNowIndicator(layout.value.rows, props.now));
+    const nowInfo = computed(() =>
+      computeNowIndicator(layout.value.rows, props.now, resolvedTimeAdapter.value.parseTime),
+    );
     const nowRow = computed(() => nowInfo.value?.row ?? -1);
-    const resolvedRanges = computed(() => resolveBackgroundRanges(props.backgroundRanges, layout.value));
+    const resolvedRanges = computed(() =>
+      resolveBackgroundRanges(props.backgroundRanges, layout.value, resolvedTimeAdapter.value.parseTime),
+    );
     const disabledComposition = computed(() =>
       composeCellDisabled(props.isCellDisabled, resolvedRanges.value.disabledCellReasons),
     );
@@ -532,6 +540,7 @@ const ElasticTimetableImpl = defineComponent({
       step: props.step,
       mode: props.mode,
       minLines: props.minLines,
+      parseTime: resolvedTimeAdapter.value.parseTime,
       ...(props.maxBarLanes === undefined ? {} : { maxBarLanes: props.maxBarLanes }),
       ...(props.nextDayColumn === undefined ? {} : { nextDayColumn: props.nextDayColumn }),
       isCellDisabled: disabledComposition.value.isCellDisabled,
@@ -620,6 +629,8 @@ const ElasticTimetableImpl = defineComponent({
       canDropItem: guardedCanDrop,
       canDropItems: guardedCanDropItems,
       getDragMessage: props.getDragMessage ?? resolvedMessages.value.dragMessage,
+      formatTimeRange: resolvedTimeAdapter.value.formatTimeRange,
+      parseTime: resolvedTimeAdapter.value.parseTime,
       getItemText: props.getItemText,
       hasItemClick: props.onItemClick !== undefined || props.onSelectionChange !== undefined,
       onItemContextMenu: props.onItemContextMenu,
@@ -918,7 +929,7 @@ const ElasticTimetableImpl = defineComponent({
         return true;
       },
       scrollToTime: (time, options) => {
-        const rawRow = findRowForTime(layout.value.rows, time);
+        const rawRow = findRowForTime(layout.value.rows, time, resolvedTimeAdapter.value.parseTime);
         return rawRow >= 0 ? scrollToRow(collapsed.value.ownerByRow.get(rawRow) ?? rawRow, options) : false;
       },
       scrollToNow: (options) => (nowRow.value >= 0 ? scrollToRow(nowRow.value, options) : false),
@@ -1171,7 +1182,8 @@ const ElasticTimetableImpl = defineComponent({
       const curMessages = resolvedMessages.value;
       const effectiveTimeColumnLabel = props.timeColumnLabel ?? curMessages.timeColumnLabel;
       const effectivePinnedTopLabel = props.pinnedTopLabel ?? curMessages.pinnedTopLabel;
-      const drag = computeDragPreview(session, layoutOptions.value, curMessages.batchItemsCount);
+      const { formatTime, formatTimeRange, parseTime } = resolvedTimeAdapter.value;
+      const drag = computeDragPreview(session, layoutOptions.value, curMessages.batchItemsCount, formatTimeRange);
       const pinned = session ? session.placement : null;
       const curRange = rangeSession.value;
       const curExternal = externalDrag.value;
@@ -1203,8 +1215,13 @@ const ElasticTimetableImpl = defineComponent({
       const renderCollapsed = (summary: CollapsedRangeSummary) =>
         collapsedSlot
           ? collapsedSlot({ range: summary })
-          : (props.renderCollapsedRange ?? curMessages.collapsedRangeLabel)(summary);
-      const renderRowTime = (row: Row) => (slots.time ? slots.time({ row }) : props.renderTime(row));
+          : props.renderCollapsedRange
+            ? props.renderCollapsedRange(summary)
+            : curMessages.collapsedRangeLabel(summary, formatTimeRange);
+      const renderRowTime = (row: Row) =>
+        slots.time ? slots.time({ row }) : props.renderTime ? props.renderTime(row) : formatTime(row.start);
+      const getCellLabel =
+        props.getCellLabel ?? ((cell: CellInfo, column: LeafColumn) => defaultGetCellLabel(cell, column, formatTime));
       const renderCardItem = (ctx: RenderItemContext<TimetableItem>) =>
         slots.item ? slots.item(ctx) : props.renderItem(ctx);
 
@@ -1255,7 +1272,7 @@ const ElasticTimetableImpl = defineComponent({
                   "aria-colindex": isVirtual ? 1 : undefined,
                   style: { gridRow, gridColumn: 1 },
                 },
-                `${formatMinutes(summary.start)}–${formatMinutes(summary.end)}`,
+                formatTimeRange(summary.start, summary.end),
               ),
               h(
                 "div",
@@ -1370,7 +1387,7 @@ const ElasticTimetableImpl = defineComponent({
               h("button", {
                 type: "button",
                 class: "et-cell-hit",
-                "aria-label": props.getCellLabel(info, column),
+                "aria-label": getCellLabel(info, column),
                 "aria-disabled": disabled ? "true" : undefined,
                 tabindex: tabIndexOf(0),
                 "data-et-pos": positionKey(row.index, c, 0),
@@ -1417,7 +1434,7 @@ const ElasticTimetableImpl = defineComponent({
             if (draggingIds.has(placement.itemId)) classes.push("et-card--dragging");
 
             const content: VNodeChild[] = [
-              h("span", { class: "et-sr-only" }, `${timeRange(item)} `),
+              h("span", { class: "et-sr-only" }, `${timeRange(item, formatTimeRange, parseTime)} `),
               renderCardItem({ item, placement }),
             ];
 
@@ -1701,7 +1718,7 @@ const ElasticTimetableImpl = defineComponent({
                 },
                 [
                   h("span", { ref: dropAnchorRef, class: "et-drop-label" }, [
-                    `${formatMinutes(curPinnedSession.schedule.start)}–${formatMinutes(curPinnedSession.schedule.end)}`,
+                    formatTimeRange(curPinnedSession.schedule.start, curPinnedSession.schedule.end),
                     !curPinnedSession.allowed && curPinnedSession.reason
                       ? h("span", { class: "et-drop-reason" }, ` · ${curPinnedSession.reason}`)
                       : null,
@@ -1726,7 +1743,7 @@ const ElasticTimetableImpl = defineComponent({
                 },
                 [
                   h("span", { class: "et-drop-label" }, [
-                    `${formatMinutes(curExternal.start)}–${formatMinutes(curExternal.end)}`,
+                    formatTimeRange(curExternal.start, curExternal.end),
                     !curExternal.allowed && curExternal.reason
                       ? h("span", { class: "et-drop-reason" }, ` · ${curExternal.reason}`)
                       : null,
@@ -1751,7 +1768,7 @@ const ElasticTimetableImpl = defineComponent({
                 },
                 [
                   h("span", { class: "et-select-label" }, [
-                    `${formatMinutes(curRange.start)}–${formatMinutes(curRange.end)}`,
+                    formatTimeRange(curRange.start, curRange.end),
                     !curRange.allowed && curRange.reason
                       ? h("span", { class: "et-drop-reason" }, ` · ${curRange.reason}`)
                       : null,
@@ -1785,7 +1802,7 @@ const ElasticTimetableImpl = defineComponent({
                   style: { gridRow: entry.gridRow },
                 },
                 [
-                  !entry.rendered ? h("div", { style: { gridColumn: 1 } }, formatMinutes(entry.row.start)) : null,
+                  !entry.rendered ? h("div", { style: { gridColumn: 1 } }, formatTime(entry.row.start)) : null,
                   ...entry.byColumn.map(([column, text]) =>
                     h("div", { key: column, style: { gridColumn: column + 2 } }, text),
                   ),

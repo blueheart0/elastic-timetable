@@ -5,8 +5,8 @@
 import { type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
 import type { MoveToPinnedTopEvent } from "./pinned.js";
 import type { BatchItemMoveEvent } from "./selection.js";
-import { formatMinutes } from "./time.js";
-import type { CardPlacement, LeafColumn, Placement, TimetableItem, TimetableLayout } from "./types.js";
+import { formatMinutes, toMinutes } from "./time.js";
+import type { CardPlacement, LeafColumn, Placement, TimeInput, TimetableItem, TimetableLayout } from "./types.js";
 
 export type EditKind = "move" | "resize";
 export type ResizeEdges = "end" | "start" | "both";
@@ -88,6 +88,8 @@ export interface DragMessage<T extends TimetableItem> {
   readonly column: LeafColumn | undefined;
   /** The item's text, for example its title. */
   readonly label: string;
+  /** Formats a time range in the announcement. Defaults to `"HH:mm–HH:mm"`. */
+  readonly formatTimeRange?: (startMinutes: number, endMinutes: number) => string;
 }
 
 /** A drop target: body row and leaf column (indices). */
@@ -109,8 +111,9 @@ export function buildChange<T extends TimetableItem>(
   target: DragTarget,
   via: InputVia,
   edge: ResizeEdge = "end",
+  parseTime: (input: TimeInput) => number = toMinutes,
 ): ItemChangeEvent<T> | null {
-  const span = itemSpan(layout, item);
+  const span = itemSpan(layout, item, parseTime);
   const previous = toItemTimes(span);
   let next = span;
   if (kind === "move") {
@@ -135,8 +138,9 @@ export function clampDragRow(
   kind: EditKind,
   row: number,
   edge: ResizeEdge = "end",
+  parseTime: (input: TimeInput) => number = toMinutes,
 ): number {
-  const span = itemSpan(layout, item);
+  const span = itemSpan(layout, item, parseTime);
   const axisStart = layout.rows[0]?.start ?? 0;
   if (kind === "move") {
     const moved = moveSpan(layout, span, row - placement.row);
@@ -282,11 +286,12 @@ export function applyItemReorder<T extends TimetableItem>(
   });
 }
 
-const range = (c: { readonly start: number; readonly end: number }) =>
-  `${formatMinutes(c.start)}–${formatMinutes(c.end)}`;
+const defaultRange = (start: number, end: number) => `${formatMinutes(start)}–${formatMinutes(end)}`;
 
 /** Default (English) text for {@link DragMessage}. Replace it with `getDragMessage` to translate. */
 export function defaultDragMessage<T extends TimetableItem>(m: DragMessage<T>): string {
+  const formatRange = m.formatTimeRange ?? defaultRange;
+  const range = (c: { readonly start: number; readonly end: number }) => formatRange(c.start, c.end);
   if (m.type === "instructions") {
     return "Press Space to pick up, arrow keys to move, Space or Enter to drop, Escape to cancel. Shift and Space resizes.";
   }

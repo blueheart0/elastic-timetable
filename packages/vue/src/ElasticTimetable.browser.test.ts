@@ -25,7 +25,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-vue";
 import { defineComponent, h, nextTick, ref } from "vue";
-import { ElasticTimetable } from "./ElasticTimetable.js";
+import {
+  arMessages,
+  createIntlTimeAdapter,
+  defaultTimeAdapter,
+  ElasticTimetable,
+  resolveTimeAdapter,
+  type TimeAdapter,
+} from "./index.js";
 
 interface Booking extends TimetableItem {
   readonly title: string;
@@ -1686,5 +1693,107 @@ describe("Vue ElasticTimetable in Chromium", () => {
     expect(document.querySelector(".et")?.getAttribute("aria-label")).toBe("カスタム");
     expect(document.querySelector(".et-corner")?.textContent).toBe("時刻");
     expect(document.querySelector(".et-pinned-label")?.textContent).toBe("終日");
+  });
+});
+
+describe("time adapters", () => {
+  it("localizes RTL time labels and ranges in Arabic and passes axe-core", async () => {
+    const timeAdapter = createIntlTimeAdapter("ar-SA", { numberingSystem: "arab", hourCycle: "h23" });
+    const { formatTimeRange } = resolveTimeAdapter(timeAdapter);
+    render(
+      defineComponent({
+        setup: () => () =>
+          h("main", [
+            h(ElasticTimetable, {
+              dir: "rtl",
+              items: [{ id: "localized", column: "a", start: "09:00", end: "09:30" }],
+              columns: columns,
+              start: "09:00",
+              end: "12:00",
+              step: 30,
+              collapseEmptyRanges: true,
+              messages: arMessages,
+              timeAdapter,
+            }),
+          ]),
+      }),
+    );
+    await nextTick();
+
+    const root = document.querySelector(".et") as HTMLElement;
+    expect(root.getAttribute("dir")).toBe("rtl");
+    expect(root.getAttribute("aria-label")).toBe("الجدول الزمني");
+    expect(root.querySelector(".et-corner")?.textContent?.trim()).toBe("الوقت");
+    expect(root.querySelector('.et-time[data-row="0"]')?.textContent?.trim()).toBe("٠٩:٠٠");
+    expect(root.querySelector('.et-card[data-item="localized"] .et-sr-only')?.textContent?.trim()).toBe(
+      formatTimeRange(540, 570),
+    );
+    const collapsedTime = formatTimeRange(570, 720);
+    expect(root.querySelector(".et-time--collapsed")?.textContent?.trim()).toBe(collapsedTime);
+    expect(root.querySelector(".et-collapsed-toggle")?.textContent?.trim()).toBe(
+      `${collapsedTime} · الفترات الفارغة: 5`,
+    );
+    expect((await axe.run(root)).violations).toEqual([]);
+  });
+
+  it("uses an injected time adapter for layout, now, accessible names and keyboard moves", async () => {
+    const formatTime = (minutes: number) => `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}`;
+    const timeAdapter: TimeAdapter = {
+      formatTime,
+      formatTimeRange: (start, end) => `${formatTime(start)} to ${formatTime(end)}`,
+      parseTime: (input) => {
+        if (typeof input === "string") {
+          const match = /^(\d+)h(\d{2})$/.exec(input);
+          if (match) return Number(match[1]) * 60 + Number(match[2]);
+        }
+        return defaultTimeAdapter.parseTime(input);
+      },
+    };
+    const onItemMove = vi.fn<(event: ItemChangeEvent<TimetableItem>) => void>();
+    const handle = ref<ElasticTimetableHandle | null>(null);
+    render(
+      defineComponent({
+        setup: () => () =>
+          h(ElasticTimetable, {
+            ref: handle,
+            items: [{ id: "custom", column: "a", start: "9h00", end: "9h30" }],
+            columns: columns,
+            start: "9h00",
+            end: "12h00",
+            step: 30,
+            now: "9h45",
+            nowIndicator: "line",
+            backgroundRanges: [{ column: "b", start: "10h00", end: "10h30", kind: "blocked" }],
+            onCellClick: () => {},
+            onItemMove,
+            timeAdapter,
+          }),
+      }),
+    );
+    await nextTick();
+
+    expect(document.querySelector('.et-time[data-row="0"]')?.textContent?.trim()).toBe("9h00");
+    expect(
+      document.querySelector('.et-cell[data-column="b"][data-row="0"] .et-cell-hit')?.getAttribute("aria-label"),
+    ).toBe("Room B, 9h00");
+    const card = document.querySelector(
+      '.et-cell[data-column="a"][data-row="0"] .et-card[data-item="custom"]',
+    ) as HTMLElement;
+    expect(card.querySelector(".et-sr-only")?.textContent?.trim()).toBe("9h00 to 9h30");
+    expect(document.querySelector('.et-time[data-row="1"]')?.getAttribute("aria-current")).toBe("time");
+    const nowLine = document.querySelector<HTMLElement>(".et-now-line");
+    expect(nowLine?.dataset.nowRow).toBe("1");
+    expect(nowLine?.style.getPropertyValue("--et-now-offset")).toBe("50.0000%");
+    expect(document.querySelector('.et-cell[data-column="b"][data-row="2"]')?.hasAttribute("data-disabled")).toBe(true);
+    expect(handle.value?.scrollToTime("10h30")).toBe(true);
+    expect(handle.value?.scrollToNow()).toBe(true);
+
+    card.focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(() => document.querySelector(".et-drop-label")?.textContent?.trim()).toBe("9h30 to 10h00");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("9h30 to 10h00");
+    await userEvent.keyboard("{Enter}");
+    expect(onItemMove).toHaveBeenCalledWith(expect.objectContaining({ start: 570, end: 600, via: "keyboard" }));
   });
 });

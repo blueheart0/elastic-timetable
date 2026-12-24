@@ -692,14 +692,27 @@ export const timetableArgTypes = {
   },
   messages: {
     description: bi(
-      "Built-in or partial i18n message bundle (`enMessages`, `koMessages`, `jaMessages`). Localizes table/time/pinned-top/footer labels, hidden-bar badges, collapsed range labels, resize handles, and live-region announcements. Explicit props take precedence.",
-      "내장 또는 부분 다국어 메시지 프리셋(`enMessages`, `koMessages`, `jaMessages`)입니다. 표·시간·상단 고정·푸터 라벨, 숨겨진 막대 배지, 접힌 구간 라벨, 리사이즈 핸들, 라이브 리전 안내를 한 번에 번역합니다. 개별 prop이 우선합니다.",
+      "Built-in or partial i18n message bundle (`enMessages`, `koMessages`, `jaMessages`, `arMessages`). Localizes table/time/pinned-top/footer labels, hidden-bar badges, collapsed range labels, resize handles, and live-region announcements. Explicit props take precedence.",
+      "내장 또는 부분 다국어 메시지 프리셋(`enMessages`, `koMessages`, `jaMessages`, `arMessages`)입니다. 표·시간·상단 고정·푸터 라벨, 숨겨진 막대 배지, 접힌 구간 라벨, 리사이즈 핸들, 라이브 리전 안내를 한 번에 번역합니다. 개별 prop이 우선합니다.",
     ),
     type: { name: "other", value: "Partial<TimetableMessages>" },
     table: {
       category: "Accessibility",
       type: { summary: "Partial<TimetableMessages>" },
       defaultValue: { summary: "enMessages" },
+    },
+    control: false,
+  },
+  timeAdapter: {
+    description: bi(
+      "Injected time formatting and parsing `{ formatTime, formatTimeRange?, parseTime? }`, e.g. `createIntlTimeAdapter(locale)` or a date library. Applies to time labels, accessible names, previews and announcements; `parseTime` also applies to layout, background ranges, `now` and `scrollToTime`. Keep the object stable.",
+      "주입하는 시간 포맷·파싱 객체 `{ formatTime, formatTimeRange?, parseTime? }`입니다. `createIntlTimeAdapter(locale)`나 날짜 라이브러리를 연결합니다. 시간 라벨, 접근성 이름, 미리보기, 안내 문구에 적용되며 `parseTime`은 레이아웃, 배경 시간대, `now`, `scrollToTime`에도 적용됩니다. 객체 참조를 안정적으로 유지하세요.",
+    ),
+    type: { name: "other", value: "TimeAdapter" },
+    table: {
+      category: "Time axis",
+      type: { summary: "TimeAdapter" },
+      defaultValue: { summary: "defaultTimeAdapter (HH:mm)" },
     },
     control: false,
   },

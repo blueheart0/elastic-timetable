@@ -38,6 +38,7 @@ export { applyItemReorder, defaultDragMessage } from "./drag.js";
 export { type ItemSpan, type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
 export { computeLayout, rowRange } from "./layout.js";
 export {
+  arMessages,
   enMessages,
   jaMessages,
   koMessages,
@@ -96,6 +97,14 @@ export {
   type SelectionChangeEvent,
 } from "./selection.js";
 export { formatMinutes, minutesToDate, splitMinutes, toMinutes } from "./time.js";
+export {
+  createIntlTimeAdapter,
+  defaultTimeAdapter,
+  type IntlTimeAdapterOptions,
+  type ResolvedTimeAdapter,
+  resolveTimeAdapter,
+  type TimeAdapter,
+} from "./timeAdapter.js";
 export type {
   BarPlacement,
   CardPlacement,
