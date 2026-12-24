@@ -158,3 +158,11 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       Then resized widths respect direction and minimum bounds
       When reordering column "a" to sibling index 1
       Then applyColumnReorder swaps only the targeted sibling slots immutably
+
+  Rule: Built-in i18n message presets (messages.ts)
+
+    Scenario: enMessages, koMessages, jaMessages, and resolveMessages format localized labels and announcements
+      When resolving messages with koMessages and an explicit tableLabel override "Custom Board"
+      Then resolved messages keep the override and localize remaining labels and announcements
+      When formatting hidden bars, resize labels, and drag messages in enMessages, koMessages, and jaMessages
+      Then each preset returns distinct localized strings for its locale

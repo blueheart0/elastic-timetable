@@ -1068,4 +1068,57 @@ describe("Svelte 5 ElasticTimetable in Chromium", () => {
       ).violations,
     ).toEqual([]);
   });
+
+  it("supports aria-posinset/aria-setsize and built-in i18n message presets with axe-core", async () => {
+    render(TestHarness, { mode: "a11y-messages" });
+    await tick();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const root = document.querySelector(".et") as HTMLElement;
+    expect(root.getAttribute("aria-label")).toBe("시간표");
+    expect(document.querySelector(".et-corner")?.textContent).toBe("시간");
+    expect(document.querySelector(".et-pinned-label")?.textContent).toBe("종일");
+    expect(document.querySelector(".et-footer-label")?.textContent).toBe("요약");
+    expect(document.querySelector(".et-header-badge")?.getAttribute("title")).toBe("숨겨진 기간 막대 2개");
+    expect(document.querySelector(".et-collapsed-toggle")?.textContent).toContain("빈 슬롯 3개");
+    expect(document.querySelector('[data-et-col-resize="a"]')?.getAttribute("aria-label")).toBe("Room A 너비 조절");
+
+    const bodyListItems = [
+      ...document.querySelectorAll('.et-cell[data-column="a"][data-row="0"] > .et-card-list > [role="listitem"]'),
+    ];
+    expect(bodyListItems.map((el) => [el.getAttribute("aria-posinset"), el.getAttribute("aria-setsize")])).toEqual([
+      ["1", "3"],
+      ["2", "3"],
+      ["3", "3"],
+    ]);
+    const pinnedListItems = [
+      ...document.querySelectorAll('.et-pinned-cell[data-pinned-column="a"] > .et-card-list > [role="listitem"]'),
+    ];
+    expect(pinnedListItems.map((el) => [el.getAttribute("aria-posinset"), el.getAttribute("aria-setsize")])).toEqual([
+      ["1", "2"],
+      ["2", "2"],
+    ]);
+
+    const handle = document.querySelector('[data-et-col-resize="a"]') as HTMLElement;
+    handle.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await tick();
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("Room A 너비 166px로 변경됨");
+
+    expect(
+      (
+        await axe.run(root, {
+          rules: { "color-contrast": { enabled: false } },
+        })
+      ).violations,
+    ).toEqual([]);
+
+    await cleanup();
+    render(TestHarness, { mode: "a11y-messages-ja" });
+    await tick();
+    expect(document.querySelector(".et")?.getAttribute("aria-label")).toBe("カスタム");
+    expect(document.querySelector(".et-corner")?.textContent).toBe("時刻");
+    expect(document.querySelector(".et-pinned-label")?.textContent).toBe("終日");
+    expect(document.querySelector(".et-footer-label")?.textContent).toBe("集計");
+  });
 });

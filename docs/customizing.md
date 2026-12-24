@@ -50,22 +50,23 @@ The class names and `data-*` attributes below are part of the public API and rem
 
 ### Structural selectors
 
-| Selector                                                             | Element                                                                                 |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `.et`                                                                | Root grid table; also carries `.et--start` / `.et--repeat` and `.et--virtual`           |
-| `.et--light`, `.et--dark`                                            | Explicit light / dark color scheme                                                      |
-| `.et-corner`                                                         | Top-left corner header above the time column                                            |
-| `.et-header`                                                         | Column header (`.et-header--leaf` or nested `.et-header--group`)                        |
-| `.et-header--clickable`, `.et-header-button`                         | Header cell and button when `onHeaderClick` is provided                                 |
-| `.et-header-badge`                                                   | Default `+N` hidden duration bars badge on leaf headers (`maxBarLanes`)                 |
-| `.et-time`                                                           | Left-column time label (`.et-time--now` on the current row)                             |
-| `.et-cell`                                                           | Body cell (`.et-cell--now` on the current row, `.et-cell--disabled` when disabled)      |
-| `.et-cell-hit`                                                       | Empty-cell click target behind cards when `onCellClick` or `onCellDoubleClick` is set   |
-| `.et-card`                                                           | Item card (`<button>` when interactive)                                                 |
-| `.et-card--linked`, `.et-card--active`                               | Hover/focus linked highlight and controlled `activeItemId` highlight on cards           |
-| `.et-card--selected`, `[data-selected]`                              | Selected card state from `selectedIds` (`aria-pressed` on interactive `<button>` cards) |
-| `.et-card--continues`, `.et-card--continued`                         | In `mode="repeat"`: continues into the next row / from the previous row                 |
-| `.et-bar`, `.et-bar--linked`, `.et-bar--active`, `.et-bar--selected` | Duration bar (`mode="start"`, multi-row items) and linked/active/selected highlights    |
+| Selector                                                             | Element                                                                                               |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.et`                                                                | Root grid table; also carries `.et--start` / `.et--repeat` and `.et--virtual`                         |
+| `.et--light`, `.et--dark`                                            | Explicit light / dark color scheme                                                                    |
+| `.et-corner`                                                         | Top-left corner header above the time column                                                          |
+| `.et-header`                                                         | Column header (`.et-header--leaf` or nested `.et-header--group`)                                      |
+| `.et-header--clickable`, `.et-header-button`                         | Header cell and button when `onHeaderClick` is provided                                               |
+| `.et-header-badge`                                                   | Default `+N` hidden duration bars badge on leaf headers (`maxBarLanes`)                               |
+| `.et-time`                                                           | Left-column time label (`.et-time--now` on the current row)                                           |
+| `.et-cell`                                                           | Body cell (`.et-cell--now` on the current row, `.et-cell--disabled` when disabled)                    |
+| `.et-cell-hit`                                                       | Empty-cell click target behind cards when `onCellClick` or `onCellDoubleClick` is set                 |
+| `.et-card-list`, `.et-card-item`                                     | Stacked card `role="list"` container and `role="listitem"` wrapper (`aria-posinset` / `aria-setsize`) |
+| `.et-card`                                                           | Item card (`<button>` when interactive)                                                               |
+| `.et-card--linked`, `.et-card--active`                               | Hover/focus linked highlight and controlled `activeItemId` highlight on cards                         |
+| `.et-card--selected`, `[data-selected]`                              | Selected card state from `selectedIds` (`aria-pressed` on interactive `<button>` cards)               |
+| `.et-card--continues`, `.et-card--continued`                         | In `mode="repeat"`: continues into the next row / from the previous row                               |
+| `.et-bar`, `.et-bar--linked`, `.et-bar--active`, `.et-bar--selected` | Duration bar (`mode="start"`, multi-row items) and linked/active/selected highlights                  |
 
 ### Editing, drag, and selection selectors
 
@@ -97,23 +98,24 @@ The class names and `data-*` attributes below are part of the public API and rem
 
 ### Data and accessibility attributes
 
-| Attribute                        | Placement                                                               |
-| -------------------------------- | ----------------------------------------------------------------------- |
-| `[data-column="<id>"]`           | Column id on headers and body cells                                     |
-| `[data-row="<index>"]`           | Row index on time labels and body cells                                 |
-| `[data-item="<id>"]`             | Item id on cards and duration bars                                      |
-| `[data-pinned-column="<id>"]`    | Column id on pinned top cells                                           |
-| `[data-pinned-item="<id>"]`      | Item id on pinned top cards (isolated from body `[data-item]`)          |
-| `[data-range-kind="<kind>"]`     | Background range kind (`business`, `break`, `blocked`, `custom`)        |
-| `[data-range-id="<id>"]`         | Optional background range `id`                                          |
-| `[data-collapsed-range="<s:e>"]` | Collapsed row index range key (`rowStart:rowEnd`) on summary cell       |
-| `[data-now-row="<index>"]`       | Row index carrying `.et-now-line`                                       |
-| `[data-disabled]`                | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`) |
-| `[data-pinned="start"\|"end"]`   | Pin side on pinned headers, pinned-top cells, body cells, and footers   |
-| `[data-footer-column="<id>"]`    | Leaf column id on `.et-footer-cell`                                     |
-| `[data-et-col-resize="<id>"]`    | Leaf column id on `.et-col-resize-handle`                               |
-| `[data-et-col-reorder="<id>"]`   | Leaf column id on reorderable leaf `.et-header`                         |
-| `[aria-current="time"]`          | Time label and body cells of the current row                            |
+| Attribute                           | Placement                                                                         |
+| ----------------------------------- | --------------------------------------------------------------------------------- |
+| `[data-column="<id>"]`              | Column id on headers and body cells                                               |
+| `[data-row="<index>"]`              | Row index on time labels and body cells                                           |
+| `[data-item="<id>"]`                | Item id on cards and duration bars                                                |
+| `[data-pinned-column="<id>"]`       | Column id on pinned top cells                                                     |
+| `[data-pinned-item="<id>"]`         | Item id on pinned top cards (isolated from body `[data-item]`)                    |
+| `[data-range-kind="<kind>"]`        | Background range kind (`business`, `break`, `blocked`, `custom`)                  |
+| `[data-range-id="<id>"]`            | Optional background range `id`                                                    |
+| `[data-collapsed-range="<s:e>"]`    | Collapsed row index range key (`rowStart:rowEnd`) on summary cell                 |
+| `[data-now-row="<index>"]`          | Row index carrying `.et-now-line`                                                 |
+| `[data-disabled]`                   | Cells disabled by `isCellDisabled` (paired with `aria-disabled="true"`)           |
+| `[data-pinned="start"\|"end"]`      | Pin side on pinned headers, pinned-top cells, body cells, and footers             |
+| `[data-footer-column="<id>"]`       | Leaf column id on `.et-footer-cell`                                               |
+| `[data-et-col-resize="<id>"]`       | Leaf column id on `.et-col-resize-handle`                                         |
+| `[data-et-col-reorder="<id>"]`      | Leaf column id on reorderable leaf `.et-header`                                   |
+| `[aria-current="time"]`             | Time label and body cells of the current row                                      |
+| `[aria-posinset]`, `[aria-setsize]` | 1-based card index and total stacked cards on `.et-card-item` (`role="listitem"`) |
 
 Internal names (`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`) may change in any version—do not target them.
 

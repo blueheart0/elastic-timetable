@@ -50,22 +50,23 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 
 ### 기본 구조 선택자
 
-| 선택자                                                               | 대상 요소                                                                 |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `.et`                                                                | 루트 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual` 포함    |
-| `.et--light`, `.et--dark`                                            | 라이트 / 다크 색상 모드 고정                                              |
-| `.et-corner`                                                         | 시간 열 좌상단 코너 헤더                                                  |
-| `.et-header`                                                         | 열 헤더 (`.et-header--leaf` 또는 중첩 그룹 `.et-header--group`)           |
-| `.et-header--clickable`, `.et-header-button`                         | `onHeaderClick` 사용 시 헤더 셀 및 내부 클릭 버튼                         |
-| `.et-header-badge`                                                   | `maxBarLanes`로 숨겨진 기간 막대 수(`+N`)를 표시하는 기본 리프 헤더 배지  |
-| `.et-time`                                                           | 왼쪽 시간 축 라벨 (현재 시각 행: `.et-time--now`)                         |
-| `.et-cell`                                                           | 본문 셀 (현재 행: `.et-cell--now`, 비활성 셀: `.et-cell--disabled`)       |
-| `.et-cell-hit`                                                       | `onCellClick` / `onCellDoubleClick` 사용 시 카드 뒤 빈 영역 클릭 버튼     |
-| `.et-card`                                                           | 일정 카드 (`onItemClick` 등 상호작용 시 `<button>`)                       |
-| `.et-card--linked`, `.et-card--active`                               | 호버·포커스 연동 강조 및 제어형 `activeItemId` 강조 카드                  |
-| `.et-card--selected`, `[data-selected]`                              | `selectedIds` 다중 선택 상태(상호작용 `<button>` 카드에만 `aria-pressed`) |
-| `.et-card--continues`, `.et-card--continued`                         | `mode="repeat"`에서 다음 행으로 이어짐 / 위 행에서 이어짐                 |
-| `.et-bar`, `.et-bar--linked`, `.et-bar--active`, `.et-bar--selected` | 기간 막대 (`mode="start"`, 여러 행 일정) 및 연동·활성·선택 강조           |
+| 선택자                                                               | 대상 요소                                                                                     |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `.et`                                                                | 루트 표(grid). `.et--start` / `.et--repeat`(모드), `.et--virtual` 포함                        |
+| `.et--light`, `.et--dark`                                            | 라이트 / 다크 색상 모드 고정                                                                  |
+| `.et-corner`                                                         | 시간 열 좌상단 코너 헤더                                                                      |
+| `.et-header`                                                         | 열 헤더 (`.et-header--leaf` 또는 중첩 그룹 `.et-header--group`)                               |
+| `.et-header--clickable`, `.et-header-button`                         | `onHeaderClick` 사용 시 헤더 셀 및 내부 클릭 버튼                                             |
+| `.et-header-badge`                                                   | `maxBarLanes`로 숨겨진 기간 막대 수(`+N`)를 표시하는 기본 리프 헤더 배지                      |
+| `.et-time`                                                           | 왼쪽 시간 축 라벨 (현재 시각 행: `.et-time--now`)                                             |
+| `.et-cell`                                                           | 본문 셀 (현재 행: `.et-cell--now`, 비활성 셀: `.et-cell--disabled`)                           |
+| `.et-cell-hit`                                                       | `onCellClick` / `onCellDoubleClick` 사용 시 카드 뒤 빈 영역 클릭 버튼                         |
+| `.et-card-list`, `.et-card-item`                                     | 쌓인 카드 `role="list"` 컨테이너 및 `role="listitem"` 래퍼 (`aria-posinset` / `aria-setsize`) |
+| `.et-card`                                                           | 일정 카드 (`onItemClick` 등 상호작용 시 `<button>`)                                           |
+| `.et-card--linked`, `.et-card--active`                               | 호버·포커스 연동 강조 및 제어형 `activeItemId` 강조 카드                                      |
+| `.et-card--selected`, `[data-selected]`                              | `selectedIds` 다중 선택 상태(상호작용 `<button>` 카드에만 `aria-pressed`)                     |
+| `.et-card--continues`, `.et-card--continued`                         | `mode="repeat"`에서 다음 행으로 이어짐 / 위 행에서 이어짐                                     |
+| `.et-bar`, `.et-bar--linked`, `.et-bar--active`, `.et-bar--selected` | 기간 막대 (`mode="start"`, 여러 행 일정) 및 연동·활성·선택 강조                               |
 
 ### 편집·드래그·범위 선택 선택자
 
@@ -97,23 +98,24 @@ import "./my-timetable.css"; // 사용자 변수 및 덮어쓰기
 
 ### 데이터 및 접근성 속성
 
-| 속성                             | 부여 위치                                                       |
-| -------------------------------- | --------------------------------------------------------------- |
-| `[data-column="<id>"]`           | 열 헤더와 본문 셀의 열 ID                                       |
-| `[data-row="<index>"]`           | 시간 라벨과 본문 셀의 행 번호                                   |
-| `[data-item="<id>"]`             | 카드와 기간 막대의 일정 ID                                      |
-| `[data-pinned-column="<id>"]`    | 상단 고정 셀의 열 ID                                            |
-| `[data-pinned-item="<id>"]`      | 상단 고정 카드의 항목 ID (본문 `[data-item]`과 분리)            |
-| `[data-range-kind="<kind>"]`     | 배경 시간대 종류 (`business`, `break`, `blocked`, `custom`)     |
-| `[data-range-id="<id>"]`         | 배경 시간대 선택적 `id`                                         |
-| `[data-collapsed-range="<s:e>"]` | 요약 행 셀의 접힌 행 범위 키 (`rowStart:rowEnd`)                |
-| `[data-now-row="<index>"]`       | `.et-now-line`이 위치한 행 번호                                 |
-| `[data-disabled]`                | `isCellDisabled` 비활성화 셀 (`aria-disabled="true"` 동시 부여) |
-| `[data-pinned="start"\|"end"]`   | 고정 헤더·상단 고정 셀·본문 셀·푸터 셀의 고정 방향              |
-| `[data-footer-column="<id>"]`    | `.et-footer-cell`의 리프 열 ID                                  |
-| `[data-et-col-resize="<id>"]`    | `.et-col-resize-handle`의 리프 열 ID                            |
-| `[data-et-col-reorder="<id>"]`   | 순서 변경 가능한 리프 `.et-header`의 열 ID                      |
-| `[aria-current="time"]`          | 현재 시각 행의 시간 라벨과 본문 셀                              |
+| 속성                                | 부여 위치                                                               |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| `[data-column="<id>"]`              | 열 헤더와 본문 셀의 열 ID                                               |
+| `[data-row="<index>"]`              | 시간 라벨과 본문 셀의 행 번호                                           |
+| `[data-item="<id>"]`                | 카드와 기간 막대의 일정 ID                                              |
+| `[data-pinned-column="<id>"]`       | 상단 고정 셀의 열 ID                                                    |
+| `[data-pinned-item="<id>"]`         | 상단 고정 카드의 항목 ID (본문 `[data-item]`과 분리)                    |
+| `[data-range-kind="<kind>"]`        | 배경 시간대 종류 (`business`, `break`, `blocked`, `custom`)             |
+| `[data-range-id="<id>"]`            | 배경 시간대 선택적 `id`                                                 |
+| `[data-collapsed-range="<s:e>"]`    | 요약 행 셀의 접힌 행 범위 키 (`rowStart:rowEnd`)                        |
+| `[data-now-row="<index>"]`          | `.et-now-line`이 위치한 행 번호                                         |
+| `[data-disabled]`                   | `isCellDisabled` 비활성화 셀 (`aria-disabled="true"` 동시 부여)         |
+| `[data-pinned="start"\|"end"]`      | 고정 헤더·상단 고정 셀·본문 셀·푸터 셀의 고정 방향                      |
+| `[data-footer-column="<id>"]`       | `.et-footer-cell`의 리프 열 ID                                          |
+| `[data-et-col-resize="<id>"]`       | `.et-col-resize-handle`의 리프 열 ID                                    |
+| `[data-et-col-reorder="<id>"]`      | 순서 변경 가능한 리프 `.et-header`의 열 ID                              |
+| `[aria-current="time"]`             | 현재 시각 행의 시간 라벨과 본문 셀                                      |
+| `[aria-posinset]`, `[aria-setsize]` | `.et-card-item`(`role="listitem"`)의 1부터 시작하는 순번과 셀 카드 총수 |
 
 내부 전용 이름(`.et-row`, `.et-gap`, `.et-probe`, `.et-find`, `.et-sr-only`, `--_et-*`)은 예고 없이 바뀔 수 있으므로 선택자로 사용하지 마세요.
 

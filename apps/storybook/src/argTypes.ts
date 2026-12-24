@@ -683,11 +683,24 @@ export const timetableArgTypes = {
   },
   getDragMessage: {
     description: bi(
-      "Text read to screen readers while an item is moved with the keyboard (and the instructions). Defaults to English; use it to translate.",
-      "키보드로 일정을 옮기는 동안 스크린리더가 읽는 문장(과 사용 안내)입니다. 기본값은 영어이고, 번역할 때 씁니다.",
+      "Text read to screen readers while an item is moved with the keyboard (and the instructions). Defaults to `messages.dragMessage` (`enMessages`); use it to override drag announcements alone.",
+      "키보드로 일정을 옮기는 동안 스크린리더가 읽는 문장(과 사용 안내)입니다. 기본값은 `messages.dragMessage`(`enMessages`)이며 드래그 안내만 개별 재정의할 때 씁니다.",
     ),
     type: { name: "function" },
     table: { category: "Accessibility", type: { summary: "(message: DragMessage<T>) => string" } },
+    control: false,
+  },
+  messages: {
+    description: bi(
+      "Built-in or partial i18n message bundle (`enMessages`, `koMessages`, `jaMessages`). Localizes table/time/pinned-top/footer labels, hidden-bar badges, collapsed range labels, resize handles, and live-region announcements. Explicit props take precedence.",
+      "내장 또는 부분 다국어 메시지 프리셋(`enMessages`, `koMessages`, `jaMessages`)입니다. 표·시간·상단 고정·푸터 라벨, 숨겨진 막대 배지, 접힌 구간 라벨, 리사이즈 핸들, 라이브 리전 안내를 한 번에 번역합니다. 개별 prop이 우선합니다.",
+    ),
+    type: { name: "other", value: "Partial<TimetableMessages>" },
+    table: {
+      category: "Accessibility",
+      type: { summary: "Partial<TimetableMessages>" },
+      defaultValue: { summary: "enMessages" },
+    },
     control: false,
   },
   onCellClick: {

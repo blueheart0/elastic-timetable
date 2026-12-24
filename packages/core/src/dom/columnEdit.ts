@@ -14,6 +14,7 @@ import {
   resolveColumnDropResult,
 } from "../columnEdit.js";
 import { type DropResult, exceedsThreshold } from "../drag.js";
+import { enMessages, type TimetableMessages } from "../messages.js";
 import type { LeafColumn, TimetableLayout } from "../types.js";
 import type { KeyboardEventLike, PointerDownLike } from "./itemEdit.js";
 
@@ -44,6 +45,7 @@ export interface ColumnEditOptions {
   readonly onColumnResize?: ((event: ColumnResizeEvent) => void) | undefined;
   readonly onColumnReorder?: ((event: ColumnReorderEvent) => void) | undefined;
   readonly canReorderColumn?: ((event: ColumnReorderEvent) => DropResult) | undefined;
+  readonly messages?: Pick<TimetableMessages, "columnResized" | "columnReordered" | "columnReorderRefused"> | undefined;
 }
 
 export interface ColumnEditController {
@@ -112,7 +114,7 @@ export function createColumnEditController(
           previousWidth: Math.round(startWidth),
           via: "pointer",
         });
-        emit({ liveText: `${column.label} resized to ${currentWidth}px` });
+        emit({ liveText: (options.messages?.columnResized ?? enMessages.columnResized)(column.label, currentWidth) });
       }
     };
 
@@ -165,7 +167,13 @@ export function createColumnEditController(
       }
       if (commit && didStart && ev && allow) {
         options.onColumnReorder?.(ev);
-        emit({ liveText: `${column.label} moved to position ${ev.toIndex + 1} of ${siblingInfo.siblings.length}` });
+        emit({
+          liveText: (options.messages?.columnReordered ?? enMessages.columnReordered)(
+            column.label,
+            ev.toIndex + 1,
+            siblingInfo.siblings.length,
+          ),
+        });
       }
     };
 
@@ -283,7 +291,7 @@ export function createColumnEditController(
             previousWidth: currentWidth,
             via: "keyboard",
           });
-          emit({ liveText: `${column.label} resized to ${width}px` });
+          emit({ liveText: (options.messages?.columnResized ?? enMessages.columnResized)(column.label, width) });
         }
         return true;
       }
@@ -301,12 +309,18 @@ export function createColumnEditController(
         event.preventDefault();
         const verdict = resolveColumnDropResult(candidate, options.canReorderColumn);
         if (!verdict.allowed) {
-          emit({ liveText: verdict.reason ? `Cannot move column: ${verdict.reason}` : "Cannot move column" });
+          emit({
+            liveText: (options.messages?.columnReorderRefused ?? enMessages.columnReorderRefused)(verdict.reason),
+          });
           return true;
         }
         options.onColumnReorder(candidate);
         emit({
-          liveText: `${candidate.column.label} moved to position ${candidate.toIndex + 1} of ${info.siblings.length}`,
+          liveText: (options.messages?.columnReordered ?? enMessages.columnReordered)(
+            candidate.column.label,
+            candidate.toIndex + 1,
+            info.siblings.length,
+          ),
         });
         return true;
       }

@@ -20,7 +20,6 @@ import {
   DEFAULT_VIRTUALIZE_THRESHOLD,
   type DragMessage,
   type DropResult,
-  defaultCollapsedRangeLabel,
   type EditKind,
   type ElasticTimetableHandle,
   type ExternalDropEvent,
@@ -44,12 +43,14 @@ import {
   type ResizeEdges,
   type Row,
   resolveBackgroundRanges,
+  resolveMessages,
   type ScheduleFromPinnedTopEvent,
   type ScrollToOptions,
   type SelectionChangeEvent,
   type TimeInput,
   type TimetableItem,
   type TimetableLayout,
+  type TimetableMessages,
   type VirtualizeOption,
 } from "@blueheart0/elastic-timetable";
 import {
@@ -229,6 +230,8 @@ export interface ElasticTimetableProps<T extends TimetableItem, P extends Pinned
   readonly externalDropDuration?: number | ((dataTransfer: DataTransfer) => number);
   readonly getCellLabel?: (cell: CellInfo, column: LeafColumn) => string;
   readonly timeColumnLabel?: string;
+  /** Built-in or custom i18n message preset (`enMessages`, `koMessages`, `jaMessages`, or partial override). */
+  readonly messages?: Partial<TimetableMessages>;
   readonly "aria-label"?: string;
   readonly className?: string;
   readonly style?: CSSProperties;
@@ -239,9 +242,13 @@ const defaultRenderItem = <T extends TimetableItem>({ item }: RenderItemContext<
 const defaultRenderPinnedTopItem = <P extends PinnedTopItem>({ item }: RenderPinnedTopItemContext<P>): ReactNode =>
   defaultGetItemText(item);
 const defaultRenderTime = (row: Row): ReactNode => formatMinutes(row.start);
-const defaultRenderColumnHeader = (cell: HeaderCell, meta: ColumnHeaderMeta): ReactNode => {
+const defaultRenderColumnHeader = (
+  cell: HeaderCell,
+  meta: ColumnHeaderMeta,
+  formatHiddenBars: (count: number) => string = defaultHiddenBarsLabel,
+): ReactNode => {
   if (!cell.isLeaf || meta.hiddenBars <= 0) return cell.label;
-  const label = defaultHiddenBarsLabel(meta.hiddenBars);
+  const label = formatHiddenBars(meta.hiddenBars);
   return (
     <>
       {cell.label}
@@ -276,10 +283,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     canDropItems,
     backgroundRanges,
     collapseEmptyRanges,
-    renderCollapsedRange = defaultCollapsedRangeLabel,
+    renderCollapsedRange: renderCollapsedRangeProp,
     onCollapsedRangeToggle,
     pinnedTopItems,
-    pinnedTopLabel = "All day",
+    pinnedTopLabel: pinnedTopLabelProp,
     pinnedTopDropDuration,
     pinnedTopItemClassName,
     getPinnedTopItemText = defaultGetItemText,
@@ -310,7 +317,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     cellClassName,
     isCellDisabled,
     renderTime = defaultRenderTime,
-    renderColumnHeader = defaultRenderColumnHeader,
+    renderColumnHeader: renderColumnHeaderProp,
     renderColumnFooter,
     columnFooterLabel,
     findInPage = true,
@@ -341,10 +348,24 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     externalDropDuration,
     ref,
     getCellLabel = defaultGetCellLabel,
-    timeColumnLabel = "Time",
+    timeColumnLabel: timeColumnLabelProp,
+    messages,
     className,
     style,
   } = props;
+
+  const resolvedMessages = useMemo(() => resolveMessages(messages), [messages]);
+  const timeColumnLabel = timeColumnLabelProp ?? resolvedMessages.timeColumnLabel;
+  const pinnedTopLabel = pinnedTopLabelProp ?? resolvedMessages.pinnedTopLabel;
+  const renderCollapsedRange = renderCollapsedRangeProp ?? resolvedMessages.collapsedRangeLabel;
+  const effectiveGetDragMessage = getDragMessage ?? resolvedMessages.dragMessage;
+  const renderColumnHeader = useCallback(
+    (cell: HeaderCell, meta: ColumnHeaderMeta): ReactNode =>
+      renderColumnHeaderProp
+        ? renderColumnHeaderProp(cell, meta)
+        : defaultRenderColumnHeader(cell, meta, resolvedMessages.hiddenBarsLabel),
+    [renderColumnHeaderProp, resolvedMessages.hiddenBarsLabel],
+  );
 
   const layout = useMemo(
     () =>
@@ -528,7 +549,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     canDropItem: guardedCanDrop,
     canDropItems: guardedCanDropItems,
     canDragItem,
-    getDragMessage,
+    getDragMessage: effectiveGetDragMessage,
     getItemText,
     hasItemClick: onItemClick !== undefined || onSelectionChange !== undefined,
     onItemContextMenu,
@@ -551,6 +572,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     getPinnedTopItemText,
     hasPinnedTopItemClick: onPinnedTopItemClick !== undefined,
     isRtl,
+    formatAnnouncement: resolvedMessages.pinnedMoveMessage,
   });
   const rangeSelect = useRangeSelect({
     layout,
@@ -570,6 +592,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     onColumnResize,
     onColumnReorder,
     canReorderColumn,
+    messages: resolvedMessages,
   });
 
   const [externalDrag, setExternalDrag] = useState<ExternalDragState | null>(null);
@@ -897,7 +920,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   const pinnedSession = pinnedEdit.session;
   const columnEditable = (canResizeColumns && onColumnResize !== undefined) || onColumnReorder !== undefined;
   const anyEditable = edit.editable || pinnedEdit.editable || columnEditable;
-  const drag = useMemo(() => computeDragPreview(session, layoutOptions), [session, layoutOptions]);
+  const drag = useMemo(
+    () => computeDragPreview(session, layoutOptions, resolvedMessages.batchItemsCount),
+    [session, layoutOptions, resolvedMessages.batchItemsCount],
+  );
   const pinned = session ? session.placement : null;
 
   const scrollKey =
@@ -1193,7 +1219,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       style={gridStyle}
       role={interactive ? "grid" : "table"}
       aria-multiselectable={interactive && onSelectionChange !== undefined ? "true" : undefined}
-      aria-label={props["aria-label"] ?? "Timetable"}
+      aria-label={props["aria-label"] ?? resolvedMessages.tableLabel}
       onClick={onSelectionChange ? onRootClick : undefined}
       onKeyDown={interactive || pinnedEdit.editable || columnEditable ? onKeyDown : undefined}
       onKeyUp={
@@ -1326,7 +1352,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                     data-et-col-resize={cell.id}
                     role="separator"
                     aria-orientation="vertical"
-                    aria-label={`Resize ${cell.label}`}
+                    aria-label={resolvedMessages.resizeColumnLabel(cell.label)}
                     aria-valuemin={DEFAULT_COLUMN_RESIZE_MIN}
                     aria-valuenow={Math.round(
                       currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
@@ -1413,54 +1439,67 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                     onClick={() => onPinnedTopCellClick(col)}
                   />
                 )}
-                {colItems.map((pItem, idx) => {
-                  const extra = pinnedTopItemClassName?.(pItem);
-                  const cardClasses = [
-                    "et-card",
-                    "et-pinned-card",
-                    activeItemId === pItem.id && "et-card--active",
-                    pinnedSession?.item.id === pItem.id && "et-card--dragging",
-                    extra,
-                  ]
-                    .filter(Boolean)
-                    .join(" ");
-                  const content = renderPinnedTopItem({ item: pItem, column: col, index: idx });
-                  return pinnedCardsFocusable ? (
-                    <button
-                      key={pItem.id}
-                      type="button"
-                      className={cardClasses}
-                      data-pinned-item={pItem.id}
-                      data-et-pinned-draggable={pinnedEdit.editable ? "" : undefined}
-                      onClick={
-                        onPinnedTopItemClick
-                          ? (event) =>
-                              onPinnedTopItemClick(pItem, {
-                                anchor: event.currentTarget,
-                                point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-                                via: event.detail === 0 ? "keyboard" : "pointer",
-                              })
-                          : undefined
-                      }
-                      onDoubleClick={
-                        onPinnedTopItemDoubleClick
-                          ? (event) =>
-                              onPinnedTopItemDoubleClick(pItem, {
-                                anchor: event.currentTarget,
-                                point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-                                via: event.detail === 0 ? "keyboard" : "pointer",
-                              })
-                          : undefined
-                      }
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <div key={pItem.id} className={cardClasses} data-pinned-item={pItem.id}>
-                      {content}
-                    </div>
-                  );
-                })}
+                {colItems.length > 0 && (
+                  <div role="list" className="et-card-list">
+                    {colItems.map((pItem, idx) => {
+                      const extra = pinnedTopItemClassName?.(pItem);
+                      const cardClasses = [
+                        "et-card",
+                        "et-pinned-card",
+                        activeItemId === pItem.id && "et-card--active",
+                        pinnedSession?.item.id === pItem.id && "et-card--dragging",
+                        extra,
+                      ]
+                        .filter(Boolean)
+                        .join(" ");
+                      const content = renderPinnedTopItem({ item: pItem, column: col, index: idx });
+                      return (
+                        <div
+                          key={pItem.id}
+                          role="listitem"
+                          className="et-card-item"
+                          aria-posinset={idx + 1}
+                          aria-setsize={colItems.length}
+                        >
+                          {pinnedCardsFocusable ? (
+                            <button
+                              type="button"
+                              className={cardClasses}
+                              data-pinned-item={pItem.id}
+                              data-et-pinned-draggable={pinnedEdit.editable ? "" : undefined}
+                              onClick={
+                                onPinnedTopItemClick
+                                  ? (event) =>
+                                      onPinnedTopItemClick(pItem, {
+                                        anchor: event.currentTarget,
+                                        point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                                        via: event.detail === 0 ? "keyboard" : "pointer",
+                                      })
+                                  : undefined
+                              }
+                              onDoubleClick={
+                                onPinnedTopItemDoubleClick
+                                  ? (event) =>
+                                      onPinnedTopItemDoubleClick(pItem, {
+                                        anchor: event.currentTarget,
+                                        point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                                        via: event.detail === 0 ? "keyboard" : "pointer",
+                                      })
+                                  : undefined
+                              }
+                            >
+                              {content}
+                            </button>
+                          ) : (
+                            <div className={cardClasses} data-pinned-item={pItem.id}>
+                              {content}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 {isDropTarget && !dropAllowed && dropReason && (
                   <span className="et-pinned-drop-label">
                     <span className="et-drop-reason">{dropReason}</span>
@@ -1699,7 +1738,11 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
             aria-colindex={virtual ? 1 : undefined}
             style={{ gridRow: footerGridRow, gridColumn: 1 }}
           >
-            {columnFooterLabel ? columnFooterLabel : <span className="et-sr-only">Summary</span>}
+            {columnFooterLabel ? (
+              columnFooterLabel
+            ) : (
+              <span className="et-sr-only">{resolvedMessages.columnFooterLabel}</span>
+            )}
           </div>
           {layout.columns.map((col) => {
             const meta = headerMeta.get(col.id) ?? EMPTY_HEADER_META;
@@ -1991,98 +2034,126 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
             }
           />
         )}
-        {cellCards.map((placement, line) => {
-          const item = itemById.get(placement.itemId);
-          if (!item) return null;
-          const isSelected = rowSelectedIds?.has(placement.itemId) ?? false;
-          const classes = ["et-card"];
-          if (!placement.isFirst) classes.push("et-card--continued");
-          if (!placement.isLast) classes.push("et-card--continues");
-          if (rowLinkedItemId === placement.itemId) classes.push("et-card--linked");
-          if (rowActiveItemId === placement.itemId) classes.push("et-card--active");
-          if (isSelected) classes.push("et-card--selected");
-          const extra = itemClassName?.(item);
-          if (extra) classes.push(extra);
-          const content = (
-            <>
-              <span className="et-sr-only">{timeRange(item)} </span>
-              {renderItem({ item, placement })}
-            </>
-          );
-          const { canMove, canReorder, canResizeStart, canResizeEnd } = computeCardCapabilities(
-            placement,
-            item,
-            movable,
-            resizable,
-            resizeEdges,
-            canDragItem,
-            reorderable,
-            cellCards.length,
-          );
-          if (canResizeStart && canResizeEnd) classes.push("et-card--resize-both");
-          if (rowDraggingIds?.has(placement.itemId)) classes.push("et-card--dragging");
-          const shared = {
-            className: classes.join(" "),
-            "data-item": placement.itemId,
-            "data-line": placement.line,
-            "data-selected": isSelected ? "" : undefined,
-          };
-          return cardsFocusable ? (
-            <button
-              key={`${placement.itemId}:${placement.row}`}
-              type="button"
-              {...shared}
-              aria-pressed={selectionEnabled ? isSelected : undefined}
-              data-et-draggable={canMove || canReorder ? "" : undefined}
-              aria-describedby={canMove || canReorder || canResizeStart || canResizeEnd ? describedBy : undefined}
-              tabIndex={tabIndexOf(cardOffset + line)}
-              data-et-pos={positionKey(row.index, c, cardOffset + line)}
-              onClick={(event) => {
-                const via = event.detail === 0 ? "keyboard" : "pointer";
-                if (onCardSelect) {
-                  if (event.shiftKey) {
-                    onCardSelect("range", placement.itemId, item, placement, via, event.ctrlKey || event.metaKey);
-                    return;
-                  }
-                  if (event.ctrlKey || event.metaKey) {
-                    onCardSelect("toggle", placement.itemId, item, placement, via);
-                    return;
-                  }
-                  onCardSelect("replace", placement.itemId, item, placement, via);
-                }
-                onItemClick?.(item, placement, {
-                  anchor: event.currentTarget,
-                  point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-                  via,
-                });
-              }}
-              onDoubleClick={
-                onItemDoubleClick
-                  ? (event) => {
-                      if (event.target instanceof Element && event.target.closest("[data-et-resize]")) return;
-                      onItemDoubleClick(item, placement, {
-                        anchor: event.currentTarget,
-                        point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-                        via: event.detail === 0 ? "keyboard" : "pointer",
-                      });
-                    }
-                  : undefined
-              }
-            >
-              {canResizeStart && (
-                <span className="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true" />
-              )}
-              {content}
-              {canResizeEnd && (
-                <span className="et-resize-handle et-resize-handle--end" data-et-resize="end" aria-hidden="true" />
-              )}
-            </button>
-          ) : (
-            <div key={`${placement.itemId}:${placement.row}`} {...shared}>
-              {content}
-            </div>
-          );
-        })}
+        {cellCards.length > 0 && (
+          <div role="list" className="et-card-list">
+            {cellCards.map((placement, line) => {
+              const item = itemById.get(placement.itemId);
+              if (!item) return null;
+              const isSelected = rowSelectedIds?.has(placement.itemId) ?? false;
+              const classes = ["et-card"];
+              if (!placement.isFirst) classes.push("et-card--continued");
+              if (!placement.isLast) classes.push("et-card--continues");
+              if (rowLinkedItemId === placement.itemId) classes.push("et-card--linked");
+              if (rowActiveItemId === placement.itemId) classes.push("et-card--active");
+              if (isSelected) classes.push("et-card--selected");
+              const extra = itemClassName?.(item);
+              if (extra) classes.push(extra);
+              const content = (
+                <>
+                  <span className="et-sr-only">{timeRange(item)} </span>
+                  {renderItem({ item, placement })}
+                </>
+              );
+              const { canMove, canReorder, canResizeStart, canResizeEnd } = computeCardCapabilities(
+                placement,
+                item,
+                movable,
+                resizable,
+                resizeEdges,
+                canDragItem,
+                reorderable,
+                cellCards.length,
+              );
+              if (canResizeStart && canResizeEnd) classes.push("et-card--resize-both");
+              if (rowDraggingIds?.has(placement.itemId)) classes.push("et-card--dragging");
+              const shared = {
+                className: classes.join(" "),
+                "data-item": placement.itemId,
+                "data-line": placement.line,
+                "data-selected": isSelected ? "" : undefined,
+              };
+              return (
+                <div
+                  key={`${placement.itemId}:${placement.row}`}
+                  role="listitem"
+                  className="et-card-item"
+                  aria-posinset={line + 1}
+                  aria-setsize={cellCards.length}
+                >
+                  {cardsFocusable ? (
+                    <button
+                      type="button"
+                      {...shared}
+                      aria-pressed={selectionEnabled ? isSelected : undefined}
+                      data-et-draggable={canMove || canReorder ? "" : undefined}
+                      aria-describedby={
+                        canMove || canReorder || canResizeStart || canResizeEnd ? describedBy : undefined
+                      }
+                      tabIndex={tabIndexOf(cardOffset + line)}
+                      data-et-pos={positionKey(row.index, c, cardOffset + line)}
+                      onClick={(event) => {
+                        const via = event.detail === 0 ? "keyboard" : "pointer";
+                        if (onCardSelect) {
+                          if (event.shiftKey) {
+                            onCardSelect(
+                              "range",
+                              placement.itemId,
+                              item,
+                              placement,
+                              via,
+                              event.ctrlKey || event.metaKey,
+                            );
+                            return;
+                          }
+                          if (event.ctrlKey || event.metaKey) {
+                            onCardSelect("toggle", placement.itemId, item, placement, via);
+                            return;
+                          }
+                          onCardSelect("replace", placement.itemId, item, placement, via);
+                        }
+                        onItemClick?.(item, placement, {
+                          anchor: event.currentTarget,
+                          point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                          via,
+                        });
+                      }}
+                      onDoubleClick={
+                        onItemDoubleClick
+                          ? (event) => {
+                              if (event.target instanceof Element && event.target.closest("[data-et-resize]")) return;
+                              onItemDoubleClick(item, placement, {
+                                anchor: event.currentTarget,
+                                point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                                via: event.detail === 0 ? "keyboard" : "pointer",
+                              });
+                            }
+                          : undefined
+                      }
+                    >
+                      {canResizeStart && (
+                        <span
+                          className="et-resize-handle et-resize-handle--start"
+                          data-et-resize="start"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {content}
+                      {canResizeEnd && (
+                        <span
+                          className="et-resize-handle et-resize-handle--end"
+                          data-et-resize="end"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  ) : (
+                    <div {...shared}>{content}</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {cellReorderPreview && (
           <div
             className={["et-drop-line", !cellReorderPreview.allowed && "et-drop-line--refused"]

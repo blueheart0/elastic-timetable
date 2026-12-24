@@ -1,4 +1,12 @@
-import { formatMinutes } from "@blueheart0/elastic-timetable-react";
+import {
+  applyColumnResize,
+  type ColumnDef,
+  enMessages,
+  formatMinutes,
+  jaMessages,
+  koMessages,
+  type PinnedTopItem,
+} from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Example, item, plainColumns, type TitledItem } from "../helpers";
@@ -241,4 +249,77 @@ function RangesAndNowLineDemo() {
 export const V12BackgroundRangesCollapsedAndNowLine: Story = {
   name: "V12 · Background ranges, collapsed empty & now line",
   render: () => <RangesAndNowLineDemo />,
+};
+
+const PRESETS = {
+  en: enMessages,
+  ko: koMessages,
+  ja: jaMessages,
+} as const;
+
+function A11yAndMessagesDemo() {
+  const [locale, setLocale] = useState<"en" | "ko" | "ja">(() =>
+    typeof document !== "undefined" && document.documentElement.dataset.locale === "ko" ? "ko" : "en",
+  );
+  const [cols, setCols] = useState<ColumnDef[]>([
+    { id: "A", label: "Room A", width: 170 },
+    { id: "B", label: "Room B", width: 170 },
+  ]);
+  const demoItems: TitledItem[] = [
+    item("m1", "A", "09:00", "10:00", "Kim · Consult", 0),
+    item("m2", "A", "09:00", "10:00", "Lee · Intake", 1),
+    item("m3", "A", "09:00", "10:00", "Park · Follow-up", 2),
+    item("m4", "B", "11:30", "12:00", "Choi · Review"),
+  ];
+  const pinned: (PinnedTopItem & { readonly title: string })[] = [
+    { id: "p1", column: "A", order: 0, title: "Equipment check" },
+    { id: "p2", column: "A", order: 1, title: "VIP standby" },
+  ];
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center", fontSize: 13 }}>
+        <span>messages:</span>
+        {(["en", "ko", "ja"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setLocale(key)}
+            style={{
+              padding: "3px 10px",
+              borderRadius: 6,
+              border: "1px solid #cbd5e1",
+              background: locale === key ? "#1e293b" : "transparent",
+              color: locale === key ? "#ffffff" : "inherit",
+              cursor: "pointer",
+            }}
+          >
+            {key}Messages
+          </button>
+        ))}
+      </div>
+      <Example<TitledItem>
+        note={{
+          en: "Stacked cards in each cell and pinned-top cell are grouped in role='list' / role='listitem' with aria-posinset and aria-setsize. Switch enMessages / koMessages / jaMessages to localize static labels, hidden-bar badges, collapsed range labels, resize handles, and live-region announcements.",
+          ko: "각 셀과 상단 고정 셀의 쌓인 카드는 role='list' / role='listitem'으로 묶여 aria-posinset / aria-setsize를 노출합니다. enMessages / koMessages / jaMessages를 전환해 정적 라벨, 숨겨진 막대 배지, 접힌 구간, 리사이즈 핸들, 라이브 리전 안내가 즉시 현지화되는 것을 확인하세요.",
+        }}
+        columns={cols}
+        items={demoItems}
+        pinnedTopItems={pinned}
+        start="09:00"
+        end="12:00"
+        step={30}
+        maxBarLanes={1}
+        collapseEmptyRanges
+        messages={PRESETS[locale]}
+        renderColumnFooter={(_col, meta) => <span>{meta.itemCount}</span>}
+        onItemClick={() => {}}
+        onColumnResize={(ev) => setCols((prev) => applyColumnResize(prev, ev))}
+      />
+    </div>
+  );
+}
+
+export const V16A11yAndMessages: Story = {
+  name: "V16 · aria-posinset/aria-setsize & i18n presets",
+  render: () => <A11yAndMessagesDemo />,
 };

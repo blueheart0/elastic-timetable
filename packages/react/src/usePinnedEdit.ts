@@ -2,6 +2,7 @@ import type {
   CellInfo,
   DropResult,
   LeafColumn,
+  PinnedAnnouncement,
   PinnedTopItem,
   PinnedTopMoveEvent,
   ScheduleFromPinnedTopEvent,
@@ -30,6 +31,7 @@ export interface UsePinnedEditOptions<P extends PinnedTopItem> {
   readonly getPinnedTopItemText: (item: P) => string;
   readonly hasPinnedTopItemClick: boolean;
   readonly isRtl?: () => boolean;
+  readonly formatAnnouncement?: ((event: PinnedAnnouncement) => string) | undefined;
 }
 
 export function usePinnedEdit<P extends PinnedTopItem>(options: UsePinnedEditOptions<P>) {
@@ -52,6 +54,7 @@ export function usePinnedEdit<P extends PinnedTopItem>(options: UsePinnedEditOpt
     getPinnedTopItemText: options.getPinnedTopItemText,
     hasPinnedTopItemClick: options.hasPinnedTopItemClick,
     ...(options.isRtl ? { isRtl: options.isRtl } : {}),
+    ...(options.formatAnnouncement ? { formatAnnouncement: options.formatAnnouncement } : {}),
   };
 
   if (!controllerRef.current) {

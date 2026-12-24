@@ -20,6 +20,7 @@ import {
 } from "../drag.js";
 import { type CardPlacement, computeLayout, type Row, type TimetableItem, type TimetableLayout } from "../index.js";
 import { clampPosition, type GridShape, nextPosition, parsePosition } from "../keyboard.js";
+import { enMessages, jaMessages, koMessages, resolveMessages, type TimetableMessages } from "../messages.js";
 import {
   applyPinnedTopMove,
   buildMoveToPinnedTop,
@@ -829,6 +830,57 @@ describeFeature(feature, ({ Rule }) => {
         Then("applyColumnReorder swaps only the targeted sibling slots immutably", () => {
           expect(reordered.map((c) => c.id)).toEqual(["p", "b", "a", "g"]);
           expect(defs.map((c) => c.id)).toEqual(["p", "a", "b", "g"]);
+        });
+      },
+    );
+  });
+
+  Rule("Built-in i18n message presets (messages.ts)", ({ RuleScenario }) => {
+    RuleScenario(
+      "enMessages, koMessages, jaMessages, and resolveMessages format localized labels and announcements",
+      ({ When, Then }) => {
+        let resolved: TimetableMessages = enMessages;
+        let samples: { en: string[]; ko: string[]; ja: string[] } = { en: [], ko: [], ja: [] };
+
+        When('resolving messages with koMessages and an explicit tableLabel override "Custom Board"', () => {
+          resolved = resolveMessages({ ...koMessages, tableLabel: "Custom Board" });
+        });
+        Then("resolved messages keep the override and localize remaining labels and announcements", () => {
+          expect(resolved.tableLabel).toBe("Custom Board");
+          expect(resolved.timeColumnLabel).toBe(koMessages.timeColumnLabel);
+          expect(resolved.pinnedTopLabel).toBe(koMessages.pinnedTopLabel);
+          expect(resolved.columnFooterLabel).toBe(koMessages.columnFooterLabel);
+          expect(resolved.columnResized("Room A", 180)).toContain("180");
+        });
+        When(
+          "formatting hidden bars, resize labels, and drag messages in enMessages, koMessages, and jaMessages",
+          () => {
+            const item: TimetableItem = { id: "x", column: "a", start: "09:00", end: "09:30" };
+            const col = { id: "a", label: "Room A", index: 0, path: ["a"], pathLabels: [] };
+            const fmt = (m: TimetableMessages) => [
+              m.hiddenBarsLabel(2),
+              m.resizeColumnLabel("Room A"),
+              m.batchItemsCount(3),
+              m.dragMessage({
+                type: "cancel",
+                kind: "move",
+                item,
+                candidate: null,
+                allowed: true,
+                column: col,
+                label: "Standup",
+              }),
+            ];
+            samples = { en: fmt(enMessages), ko: fmt(koMessages), ja: fmt(jaMessages) };
+          },
+        );
+        Then("each preset returns distinct localized strings for its locale", () => {
+          expect(samples.en[0]).toContain("hidden duration bars");
+          expect(samples.ko[0]).toContain("숨겨진");
+          expect(samples.ja[0]).toContain("非表示");
+          expect(new Set([samples.en[1], samples.ko[1], samples.ja[1]]).size).toBe(3);
+          expect(new Set([samples.en[2], samples.ko[2], samples.ja[2]]).size).toBe(3);
+          expect(new Set([samples.en[3], samples.ko[3], samples.ja[3]]).size).toBe(3);
         });
       },
     );
