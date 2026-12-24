@@ -4,8 +4,8 @@
 //   node scripts/check-release.mjs --release       also: the section is dated (not "unreleased") and the tag is new
 //   node scripts/check-release.mjs --notes <file>  write the English changelog section to <file> (release notes)
 //
-// All four packages are released together, so they must always have the same version, and
-// react/vue/svelte packages must depend on exactly that core version ("workspace:*").
+// All five packages are released together, so they must always have the same version, and
+// adapter packages must depend on exactly that core version ("workspace:*").
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +20,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const errors = [];
 
 const core = JSON.parse(read("packages/core/package.json"));
-const adapters = ["packages/react", "packages/vue", "packages/svelte"].map((dir) =>
+const adapters = ["packages/react", "packages/vue", "packages/svelte", "packages/wc"].map((dir) =>
   JSON.parse(read(`${dir}/package.json`)),
 );
 const version = core.version;
@@ -66,4 +66,4 @@ if (errors.length) {
   for (const error of errors) console.error(`✗ ${error}`);
   process.exit(1);
 }
-console.log(`Release check passed for ${version} (4 packages)${release ? " (ready to publish)" : ""}`);
+console.log(`Release check passed for ${version} (5 packages)${release ? " (ready to publish)" : ""}`);

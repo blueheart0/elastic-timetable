@@ -28,6 +28,7 @@ A 스튜디오의 09:00 예약이 세 개라서 09:00 행은 모든 방에서 �
 npm install @blueheart0/elastic-timetable-react   # React 19
 npm install @blueheart0/elastic-timetable-vue     # Vue 3.5+
 npm install @blueheart0/elastic-timetable-svelte  # Svelte 5
+npm install @blueheart0/elastic-timetable-wc      # Web Component
 ```
 
 ```tsx
@@ -51,6 +52,31 @@ export function Schedule() {
 ```
 
 ESM 전용이며 TypeScript 타입이 포함되어 있습니다. Vue 3.5+와 Svelte 5 사용법은 [프레임워크 가이드](./docs/frameworks.ko.md), 전체 props·키보드·스크린리더·큰 표 가상화는 [React 컴포넌트 API](./docs/api.ko.md)를 참고하세요.
+
+### Web Component
+
+프레임워크 없이 쓰거나 Angular·Solid 같은 다른 환경에 붙일 때는 `@blueheart0/elastic-timetable-wc`의 `<elastic-timetable>` 커스텀 엘리먼트를 사용합니다. 시간축은 HTML 속성으로, 데이터는 JS 프로퍼티로 전달합니다. 상세 사용법은 [프레임워크 가이드](./docs/frameworks.ko.md#web-component)를 참고하세요.
+
+```html
+<elastic-timetable start="09:00" end="18:00" step="10"></elastic-timetable>
+```
+
+```ts
+import { defineElasticTimetableElement, type ElasticTimetableElement } from "@blueheart0/elastic-timetable-wc";
+import "@blueheart0/elastic-timetable-wc/styles.css";
+
+defineElasticTimetableElement();
+
+const table = document.querySelector<ElasticTimetableElement>("elastic-timetable")!;
+table.columns = [
+  { id: "a", label: "A실" },
+  { id: "b", label: "B실" },
+];
+table.items = [
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "김 · 피팅", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "박 · 준비", order: 2 },
+];
+```
 
 ## 핵심 기능
 
@@ -90,23 +116,24 @@ ESM 전용이며 TypeScript 타입이 포함되어 있습니다. Vue 3.5+와 Sve
 | [`@blueheart0/elastic-timetable-react`](./packages/react)   | React 19 컴포넌트와 기본 스타일 (코어 재내보내기 포함)             |
 | [`@blueheart0/elastic-timetable-vue`](./packages/vue)       | Vue 3.5+ Composition API 컴포넌트와 scoped slots (코어 재내보내기) |
 | [`@blueheart0/elastic-timetable-svelte`](./packages/svelte) | Svelte 5 Runes·Snippets 컴포넌트와 기본 스타일 (코어 재내보내기)   |
+| [`@blueheart0/elastic-timetable-wc`](./packages/wc)         | `<elastic-timetable>` 커스텀 엘리먼트와 스타일 (코어 재내보내기)   |
 | [`@blueheart0/elastic-timetable`](./packages/core)          | 프레임워크·외부 의존성이 없는 레이아웃 엔진, DOM 컨트롤러, CSS     |
 
-네 패키지는 npm([react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [vue](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [svelte](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable))에 항상 동일한 버전으로 배포됩니다. 라이브 데모는 [React/랜딩](https://blueheart0.github.io/elastic-timetable/ko/), [Vue 3](https://blueheart0.github.io/elastic-timetable/demos/vue/), [Svelte 5](https://blueheart0.github.io/elastic-timetable/demos/svelte/)에서 바로 확인할 수 있으며, React 18이나 순수 DOM/Canvas에서는 코어와 `./dom` 컨트롤러를 직접 쓸 수 있습니다([프레임워크 가이드](./docs/frameworks.ko.md)).
+다섯 패키지는 항상 동일한 버전으로 함께 배포합니다. Web Component 패키지는 다음 릴리스부터 npm에 게시됩니다. 현재 게시된 패키지: [react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [vue](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [svelte](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable). 라이브 데모는 [React/랜딩](https://blueheart0.github.io/elastic-timetable/ko/), [Vue 3](https://blueheart0.github.io/elastic-timetable/demos/vue/), [Svelte 5](https://blueheart0.github.io/elastic-timetable/demos/svelte/)에서 바로 확인할 수 있으며, React 18이나 순수 DOM/Canvas에서는 코어와 `./dom` 컨트롤러를 직접 쓸 수 있습니다([프레임워크 가이드](./docs/frameworks.ko.md)).
 
 ## 문서
 
 | 문서                                            | 설명                                                      |
 | ----------------------------------------------- | --------------------------------------------------------- |
 | [React 컴포넌트 API](./docs/api.ko.md)          | Props, 키보드·스크린리더, 이동·리사이즈, 코어 API         |
-| [프레임워크 가이드](./docs/frameworks.ko.md)    | React 19 · Vue 3.5+ · Svelte 5 설치·예제·차이점           |
+| [프레임워크 가이드](./docs/frameworks.ko.md)    | React · Vue · Svelte · Web Component 가이드               |
 | [레이아웃 동작 명세](./docs/behavior.ko.md)     | 테스트·스토리와 연결된 레이아웃 규칙 명세 (`R1`–`V12`)    |
 | [테마와 다크 모드](./docs/theming.ko.md)        | `--et-*` CSS 변수, 라이트/다크 모드, Astryx 테마          |
 | [스타일 커스터마이징](./docs/customizing.ko.md) | 공개 선택자, 스타일 레시피, `@layer`·Tailwind·CSS Modules |
 | [렌더링 성능](./docs/performance.ko.md)         | CSS Grid 벤치마크와 2D 가상화·`Ctrl+F` 동작 원리          |
 | [라이브러리 비교](./docs/comparison.ko.md)      | 주요 캘린더 라이브러리 비교와 프레임워크 선택 가이드      |
 | [Storybook](./docs/storybook.ko.md)             | 규칙·쇼케이스 스토리 구성과 CI 실제 브라우저 검증         |
-| [배포하기](./docs/releasing.ko.md)              | npm 4패키지 동시 배포 절차와 GitHub Pages 자동 배포       |
+| [배포하기](./docs/releasing.ko.md)              | npm 5패키지 동시 배포 절차와 GitHub Pages 자동 배포       |
 
 웹사이트: [blueheart0.github.io/elastic-timetable/ko](https://blueheart0.github.io/elastic-timetable/ko/)
 

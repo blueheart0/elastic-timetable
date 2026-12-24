@@ -525,6 +525,12 @@ importers:
         specifier: ^3.5.0
         version: 3.5.48(typescript@7.0.2)
 
+  packages/wc:
+    dependencies:
+      '@blueheart0/elastic-timetable':
+        specifier: workspace:*
+        version: link:../core
+
 packages:
 
   '@amiceli/vitest-cucumber@8.0.1':

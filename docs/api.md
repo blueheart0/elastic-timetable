@@ -528,7 +528,7 @@ layout.hiddenBars; // bars omitted per column by maxBarLanes
 layout.skipped; // items outside range or in unknown columns
 ```
 
-Use the official packages for React 19, Vue 3.5+, and Svelte 5 (see [Vue & Svelte guides](./frameworks.md)). On React 18, plain DOM, or other frameworks, wire placements directly into CSS Grid with `@blueheart0/elastic-timetable` and `/dom` controllers.
+Use the official packages for React 19, Vue 3.5+, and Svelte 5 (see [Vue, Svelte & Web Component guides](./frameworks.md); other frameworks can also use the [Web Component](#web-component)). On React 18, plain DOM, or other frameworks, wire placements directly into CSS Grid with `@blueheart0/elastic-timetable` and `/dom` controllers.
 
 ```ts
 const grid = document.querySelector<HTMLElement>("#schedule")!;
@@ -554,3 +554,63 @@ for (const p of layout.placements) {
 - **Selection, batch & overlap helpers (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.
 - **Range helpers (`@blueheart0/elastic-timetable`)**: `collapsedRangeKey`, `resolveBackgroundRanges`, `composeCellDisabled`, `computeCollapsedRanges`, `defaultCollapsedRangeLabel`, `computeNowIndicator`.
 - **React (`@blueheart0/elastic-timetable-react`)**: `ElasticTimetableProps`, `ElasticTimetableHandle`, `ScrollToOptions`, `ItemChangeEvent`, `ResizeEdges` (`"end" | "start" | "both"`), `DropResult` (`boolean | string`), `DragMessage`, `RangeSelectEvent`, `ExternalDropEvent`, `CellInfo`, `RenderItemContext`, `ItemActionInfo`.
+
+## Web Component
+
+`@blueheart0/elastic-timetable-wc` provides the `<elastic-timetable>` custom element. It has no third-party runtime dependencies and re-exports the core types and utilities of `@blueheart0/elastic-timetable`. Styles are `@blueheart0/elastic-timetable-wc/styles.css` and `themes/astryx*.css`. See the [Web Component guide](./frameworks.md#web-component) for an example.
+
+### Exports
+
+- `defineElasticTimetableElement(tagName = "elastic-timetable"): boolean` — Registers the element. SSR and Node safe; returns `false` on duplicate registration.
+- `ELASTIC_TIMETABLE_TAG` — `"elastic-timetable"`
+- `ElasticTimetableElement` — Element class that renders into the Light DOM and implements `ElasticTimetableHandle` (`focusItem`, `scrollToTime`, `scrollToNow`, `scrollToColumn`) and adds `refresh`.
+
+### Attributes and properties
+
+- Observed HTML attributes: `start`, `end`, `step`, `mode`, `min-lines`, `max-bar-lanes`, `now`, `now-indicator`, `virtualize`, `virtualize-threshold`, `find-in-page`, `pinned-top-label`, `column-footer-label`, `time-column-label`, `resizable-columns`, `collapse-empty-ranges`, `dir`, `aria-label`
+- JS properties: `items`, `columns`, `backgroundRanges`, `pinnedTopItems`, `selectedIds`, `activeItemId`, `messages`, `timeAdapter`, `resizeEdges`, `nextDayColumn`, `externalDropDuration`, `pinnedTopDropDuration`, `isCellDisabled`, `cellClassName`, `itemClassName`, `getItemText`, `getCellLabel`, `getDragMessage`
+- Guard callback properties: `canDragItem`, `canDropItem`, `canDropItems`, `canReorderItem`, `canMoveToPinnedTop`, `canScheduleFromPinnedTop`, `canMovePinnedTopItem`, `canSelectRange`, `canDropExternal`, `canReorderColumn`
+- Boolean attributes (`find-in-page`, `resizable-columns`) are on when present and off when set to `"false"`.
+
+### Event map
+
+Each interaction is available as a callback property and as a bubbling, composed `CustomEvent`. Registering a listener, such as `addEventListener("et-item-move", ...)`, is enough to enable that editing feature.
+
+`event.detail` is the same object the callback receives. Callbacks with several arguments are wrapped as follows; every other event passes the callback's event or cell object as is.
+
+| Events                                                          | `event.detail`              |
+| --------------------------------------------------------------- | --------------------------- |
+| `et-item-click`, `et-item-double-click`, `et-item-context-menu` | `{ item, placement, info }` |
+| `et-item-hover`                                                 | `{ item, placement }`       |
+| `et-header-click`                                               | `{ cell, info }`            |
+| `et-selection-change`                                           | `SelectionChangeEvent`      |
+| `et-collapsed-range-toggle`                                     | `{ range, expanded }`       |
+
+The `ElasticTimetableEventMap` type maps each event name to its `CustomEvent` type.
+
+| Event                         | Callback property         |
+| ----------------------------- | ------------------------- |
+| `et-item-click`               | `onItemClick`             |
+| `et-item-double-click`        | `onItemDoubleClick`       |
+| `et-item-context-menu`        | `onItemContextMenu`       |
+| `et-item-hover`               | `onItemHover`             |
+| `et-cell-click`               | `onCellClick`             |
+| `et-cell-double-click`        | `onCellDoubleClick`       |
+| `et-header-click`             | `onHeaderClick`           |
+| `et-item-move`                | `onItemMove`              |
+| `et-items-move`               | `onItemsMove`             |
+| `et-item-resize`              | `onItemResize`            |
+| `et-item-reorder`             | `onItemReorder`           |
+| `et-range-select`             | `onRangeSelect`           |
+| `et-external-drop`            | `onExternalDrop`          |
+| `et-selection-change`         | `onSelectionChange`       |
+| `et-column-resize`            | `onColumnResize`          |
+| `et-column-reorder`           | `onColumnReorder`         |
+| `et-item-move-to-pinned-top`  | `onItemMoveToPinnedTop`   |
+| `et-pinned-top-item-schedule` | `onPinnedTopItemSchedule` |
+| `et-pinned-top-item-move`     | `onPinnedTopItemMove`     |
+| `et-collapsed-range-toggle`   | `onCollapsedRangeToggle`  |
+
+### Renderers
+
+The `renderItem`, `renderTime`, `renderColumnHeader`, `renderColumnFooter`, `renderPinnedTopItem`, and `renderCollapsedRange` properties return `string | Node | null`. Strings are inserted safely as `textContent`.

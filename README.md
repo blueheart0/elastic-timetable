@@ -28,6 +28,7 @@ Studio A has three bookings at 09:00, so the 09:00 row expands to three lines ac
 npm install @blueheart0/elastic-timetable-react   # React 19
 npm install @blueheart0/elastic-timetable-vue     # Vue 3.5+
 npm install @blueheart0/elastic-timetable-svelte  # Svelte 5
+npm install @blueheart0/elastic-timetable-wc      # Web Component
 ```
 
 ```tsx
@@ -51,6 +52,31 @@ export function Schedule() {
 ```
 
 ESM only, with bundled TypeScript types. See the [Framework guide](./docs/frameworks.md) for Vue 3.5+ and Svelte 5 examples, and the [React component API](./docs/api.md) for full props, keyboard and screen-reader behavior, and large-table virtualization.
+
+### Web Component
+
+For plain HTML/TypeScript, or other frameworks such as Angular and Solid, use the `<elastic-timetable>` custom element from `@blueheart0/elastic-timetable-wc`. Pass the time axis as HTML attributes and data as JS properties. See the [Framework guide](./docs/frameworks.md#web-component) for details.
+
+```html
+<elastic-timetable start="09:00" end="18:00" step="10"></elastic-timetable>
+```
+
+```ts
+import { defineElasticTimetableElement, type ElasticTimetableElement } from "@blueheart0/elastic-timetable-wc";
+import "@blueheart0/elastic-timetable-wc/styles.css";
+
+defineElasticTimetableElement();
+
+const table = document.querySelector<ElasticTimetableElement>("elastic-timetable")!;
+table.columns = [
+  { id: "a", label: "Room A" },
+  { id: "b", label: "Room B" },
+];
+table.items = [
+  { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1 },
+  { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2 },
+];
+```
 
 ## Key features
 
@@ -90,23 +116,24 @@ See [Theming and dark mode](./docs/theming.md) for all variables and [Customizin
 | [`@blueheart0/elastic-timetable-react`](./packages/react)   | React 19 component and default styles (re-exports the core)         |
 | [`@blueheart0/elastic-timetable-vue`](./packages/vue)       | Vue 3.5+ Composition API component & scoped slots (re-exports core) |
 | [`@blueheart0/elastic-timetable-svelte`](./packages/svelte) | Svelte 5 Runes & Snippets component and styles (re-exports core)    |
+| [`@blueheart0/elastic-timetable-wc`](./packages/wc)         | `<elastic-timetable>` custom element and styles (re-exports core)   |
 | [`@blueheart0/elastic-timetable`](./packages/core)          | Framework-free layout engine, DOM controllers, and shared CSS       |
 
-All four packages publish together on npm ([react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [vue](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [svelte](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable)) at the same version. Try the live demos for [React / landing](https://blueheart0.github.io/elastic-timetable/), [Vue 3](https://blueheart0.github.io/elastic-timetable/demos/vue/), and [Svelte 5](https://blueheart0.github.io/elastic-timetable/demos/svelte/). React 18 or plain DOM/Canvas apps can use the core and `./dom` controllers directly ([Framework guide](./docs/frameworks.md)).
+All five packages are versioned and released together; the Web Component package first reaches npm with the next release. Published so far: [react](https://www.npmjs.com/package/@blueheart0/elastic-timetable-react), [vue](https://www.npmjs.com/package/@blueheart0/elastic-timetable-vue), [svelte](https://www.npmjs.com/package/@blueheart0/elastic-timetable-svelte), [core](https://www.npmjs.com/package/@blueheart0/elastic-timetable). Try the live demos for [React / landing](https://blueheart0.github.io/elastic-timetable/), [Vue 3](https://blueheart0.github.io/elastic-timetable/demos/vue/), and [Svelte 5](https://blueheart0.github.io/elastic-timetable/demos/svelte/). React 18 or plain DOM/Canvas apps can use the core and `./dom` controllers directly ([Framework guide](./docs/frameworks.md)).
 
 ## Documentation
 
 | Page                                                 | Covers                                                           |
 | ---------------------------------------------------- | ---------------------------------------------------------------- |
 | [React component API](./docs/api.md)                 | Props, keyboard & a11y, move & resize, core API                  |
-| [Framework guide](./docs/frameworks.md)              | React 19 · Vue 3.5+ · Svelte 5 install, examples, differences    |
+| [Framework guide](./docs/frameworks.md)              | React · Vue · Svelte · Web Component guide                       |
 | [Layout behavior specification](./docs/behavior.md)  | Numbered layout rules (`R1`–`V12`) backed by tests and stories   |
 | [Theming and dark mode](./docs/theming.md)           | `--et-*` CSS variables, light/dark mode, Astryx themes           |
 | [Customizing styles](./docs/customizing.md)          | Public selectors, style recipes, `@layer`, Tailwind, CSS Modules |
 | [Rendering performance](./docs/performance.md)       | CSS Grid benchmarks, 2D virtualization, and `Ctrl+F`             |
 | [Comparing calendar libraries](./docs/comparison.md) | Calendar library comparison and framework guide                  |
 | [Storybook](./docs/storybook.md)                     | Rule & showcase stories plus CI browser verification             |
-| [Releasing](./docs/releasing.md)                     | 4-package npm release flow and GitHub Pages deploy               |
+| [Releasing](./docs/releasing.md)                     | 5-package npm release flow and GitHub Pages deploy               |
 
 Website: [blueheart0.github.io/elastic-timetable](https://blueheart0.github.io/elastic-timetable/)
 
