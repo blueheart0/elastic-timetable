@@ -402,6 +402,107 @@ const timeAdapter = createIntlTimeAdapter("ar-SA", { numberingSystem: "arab" });
 </div>;
 ```
 
+## Undo / redo history (`createScheduleHistory`)
+
+The table is controlled, so undo and redo live in your state. `createScheduleHistory(initial, options?)` is a small framework-independent store for that; it is exported by the core and all three adapters.
+
+| Option    | Default     | Description                                                                                                               |
+| --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `limit`   | `50`        | Maximum undo entries. `Infinity` removes the cap and `0` records none; negative or non-integer values throw `RangeError`. |
+| `isEqual` | `Object.is` | Decides whether a new state is a change.                                                                                  |
+| `clone`   | identity    | Copies states going in and out. Pass a deep copy if you mutate nested objects.                                            |
+
+| API                             | Behavior                                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `push(next, label?)`            | Records a new state (a value or `(current) => next`) and clears the redo entries. Does nothing when `isEqual` reports no change.                     |
+| `replace(next, label?)`         | Changes the current state without adding an undo entry; undo and redo entries are kept.                                                              |
+| `undo()` / `redo()`             | Moves one step and returns the new state, or `undefined` when there is nothing to move to.                                                           |
+| `batch(fn, label?)`             | Groups the synchronous `push` calls in `fn` into one undo step. Batches nest; if `fn` throws, its changes are rolled back and the error is rethrown. |
+| `clear()`                       | Drops both undo and redo entries and keeps the current state.                                                                                        |
+| `reset(initial, label?)`        | Replaces the current state and drops the whole history, for example after loading another day.                                                       |
+| `getSnapshot()`                 | Returns `{ present, past, future, canUndo, canRedo, label? }`. The same object is returned until the history changes.                                |
+| `subscribe(listener)`           | Calls `listener(snapshot)` after each change (once per outermost batch) and returns an unsubscribe function.                                         |
+| `historyKeyAction(event)`       | Returns `"undo"` for `Ctrl/Cmd+Z`, `"redo"` for `Ctrl/Cmd+Shift+Z` or `Ctrl+Y`, otherwise `null`.                                                    |
+| `applyItemChange(items, event)` | Returns a new array with the column, start and end of one `ItemChangeEvent` applied.                                                                 |
+
+Attach the shortcut handler to an element around the schedule rather than to `window`, so text fields elsewhere keep their own undo.
+
+```tsx
+import {
+  applyItemChange,
+  applyItemReorder,
+  createScheduleHistory,
+  ElasticTimetable,
+  historyKeyAction,
+  type ItemChangeEvent,
+} from "@blueheart0/elastic-timetable-react";
+import { useState, useSyncExternalStore } from "react";
+
+function Schedule() {
+  const [history] = useState(() => createScheduleHistory(initialItems));
+  const { present, canUndo, canRedo } = useSyncExternalStore(
+    history.subscribe,
+    history.getSnapshot,
+    history.getSnapshot,
+  );
+  const change = (e: ItemChangeEvent<Booking>) => history.push((items) => applyItemChange(items, e), e.kind);
+
+  return (
+    <div
+      onKeyDown={(event) => {
+        const action = historyKeyAction(event);
+        if (!action) return;
+        event.preventDefault();
+        history[action]();
+      }}
+    >
+      <button type="button" disabled={!canUndo} onClick={() => history.undo()}>
+        Undo
+      </button>
+      <button type="button" disabled={!canRedo} onClick={() => history.redo()}>
+        Redo
+      </button>
+      <ElasticTimetable
+        items={present}
+        columns={columns}
+        start="09:00"
+        end="18:00"
+        step={30}
+        onItemMove={change}
+        onItemResize={change}
+        onItemReorder={(e) => history.push((items) => applyItemReorder(items, e), "reorder")}
+      />
+    </div>
+  );
+}
+```
+
+```vue
+<script setup lang="ts">
+import { createScheduleHistory } from "@blueheart0/elastic-timetable-vue";
+import { onScopeDispose, shallowRef } from "vue";
+
+const history = createScheduleHistory(initialItems);
+const snapshot = shallowRef(history.getSnapshot());
+onScopeDispose(history.subscribe((next) => (snapshot.value = next)));
+// Template: :items="snapshot.present", :disabled="!snapshot.canUndo"
+</script>
+```
+
+```svelte
+<script lang="ts">
+  import { createScheduleHistory } from "@blueheart0/elastic-timetable-svelte";
+
+  const history = createScheduleHistory(initialItems);
+  let snapshot = $state.raw(history.getSnapshot());
+  $effect(() => {
+    snapshot = history.getSnapshot();
+    return history.subscribe((next) => (snapshot = next));
+  });
+  // Markup: items={snapshot.present}, disabled={!snapshot.canUndo}
+</script>
+```
+
 ## Large tables and theming summary
 
 - **Automatic 2D virtualization:** From `1,500` body cells upward, only nearby rows and columns render via CSS Grid while keeping off-screen items searchable with `Ctrl+F` (`hidden="until-found"`, disable virtualization with `virtualize={false}`). See [Rendering performance](./performance.md).
@@ -446,7 +547,8 @@ for (const p of layout.placements) {
 
 ### Exported TypeScript types
 
-- **Core (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`, `TimeAdapter`, `ResolvedTimeAdapter`, `IntlTimeAdapterOptions`.
+- **Core (`@blueheart0/elastic-timetable`)**: `ColumnDef` (`width`, `minWidth`, `pinned`), `LeafColumn`, `ColumnPin`, `ColumnResizeEvent`, `ColumnReorderEvent`, `ColumnReorderPreview`, `ColumnSiblingInfo`, `ColumnReorderTarget`, `ResizeEdge` (`"start" | "end"`), `TimetableItem`, `LayoutOptions`, `TimetableLayout`, `Placement`, `CardPlacement`, `BarPlacement`, `Row`, `HeaderCell`, `PinnedTopItem`, `RenderPinnedTopItemContext`, `MoveToPinnedTopEvent`, `ScheduleFromPinnedTopEvent`, `PinnedTopMoveEvent`, `PinnedTopGroup`, `BackgroundRangeKind`, `BackgroundRange`, `BackgroundBandPlacement`, `ResolvedBackgroundRanges`, `CollapsedRangeSummary`, `CollapsedRangesOptions`, `CollapsedRangesResult`, `NowIndicatorMode`, `NowIndicatorPosition`, `OverlapCandidate`, `FindOverlappingOptions`, `SelectionAction`, `SelectionChangeEvent`, `ComputeNextSelectionOptions`, `ComputeNextSelectionResult`, `BatchMoveMember`, `BatchItemMoveEvent`, `BatchMoveBuildResult`, `TimeAdapter`, `ResolvedTimeAdapter`, `IntlTimeAdapterOptions`, `ScheduleHistory`, `ScheduleHistoryOptions`, `ScheduleHistorySnapshot`, `HistoryKeyAction`.
+- **History helpers (`@blueheart0/elastic-timetable`)**: `createScheduleHistory`, `historyKeyAction`, `applyItemChange`.
 - **Time and message helpers (`@blueheart0/elastic-timetable`)**: `createIntlTimeAdapter`, `resolveTimeAdapter`, `defaultTimeAdapter`, `enMessages`, `koMessages`, `jaMessages`, `arMessages`.
 - **Column resize & reorder helpers (`@blueheart0/elastic-timetable`)**: `DEFAULT_COLUMN_RESIZE_MIN`, `DEFAULT_COLUMN_RESIZE_STEP`, `DEFAULT_COLUMN_RESIZE_LARGE_STEP`, `clampColumnWidth`, `computeResizedWidth`, `applyColumnResize`, `findReorderableSiblings`, `computeColumnReorderTarget`, `buildColumnReorder`, `applyColumnReorder`, `resolveColumnDropResult`.
 - **Selection, batch & overlap helpers (`@blueheart0/elastic-timetable`)**: `findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`.

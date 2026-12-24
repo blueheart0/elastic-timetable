@@ -19,8 +19,11 @@ import {
   resolveReorderGap,
 } from "../drag.js";
 import {
+  applyItemChange,
   type CardPlacement,
   computeLayout,
+  createScheduleHistory,
+  historyKeyAction,
   type LeafColumn,
   type Row,
   type TimetableItem,
@@ -1036,5 +1039,196 @@ describeFeature(feature, ({ Rule }) => {
         });
       },
     );
+  });
+  Rule("Schedule edits can be undone and redone (history.ts)", ({ RuleScenario }) => {
+    RuleScenario("Move, resize, and group schedule edits in history", ({ Given, When, Then }) => {
+      const appointment: TimetableItem = { id: "appointment", column: "a", start: 540, end: 570 };
+      const history = createScheduleHistory([appointment]);
+      const edit = (column: string, start: number, end: number, label: string) =>
+        history.push((items) => applyItemChange(items, { item: appointment, column, start, end }), label);
+      const expectPosition = (column: string, start: number, end: number) =>
+        expect(history.getSnapshot().present).toEqual([{ id: appointment.id, column, start, end }]);
+
+      Given("an appointment in room a from 09:00 to 09:30", () => {
+        expectPosition("a", 540, 570);
+        expect(history.getSnapshot()).toStrictEqual({
+          present: [appointment],
+          past: [],
+          future: [],
+          canUndo: false,
+          canRedo: false,
+        });
+      });
+      When("moving the appointment to room b at 09:30", () => {
+        edit("b", 570, 600, "move");
+      });
+      Then("the appointment is in room b from 09:30 to 10:00", () => {
+        expectPosition("b", 570, 600);
+        expect(history.getSnapshot().canUndo).toBe(true);
+        expect(history.getSnapshot().label).toBe("move");
+      });
+      When("resizing the appointment to end at 10:30", () => {
+        edit("b", 570, 630, "resize");
+      });
+      Then("the appointment is in room b from 09:30 to 10:30", () => {
+        expectPosition("b", 570, 630);
+      });
+      When("moving and resizing the appointment in one batch", () => {
+        history.batch(() => {
+          edit("a", 570, 630, "move");
+          edit("a", 600, 660, "resize");
+        }, "grouped edit");
+      });
+      Then("the batch adds one undo entry and ends in room a from 10:00 to 11:00", () => {
+        expectPosition("a", 600, 660);
+        expect(history.getSnapshot().past).toEqual([
+          [appointment],
+          [{ id: appointment.id, column: "b", start: 570, end: 600 }],
+          [{ id: appointment.id, column: "b", start: 570, end: 630 }],
+        ]);
+        expect(history.getSnapshot().label).toBe("grouped edit");
+      });
+      When("undoing with Ctrl+Z", () => {
+        const action = historyKeyAction({ key: "Z", ctrlKey: true });
+        expect(action).toBe("undo");
+        if (action) history[action]();
+      });
+      Then("the appointment is restored to room b from 09:30 to 10:30", () => {
+        expectPosition("b", 570, 630);
+        expect(history.getSnapshot().label).toBe("resize");
+        expect(history.getSnapshot().canRedo).toBe(true);
+      });
+      When("redoing with Cmd+Shift+Z", () => {
+        const action = historyKeyAction({ key: "Z", metaKey: true, shiftKey: true });
+        expect(action).toBe("redo");
+        if (action) history[action]();
+      });
+      Then("the batched appointment is restored to room a from 10:00 to 11:00", () => {
+        expectPosition("a", 600, 660);
+        expect(history.getSnapshot().future).toEqual([]);
+        expect(history.getSnapshot().label).toBe("grouped edit");
+      });
+      When("undoing again and moving the appointment to room c", () => {
+        history.undo();
+        edit("c", 570, 630, "new move");
+      });
+      Then("the new move clears redo history and leaves the appointment in room c", () => {
+        expectPosition("c", 570, 630);
+        expect(history.getSnapshot().canRedo).toBe(false);
+        expect(history.getSnapshot().future).toEqual([]);
+        expect(history.redo()).toBeUndefined();
+      });
+    });
+
+    RuleScenario("Discard speculative edits and start a fresh schedule", ({ Given, When, Then }) => {
+      const initial: TimetableItem = { id: "appointment", column: "a", start: 540, end: 570 };
+      const history = createScheduleHistory(initial, {
+        limit: 2,
+        isEqual: (a, b) => a.column === b.column && a.start === b.start && a.end === b.end,
+      });
+      const notifications: ReturnType<typeof history.getSnapshot>[] = [];
+      const listener = (snapshot: ReturnType<typeof history.getSnapshot>) => notifications.push(snapshot);
+      let before: ReturnType<typeof history.getSnapshot>;
+
+      Given("a schedule with a two-entry history and a move available to redo", () => {
+        history.push({ ...initial, start: 570, end: 600 });
+        history.push({ ...initial, column: "b", start: 570, end: 600 }, "first move");
+        const last = history.push((current) => ({ ...current, start: 600, end: 630 }), "last move");
+        expect(history.getSnapshot().past).toHaveLength(2);
+        history.undo();
+        before = history.getSnapshot();
+        expect(before).toMatchObject({
+          present: { column: "b", start: 570 },
+          past: [{ column: "a", start: 570 }],
+          future: [last],
+          canUndo: true,
+          canRedo: true,
+          label: "first move",
+        });
+        history.subscribe(listener);
+      });
+      When("a tentative batch fails after replacing and pushing appointments", () => {
+        const failure = new Error("overlap");
+        expect(() =>
+          history.batch(() => {
+            const updated = history.replace((current) => ({ ...current, end: 615 }), "preview");
+            expect(updated.end).toBe(615);
+            expect(history.getSnapshot().future).toEqual(before.future);
+            history.push({ ...updated, column: "c" });
+            throw failure;
+          }),
+        ).toThrow(failure);
+      });
+      When("applying a batch that ends at its starting appointment", () => {
+        history.batch(() => {
+          history.batch(() => history.push({ ...before.present, column: "c" }));
+          history.push({ ...before.present }, "discarded preview");
+        });
+      });
+      When("using a redo shortcut without a command modifier", () => {
+        for (const event of [
+          { key: "y" },
+          { key: "z", ctrlKey: true, altKey: true },
+          { key: "y", metaKey: true },
+          { key: "y", ctrlKey: true, shiftKey: true },
+          { key: "y", ctrlKey: true, metaKey: true },
+        ]) {
+          expect(historyKeyAction(event)).toBeNull();
+        }
+      });
+      const expectUnchanged = () => {
+        expect(history.getSnapshot()).toBe(before);
+        expect(history.getSnapshot().future).toHaveLength(1);
+        expect(notifications).toEqual([]);
+      };
+      Then("the same snapshot and redo entry are still available", expectUnchanged);
+      Then("the finished batch keeps the original history", expectUnchanged);
+      Then("ignored shortcuts keep the original history", expectUnchanged);
+      When("using Ctrl+Y", () => {
+        const action = historyKeyAction({ key: "Y", ctrlKey: true });
+        expect(action).toBe("redo");
+        if (action) expect(history[action]()).toEqual({ ...initial, column: "b", start: 600, end: 630 });
+      });
+      Then("the last move is restored", () => {
+        const snapshot = history.getSnapshot();
+        expect(snapshot).toMatchObject({ present: { column: "b", start: 600 }, future: [], label: "last move" });
+        expect(notifications).toEqual([snapshot]);
+      });
+      When("clearing the history", () => {
+        history.clear();
+        const cleared = history.getSnapshot();
+        history.clear();
+        expect(history.getSnapshot()).toBe(cleared);
+      });
+      Then("both stacks are empty and the last move is still present", () => {
+        expect(history.getSnapshot()).toStrictEqual({
+          present: { ...initial, column: "b", start: 600, end: 630 },
+          past: [],
+          future: [],
+          canUndo: false,
+          canRedo: false,
+          label: "last move",
+        });
+        expect(history.undo()).toBeUndefined();
+        expect(notifications).toHaveLength(2);
+      });
+      When("loading a new appointment in room c", () => {
+        expect(history.reset({ ...initial, id: "new", column: "c" })).toEqual({
+          ...initial,
+          id: "new",
+          column: "c",
+        });
+      });
+      Then("only the newly loaded appointment is present", () => {
+        expect(history.getSnapshot()).toStrictEqual({
+          present: { ...initial, id: "new", column: "c" },
+          past: [],
+          future: [],
+          canUndo: false,
+          canRedo: false,
+        });
+        expect(notifications).toHaveLength(3);
+      });
+    });
   });
 });

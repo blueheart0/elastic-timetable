@@ -1,11 +1,14 @@
 import {
+  applyItemChange,
   applyItemReorder,
   applyItemsMove,
   applyPinnedTopMove,
   type BatchItemMoveEvent,
+  createScheduleHistory,
   type ElasticTimetableHandle,
   findOverlappingItems,
   formatMinutes,
+  historyKeyAction,
   type ItemChangeEvent,
   type ItemReorderEvent,
   type MoveToPinnedTopEvent,
@@ -16,7 +19,7 @@ import {
 } from "@blueheart0/elastic-timetable-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import dayjs, { type Dayjs } from "dayjs";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Example, item, plainColumns, type TitledItem } from "../helpers";
 import { bi } from "../i18n";
 
@@ -566,4 +569,79 @@ function MultiSelectBatchMoveExample() {
 export const E11MultiSelectAndBatchMove: Story = {
   name: "E11 · Multi-select, batch drag move & overlap guard",
   render: () => <MultiSelectBatchMoveExample />,
+};
+
+function ScheduleHistoryExample() {
+  // Read on every render: changing the toolbar language renders the story again.
+  const ko = typeof document !== "undefined" && document.documentElement.dataset.locale === "ko";
+  const [history] = useState(() =>
+    createScheduleHistory<TitledItem[]>([
+      { ...item("h1", "A", "09:00", "09:30", "Kim · Consult"), order: 0 },
+      { ...item("h2", "A", "09:00", "09:30", "Park · Follow-up"), order: 1 },
+      item("h3", "B", "10:00", "10:30", "Lee · Review"),
+    ]),
+  );
+  const snapshot = useSyncExternalStore(history.subscribe, history.getSnapshot, history.getSnapshot);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = historyKeyAction(event);
+      if (!action) return;
+      event.preventDefault();
+      history[action]();
+      // The focused card can be re-created in another cell; keep focus here so the shortcut keeps working.
+      requestAnimationFrame(() => {
+        if (!element.contains(document.activeElement)) element.focus();
+      });
+    };
+    element.addEventListener("keydown", onKeyDown);
+    return () => element.removeEventListener("keydown", onKeyDown);
+  }, [history]);
+
+  const change = (e: ItemChangeEvent<TitledItem>) => {
+    history.push((items) => applyItemChange(items, e), describe(e));
+  };
+
+  return (
+    <div ref={root} tabIndex={-1} style={{ display: "grid", gap: "0.75rem" }}>
+      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+        <button type="button" disabled={!snapshot.canUndo} onClick={() => history.undo()}>
+          {ko ? "실행 취소" : "Undo"}
+        </button>
+        <button type="button" disabled={!snapshot.canRedo} onClick={() => history.redo()}>
+          {ko ? "다시 실행" : "Redo"}
+        </button>
+      </div>
+      <Example<TitledItem>
+        note={{
+          en: "Drag a card, resize it, or reorder the two cards in room A, then use the buttons or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (with focus inside this example). The line below counts the snapshots available in each direction.",
+          ko: "카드를 끌어 옮기거나 길이를 바꾸거나 A실의 두 카드 순서를 바꾼 뒤, 버튼이나 Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z(이 예제 안에 포커스가 있을 때)를 사용하세요. 아래 줄은 각 방향으로 남은 스냅샷 개수입니다.",
+        }}
+        columns={plainColumns("A", "B", "C")}
+        items={snapshot.present}
+        start="09:00"
+        end="12:00"
+        step={30}
+        onItemMove={change}
+        onItemResize={change}
+        onItemReorder={(e: ItemReorderEvent<TitledItem>) => {
+          history.push(
+            (items) => applyItemReorder(items, e),
+            `reorder: ${e.item.title} #${e.fromIndex + 1} → #${e.toIndex + 1}`,
+          );
+        }}
+        footer={`${ko ? "실행 취소 가능" : "Undo snapshots"}: ${snapshot.past.length} · ${
+          ko ? "다시 실행 가능" : "Redo snapshots"
+        }: ${snapshot.future.length} · ${snapshot.label ?? "—"}`}
+      />
+    </div>
+  );
+}
+
+export const E12ScheduleHistory: Story = {
+  name: "E12 · Undo and redo history",
+  render: () => <ScheduleHistoryExample />,
 };

@@ -2,7 +2,7 @@
 
 [한국어](./behavior.ko.md)
 
-This page defines the layout contract of `@blueheart0/elastic-timetable`. Each rule has an ID (`R1`–`V17`) shared with tests and Storybook stories; breaking any rule is treated as a breaking change.
+This page defines the layout contract of `@blueheart0/elastic-timetable`. Each rule has an ID (`R1`–`V18`) shared with tests and Storybook stories; breaking any rule is treated as a breaking change.
 
 > **Core principles**
 > - **Elastic row height:** Every column in a row shares the line count of its busiest cell so timestamps stay aligned.
@@ -79,7 +79,7 @@ This page defines the layout contract of `@blueheart0/elastic-timetable`. Each r
 | **I1** | Unique item IDs  | Duplicate item `id` values throw an error.                                                                                                                                                                              |
 | **I2** | Finite `order`   | `NaN` or infinite `order` throws `RangeError`.                                                                                                                                                                          |
 
-## Rendering contract (V1–V17)
+## Rendering contract (V1–V18)
 
 See [component API](./api.md) and [Customizing styles](./customizing.md) for props, shortcuts, ref methods, and CSS classes.
 
@@ -102,6 +102,7 @@ See [component API](./api.md) and [Customizing styles](./customizing.md) for pro
 | **V15** | Column resize & reorder       | `resizableColumns` + `onColumnResize` adds a `role="separator"` trailing resize handle (`.et-col-resize-handle`) to leaf headers supporting pointer drag and `ArrowLeft`/`ArrowRight` (`Shift` for larger steps, `Escape` to cancel, RTL-mirrored, clamped to `minWidth` or `48px`), updating grid track widths live without mutating `columns` (`applyColumnResize`). `onColumnReorder` (with optional `canReorderColumn` guard) enables leaf header drag and `Alt+ArrowLeft`/`ArrowRight` sibling reordering within the same parent group and pin section (`start`/`none`/`end`), showing `.et-col-drop-line--start`/`--end`/`--refused`, suppressing accidental `onHeaderClick` after drag, and emitting `ColumnReorderEvent` (`applyColumnReorder`).                                |
 | **V16** | List positions & i18n presets | Stacked body cards and pinned-top cards inside each cell are grouped in `<div role="list" class="et-card-list">` with each card wrapped in `<div role="listitem" class="et-card-item" aria-posinset="…" aria-setsize="…">` (1-based index and cell count), keeping `<button>` roles and `axe-core` compliance intact. Passing `messages` (or built-in `enMessages`, `koMessages`, `jaMessages`, resolved via `resolveMessages`) localizes `tableLabel`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, `hiddenBarsLabel`, `collapsedRangeLabel`, `resizeColumnLabel`, `batchItemsCount`, and live-region drag/pinned/column announcements; explicit props (`aria-label`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, `getDragMessage`) always take precedence. |
 | **V17** | Time adapter & Arabic preset  | `timeAdapter` (`TimeAdapter`: `formatTime`, optional `formatTimeRange` and `parseTime`) formats every time the component shows: axis labels, empty-cell names, card screen-reader ranges, collapsed ranges, drag, resize, pinned-top, external drop and range previews, keyboard drag announcements, and hidden find-in-page text. An injected `parseTime` is used consistently by layout, `backgroundRanges`, `now`, and `scrollToTime`. Without an adapter, times are `HH:mm`. `createIntlTimeAdapter` builds a wall-clock adapter on `Intl.DateTimeFormat` that is safe across midnight and `24:00`; `arMessages` with `dir="rtl"` and an `ar-SA` adapter gives an Arabic table.                                                                                                     |
+| **V18** | Undo / redo history           | `createScheduleHistory` keeps synchronous undo/redo snapshots outside the component, and `getSnapshot` returns the same object until the history changes. `push` records a state and clears redo, `replace` records no entry, `batch` makes one step (nested batches join it) and rolls back when the callback throws, and `limit` (default 50, `Infinity` unlimited, `0` none) drops the oldest entries. `historyKeyAction` maps `Ctrl/Cmd+Z` to undo and `Ctrl/Cmd+Shift+Z` / `Ctrl+Y` to redo, and `applyItemChange` applies one `ItemChangeEvent` without mutating `items`.                                                                                                                                                                                                         |
 
 ## Verifying rules with tests
 

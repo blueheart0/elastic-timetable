@@ -182,3 +182,35 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       Given a custom adapter that reads hour-letter times and writes from-to ranges
       When laying out and previewing items written in that form
       Then rows, ranges, the now indicator, and labels follow the adapter
+
+  Rule: Schedule edits can be undone and redone (history.ts)
+
+    Scenario: Move, resize, and group schedule edits in history
+      Given an appointment in room a from 09:00 to 09:30
+      When moving the appointment to room b at 09:30
+      Then the appointment is in room b from 09:30 to 10:00
+      When resizing the appointment to end at 10:30
+      Then the appointment is in room b from 09:30 to 10:30
+      When moving and resizing the appointment in one batch
+      Then the batch adds one undo entry and ends in room a from 10:00 to 11:00
+      When undoing with Ctrl+Z
+      Then the appointment is restored to room b from 09:30 to 10:30
+      When redoing with Cmd+Shift+Z
+      Then the batched appointment is restored to room a from 10:00 to 11:00
+      When undoing again and moving the appointment to room c
+      Then the new move clears redo history and leaves the appointment in room c
+
+    Scenario: Discard speculative edits and start a fresh schedule
+      Given a schedule with a two-entry history and a move available to redo
+      When a tentative batch fails after replacing and pushing appointments
+      Then the same snapshot and redo entry are still available
+      When applying a batch that ends at its starting appointment
+      Then the finished batch keeps the original history
+      When using a redo shortcut without a command modifier
+      Then ignored shortcuts keep the original history
+      When using Ctrl+Y
+      Then the last move is restored
+      When clearing the history
+      Then both stacks are empty and the last move is still present
+      When loading a new appointment in room c
+      Then only the newly loaded appointment is present

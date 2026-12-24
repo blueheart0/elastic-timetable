@@ -20,6 +20,18 @@ Every package re-exports core utilities (`computeLayout`, `flattenColumns`, `toM
 
 All three adapters also accept the same `timeAdapter` object: pass `timeAdapter={timeAdapter}` in React, bind `:time-adapter="timeAdapter"` in Vue 3.5+, and pass `{timeAdapter}` in Svelte 5. See [Time formatting and `TimeAdapter`](./api.md#time-formatting-and-timeadapter).
 
+## Undo / redo history
+
+`createScheduleHistory` is the same store in every framework; only the subscription differs. All three packages also export `historyKeyAction` and `applyItemChange`.
+
+| Framework | Read the snapshot                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| React     | `useSyncExternalStore(history.subscribe, history.getSnapshot)`                                         |
+| Vue 3.5+  | `shallowRef(history.getSnapshot())`, updated by `history.subscribe` and released with `onScopeDispose` |
+| Svelte 5  | `$state.raw(history.getSnapshot())`, subscribed inside an `$effect` that returns the unsubscribe       |
+
+See [Undo / redo history](./api.md#undo--redo-history-createschedulehistory) for the API and code.
+
 ## Vue 3.5+
 
 ### Install

@@ -2,7 +2,7 @@
 
 [English](./behavior.md)
 
-`@blueheart0/elastic-timetable`의 배치 규칙입니다. 각 규칙에는 테스트와 Storybook이 함께 참조하는 ID(`R1`–`V17`)가 붙으며, 이를 어기는 변경은 호환성을 깨는 변경으로 취급합니다.
+`@blueheart0/elastic-timetable`의 배치 규칙입니다. 각 규칙에는 테스트와 Storybook이 함께 참조하는 ID(`R1`–`V18`)가 붙으며, 이를 어기는 변경은 호환성을 깨는 변경으로 취급합니다.
 
 > **핵심 원리 세 가지**
 > - **탄력적 행 높이:** 한 행의 높이는 가장 바쁜 셀의 카드 수에 맞춰 모든 열이 함께 늘어나므로 시각선이 유지됩니다.
@@ -79,7 +79,7 @@
 | **I1** | 일정 ID 고유   | 중복된 일정 `id`는 오류를 던집니다.                                                                                                                                                |
 | **I2** | 유한한 `order` | `NaN` 또는 무한대 `order`는 `RangeError`를 던집니다.                                                                                                                               |
 
-## 렌더링 계약 (V1–V17)
+## 렌더링 계약 (V1–V18)
 
 props·단축키·ref 메서드·CSS 클래스 세부는 [컴포넌트 API](./api.ko.md)와 [스타일 커스터마이징](./customizing.ko.md)을 참고하세요.
 
@@ -102,6 +102,7 @@ props·단축키·ref 메서드·CSS 클래스 세부는 [컴포넌트 API](./ap
 | **V15** | 열 리사이즈·순서 재정렬   | `resizableColumns` + `onColumnResize`는 리프 헤더 끝 가장자리에 `role="separator"` 리사이즈 핸들(`.et-col-resize-handle`)을 표시해 포인터 드래그 및 `ArrowLeft`/`ArrowRight`(`Shift` 큰 단위, `Escape` 취소, RTL 반전, `minWidth` 또는 `48px` 하한)로 그리드 트랙 너비를 실시간 미리 보고 `columns`를 직접 변경하지 않고 `ColumnResizeEvent`를 전달합니다(`applyColumnResize`). `onColumnReorder`(선택 `canReorderColumn` 가드)는 같은 부모 그룹·고정 구역(`start`/`none`/`end`) 형제 열 간 드래그 및 `Alt+ArrowLeft`/`ArrowRight` 재정렬을 활성화하며 `.et-col-drop-line--start`/`--end`/`--refused` 표시, 드래그 직후 `onHeaderClick` 억제, `ColumnReorderEvent`(`applyColumnReorder`) 전달을 보장합니다.            |
 | **V16** | 목록 위치·i18n 프리셋     | 본문 셀과 상단 고정 셀의 쌓인 카드는 `<div role="list" class="et-card-list">`로 묶이고 각 카드는 `<div role="listitem" class="et-card-item" aria-posinset="…" aria-setsize="…">`(1부터 시작하는 순번과 셀 카드 총수)로 감싸 `<button>` 역할과 `axe-core` 규격을 유지합니다. `messages` prop(또는 내장 `enMessages`, `koMessages`, `jaMessages`, `resolveMessages`)으로 `tableLabel`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, `hiddenBarsLabel`, `collapsedRangeLabel`, `resizeColumnLabel`, `batchItemsCount` 및 드래그·상단 고정·열 편집 라이브 리전 안내를 일괄 번역하며, 명시적 prop(`aria-label`, `timeColumnLabel`, `pinnedTopLabel`, `columnFooterLabel`, `getDragMessage`)이 항상 우선합니다. |
 | **V17** | 시간 어댑터·아랍어 프리셋 | `timeAdapter`(`TimeAdapter`: `formatTime`, 선택 항목 `formatTimeRange`·`parseTime`)는 컴포넌트가 보여 주는 모든 시각의 표기를 정합니다. 시간축 라벨, 빈 셀 이름, 카드의 스크린리더용 시간 범위, 접힌 구간, 드래그·리사이즈·상단 고정·외부 드롭·범위 선택 미리보기, 키보드 드래그 안내, 숨김 찾기 텍스트가 대상입니다. 주입한 `parseTime`은 레이아웃, `backgroundRanges`, `now`, `scrollToTime`에 일관되게 쓰입니다. 어댑터가 없으면 `HH:mm`입니다. `createIntlTimeAdapter`는 `Intl.DateTimeFormat` 기반 벽시계 어댑터를 만들며 자정 넘김과 `24:00`을 안전하게 처리합니다. `arMessages`에 `dir="rtl"`과 `ar-SA` 어댑터를 조합하면 아랍어 표가 됩니다.                                                                   |
+| **V18** | 실행 취소·다시 실행       | `createScheduleHistory`는 컴포넌트 밖에서 동기 실행 취소·다시 실행 스냅샷을 관리하며, `getSnapshot`은 이력이 바뀌기 전까지 같은 객체를 반환합니다. `push`는 상태를 기록하고 다시 실행 목록을 비우며, `replace`는 항목을 만들지 않고, `batch`는 한 단계로 묶고(중첩 batch 포함) 콜백이 예외를 던지면 되돌립니다. `limit`(기본 50, `Infinity` 무제한, `0` 미기록)을 넘으면 오래된 항목부터 버립니다. `historyKeyAction`은 `Ctrl/Cmd+Z`를 실행 취소, `Ctrl/Cmd+Shift+Z`·`Ctrl+Y`를 다시 실행으로 해석하고, `applyItemChange`는 `items`를 직접 바꾸지 않고 `ItemChangeEvent` 하나를 반영합니다.                                                                                                                            |
 
 ## 테스트로 규칙 확인하기
 

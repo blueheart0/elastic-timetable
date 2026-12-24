@@ -2,7 +2,7 @@
 
 [한국어](./storybook.ko.md)
 
-`apps/storybook` is the interactive sandbox for `elastic-timetable`: introductory guides, live controls for every prop, every rule in the [layout behavior specification](./behavior.md) (`R1`–`V17`), editing flows, and large-table virtualization and find-in-page verification in a real browser.
+`apps/storybook` is the interactive sandbox for `elastic-timetable`: introductory guides, live controls for every prop, every rule in the [layout behavior specification](./behavior.md) (`R1`–`V18`), editing flows, and large-table virtualization and find-in-page verification in a real browser.
 
 ```sh
 pnpm install
@@ -30,7 +30,7 @@ Stories import the packages' TypeScript sources directly, so no build step is re
 | `Behavior/C - Columns`                       | `C1–C7` (nested columns, per-column `width`/`minWidth`, pinned columns & summary footer, interactive resize & reorder)                                                                                                             |
 | `Behavior/T, I - Time input and validation`  | `T1–T3, I1–I2` (error messages)                                                                                                                                                                                                    |
 | `Behavior/V - React rendering`               | `V1–V17` (linked highlight, header badges, background ranges, collapse, now line, multi-select, pinned columns, column resize/reorder, a11y list positions & i18n presets, time adapter & Arabic RTL `V17TimeAdapterAndArabicRtl`) |
-| `Behavior/E - Moving and resizing`           | Drag move, 2-edge resize, same-cell reorder, pinned top band, multi-select batch move & overlap guard, refusal reasons, range, external                                                                                            |
+| `Behavior/E - Moving and resizing`           | Drag move, 2-edge resize, same-cell reorder, pinned top band, multi-select batch move & overlap guard, refusal reasons, range, external, undo/redo (`E12ScheduleHistory`)                                                          |
 | `Large tables/Virtualization`                | 1,500-cell threshold, 2D virtualization, wrapping cards, page scroll                                                                                                                                                               |
 | `Large tables/Find in page`                  | Off-screen `Ctrl+F`/`Cmd+F`, `getItemText`, `findInPage={false}`                                                                                                                                                                   |
 | `Playground`                                 | All options combined                                                                                                                                                                                                               |

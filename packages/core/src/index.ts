@@ -36,6 +36,15 @@ export type {
 } from "./drag.js";
 export { applyItemReorder, defaultDragMessage } from "./drag.js";
 export { type ItemSpan, type ItemTimes, itemSpan, moveSpan, type ResizeEdge, resizeSpan, toItemTimes } from "./edit.js";
+export {
+  applyItemChange,
+  createScheduleHistory,
+  type HistoryKeyAction,
+  historyKeyAction,
+  type ScheduleHistory,
+  type ScheduleHistoryOptions,
+  type ScheduleHistorySnapshot,
+} from "./history.js";
 export { computeLayout, rowRange } from "./layout.js";
 export {
   arMessages,
