@@ -26,7 +26,8 @@
 - Sticky pinned top band (`pinnedTopItems`, `pinnedTopLabel`, `pinnedTopDropDuration`, `renderPinnedTopItem` / `#pinned-top-item` / `pinnedTopItem` snippet) with bidirectional drag between body slots and the top band (`onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `applyPinnedTopMove`).
 - Declarative `backgroundRanges` (`business`/`break`/`blocked`/`custom` bands with automatic cell disabling & refusal reasons), `collapseEmptyRanges` + full-width `collapsible` summary rows (fixed row indices, `0px` hidden tracks, keyboard skipping), and `nowIndicator="row" | "line"`.
 - RTL (`dir="rtl"`) logical CSS layout, arrow-key reversal, and `@media print` styling.
-- Fine-grained stacked card accessibility (`role="list"` / `role="listitem"` with `aria-posinset` and `aria-setsize`) and built-in i18n presets (`enMessages`, `koMessages`, `jaMessages`, `resolveMessages`, `messages` prop).
+- Fine-grained stacked card accessibility (`role="list"` / `role="listitem"` with `aria-posinset` and `aria-setsize`) and built-in i18n presets (`enMessages`, `koMessages`, `jaMessages`, `arMessages`, `resolveMessages`, `messages` prop).
+- Injectable time formatting/parsing via the `timeAdapter` prop (`TimeAdapter`: `formatTime`, optional `formatTimeRange`/`parseTime`), with `createIntlTimeAdapter(locale, options)` on `Intl.DateTimeFormat` and no runtime dependency; combine with `arMessages` and `dir="rtl"` for Arabic.
 - Imperative handle (`ref` / `bind:this`): `focusItem(id)`, `scrollToTime(time, opts)`, `scrollToNow(opts)`, and `scrollToColumn(columnId, opts)`.
 - Automatic 2D CSS Grid virtualization (`virtualize="auto"`, threshold `1500` cells) with `hidden="until-found"` browser Ctrl+F support (`findInPage`).
 
@@ -36,8 +37,8 @@
 - [React Component API (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/api.ko.md)
 - [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.md)
 - [Framework Guide — React 19 / Vue 3.5+ / Svelte 5 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/frameworks.ko.md)
-- [Layout Behavior Specification R1–V16 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
-- [Layout Behavior Specification R1–V16 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
+- [Layout Behavior Specification R1–V17 (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.md)
+- [Layout Behavior Specification R1–V17 (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/behavior.ko.md)
 - [Theming & Dark Mode (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.md)
 - [Theming & Dark Mode (KO)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/theming.ko.md)
 - [Customizing Styles (EN)](https://github.com/blueheart0/elastic-timetable/blob/main/docs/customizing.md)

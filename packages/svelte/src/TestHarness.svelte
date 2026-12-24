@@ -33,6 +33,7 @@
     type TimetableItem,
   } from "@blueheart0/elastic-timetable";
   import ElasticTimetable from "./ElasticTimetable.svelte";
+  import type { ElasticTimetableProps } from "./types.js";
 
   interface Booking extends TimetableItem {
     readonly title: string;
@@ -44,6 +45,7 @@
 
   let {
     mode = "slots",
+    timetable,
     onHandle,
     onRangeSelect,
     onExternalDrop,
@@ -58,6 +60,7 @@
     onSelectionChange,
     onItemsMove,
   }: {
+    timetable?: ElasticTimetableProps<TimetableItem>;
     mode?:
       | "slots"
       | "interactive"
@@ -235,7 +238,11 @@
   }
 </script>
 
-{#if mode === "selection"}
+{#if timetable}
+  <main>
+    <ElasticTimetable bind:this={tableRef} {...timetable} />
+  </main>
+{:else if mode === "selection"}
   <ElasticTimetable
     items={selectionItems}
     columns={[

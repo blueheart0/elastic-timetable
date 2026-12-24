@@ -212,14 +212,26 @@ export const defaultGetItemText = (item: { readonly id: string }): string => {
   return typeof label === "string" ? label : item.id;
 };
 
-export const defaultGetCellLabel = (cell: CellInfo, column: LeafColumn): string =>
-  [...column.pathLabels, column.label, formatMinutes(cell.start)].join(", ");
+export const defaultGetCellLabel = (
+  cell: CellInfo,
+  column: LeafColumn,
+  formatTime: (minutes: number) => string = formatMinutes,
+): string => [...column.pathLabels, column.label, formatTime(cell.start)].join(", ");
 
-export const timeRange = (item: TimetableItem): string =>
-  `${formatMinutes(toMinutes(item.start))}–${formatMinutes(toMinutes(item.end))}`;
+const defaultFormatRange = (start: number, end: number): string => `${formatMinutes(start)}–${formatMinutes(end)}`;
 
-export function findRowForTime(rows: readonly Row[], time: TimeInput): number {
-  const minutes = toMinutes(time);
+export const timeRange = (
+  item: TimetableItem,
+  formatTimeRange: (startMinutes: number, endMinutes: number) => string = defaultFormatRange,
+  parseTime: (input: TimeInput) => number = toMinutes,
+): string => formatTimeRange(parseTime(item.start), parseTime(item.end));
+
+export function findRowForTime(
+  rows: readonly Row[],
+  time: TimeInput,
+  parseTime: (input: TimeInput) => number = toMinutes,
+): number {
+  const minutes = parseTime(time);
   const find = (m: number) => rows.findIndex((r) => m >= r.start && m < r.end);
   // On an axis past midnight, rows after 24:00 start at 1440 or more (R4).
   const row = find(minutes);
@@ -449,6 +461,7 @@ function layoutOfCandidate<T extends TimetableItem>(
     end: options.end,
     step: options.step,
     mode: options.mode ?? "start",
+    ...(options.parseTime === undefined ? {} : { parseTime: options.parseTime }),
     minLines: options.minLines ?? 1,
     ...(options.maxBarLanes === undefined ? {} : { maxBarLanes: options.maxBarLanes }),
     ...(options.nextDayColumn === undefined ? {} : { nextDayColumn: options.nextDayColumn }),
@@ -516,6 +529,7 @@ export function computeDragPreview<T extends TimetableItem>(
   session: EditSession<T> | null,
   options: GuardedDropOptions<T>,
   formatBatchCount: (count: number) => string = (count) => `${count} items`,
+  formatTimeRange: (startMinutes: number, endMinutes: number) => string = defaultFormatRange,
 ): DragPreview | null {
   if (!session?.change || session.outside) return null;
   if (session.batchMove && session.batchMove.changes.length > 1) {
@@ -535,7 +549,7 @@ export function computeDragPreview<T extends TimetableItem>(
       labelIndex,
       allowed: session.allowed,
       ...(session.reason === undefined ? {} : { reason: session.reason }),
-      label: `${formatMinutes(primary.start)}–${formatMinutes(primary.end)} (${formatBatchCount(session.batchMove.changes.length)})`,
+      label: `${formatTimeRange(primary.start, primary.end)} (${formatBatchCount(session.batchMove.changes.length)})`,
     };
   }
   const preview = layoutOfCandidate(session.item, session.change, options);
@@ -549,7 +563,7 @@ export function computeDragPreview<T extends TimetableItem>(
     labelIndex,
     allowed: session.allowed,
     ...(session.reason === undefined ? {} : { reason: session.reason }),
-    label: `${formatMinutes(session.change.start)}–${formatMinutes(session.change.end)}`,
+    label: formatTimeRange(session.change.start, session.change.end),
   };
 }
 

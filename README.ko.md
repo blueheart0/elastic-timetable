@@ -63,6 +63,7 @@ ESM 전용이며 TypeScript 타입이 포함되어 있습니다. Vue 3.5+와 Sve
 - **편집 인터랙션과 예약판 UX(v0.3.0–v0.5.0):** 포인터·터치 길게 누르기·키보드 이동(`onItemMove`), 시작/끝 양쪽 리사이즈(`onItemResize`, `resizeEdges`), 같은 셀 `order` 드래그·키보드 재정렬(`onItemReorder`), 카드↔막대 연동 강조(`activeItemId`)·세부 콜백, 상단 고정 대기열 밴드(`pinnedTopItems`)·양방향 드래그, 선언적 `backgroundRanges`, `collapseEmptyRanges`, `nowIndicator="line"`, 거부 사유(`.et-drop-reason`), `isCellDisabled`, 빈 셀 범위 선택(`onRangeSelect`), HTML5 외부 드롭(`onExternalDrop`), `ref` 명령형 스크롤을 제공합니다.
 - **접근성·RTL·인쇄·대규모 표:** `role="grid"` roving tabindex, `aria-current="time"`, `dir="rtl"` 반전, `@media print` 스타일을 `axe-core`로 검증하며, 1,500셀 이상에서는 2D CSS Grid 가상화와 `hidden="until-found"` `Ctrl+F` 찾기를 자동 적용합니다.
 - **엄격한 입력 검증:** 잘못된 시각, 중복 `id`, `NaN` `order`는 오류를 던져 잘못된 시간표 렌더링을 막습니다.
+- **시간 현지화** — React, Vue, Svelte에서 `timeAdapter`로 시간 포맷과 파싱을 바꾸고 `arMessages`로 아랍어 라벨과 키보드 안내를 표시할 수 있습니다. [API 문서](docs/api.ko.md#시간-표기와-timeadapter)
 
 시간 입력은 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal`, dayjs/Moment 객체를 모두 허용합니다.
 

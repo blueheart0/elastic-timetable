@@ -13,13 +13,13 @@
     DEFAULT_VIRTUALIZE_THRESHOLD,
     type DropResult,
     findReorderableSiblings,
-    formatMinutes,
     groupPinnedTopItems,
     type HeaderCell,
     type ItemChangeEvent,
     type PinnedTopItem,
     resolveBackgroundRanges,
     resolveMessages,
+    resolveTimeAdapter,
     type TimetableItem,
   } from "@blueheart0/elastic-timetable";
   import {
@@ -122,6 +122,7 @@
     maxBarLanes,
     nextDayColumn,
     now,
+    timeAdapter,
     nowIndicator = "row",
     activeItemId,
     virtualize = "auto",
@@ -160,7 +161,7 @@
     onExternalDrop,
     canDropExternal,
     externalDropDuration,
-    getCellLabel = defaultGetCellLabel,
+    getCellLabel,
     messages,
     timeColumnLabel,
     "aria-label": ariaLabelProp,
@@ -191,6 +192,7 @@
   let moveFocus = false;
   let prevCollapseEnabled = false;
 
+  const resolvedTimeAdapter = $derived(resolveTimeAdapter(timeAdapter));
   const resolvedMessages = $derived(resolveMessages(messages));
   const effectiveTimeColumnLabel = $derived(timeColumnLabel ?? resolvedMessages.timeColumnLabel);
   const effectivePinnedTopLabel = $derived(pinnedTopLabel ?? resolvedMessages.pinnedTopLabel);
@@ -202,6 +204,7 @@
       step,
       mode,
       minLines,
+      parseTime: resolvedTimeAdapter.parseTime,
       ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
       ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
     }),
@@ -222,9 +225,9 @@
   const pinnedTopGroup = $derived(pinnedTopItems ? groupPinnedTopItems(pinnedTopItems, layout.columns) : null);
   const pinnedItemById = $derived(new Map((pinnedTopItems ?? []).map((entry) => [entry.id, entry])));
   const itemById = $derived(new Map(items.map((entry) => [entry.id, entry])));
-  const nowInfo = $derived(computeNowIndicator(layout.rows, now));
+  const nowInfo = $derived(computeNowIndicator(layout.rows, now, resolvedTimeAdapter.parseTime));
   const nowRow = $derived(nowInfo?.row ?? -1);
-  const resolvedRanges = $derived(resolveBackgroundRanges(backgroundRanges, layout));
+  const resolvedRanges = $derived(resolveBackgroundRanges(backgroundRanges, layout, resolvedTimeAdapter.parseTime));
   const disabledComposition = $derived(composeCellDisabled(isCellDisabled, resolvedRanges.disabledCellReasons));
   const effectiveIsCellDisabled = $derived(disabledComposition.isCellDisabled);
   const getCellDisabledReason = $derived(disabledComposition.getCellDisabledReason);
@@ -253,6 +256,7 @@
     step,
     mode,
     minLines,
+    parseTime: resolvedTimeAdapter.parseTime,
     ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
     ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
     isCellDisabled: effectiveIsCellDisabled,
@@ -334,6 +338,8 @@
     canDropItem: guardedCanDrop,
     canDropItems: guardedCanDropItems,
     getDragMessage: getDragMessage ?? resolvedMessages.dragMessage,
+    formatTimeRange: resolvedTimeAdapter.formatTimeRange,
+    parseTime: resolvedTimeAdapter.parseTime,
     getItemText,
     hasItemClick: onItemClick !== undefined || onSelectionChange !== undefined,
     onItemContextMenu,
@@ -473,7 +479,7 @@
   const firstColumn = $derived(range[2]);
   const lastColumn = $derived(range[3]);
   const allCards = $derived(isVirtual && virtualSnap.contentVaries);
-  const drag = $derived(computeDragPreview(editSession, layoutOptions, resolvedMessages.batchItemsCount));
+  const drag = $derived(computeDragPreview(editSession, layoutOptions, resolvedMessages.batchItemsCount, resolvedTimeAdapter.formatTimeRange));
   const pinned = $derived(editSession ? editSession.placement : null);
   const rowsToRender = $derived(computeRowsToRender(first, last, active?.row, pinned?.row));
   const headerRows = $derived(layout.headerRowCount);
@@ -607,7 +613,7 @@
   }
 
   export function scrollToTime(time: TimetableItem["start"], options?: { readonly block?: "start" | "center" | "nearest"; readonly behavior?: ScrollBehavior }): boolean {
-    const rawRow = findRowForTime(layout.rows, time);
+    const rawRow = findRowForTime(layout.rows, time, resolvedTimeAdapter.parseTime);
     return rawRow >= 0 ? scrollToRow(collapsed.ownerByRow.get(rawRow) ?? rawRow, options) : false;
   }
 
@@ -1485,7 +1491,7 @@
               aria-colindex={isVirtual ? 1 : undefined}
               style="grid-row: {gRow}; grid-column: 1"
             >
-              {formatMinutes(summary.start)}–{formatMinutes(summary.end)}
+              {resolvedTimeAdapter.formatTimeRange(summary.start, summary.end)}
             </div>
             <div
               role={interactive ? "gridcell" : "cell"}
@@ -1506,7 +1512,7 @@
                 {#if collapsedRangeSnippet}
                   {@render collapsedRangeSnippet(summary)}
                 {:else}
-                  {resolvedMessages.collapsedRangeLabel(summary)}
+                  {resolvedMessages.collapsedRangeLabel(summary, resolvedTimeAdapter.formatTimeRange)}
                 {/if}
               </button>
             </div>
@@ -1525,7 +1531,7 @@
               {#if timeSnippet}
                 {@render timeSnippet(row)}
               {:else}
-                {formatMinutes(row.start)}
+                {resolvedTimeAdapter.formatTime(row.start)}
               {/if}
             </div>
 
@@ -1558,7 +1564,9 @@
                     <button
                       type="button"
                       class="et-cell-hit"
-                      aria-label={getCellLabel(entry.info, entry.column)}
+                      aria-label={getCellLabel
+                        ? getCellLabel(entry.info, entry.column)
+                        : defaultGetCellLabel(entry.info, entry.column, resolvedTimeAdapter.formatTime)}
                       aria-disabled={entry.disabled ? "true" : undefined}
                       tabindex={entry.hitTabIndex}
                       data-et-pos={entry.hitPos}
@@ -1600,7 +1608,7 @@
                               {#if card.canResizeStart}
                                 <span class="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true"></span>
                               {/if}
-                              <span class="et-sr-only">{timeRange(card.item)} </span>
+                              <span class="et-sr-only">{timeRange(card.item, resolvedTimeAdapter.formatTimeRange, resolvedTimeAdapter.parseTime)} </span>
                               {#if itemSnippet}
                                 {@render itemSnippet({ item: card.item, placement: card.placement })}
                               {:else}
@@ -1617,7 +1625,7 @@
                               data-line={card.placement.line}
                               data-selected={card.isSelected ? "" : undefined}
                             >
-                              <span class="et-sr-only">{timeRange(card.item)} </span>
+                              <span class="et-sr-only">{timeRange(card.item, resolvedTimeAdapter.formatTimeRange, resolvedTimeAdapter.parseTime)} </span>
                               {#if itemSnippet}
                                 {@render itemSnippet({ item: card.item, placement: card.placement })}
                               {:else}
@@ -1703,7 +1711,7 @@
       style="grid-row: {bodyRow(pinnedSession.schedule.row)} / {bodyRow(pinnedSession.scheduleRowEnd) + 1}; grid-column: {bodyColumn(pinnedSession.schedule.columnIndex)}"
     >
       <span bind:this={dropAnchorEl} class="et-drop-label">
-        {formatMinutes(pinnedSession.schedule.start)}–{formatMinutes(pinnedSession.schedule.end)}
+        {resolvedTimeAdapter.formatTimeRange(pinnedSession.schedule.start, pinnedSession.schedule.end)}
         {#if !pinnedSession.allowed && pinnedSession.reason}
           <span class="et-drop-reason"> · {pinnedSession.reason}</span>
         {/if}
@@ -1716,7 +1724,7 @@
       style="grid-row: {bodyRow(externalDrag.rowStart)} / {bodyRow(externalDrag.rowEnd) + 1}; grid-column: {bodyColumn(externalDrag.columnIndex)}"
     >
       <span class="et-drop-label">
-        {formatMinutes(externalDrag.start)}–{formatMinutes(externalDrag.end)}
+        {resolvedTimeAdapter.formatTimeRange(externalDrag.start, externalDrag.end)}
         {#if !externalDrag.allowed && externalDrag.reason}
           <span class="et-drop-reason"> · {externalDrag.reason}</span>
         {/if}
@@ -1731,7 +1739,7 @@
       style="grid-row: {bodyRow(rangeSession.startRow)} / {bodyRow(rangeSession.endRow) + 1}; grid-column: {bodyColumn(rangeSession.columnIndex)}"
     >
       <span class="et-select-label">
-        {formatMinutes(rangeSession.start)}–{formatMinutes(rangeSession.end)}
+        {resolvedTimeAdapter.formatTimeRange(rangeSession.start, rangeSession.end)}
         {#if !rangeSession.allowed && rangeSession.reason}
           <span class="et-drop-reason"> · {rangeSession.reason}</span>
         {/if}
@@ -1742,7 +1750,7 @@
   {#each findEntries as entry (`f${entry.row.index}`)}
     <div use:armFind class="et-find" data-row={entry.row.index} style="grid-row: {entry.gridRow}">
       {#if !entry.rendered}
-        <div style="grid-column: 1">{formatMinutes(entry.row.start)}</div>
+        <div style="grid-column: 1">{resolvedTimeAdapter.formatTime(entry.row.start)}</div>
       {/if}
       {#each entry.byColumn as [col, text] (col)}
         <div style="grid-column: {col + 2}">{text}</div>

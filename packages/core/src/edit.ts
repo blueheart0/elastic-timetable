@@ -1,5 +1,6 @@
 import { normalizeItemMinutes } from "./layout.js";
-import type { TimetableItem, TimetableLayout } from "./types.js";
+import { toMinutes } from "./time.js";
+import type { TimeInput, TimetableItem, TimetableLayout } from "./types.js";
 
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -31,9 +32,13 @@ const axisOf = (layout: TimetableLayout) => {
 };
 
 /** Where an item sits on the layout's axis, using the same rules as `computeLayout`. */
-export function itemSpan(layout: TimetableLayout, item: TimetableItem): ItemSpan {
+export function itemSpan(
+  layout: TimetableLayout,
+  item: TimetableItem,
+  parseTime: (input: TimeInput) => number = toMinutes,
+): ItemSpan {
   const { axisStart, axisEnd } = axisOf(layout);
-  const [start, end] = normalizeItemMinutes(item, axisStart, axisEnd);
+  const [start, end] = normalizeItemMinutes(item, axisStart, axisEnd, parseTime);
   return { column: item.column, start, end };
 }
 

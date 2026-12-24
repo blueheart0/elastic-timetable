@@ -166,3 +166,19 @@ Feature: React interaction, keyboard navigation, and virtualization logic
       Then resolved messages keep the override and localize remaining labels and announcements
       When formatting hidden bars, resize labels, and drag messages in enMessages, koMessages, and jaMessages
       Then each preset returns distinct localized strings for its locale
+
+    Scenario: arMessages formats Arabic labels and announcements with an injected time range
+      When formatting a move and a collapsed range with arMessages and an Arabic digit time adapter
+      Then the Arabic announcements contain Arabic text and Arabic digits
+
+  Rule: Dependency-injected time adapters (timeAdapter.ts)
+
+    Scenario: createIntlTimeAdapter formats 12-hour and Arabic digit wall-clock times
+      When formatting 570 to 630 with en-US and ar-SA Intl adapters
+      Then the en-US range is in 12-hour form and the ar-SA time uses Arabic digits
+      And overnight 1320 to 1500 is joined with an en dash
+
+    Scenario: A custom parseTime and formatTimeRange drive layout, ranges, and previews
+      Given a custom adapter that reads hour-letter times and writes from-to ranges
+      When laying out and previewing items written in that form
+      Then rows, ranges, the now indicator, and labels follow the adapter
