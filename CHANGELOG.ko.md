@@ -11,6 +11,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
 ### Added
 
 - 다중 선택 및 일괄 드래그 이동(`selectedIds`, `onSelectionChange`, `onItemsMove`, `canDropItems`)과 겹침 탐지·일괄 이동 헬퍼(`findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`)를 React 19·Vue 3.5+·Svelte 5에 동등하게 추가하고, `--et-selected-border`·`--et-selected-bg`, `.et-card--selected`·`.et-bar--selected`·`[data-selected]`, `aria-multiselectable`·`aria-pressed`, Storybook `E11MultiSelectAndBatchMove`, 동작 명세 `V13`을 반영했습니다.
@@ -167,6 +169,7 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.6.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.6.0
 [0.5.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.5.0
 [0.4.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.4.0
 [0.3.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.3.0

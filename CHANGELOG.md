@@ -12,6 +12,8 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
 ### Added
 
 - Multi-selection and batch drag move (`selectedIds`, `onSelectionChange`, `onItemsMove`, `canDropItems`) plus overlap detection and batch helpers (`findOverlappingItems`, `normalizeSelectedIds`, `orderedItemIds`, `computeNextSelection`, `collectBatchMembers`, `clampBatchTarget`, `buildBatchMove`, `applyItemsMove`, `computeGuardedCanDropBatch`) across React 19, Vue 3.5+, and Svelte 5, with `--et-selected-border` / `--et-selected-bg`, `.et-card--selected` / `.et-bar--selected` / `[data-selected]`, `aria-multiselectable` / `aria-pressed`, Storybook `E11MultiSelectAndBatchMove`, and behavior rule `V13`.
@@ -169,6 +171,7 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.6.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.6.0
 [0.5.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.5.0
 [0.4.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.4.0
 [0.3.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.3.0
