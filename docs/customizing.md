@@ -186,6 +186,26 @@ const kindClass = (item) => `kind-${item.kind}`; // define outside the component
 }
 ```
 
+### Motion speed
+
+```css
+/* Slower, calmer motion */
+.my-schedule {
+  --et-motion-duration: 240ms;
+  --et-motion-fast: 160ms;
+  --et-motion-enter-duration: 320ms;
+}
+
+/* No motion */
+.my-schedule.no-motion {
+  --et-motion-duration: 0ms;
+  --et-motion-fast: 0ms;
+  --et-motion-enter-duration: 0ms;
+}
+```
+
+You do not need this for users who prefer reduced motion: movement and scaling are already limited to `prefers-reduced-motion: no-preference`. See [Motion](./theming.md#motion) for all motion variables, including easing.
+
 ## `@layer` and Tailwind
 
 The stylesheet is unlayered, and unlayered CSS always beats layered rules regardless of specificity. In projects using `@layer` (such as Tailwind v4 `@layer utilities`), import the stylesheet into a layer declared before yours.

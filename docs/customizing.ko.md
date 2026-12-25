@@ -186,6 +186,26 @@ const kindClass = (item) => `kind-${item.kind}`; // 리렌더마다 새로 만�
 }
 ```
 
+### 모션 속도
+
+```css
+/* 느리고 차분한 모션 */
+.my-schedule {
+  --et-motion-duration: 240ms;
+  --et-motion-fast: 160ms;
+  --et-motion-enter-duration: 320ms;
+}
+
+/* 모션 끄기 */
+.my-schedule.no-motion {
+  --et-motion-duration: 0ms;
+  --et-motion-fast: 0ms;
+  --et-motion-enter-duration: 0ms;
+}
+```
+
+모션 감소를 선호하는 사용자를 위해 따로 설정할 필요는 없습니다. 이동·스케일은 이미 `prefers-reduced-motion: no-preference`에서만 동작합니다. 이징을 포함한 전체 모션 변수는 [모션](./theming.ko.md#모션)을 참고하세요.
+
 ## `@layer` 및 Tailwind 연동
 
 기본 스타일시트는 cascade layer 안에 들어 있지 않습니다. `@layer` 밖의 규칙은 명시도와 관계없이 모든 `@layer` 내부 규칙보다 우선하므로, Tailwind v4처럼 유틸리티가 `@layer utilities`에 있는 프로젝트에서는 표 스타일을 앞선 레이어로 불러오세요.

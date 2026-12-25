@@ -11,6 +11,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 카드·기간 막대·셀·헤더·리사이즈 핸들·드롭 피드백에 CSS 마이크로 인터랙션을 추가했습니다. `--et-motion-duration`, `--et-motion-fast`, `--et-motion-enter-duration`, `--et-motion-easing`, `--et-motion-spring`으로 조정합니다. 이동·스케일·진입 모션·거부 흔들림은 `prefers-reduced-motion: no-preference`에서만 동작하고, 가상화 표(`.et--virtual`)는 카드 진입 모션을 제외하며, `@media print`에서는 모든 transition과 animation을 끕니다. 테마 빌더에는 전환 길이와 진입 모션 길이 슬라이더를 추가했습니다.
+
 ## [0.7.0] - 2026-12-24
 
 ### Added
