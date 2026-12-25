@@ -2,7 +2,7 @@
 
 [English](./theming.md)
 
-기본 스타일시트(`styles.css`)는 런타임이 없는 순수 CSS이며 `@blueheart0/elastic-timetable`, `@blueheart0/elastic-timetable-react`, `@blueheart0/elastic-timetable-vue`, `@blueheart0/elastic-timetable-svelte` 네 패키지 모두 동일한 `styles.css`와 `themes/*.css`를 제공합니다. 공개 인터페이스는 `--et-*` 커스텀 속성과 색상 모드 스위치(`--et-color-scheme`)로 구성되며, 값만 바꾸면 행 높이까지 포함해 표 전체 스타일이 즉시 바뀝니다.
+기본 스타일시트(`styles.css`)는 런타임이 없는 순수 CSS이며 `@blueheart0/elastic-timetable`, `@blueheart0/elastic-timetable-react`, `@blueheart0/elastic-timetable-vue`, `@blueheart0/elastic-timetable-svelte`, `@blueheart0/elastic-timetable-wc` 다섯 패키지 모두 동일한 `styles.css`와 `themes/*.css`를 제공합니다. 공개 인터페이스는 `--et-*` 커스텀 속성과 색상 모드 스위치(`--et-color-scheme`)로 구성되며, 값만 바꾸면 행 높이까지 포함해 표 전체 스타일이 즉시 바뀝니다.
 
 ```css
 @import "@blueheart0/elastic-timetable-react/styles.css";

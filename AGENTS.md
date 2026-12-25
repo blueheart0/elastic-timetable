@@ -6,7 +6,7 @@
 
 - **목적**: 병원·스튜디오·미용실처럼 같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 탄력적 시간표 라이브러리.
 - **핵심 동작**: 시간 줄 간격은 고정이고, 한 줄에 예약이 여러 개 몰리면 그 줄이 모든 열에서 함께 늘어나며 카드는 `order`(및 입력 순서)대로 쌓입니다.
-- **현재 버전**: `0.5.0` (`0.x` 초기 개발 단계, API 변경 가능). React 19 · Vue 3.5+ · Svelte 5 + ESM 전용 + TypeScript(`typescript@^7.0.2`).
+- **현재 버전**: `0.7.1` (`0.x` 초기 개발 단계, API 변경 가능). React 19 · Vue 3.5+ · Svelte 5 · Web Components + ESM 전용 + TypeScript(`typescript@^7.0.2`).
 
 ## 저장소 구조
 
@@ -14,6 +14,7 @@
 - `packages/react` (`@blueheart0/elastic-timetable-react`): React 19 `<ElasticTimetable>` 어댑터.
 - `packages/vue` (`@blueheart0/elastic-timetable-vue`): Vue 3.5+ `<ElasticTimetable>` 어댑터 (`#item`/`#time`/`#column-header` scoped slots, `useTemplateRef` 핸들).
 - `packages/svelte` (`@blueheart0/elastic-timetable-svelte`): Svelte 5(Runes & Snippets) `<ElasticTimetable>` 어댑터 (`dist/ElasticTimetable.svelte` 순수 JS 변환 배포).
+- `packages/wc` (`@blueheart0/elastic-timetable-wc`): 무의존성 Web Component `<elastic-timetable>` 어댑터 (Light DOM, SSR 안전).
 - `apps/demo`, `apps/demo-vue`, `apps/demo-svelte`: React / Vue / Svelte 인터랙티브 데모 앱 (`pnpm dev`, `pnpm dev:vue`, `pnpm dev:svelte`).
 - `apps/storybook`: 레이아웃 규칙별 스토리, 한국어/영어 전환, 큰 표/가상화/Ctrl+F 검증 (`pnpm storybook`).
 - `apps/site`: GitHub Pages용 랜딩(프레임워크 전환 탭) 및 문서 사이트 (`pnpm --filter site dev`).
@@ -39,7 +40,7 @@
 
 ```bash
 pnpm lint                                      # Biome 검사 (format + lint)
-pnpm check:release                             # 네 패키지 버전 일치 및 CHANGELOG 섹션 확인
+pnpm check:release                             # 다섯 패키지 버전 일치 및 CHANGELOG 섹션 확인
 pnpm typecheck                                 # 전체 워크스페이스 타입 검사
 pnpm test                                      # 단위(unit) + 브라우저(browser) Vitest 실행
 pnpm test:bdd                                  # vitest-cucumber BDD 스펙 실행
@@ -48,7 +49,7 @@ pnpm test:mutation                             # Stryker 변이 테스트 (stryk
 pnpm test:mutation:bdd                         # Stryker 변이 테스트 (stryker.bdd.config.mjs, BDD 시나리오 전체 실행)
 node scripts/build-astryx-themes.mjs --check   # Astryx 테마 프리셋 동기화 검사
 pnpm build                                     # packages/* 빌드
-node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/core/dist/dom/index.js'); await import('./packages/react/dist/index.js'); await import('./packages/vue/dist/index.js')"
+node --input-type=module -e "await import('./packages/core/dist/index.js'); await import('./packages/core/dist/dom/index.js'); await import('./packages/react/dist/index.js'); await import('./packages/vue/dist/index.js'); await import('./packages/wc/dist/index.js')"
 pnpm check:packages                            # pack 후 publint + are-the-types-wrong 검사
 pnpm --filter demo build
 pnpm --filter demo-vue build
@@ -73,6 +74,11 @@ pnpm --filter storybook build-storybook
 7. **Git / PR 워크플로**:
    - `blueheart0/elastic-timetable` 저장소는 squash-only 병합과 병합 후 브랜치 자동 삭제를 사용합니다.
    - 커밋 제목과 PR 제목은 간결한 한국어로 작성하고, 변경 이유와 검증 결과를 요약합니다.
+8. **새 버전·기능 릴리스 전 필수 동기화 체크리스트**:
+   - `docs/*.{md,ko.md}` (`api`, `behavior`, `theming`, `customizing`, `comparison`, `frameworks`, `storybook`, `releasing`) 및 `docs/images/releasing-pipeline-*.svg`
+   - `apps/storybook/src/docs/**` (MDX 문서) 및 `apps/storybook/src/*.stories.tsx` (예제 스토리)
+   - `apps/site` (`src/i18n.ts`, `src/pages/ThemeBuilderPage.tsx`, `public/llms.txt`)
+   - `README.md`/`README.ko.md`, `CHANGELOG.md`/`CHANGELOG.ko.md`, `AGENTS.md`
 
 ## 개인 위키(`llm-wiki`) 양방향 연동 규칙 (Multi-Repo Remote / 로컬 공용)
 

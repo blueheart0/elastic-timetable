@@ -51,7 +51,36 @@ const COLORS = {
   "--et-focus": ["#0969da", "#4493f8", { en: "Focus outline.", ko: "포커스 윤곽선." }],
 } as const;
 
-type Var = keyof typeof SIZES | keyof typeof COLORS;
+const MOTION = {
+  "--et-motion-duration": [
+    "160ms",
+    { en: "Transitions of cards, duration bars, and state changes.", ko: "카드·기간 막대·상태 전환 길이." },
+  ],
+  "--et-motion-fast": [
+    "110ms",
+    {
+      en: "Transitions of cells, headers, resize handles, and drop feedback.",
+      ko: "셀·헤더·리사이즈 핸들·드롭 피드백 전환 길이.",
+    },
+  ],
+  "--et-motion-enter-duration": [
+    "220ms",
+    {
+      en: "Enter motion of non-virtualized cards (`@starting-style`).",
+      ko: "비가상화 카드(`@starting-style`) 진입 모션 길이.",
+    },
+  ],
+  "--et-motion-easing": ["cubic-bezier(0.2, 0, 0, 1)", { en: "Standard transition easing.", ko: "표준 전환 이징." }],
+  "--et-motion-spring": [
+    "cubic-bezier(0.34, 1.56, 0.64, 1)",
+    {
+      en: "Spring easing for card pickup and duration bar emphasis (`linear()` in supporting browsers).",
+      ko: "카드 집기·기간 막대 강조용 스프링 이징 (`linear()` 지원 브라우저에서 물리 스프링 자동 적용).",
+    },
+  ],
+} as const;
+
+type Var = keyof typeof SIZES | keyof typeof COLORS | keyof typeof MOTION;
 type Args = { readonly [K in Var]?: string } & { readonly colorScheme: "inherit" | "light" | "dark" };
 
 const sizeArgTypes = Object.fromEntries(
@@ -61,6 +90,16 @@ const sizeArgTypes = Object.fromEntries(
       control: "text",
       description: bi(description.en, description.ko),
       table: { category: "Sizes", defaultValue: { summary: value } },
+    },
+  ]),
+);
+const motionArgTypes = Object.fromEntries(
+  Object.entries(MOTION).map(([name, [value, description]]) => [
+    name,
+    {
+      control: "text",
+      description: bi(description.en, description.ko),
+      table: { category: "Motion", defaultValue: { summary: value } },
     },
   ]),
 );
@@ -106,6 +145,7 @@ const meta: Meta<Args> = {
       table: { category: "Color scheme", defaultValue: { summary: "light dark (OS)" } },
     },
     ...sizeArgTypes,
+    ...motionArgTypes,
     ...colorArgTypes,
   },
   render: ({ colorScheme, ...vars }) => {
@@ -195,4 +235,53 @@ export const WarmLightDark: StoryObj<Args> = {
       />
     </div>
   ),
+};
+
+/** Compare tuned motion durations against `0ms` (no motion) side by side. */
+export const Motion: StoryObj<Args> = {
+  name: "Motion",
+  render: () => {
+    const ko = typeof document !== "undefined" && document.documentElement.dataset.locale === "ko";
+    return (
+      <div
+        style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 34rem), 1fr))" }}
+      >
+        {(
+          [
+            {
+              label: ko ? "기본 / 느린 모션 (300ms)" : "Expressive motion (300ms)",
+              style: {
+                "--et-motion-duration": "300ms",
+                "--et-motion-fast": "180ms",
+                "--et-motion-enter-duration": "420ms",
+              },
+            },
+            {
+              label: ko ? "모션 끄기 (0ms)" : "Motion disabled (0ms)",
+              style: {
+                "--et-motion-duration": "0ms",
+                "--et-motion-fast": "0ms",
+                "--et-motion-enter-duration": "0ms",
+              },
+            },
+          ] as const
+        ).map((preset) => (
+          <div key={preset.label} style={preset.style as CSSProperties}>
+            <div style={{ fontSize: "0.75rem", fontWeight: 600, marginBlockEnd: "0.5rem" }}>{preset.label}</div>
+            <ElasticTimetable
+              aria-label={preset.label}
+              items={studioBookings}
+              columns={studioColumns}
+              start="09:00"
+              end="10:00"
+              step={10}
+              now="09:23"
+              onItemClick={() => {}}
+              onCellClick={() => {}}
+            />
+          </div>
+        ))}
+      </div>
+    );
+  },
 };

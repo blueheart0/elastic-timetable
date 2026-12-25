@@ -2,7 +2,7 @@
 
 [한국어](./theming.ko.md)
 
-The default stylesheet (`styles.css`) is plain CSS with no runtime, shared identically across `@blueheart0/elastic-timetable`, `@blueheart0/elastic-timetable-react`, `@blueheart0/elastic-timetable-vue`, and `@blueheart0/elastic-timetable-svelte`. Its public interface consists of `--et-*` custom properties and one color-scheme switch (`--et-color-scheme`), so changing values immediately restyles the table—including row heights.
+The default stylesheet (`styles.css`) is plain CSS with no runtime, shared identically across `@blueheart0/elastic-timetable`, `@blueheart0/elastic-timetable-react`, `@blueheart0/elastic-timetable-vue`, `@blueheart0/elastic-timetable-svelte`, and `@blueheart0/elastic-timetable-wc`. Its public interface consists of `--et-*` custom properties and one color-scheme switch (`--et-color-scheme`), so changing values immediately restyles the table—including row heights.
 
 ```css
 @import "@blueheart0/elastic-timetable-react/styles.css";
