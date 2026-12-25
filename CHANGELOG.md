@@ -12,6 +12,8 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-25
+
 ### Added
 
 - CSS micro-interactions for cards, duration bars, cells, headers, resize handles, and drop feedback, tunable through `--et-motion-duration`, `--et-motion-fast`, `--et-motion-enter-duration`, `--et-motion-easing`, and `--et-motion-spring`. Movement, scaling, enter motion, and the refusal shake run only with `prefers-reduced-motion: no-preference`; virtualized tables (`.et--virtual`) skip the card enter motion; `@media print` disables all transitions and animations. The theme builder has sliders for the transition and enter durations.
@@ -184,6 +186,7 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.7.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.1
 [0.7.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.0
 [0.6.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.6.0
 [0.5.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.5.0

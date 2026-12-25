@@ -11,6 +11,8 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-25
+
 ### Added
 
 - 카드·기간 막대·셀·헤더·리사이즈 핸들·드롭 피드백에 CSS 마이크로 인터랙션을 추가했습니다. `--et-motion-duration`, `--et-motion-fast`, `--et-motion-enter-duration`, `--et-motion-easing`, `--et-motion-spring`으로 조정합니다. 이동·스케일·진입 모션·거부 흔들림은 `prefers-reduced-motion: no-preference`에서만 동작하고, 가상화 표(`.et--virtual`)는 카드 진입 모션을 제외하며, `@media print`에서는 모든 transition과 animation을 끕니다. 테마 빌더에는 전환 길이와 진입 모션 길이 슬라이더를 추가했습니다.
@@ -182,6 +184,7 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.7.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.1
 [0.7.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.0
 [0.6.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.6.0
 [0.5.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.5.0
