@@ -12,6 +12,10 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- CSS micro-interactions for cards, duration bars, cells, headers, resize handles, and drop feedback, tunable through `--et-motion-duration`, `--et-motion-fast`, `--et-motion-enter-duration`, `--et-motion-easing`, and `--et-motion-spring`. Movement, scaling, enter motion, and the refusal shake run only with `prefers-reduced-motion: no-preference`; virtualized tables (`.et--virtual`) skip the card enter motion; `@media print` disables all transitions and animations. The theme builder has sliders for the transition and enter durations.
+
 ## [0.7.0] - 2026-12-24
 
 ### Added

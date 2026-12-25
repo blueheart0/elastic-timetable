@@ -18,7 +18,7 @@ For element selectors, render functions, `@layer`, Tailwind, and CSS Modules, se
 
 ## Interactive theme builder
 
-The documentation site has an [interactive `--et-*` theme builder](https://blueheart0.github.io/elastic-timetable/theme-builder). Start from the Default, Astryx Neutral, Astryx Matcha, or Astryx Y2K preset, adjust colors, corners, font size, and spacing in light and dark, check the result on a live timetable, and copy either the changed variables or all of the builder's tokens as a CSS block.
+The documentation site has an [interactive `--et-*` theme builder](https://blueheart0.github.io/elastic-timetable/theme-builder). Start from the Default, Astryx Neutral, Astryx Matcha, or Astryx Y2K preset, adjust colors, corners, font size, spacing, and motion durations in light and dark, check the result on a live timetable, and copy either the changed variables or all of the builder's tokens as a CSS block.
 
 ## Where to set variables
 
@@ -134,6 +134,33 @@ Row heights equal `lines × --et-line-height` plus gaps and padding, computed di
 | `--et-footer-border`         | `--et-border`                    | same      | Top divider border color for sticky summary footer row              |
 
 Both default palettes pass axe color-contrast checks (`theme.browser.test.tsx`, `a11y.browser.test.tsx`). When overriding colors, keep text contrast at 4.5:1 or higher.
+
+### Motion
+
+| Variable                     | Default                             | Description                                                                                                                                         |
+| ---------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--et-motion-duration`       | `160ms`                             | Transitions of cards, duration bars, and state changes                                                                                              |
+| `--et-motion-fast`           | `110ms`                             | Transitions of cells, headers, resize handles, and drop feedback                                                                                    |
+| `--et-motion-enter-duration` | `220ms`                             | Enter motion of non-virtualized cards (`@starting-style`) and drop previews                                                                         |
+| `--et-motion-easing`         | `cubic-bezier(0.2, 0, 0, 1)`        | Standard transition easing                                                                                                                          |
+| `--et-motion-spring`         | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Spring easing for card pickup and duration bar emphasis. Browsers with `linear()` support get a subtle physical spring `linear(…)` curve by default |
+
+#### Motion and `prefers-reduced-motion`
+
+- Non-motion feedback (color, border, shadow) applies by default.
+- Movement, scaling, `@starting-style` enter motion, and the refusal shake run only under `@media (prefers-reduced-motion: no-preference)`. With reduced motion, elements show their static final state.
+- Virtualized tables (`.et--virtual`) skip the card enter motion to avoid flicker while scrolling.
+- `@media print` disables all transitions and animations.
+
+To turn motion off right away, set the three durations to zero.
+
+```css
+.my-schedule {
+  --et-motion-duration: 0ms;
+  --et-motion-fast: 0ms;
+  --et-motion-enter-duration: 0ms;
+}
+```
 
 ### Color scheme
 

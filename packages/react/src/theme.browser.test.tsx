@@ -1,10 +1,11 @@
 // The theme interface of styles.css in a real browser: public --et-* variables set on the table or on any
 // parent, the color scheme (OS, class, --et-color-scheme on a parent), and dark-mode colour contrast.
 import type { ColumnDef, TimetableItem } from "@blueheart0/elastic-timetable";
+import type {} from "@vitest/browser-playwright";
 import axe from "axe-core";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { userEvent } from "vitest/browser";
+import { cdp, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { ElasticTimetable } from "./ElasticTimetable.js";
 
@@ -85,6 +86,85 @@ describe("theme variables", () => {
   it("uses --et-font when set", async () => {
     await show(<ElasticTimetable {...base} />, { fontFamily: "monospace", "--et-font": "serif" } as CSSProperties);
     expect(getComputedStyle(table()).fontFamily).toBe("serif");
+  });
+});
+
+describe("motion tokens", () => {
+  it("uses the default transition times and respects overrides on an ancestor and the table", async () => {
+    await show(<ElasticTimetable {...base} onCellClick={() => {}} />);
+    const cardStyle = getComputedStyle(card());
+    const cellStyle = getComputedStyle(document.querySelector(".et-cell-hit") as HTMLElement);
+    const properties = cardStyle.transitionProperty.split(", ");
+    expect(properties.slice(0, 3)).toEqual(["background-color", "border-color", "box-shadow"]);
+    expect(properties).toContain("opacity");
+    expect(cardStyle.transitionDuration.split(", ").slice(0, 3)).toEqual(["0.16s", "0.16s", "0.16s"]);
+    expect(cellStyle.transitionProperty).toBe("background-color, color");
+    expect(cellStyle.transitionDuration).toBe("0.11s, 0.11s");
+
+    table().parentElement?.style.setProperty("--et-motion-duration", "0ms");
+    expect(cardStyle.transitionDuration.split(", ").slice(0, 3)).toEqual(["0s", "0s", "0s"]);
+    table().style.setProperty("--et-motion-duration", "80ms");
+    expect(cardStyle.transitionDuration.split(", ").slice(0, 3)).toEqual(["0.08s", "0.08s", "0.08s"]);
+  });
+
+  it("raises armed cards with motion enabled and keeps cards visible with reduced motion", async () => {
+    const session = cdp();
+    const prefersMotion = (value: "no-preference" | "reduce") =>
+      session.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value }] });
+
+    try {
+      await prefersMotion("no-preference");
+      await show(<ElasticTimetable {...base} onItemMove={() => {}} />, {
+        "--et-motion-duration": "0ms",
+        "--et-motion-enter-duration": "0ms",
+      } as CSSProperties);
+      const armed = card();
+      armed.classList.add("et-card--armed");
+      const style = getComputedStyle(armed);
+      expect(style.transitionProperty).toContain("scale");
+      expect(style.scale).toBe("1.02");
+      expect(style.boxShadow).toContain("0px 4px 12px");
+
+      await prefersMotion("reduce");
+      await cleanup();
+      await show(<ElasticTimetable {...base} onItemMove={() => {}} />);
+      card().classList.add("et-card--armed");
+      const reduced = getComputedStyle(card());
+      expect(reduced.transitionProperty).toBe("background-color, border-color, box-shadow, opacity");
+      expect(reduced.transitionDuration).toBe("0.16s, 0.16s, 0.16s, 0.16s");
+      expect(reduced.opacity).toBe("1");
+      expect(reduced.scale).toBe("none");
+      expect(reduced.translate).toBe("none");
+      expect(reduced.animationName).toBe("none");
+    } finally {
+      await session.send("Emulation.setEmulatedMedia", { features: [] });
+    }
+  });
+
+  it("renders cards at full opacity when scrolling them into a virtual window", async () => {
+    const bookings: TimetableItem[] = [
+      { id: "early", column: "a", start: "00:00", end: "00:05" },
+      { id: "late", column: "a", start: "23:55", end: "24:00" },
+    ];
+    await show(<ElasticTimetable items={bookings} columns={columns} start="00:00" end="24:00" step={5} virtualize />, {
+      height: "180px",
+      overflow: "auto",
+      "--et-motion-enter-duration": "10s",
+    } as CSSProperties);
+    const frame = table().parentElement as HTMLElement;
+    const late = () => table().querySelector('.et-card[data-item="late"]');
+    expect(table().classList.contains("et--virtual")).toBe(true);
+    expect(getComputedStyle(card()).opacity).toBe("1");
+    expect(late()).toBeNull();
+    const height = frame.scrollHeight;
+
+    frame.scrollTo({ top: height, behavior: "instant" });
+    await expect.poll(late).not.toBeNull();
+    const style = getComputedStyle(late() as HTMLElement);
+    expect(style.opacity).toBe("1");
+    expect(style.translate).toBe("none");
+    expect(frame.scrollHeight).toBe(height);
+    expect(frame.scrollTop + frame.clientHeight).toBe(height);
   });
 });
 

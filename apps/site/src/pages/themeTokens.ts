@@ -3,7 +3,7 @@
 
 export type Scheme = "light" | "dark";
 export type PresetId = "default" | "neutral" | "matcha" | "y2k";
-export type GroupId = "surface" | "header" | "card" | "state" | "now" | "shape";
+export type GroupId = "surface" | "header" | "card" | "state" | "now" | "shape" | "motion";
 
 export const COLOR_TOKENS = [
   { name: "--et-bg", group: "surface" },
@@ -34,9 +34,16 @@ export const SIZE_TOKENS = [
 ] as const;
 
 export type SizeName = (typeof SIZE_TOKENS)[number]["name"];
-export type TokenName = ColorName | SizeName;
+/** Durations in milliseconds; no preset overrides them. */
+export const MOTION_TOKENS = [
+  { name: "--et-motion-duration", min: 0, max: 400, step: 10, ms: 160 },
+  { name: "--et-motion-enter-duration", min: 0, max: 500, step: 10, ms: 220 },
+] as const;
 
-export const GROUPS: readonly GroupId[] = ["surface", "header", "card", "state", "now", "shape"];
+export type MotionName = (typeof MOTION_TOKENS)[number]["name"];
+export type TokenName = ColorName | SizeName | MotionName;
+
+export const GROUPS: readonly GroupId[] = ["surface", "header", "card", "state", "now", "shape", "motion"];
 
 /** A size as written in the stylesheet, plus its pixel value (16px root) for the slider. */
 interface Size {
@@ -163,9 +170,11 @@ export interface Edits {
   readonly dark: Partial<Record<ColorName, string>>;
   /** Pixel values; sizes are the same in both schemes. */
   readonly sizes: Partial<Record<SizeName, number>>;
+  /** Millisecond values; also the same in both schemes. */
+  readonly motion: Partial<Record<MotionName, number>>;
 }
 
-export const NO_EDITS: Edits = { light: {}, dark: {}, sizes: {} };
+export const NO_EDITS: Edits = { light: {}, dark: {}, sizes: {}, motion: {} };
 
 function channels(hex: string): number[] {
   const h = hex.slice(1);
@@ -202,7 +211,7 @@ export function sizePx(name: SizeName, preset: PresetId, edits: Edits): number {
 }
 
 export function isEdited(name: TokenName, edits: Edits): boolean {
-  return name in edits.light || name in edits.dark || name in edits.sizes;
+  return name in edits.light || name in edits.dark || name in edits.sizes || name in edits.motion;
 }
 
 function colorDeclaration(name: ColorName, preset: PresetId, edits: Edits): string {
@@ -223,6 +232,10 @@ export function editedStyle(preset: PresetId, edits: Edits): Record<string, stri
     const px = edits.sizes[name];
     if (px !== undefined) style[name] = `${px}px`;
   }
+  for (const { name } of MOTION_TOKENS) {
+    const ms = edits.motion[name];
+    if (ms !== undefined) style[name] = `${ms}ms`;
+  }
   return style;
 }
 
@@ -235,6 +248,7 @@ export function buildCss(preset: PresetId, edits: Edits, all: boolean, emptyNote
       const px = edits.sizes[name];
       lines.push(`${name}: ${px === undefined ? (sizes[name] ?? DEFAULT_SIZES[name]).css : `${px}px`};`);
     }
+    for (const { name, ms } of MOTION_TOKENS) lines.push(`${name}: ${edits.motion[name] ?? ms}ms;`);
   } else {
     for (const [name, value] of Object.entries(editedStyle(preset, edits))) lines.push(`${name}: ${value};`);
   }

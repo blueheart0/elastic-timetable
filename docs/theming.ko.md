@@ -18,7 +18,7 @@
 
 ## 인터랙티브 테마 빌더
 
-문서 사이트의 [인터랙티브 `--et-*` 테마 빌더](https://blueheart0.github.io/elastic-timetable/ko/theme-builder)에서는 Default, Astryx Neutral, Astryx Matcha, Astryx Y2K 프리셋을 바탕으로 라이트·다크 색상, 모서리, 글자 크기, 간격을 조정합니다. 실시간 시간표로 결과를 확인한 뒤 변경한 변수만 또는 빌더의 전체 토큰을 CSS 블록으로 복사할 수 있습니다.
+문서 사이트의 [인터랙티브 `--et-*` 테마 빌더](https://blueheart0.github.io/elastic-timetable/ko/theme-builder)에서는 Default, Astryx Neutral, Astryx Matcha, Astryx Y2K 프리셋을 바탕으로 라이트·다크 색상, 모서리, 글자 크기, 간격, 모션 길이를 조정합니다. 실시간 시간표로 결과를 확인한 뒤 변경한 변수만 또는 빌더의 전체 토큰을 CSS 블록으로 복사할 수 있습니다.
 
 ## 변수 지정 위치와 우선순위
 
@@ -134,6 +134,33 @@
 | `--et-footer-border`         | `--et-border`                    | 동일      | 하단 고정 요약 푸터 행 상단 구분선 색상                       |
 
 두 기본 팔레트는 모두 axe 색 대비 검사를 통과합니다(`theme.browser.test.tsx`, `a11y.browser.test.tsx`). 색상을 변경할 때는 글자 명도 대비를 4.5:1 이상으로 유지하세요.
+
+### 모션
+
+| 변수                         | 기본값                              | 설명                                                                                                               |
+| ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `--et-motion-duration`       | `160ms`                             | 카드·기간 막대·상태 전환 길이                                                                                      |
+| `--et-motion-fast`           | `110ms`                             | 셀·헤더·리사이즈 핸들·드롭 피드백 전환 길이                                                                        |
+| `--et-motion-enter-duration` | `220ms`                             | 비가상화 카드(`@starting-style`)·드롭 미리보기 진입 모션 길이                                                      |
+| `--et-motion-easing`         | `cubic-bezier(0.2, 0, 0, 1)`        | 표준 전환 이징                                                                                                     |
+| `--et-motion-spring`         | `cubic-bezier(0.34, 1.56, 0.64, 1)` | 카드 집기·기간 막대 강조용 스프링 이징. `linear()` 지원 브라우저에는 미세한 물리 스프링 `linear(…)` 곡선 자동 적용 |
+
+#### 모션과 `prefers-reduced-motion`
+
+- 색상·테두리·그림자처럼 움직임이 없는 피드백은 기본으로 적용합니다.
+- 공간 이동·스케일·`@starting-style` 진입·거부 흔들림은 `@media (prefers-reduced-motion: no-preference)`에서만 동작합니다. 모션 감소 환경에서는 정적인 최종 상태를 유지합니다.
+- 가상화 표(`.et--virtual`)는 스크롤 깜빡임을 막기 위해 카드 진입 모션을 제외합니다.
+- `@media print`에서는 모든 transition과 animation을 끕니다.
+
+모션을 바로 끄려면 세 가지 길이를 0으로 지정하세요.
+
+```css
+.my-schedule {
+  --et-motion-duration: 0ms;
+  --et-motion-fast: 0ms;
+  --et-motion-enter-duration: 0ms;
+}
+```
 
 ### 색상 모드
 

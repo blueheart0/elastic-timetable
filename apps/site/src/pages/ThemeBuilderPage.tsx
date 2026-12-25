@@ -25,6 +25,7 @@ import {
   editedStyle,
   GROUPS,
   isEdited,
+  MOTION_TOKENS,
   NO_EDITS,
   PRESETS,
   type PresetId,
@@ -54,6 +55,7 @@ const en = {
     state: "Focus & selection",
     now: "Current time",
     shape: "Shape, type & spacing",
+    motion: "Motion",
   },
   tokens: {
     "--et-bg": "Table background",
@@ -76,6 +78,8 @@ const en = {
     "--et-line-height": "Line height",
     "--et-line-gap": "Gap between cards",
     "--et-cell-padding": "Cell padding",
+    "--et-motion-duration": "Transition duration",
+    "--et-motion-enter-duration": "Enter duration",
   } satisfies Record<TokenName, string>,
   value: (token: string) => `${token} value`,
   resetToken: (token: string) => `Reset ${token}`,
@@ -117,6 +121,7 @@ const ko: typeof en = {
     state: "포커스·선택",
     now: "현재 시각",
     shape: "모서리·글자·간격",
+    motion: "모션",
   },
   tokens: {
     "--et-bg": "표 배경",
@@ -139,6 +144,8 @@ const ko: typeof en = {
     "--et-line-height": "줄 높이",
     "--et-line-gap": "카드 간격",
     "--et-cell-padding": "셀 안쪽 여백",
+    "--et-motion-duration": "전환 길이",
+    "--et-motion-enter-duration": "진입 모션 길이",
   },
   value: (token) => `${token} 값`,
   resetToken: (token) => `${token} 초기화`,
@@ -280,6 +287,7 @@ export function ThemeBuilderPage({ lang, mode }: { lang: Lang; mode: "system" | 
       light: without(prev.light, name),
       dark: without(prev.dark, name),
       sizes: without(prev.sizes, name),
+      motion: without(prev.motion, name),
     }));
   const choosePreset = (id: string) => {
     // A preset replaces the whole look, so earlier edits are dropped.
@@ -384,6 +392,27 @@ export function ThemeBuilderPage({ lang, mode }: { lang: Lang; mode: "system" | 
                         }}
                       />
                       <output>{sizePx(name, preset, edits)}px</output>
+                    </div>
+                  </div>
+                ))}
+              {group === "motion" &&
+                MOTION_TOKENS.map(({ name, min, max, step, ms }) => (
+                  <div key={name} className="tb-token">
+                    {tokenHead(name)}
+                    <div className="tb-token-inputs">
+                      <input
+                        type="range"
+                        aria-label={`${t.tokens[name]} (${name})`}
+                        min={min}
+                        max={max}
+                        step={step}
+                        value={edits.motion[name] ?? ms}
+                        onChange={(e) => {
+                          const next = Number(e.target.value);
+                          setEdits((prev) => ({ ...prev, motion: { ...prev.motion, [name]: next } }));
+                        }}
+                      />
+                      <output>{edits.motion[name] ?? ms}ms</output>
                     </div>
                   </div>
                 ))}

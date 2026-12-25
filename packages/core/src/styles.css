@@ -27,6 +27,12 @@
   --_et-font-size: var(--et-font-size, 0.8125rem);
   --_et-header-font-weight: var(--et-header-font-weight, 600);
 
+  --_et-motion-duration: var(--et-motion-duration, 160ms);
+  --_et-motion-fast: var(--et-motion-fast, 110ms);
+  --_et-motion-enter-duration: var(--et-motion-enter-duration, 220ms);
+  --_et-motion-easing: var(--et-motion-easing, cubic-bezier(0.2, 0, 0, 1));
+  --_et-motion-spring: var(--et-motion-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+
   /* Colors: light first (browsers without light-dark() stop here), then light-dark() pairs below. */
   --_et-bg: var(--et-bg, #ffffff);
   --_et-fg: var(--et-fg, #1f2328);
@@ -121,6 +127,34 @@
   }
 }
 
+@supports (animation-timing-function: linear(0, 1)) {
+  .et {
+    --_et-motion-spring: var(
+      --et-motion-spring,
+      linear(
+        0,
+        0.009,
+        0.035 2.1%,
+        0.141,
+        0.281 6.7%,
+        0.723 12.9%,
+        0.938 16.7%,
+        1.017,
+        1.077,
+        1.106 23.6%,
+        1.111,
+        1.105 28.4%,
+        1.015 39.2%,
+        0.996 44.5%,
+        0.989 49.4%,
+        0.999 63.3%,
+        1.001 76.2%,
+        1
+      )
+    );
+  }
+}
+
 .et-row {
   display: contents;
 }
@@ -161,6 +195,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: opacity var(--_et-motion-fast) var(--_et-motion-easing);
 }
 
 .et-header--clickable {
@@ -182,6 +217,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  transition:
+    background-color var(--_et-motion-fast) var(--_et-motion-easing),
+    color var(--_et-motion-fast) var(--_et-motion-easing);
 }
 
 .et-header-button:hover {
@@ -290,6 +328,9 @@
   border: 0;
   background: transparent;
   cursor: pointer;
+  transition:
+    background-color var(--_et-motion-fast) var(--_et-motion-easing),
+    color var(--_et-motion-fast) var(--_et-motion-easing);
 }
 
 .et-cell-hit:hover {
@@ -358,6 +399,11 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   box-sizing: border-box;
+  transition:
+    background-color var(--_et-motion-duration) var(--_et-motion-easing),
+    border-color var(--_et-motion-duration) var(--_et-motion-easing),
+    box-shadow var(--_et-motion-duration) var(--_et-motion-easing),
+    opacity var(--_et-motion-duration) var(--_et-motion-easing);
 }
 
 button.et-card {
@@ -366,6 +412,11 @@ button.et-card {
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+:where(button.et-card, .et--editable .et-card[data-et-draggable]):hover {
+  background-color: color-mix(in srgb, var(--_et-focus) 6%, var(--_et-card-bg));
+  border-color: color-mix(in srgb, var(--_et-focus) 18%, var(--_et-card-border));
 }
 
 .et-card:focus-visible {
@@ -422,6 +473,10 @@ button.et-card {
   border-radius: var(--_et-bar-width);
   background: var(--_et-bar);
   pointer-events: auto;
+  transition:
+    background-color var(--_et-motion-duration) var(--_et-motion-easing),
+    box-shadow var(--_et-motion-duration) var(--_et-motion-easing),
+    opacity var(--_et-motion-duration) var(--_et-motion-easing);
 }
 
 .et--dragging .et-bar,
@@ -596,6 +651,9 @@ button.et-card {
   border-radius: 1px;
   background: currentColor;
   opacity: 0;
+  transition:
+    opacity var(--_et-motion-fast) var(--_et-motion-easing),
+    background-color var(--_et-motion-fast) var(--_et-motion-easing);
 }
 
 .et-resize-handle--start::after {
@@ -619,6 +677,21 @@ button.et-card {
   background: var(--_et-drop-bg);
   box-sizing: border-box;
   pointer-events: none;
+}
+
+.et-drop,
+.et-select {
+  transition:
+    background-color var(--_et-motion-fast) var(--_et-motion-easing),
+    border-color var(--_et-motion-fast) var(--_et-motion-easing),
+    opacity var(--_et-motion-fast) var(--_et-motion-easing);
+}
+
+.et-drop-line,
+.et-col-drop-line {
+  transition:
+    background-color var(--_et-motion-fast) var(--_et-motion-easing),
+    opacity var(--_et-motion-fast) var(--_et-motion-easing);
 }
 
 /* While resizing the end edge, the card sits at the top of the preview: put the label at the bottom, away from its title. */
@@ -772,6 +845,9 @@ button.et-card {
   max-height: var(--_et-pinned-top-max-height);
   overflow-y: auto;
   min-height: calc(var(--_et-line-height) + 2 * var(--_et-cell-padding) + 2px);
+  transition:
+    background-color var(--_et-motion-fast) var(--_et-motion-easing),
+    outline-color var(--_et-motion-fast) var(--_et-motion-easing);
 }
 
 .et-pinned-cell--pinned-start,
@@ -878,6 +954,9 @@ button.et-card {
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color var(--_et-motion-fast) var(--_et-motion-easing),
+    color var(--_et-motion-fast) var(--_et-motion-easing);
 }
 
 .et-collapsed-toggle:hover {
@@ -1007,11 +1086,14 @@ button.et-card {
   width: 2px;
   border-radius: 1px;
   background: transparent;
+  transition:
+    opacity var(--_et-motion-fast) var(--_et-motion-easing),
+    background-color var(--_et-motion-fast) var(--_et-motion-easing);
 }
 
-.et-header:hover .et-col-resize-handle::after,
 .et-col-resize-handle:hover::after,
-.et-col-resize-handle:focus-visible::after {
+.et-col-resize-handle:focus-visible::after,
+.et-header:hover .et-col-resize-handle::after {
   background: var(--_et-focus);
 }
 
@@ -1039,6 +1121,128 @@ button.et-card {
 
 .et-col-drop-line--refused {
   background: var(--_et-drop-refused);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .et-card {
+    transition:
+      background-color var(--_et-motion-duration) var(--_et-motion-easing),
+      border-color var(--_et-motion-duration) var(--_et-motion-easing),
+      box-shadow var(--_et-motion-duration) var(--_et-motion-easing),
+      opacity var(--_et-motion-duration) var(--_et-motion-easing),
+      scale var(--_et-motion-duration) var(--_et-motion-spring),
+      translate var(--_et-motion-enter-duration) var(--_et-motion-easing);
+  }
+
+  :where(button.et-card:active:not(.et-card--dragging)) {
+    scale: 0.99;
+  }
+
+  .et-card--armed {
+    scale: 1.02;
+    /* Use a transparent shadow when the theme has no shadow to layer. */
+    box-shadow:
+      0 4px 12px color-mix(in srgb, var(--_et-drop) 28%, transparent),
+      var(--et-card-shadow, 0 0 transparent);
+  }
+
+  .et-card--dragging {
+    scale: 0.985;
+  }
+
+  .et-bar {
+    transition:
+      background-color var(--_et-motion-duration) var(--_et-motion-easing),
+      box-shadow var(--_et-motion-duration) var(--_et-motion-easing),
+      opacity var(--_et-motion-duration) var(--_et-motion-easing),
+      scale var(--_et-motion-duration) var(--_et-motion-spring);
+  }
+
+  .et-bar--linked,
+  .et-bar--active,
+  .et-bar--selected {
+    scale: 1.35 1;
+  }
+
+  .et-collapsed-toggle {
+    transition:
+      background-color var(--_et-motion-fast) var(--_et-motion-easing),
+      color var(--_et-motion-fast) var(--_et-motion-easing),
+      scale var(--_et-motion-fast) var(--_et-motion-easing);
+  }
+
+  .et-collapsed-toggle:active {
+    scale: 0.995;
+  }
+
+  .et-drop,
+  .et-select {
+    transition:
+      background-color var(--_et-motion-fast) var(--_et-motion-easing),
+      border-color var(--_et-motion-fast) var(--_et-motion-easing),
+      opacity var(--_et-motion-fast) var(--_et-motion-easing),
+      scale var(--_et-motion-fast) var(--_et-motion-easing);
+  }
+
+  .et-drop-line,
+  .et-col-drop-line {
+    transition:
+      background-color var(--_et-motion-fast) var(--_et-motion-easing),
+      opacity var(--_et-motion-fast) var(--_et-motion-easing),
+      scale var(--_et-motion-fast) var(--_et-motion-easing);
+  }
+
+  .et-now-line {
+    transition: opacity var(--_et-motion-fast) var(--_et-motion-easing);
+  }
+
+  @starting-style {
+    .et-drop,
+    .et-select {
+      opacity: 0;
+      scale: 0.98;
+    }
+
+    .et-drop-line {
+      opacity: 0;
+      scale: 0.92 1;
+    }
+
+    .et-col-drop-line {
+      opacity: 0;
+      scale: 1 0.9;
+    }
+
+    .et-now-line {
+      opacity: 0;
+    }
+
+    /* Preview labels need full contrast as soon as the preview appears. */
+    .et-drop:has(> .et-drop-label),
+    .et-select:has(> .et-select-label) {
+      opacity: 1;
+    }
+
+    .et:not(.et--virtual) .et-card {
+      translate: 0 3px;
+      scale: 0.985;
+    }
+  }
+
+  .et-drop--refused,
+  .et-select--refused,
+  .et-pinned-cell--drop-refused {
+    animation: et-refused-shake 220ms var(--_et-motion-easing) 1;
+  }
+
+  @keyframes et-refused-shake {
+    25% {
+      translate: -2px;
+    }
+    65% {
+      translate: 2px;
+    }
+  }
 }
 
 /* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so
@@ -1153,6 +1357,14 @@ button.et-card {
 }
 
 @media print {
+  .et,
+  .et *,
+  .et *::before,
+  .et *::after {
+    transition: none;
+    animation: none;
+  }
+
   .et {
     --et-color-scheme: light;
     color-scheme: light;
