@@ -1175,15 +1175,6 @@ button.et-card {
     scale: 0.995;
   }
 
-  .et-drop,
-  .et-select {
-    transition:
-      background-color var(--_et-motion-fast) var(--_et-motion-easing),
-      border-color var(--_et-motion-fast) var(--_et-motion-easing),
-      opacity var(--_et-motion-fast) var(--_et-motion-easing),
-      scale var(--_et-motion-fast) var(--_et-motion-easing);
-  }
-
   .et-drop-line,
   .et-col-drop-line {
     transition:
@@ -1200,7 +1191,6 @@ button.et-card {
     .et-drop,
     .et-select {
       opacity: 0;
-      scale: 0.98;
     }
 
     .et-drop-line {
