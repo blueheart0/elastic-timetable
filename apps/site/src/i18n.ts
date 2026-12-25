@@ -77,7 +77,7 @@ const en = {
       ],
       [
         "Accessible, RTL & print-ready",
-        '`role="grid"` semantics, roving tabindex, `aria-current="time"`, live-region updates, RTL layout, print styles and axe-core checks.',
+        '`role="grid"` semantics, roving tabindex, `aria-current="time"`, live-region updates, RTL layout, print styles, `prefers-contrast: more`/`forced-colors` support, sticky-safe focus scrolling and axe-core checks.',
       ],
     ] as [string, string][],
     rules: "Read all layout rules →",
@@ -214,7 +214,7 @@ const ko: Strings = {
       ],
       [
         "접근성·RTL·인쇄 기본 지원",
-        '`role="grid"`, roving tabindex, `aria-current="time"`, live region 안내, RTL, 인쇄 스타일을 axe-core로 검증합니다.',
+        '`role="grid"`, roving tabindex, `aria-current="time"`, live region 안내, RTL, 인쇄 스타일, `prefers-contrast: more`·`forced-colors` 지원, sticky 대응 포커스 스크롤을 axe-core로 검증합니다.',
       ],
     ],
     rules: "레이아웃 규칙 전체 보기 →",

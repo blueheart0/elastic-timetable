@@ -234,4 +234,4 @@ Meta의 오픈소스 디자인 시스템 [Astryx](https://github.com/facebook/as
 | `--et-bar-lanes` | 본문 셀   | 기간 막대 레인 수 (막대 공간 확보) |
 | `--et-bar-lane`  | 기간 막대 | 막대가 배치된 레인 번호            |
 
-Windows 고대비 모드(`forced-colors: active`)에서는 테마 색 대신 시스템 색으로 카드·막대·현재 행에 테두리를 그립니다. 모든 변수 컨트롤과 프리셋 비교는 [Storybook 가이드](./storybook.ko.md)의 **Theming** 구역에서 직접 조작해 볼 수 있습니다.
+Windows 고대비 모드(`forced-colors: active`)에서는 테마 색 대신 시스템 색으로 카드·막대·현재 행에 테두리를 그리며, 여러 행에 걸친 점선 이어짐 테두리·armed/선택 상태·순서 변경 가능한 헤더의 포커스 링도 유지합니다. `@media (prefers-contrast: more)`에서는 구분선·카드 테두리·3px 포커스 링을 강화하되 명시적으로 지정한 `--et-*` 값은 존중합니다. 모든 변수 컨트롤과 프리셋 비교는 [Storybook 가이드](./storybook.ko.md)의 **Theming** 구역에서 직접 조작해 볼 수 있습니다.

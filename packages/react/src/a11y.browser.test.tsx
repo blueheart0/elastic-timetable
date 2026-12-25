@@ -153,6 +153,66 @@ describe("accessibility (axe-core)", () => {
       ),
     ).toEqual([]);
   });
+
+  it("keeps focus scroll margins clear of sticky headers and columns (SC 2.4.11)", async () => {
+    await render(
+      <main>
+        <ElasticTimetable {...base} onItemClick={() => {}} />
+      </main>,
+    );
+    const root = document.querySelector(".et") as HTMLElement;
+    for (const prop of ["--_et-focus-scroll-top", "--_et-focus-scroll-start"]) {
+      const value = root.style.getPropertyValue(prop);
+      expect(value).toMatch(/^\d+(\.\d+)?px$/);
+      expect(Number.parseFloat(value)).toBeGreaterThan(0);
+    }
+    for (const selector of [".et-card", ".et-cell"]) {
+      const style = getComputedStyle(document.querySelector(selector) as HTMLElement);
+      expect(Number.parseFloat(style.scrollMarginBlockStart)).toBeGreaterThan(0);
+      expect(Number.parseFloat(style.scrollMarginInlineStart)).toBeGreaterThan(0);
+    }
+  });
+
+  it("exposes column resize bounds and reorderable headers and passes axe-core", async () => {
+    const resizableColumns: ColumnDef[] = [
+      { id: "a", label: "Room A", minWidth: 120, width: 200 },
+      { id: "b", label: "Room B" },
+    ];
+    expect(
+      await violations(
+        <ElasticTimetable
+          items={[{ id: "1", column: "a", start: "09:00", end: "09:30" }]}
+          columns={resizableColumns}
+          start="09:00"
+          end="10:00"
+          step={30}
+          resizableColumns
+          onColumnResize={() => {}}
+          onColumnReorder={() => {}}
+        />,
+      ),
+    ).toEqual([]);
+    const reorderable = [...document.querySelectorAll<HTMLElement>(".et-header--reorderable")];
+    expect(reorderable.map((header) => header.dataset.column)).toEqual(["a", "b"]);
+    const separator = document.querySelector('.et-header[data-column="a"] [role="separator"]') as HTMLElement;
+    expect(separator.getAttribute("aria-valuemin")).toBe("120");
+    expect(separator.getAttribute("aria-valuenow")).toBe("200");
+    expect(separator.getAttribute("aria-valuemax")).toBe("1200");
+  });
+
+  it("describes draggable pinned cards without body drag callbacks and passes axe-core", async () => {
+    const pinned = [{ id: "p1", column: "a", title: "All day", duration: 20 }];
+    expect(
+      await violations(<ElasticTimetable {...base} pinnedTopItems={pinned} onPinnedTopItemMove={() => {}} />),
+    ).toEqual([]);
+    const button = document.querySelector('.et-pinned-card[data-pinned-item="p1"]') as HTMLElement;
+    expect(button.tagName).toBe("BUTTON");
+    const describedBy = button.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    const description = describedBy ? document.getElementById(describedBy) : null;
+    expect(description).not.toBeNull();
+    expect(description?.textContent?.trim()).not.toBe("");
+  });
 });
 
 /**

@@ -447,7 +447,18 @@
   );
   const instructions = $derived.by(() => {
     editController.updateOptions(buildEditOptions());
-    return editController.getInstructions();
+    return (
+      editController.getInstructions() ||
+      (getDragMessage ?? resolvedMessages.dragMessage)({
+        type: "instructions",
+        kind: "move",
+        item: null,
+        candidate: null,
+        allowed: true,
+        column: undefined,
+        label: "",
+      })
+    );
   });
 
   const shape = $derived<GridShape>({
@@ -1254,6 +1265,9 @@
           columnEditSnap.reordering === null && columnEditSnap.resizing?.columnId === cell.id
             ? columnEditSnap.resizing.width
             : undefined}
+        {@const currentWidth = Math.round(
+          currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
+        )}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div
           role="columnheader"
@@ -1305,8 +1319,11 @@
               role="separator"
               aria-orientation="vertical"
               aria-label={resolvedMessages.resizeColumnLabel(cell.label)}
-              aria-valuemin={DEFAULT_COLUMN_RESIZE_MIN}
-              aria-valuenow={Math.round(currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144))}
+              aria-valuemin={typeof leafCol?.minWidth === "number"
+                ? Math.max(1, Math.round(leafCol.minWidth))
+                : DEFAULT_COLUMN_RESIZE_MIN}
+              aria-valuenow={currentWidth}
+              aria-valuemax={Math.max(1200, currentWidth)}
               tabindex="0"
             ></span>
           {/if}
@@ -1402,6 +1419,7 @@
                       class={pClasses}
                       data-pinned-item={pItem.id}
                       data-et-pinned-draggable={pinnedEditable ? "" : undefined}
+                      aria-describedby={pinnedEditable ? describedById : undefined}
                       onclick={onPinnedTopItemClick
                         ? (e) =>
                             onPinnedTopItemClick(pItem, {
@@ -1809,7 +1827,7 @@
 {#if anyEditable}
   <div class="et-sr-only">
     <div role="status" aria-live="polite" aria-atomic="true">{liveText}</div>
-    {#if editable}
+    {#if editable || pinnedEditable}
       <div id={describedById}>{instructions}</div>
     {/if}
   </div>

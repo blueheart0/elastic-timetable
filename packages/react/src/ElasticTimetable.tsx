@@ -1331,6 +1331,13 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
             const headerContent = renderColumnHeader(cell, meta);
             const currentResizingWidth =
               columnEdit.resizing?.columnId === cell.id ? columnEdit.resizing.width : undefined;
+            const colMinWidth =
+              typeof leafCol?.minWidth === "number"
+                ? Math.max(1, Math.round(leafCol.minWidth))
+                : DEFAULT_COLUMN_RESIZE_MIN;
+            const colValNow = Math.round(
+              currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
+            );
             return (
               <div
                 key={cell.id}
@@ -1381,10 +1388,9 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                     role="separator"
                     aria-orientation="vertical"
                     aria-label={resolvedMessages.resizeColumnLabel(cell.label)}
-                    aria-valuemin={DEFAULT_COLUMN_RESIZE_MIN}
-                    aria-valuenow={Math.round(
-                      currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
-                    )}
+                    aria-valuemin={colMinWidth}
+                    aria-valuenow={colValNow}
+                    aria-valuemax={Math.max(1200, colValNow)}
                     tabIndex={0}
                   />
                 )}
@@ -1495,6 +1501,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                               className={cardClasses}
                               data-pinned-item={pItem.id}
                               data-et-pinned-draggable={pinnedEdit.editable ? "" : undefined}
+                              aria-describedby={pinnedEdit.editable ? describedById : undefined}
                               onClick={
                                 onPinnedTopItemClick
                                   ? (event) =>
@@ -1847,7 +1854,20 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         <div role="status" aria-live="polite" aria-atomic="true">
           {activeLiveText}
         </div>
-        {edit.editable && <div id={describedById}>{edit.instructions}</div>}
+        {(edit.editable || pinnedEdit.editable) && (
+          <div id={describedById}>
+            {edit.instructions ||
+              effectiveGetDragMessage({
+                type: "instructions",
+                kind: "move",
+                item: null,
+                candidate: null,
+                allowed: true,
+                column: undefined,
+                label: "",
+              })}
+          </div>
+        )}
       </div>
     </>
   );

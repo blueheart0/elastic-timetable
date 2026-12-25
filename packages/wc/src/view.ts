@@ -349,15 +349,21 @@ export class TimetableView {
       node.append(button);
     } else append(node, content);
     if (cell.isLeaf && model.resizeColumns) {
-      const width = layout.columns[cell.columnStart]?.width;
+      const leafCol = layout.columns[cell.columnStart];
+      const colValNow = typeof leafCol?.width === "number" ? Math.round(leafCol.width) : 144;
       node.append(
         this.#node("span", "et-col-resize-handle", {
           "data-et-col-resize": cell.id,
           role: "separator",
           "aria-orientation": "vertical",
           "aria-label": messages.resizeColumnLabel(cell.label),
-          "aria-valuemin": DEFAULT_COLUMN_RESIZE_MIN,
-          "aria-valuenow": typeof width === "number" ? Math.round(width) : 144,
+          "aria-valuemin": String(
+            typeof leafCol?.minWidth === "number"
+              ? Math.max(1, Math.round(leafCol.minWidth))
+              : DEFAULT_COLUMN_RESIZE_MIN,
+          ),
+          "aria-valuenow": String(colValNow),
+          "aria-valuemax": String(Math.max(1200, colValNow)),
           tabindex: 0,
         }),
       );
@@ -408,6 +414,7 @@ export class TimetableView {
                 type: editable ? "button" : undefined,
                 "data-pinned-item": item.id,
                 "data-et-pinned-draggable": editable ? "" : undefined,
+                "aria-describedby": editable ? this.instructionsId : undefined,
               },
               props.renderPinnedTopItem
                 ? props.renderPinnedTopItem({ item, column, index: itemIndex })
@@ -1088,9 +1095,11 @@ export class TimetableView {
           ),
         );
     }
-    if (column.resizing)
-      root
-        .querySelector(`[data-et-col-resize="${CSS.escape(column.resizing.columnId)}"]`)
-        ?.setAttribute("aria-valuenow", String(Math.round(column.resizing.width)));
+    if (column.resizing) {
+      const width = Math.round(column.resizing.width);
+      const handle = root.querySelector(`[data-et-col-resize="${CSS.escape(column.resizing.columnId)}"]`);
+      handle?.setAttribute("aria-valuenow", String(width));
+      handle?.setAttribute("aria-valuemax", String(Math.max(1200, width)));
+    }
   }
 }

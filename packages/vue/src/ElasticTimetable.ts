@@ -1910,6 +1910,7 @@ const ElasticTimetableImpl = defineComponent({
                                       class: cardClasses,
                                       "data-pinned-item": pItem.id,
                                       "data-et-pinned-draggable": pinnedEditable ? "" : undefined,
+                                      "aria-describedby": pinnedEditable ? describedById : undefined,
                                       onClick: props.onPinnedTopItemClick
                                         ? (event: MouseEvent) =>
                                             props.onPinnedTopItemClick?.(pItem, {
@@ -2148,6 +2149,9 @@ const ElasticTimetableImpl = defineComponent({
                     : null;
                 const currentResizingWidth =
                   colEdit.resizing?.columnId === cell.id ? colEdit.resizing.width : undefined;
+                const currentWidth = Math.round(
+                  currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
+                );
                 const headerClasses = [
                   "et-header",
                   cell.isLeaf ? "et-header--leaf" : "et-header--group",
@@ -2212,10 +2216,12 @@ const ElasticTimetableImpl = defineComponent({
                           role: "separator",
                           "aria-orientation": "vertical",
                           "aria-label": curMessages.resizeColumnLabel(cell.label),
-                          "aria-valuemin": DEFAULT_COLUMN_RESIZE_MIN,
-                          "aria-valuenow": Math.round(
-                            currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
-                          ),
+                          "aria-valuemin":
+                            typeof leafCol?.minWidth === "number"
+                              ? Math.max(1, Math.round(leafCol.minWidth))
+                              : DEFAULT_COLUMN_RESIZE_MIN,
+                          "aria-valuenow": currentWidth,
+                          "aria-valuemax": Math.max(1200, currentWidth),
                           tabindex: 0,
                         })
                       : null,
@@ -2313,7 +2319,20 @@ const ElasticTimetableImpl = defineComponent({
         grid,
         h("div", { class: "et-sr-only" }, [
           h("div", { role: "status", "aria-live": "polite", "aria-atomic": "true" }, liveText.value),
-          editable ? h("div", { id: describedById }, editController.getInstructions()) : null,
+          editable || pinnedEditable
+            ? h("div", { id: describedById }, [
+                editController.getInstructions() ||
+                  (props.getDragMessage ?? curMessages.dragMessage)({
+                    type: "instructions",
+                    kind: "move",
+                    item: null,
+                    candidate: null,
+                    allowed: true,
+                    column: undefined,
+                    label: "",
+                  }),
+              ])
+            : null,
         ]),
       ];
     };

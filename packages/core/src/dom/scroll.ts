@@ -33,8 +33,10 @@ export function stickyTopHeight(root: HTMLElement | null, corner: HTMLElement | 
 }
 
 export function stickyBottomHeight(root: HTMLElement | null): number {
-  const footerLabel = root?.querySelector<HTMLElement>(":scope > .et-row--footer > .et-footer-label");
-  return footerLabel?.offsetHeight ?? 0;
+  const footer = root?.querySelector<HTMLElement>(
+    ":scope > .et-row--footer > .et-footer-label, :scope > .et-row--footer > .et-footer-cell",
+  );
+  return footer?.offsetHeight ?? 0;
 }
 
 export function scrollToRow(
@@ -184,9 +186,10 @@ export function observeStickyHeaders(root: HTMLElement | null, headerRows: numbe
   };
 }
 
-/** Measures pinned start/end column widths and publishes sticky offset CSS custom properties. */
+/** Measures pinned start/end column widths and publishes sticky/focus-scroll offset CSS custom properties. */
 export function observeStickyColumns(root: HTMLElement | null, columns: readonly LeafColumn[]): () => void {
-  if (!root || !columns.some((c) => c.pinned !== undefined)) return () => {};
+  if (!root) return () => {};
+  const hasPinned = columns.some((c) => c.pinned !== undefined);
   const setProps = new Set<string>();
   const applyProp = (name: string, value: string) => {
     root.style.setProperty(name, value);
@@ -210,15 +213,21 @@ export function observeStickyColumns(root: HTMLElement | null, columns: readonly
       columns,
       timeWidth,
     );
-    for (const [colIndex, offset] of startOffsets) {
-      applyProp(`--_et-pin-start-${colIndex}`, `${offset}px`);
+    if (hasPinned) {
+      for (const [colIndex, offset] of startOffsets) {
+        applyProp(`--_et-pin-start-${colIndex}`, `${offset}px`);
+      }
+      for (const [colIndex, offset] of endOffsets) {
+        applyProp(`--_et-pin-end-${colIndex}`, `${offset}px`);
+        applyProp(`--_et-col-width-${colIndex}`, `${widths[colIndex] ?? 0}px`);
+      }
+      applyProp("--_et-pinned-start-width", `${pinnedStartWidth}px`);
+      applyProp("--_et-pinned-end-width", `${pinnedEndWidth}px`);
     }
-    for (const [colIndex, offset] of endOffsets) {
-      applyProp(`--_et-pin-end-${colIndex}`, `${offset}px`);
-      applyProp(`--_et-col-width-${colIndex}`, `${widths[colIndex] ?? 0}px`);
-    }
-    applyProp("--_et-pinned-start-width", `${pinnedStartWidth}px`);
-    applyProp("--_et-pinned-end-width", `${pinnedEndWidth}px`);
+    applyProp("--_et-focus-scroll-top", `${stickyTopHeight(root, corner) + 4}px`);
+    applyProp("--_et-focus-scroll-start", `${(corner?.offsetWidth ?? 0) + pinnedStartWidth + 4}px`);
+    applyProp("--_et-focus-scroll-end", `${pinnedEndWidth + 4}px`);
+    applyProp("--_et-focus-scroll-bottom", `${stickyBottomHeight(root) + 4}px`);
   };
   measure();
   let ro: ResizeObserver | undefined;

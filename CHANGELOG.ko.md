@@ -11,6 +11,15 @@
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-26
+
+### Added
+
+- 키보드 포커스가 sticky 헤더, 상단 고정 행, 시간·고정 열, 푸터에 가려지지 않도록 sticky를 반영한 초점 `scroll-margin`(`--_et-focus-scroll-{top,start,end,bottom}`)을 추가했습니다(WCAG 2.2 SC 2.4.11).
+- 구분선, 카드 테두리, 3px 포커스 링을 강화하는 `@media (prefers-contrast: more)` 지원(`--et-*` 재정의 존중)과 `@media (forced-colors: active)` 적용 범위 확대(이어지는 일정의 점선 테두리, armed 카드, 선택된 막대, 열 리사이즈 핸들, 순서 변경 가능한 헤더)를 추가했습니다.
+- `.et-header--reorderable` 헤더에 `:focus-visible` 아웃라인을 추가했습니다(WCAG 2.2 SC 2.4.7).
+- 네 어댑터(React, Vue, Svelte, Web Component) 모두에 ARIA를 맞췄습니다. 열 리사이즈 `role="separator"` 핸들에 `aria-valuemin`(`minWidth` 존중)과 `aria-valuemax`를, 드래그 가능한 `pinnedTopItems` 카드에 비어 있지 않은 드래그 안내를 담은 `aria-describedby`를 제공합니다.
+
 ## [0.7.1] - 2026-12-25
 
 ### Added
@@ -184,6 +193,7 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.7.2]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.2
 [0.7.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.1
 [0.7.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.0
 [0.6.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.6.0
