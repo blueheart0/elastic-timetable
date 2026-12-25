@@ -968,6 +968,26 @@ button.et-card {
   outline-offset: -2px;
 }
 
+/* Keep focused body items clear of sticky headers, pinned columns, and the footer. */
+.et-cell,
+.et-cell-hit,
+.et-card,
+.et-collapsed-toggle {
+  scroll-margin-block-start: var(
+    --_et-focus-scroll-top,
+    calc(var(--_et-line-height) + 2 * var(--_et-cell-padding) + 4px)
+  );
+  scroll-margin-block-end: var(--_et-focus-scroll-bottom, 4px);
+  scroll-margin-inline-start: var(--_et-focus-scroll-start, calc(var(--_et-time-width) + 4px));
+  scroll-margin-inline-end: var(--_et-focus-scroll-end, 4px);
+}
+
+.et-pinned-cell .et-card {
+  scroll-margin-block-start: var(--_et-pinned-top-offset, 0px);
+  scroll-margin-inline-start: var(--_et-focus-scroll-start, calc(var(--_et-time-width) + 4px));
+  scroll-margin-inline-end: var(--_et-focus-scroll-end, 4px);
+}
+
 .et-now-line {
   position: relative;
   z-index: 1;
@@ -1062,6 +1082,11 @@ button.et-card {
 
 .et-header--reorderable {
   cursor: grab;
+}
+
+.et-header--reorderable:focus-visible {
+  outline: 2px solid var(--_et-focus);
+  outline-offset: -2px;
 }
 
 .et-header--dragging {
@@ -1235,11 +1260,44 @@ button.et-card {
   }
 }
 
+/* Higher contrast request: strengthen dividers, card borders and focus rings while keeping explicit --et-*
+   theme overrides. */
+@media (prefers-contrast: more) {
+  .et {
+    --_et-border: var(--et-border, light-dark(#57606a, #8b949e));
+    --_et-card-border: var(--et-card-border, light-dark(#57606a, #8b949e));
+    --_et-collapsed-fg: var(--et-collapsed-fg, var(--_et-fg));
+    --_et-focus: var(--et-focus, light-dark(#0550ae, #79c0ff));
+  }
+  .et-card {
+    border-width: 1px;
+  }
+  .et-header-button:focus-visible,
+  .et-header--reorderable:focus-visible,
+  .et-cell-hit:focus-visible,
+  .et-cell:focus-visible,
+  .et-card:focus-visible,
+  .et-collapsed-toggle:focus-visible,
+  .et-col-resize-handle:focus-visible {
+    outline-width: 3px;
+  }
+}
+
 /* Windows High Contrast and other forced-colors modes: backgrounds and box-shadows are dropped there, so
    give cards, bars and the current row real borders in system colours. */
 @media (forced-colors: active) {
   .et-card {
     border: 1px solid CanvasText;
+  }
+  .et-card--continued {
+    border-block-start-style: dashed;
+  }
+  .et-card--continues {
+    border-block-end-style: dashed;
+  }
+  .et-card--armed {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
   }
   .et-card--linked,
   .et-card--active {
@@ -1253,6 +1311,11 @@ button.et-card {
   }
   .et-bar--linked,
   .et-bar--active {
+    background: Highlight;
+    outline: 1px solid Highlight;
+    forced-color-adjust: none;
+  }
+  .et-bar--selected {
     background: Highlight;
     outline: 1px solid Highlight;
     forced-color-adjust: none;
@@ -1322,6 +1385,11 @@ button.et-card {
   .et-col-drop-line--refused {
     background: GrayText;
   }
+  .et-col-resize-handle:hover::after,
+  .et-col-resize-handle:focus-visible::after {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
   .et-col-resize-handle:focus-visible {
     outline: 2px solid Highlight;
   }
@@ -1338,6 +1406,7 @@ button.et-card {
     outline-offset: -2px;
   }
   .et-header-button:focus-visible,
+  .et-header--reorderable:focus-visible,
   .et-cell-hit:focus-visible,
   .et-collapsed-toggle:focus-visible,
   .et-card:focus-visible,

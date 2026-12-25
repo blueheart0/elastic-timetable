@@ -234,4 +234,4 @@ The renderer sets these values per cell and bar to drive CSS Grid placement. Do 
 | `--et-bar-lanes` | Body cell    | Duration bar lane count (reserves lane space) |
 | `--et-bar-lane`  | Duration bar | Lane index assigned to the bar                |
 
-In Windows High Contrast (`forced-colors: active`), theme colors are replaced by system colors with explicit borders on cards, bars, and the `now` row. Explore all live variable controls and preset comparisons under **Theming** in the [Storybook guide](./storybook.md).
+In Windows High Contrast (`forced-colors: active`), theme colors are replaced by system colors with explicit borders on cards, bars, and the `now` row; multi-row dashed continuation borders, armed/selected states, and reorderable header focus rings are also preserved. Under `@media (prefers-contrast: more)`, the stylesheet strengthens dividers, card borders, and 3px focus rings while respecting explicit `--et-*` overrides. Explore all live variable controls and preset comparisons under **Theming** in the [Storybook guide](./storybook.md).

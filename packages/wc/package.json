@@ -1,6 +1,6 @@
 {
   "name": "@blueheart0/elastic-timetable-wc",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "A framework-free timetable custom element whose rows grow to stack concurrent items.",
   "license": "MIT",
   "author": "blueheart0 (https://github.com/blueheart0)",

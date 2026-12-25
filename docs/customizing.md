@@ -246,4 +246,4 @@ const Schedule = styled.div`
 
 ## Windows High Contrast
 
-Under `forced-colors: active`, the browser replaces colors with system colors and drops shadows. The stylesheet adds explicit borders on cards, bars, and the `now` row to preserve clarity. Pair color cues with text, icons, or shape.
+Under `forced-colors: active`, the browser replaces colors with system colors and drops shadows. The stylesheet adds explicit borders on cards, bars, and the `now` row to preserve clarity. Under `@media (prefers-contrast: more)`, dividers, card borders, and 3px focus rings are strengthened. Focused cells and cards also receive automatic sticky-aware `scroll-margin` so they stay clear of sticky headers, pinned columns, and footers (WCAG 2.2 Focus Not Obscured). Pair color cues with text, icons, or shape.

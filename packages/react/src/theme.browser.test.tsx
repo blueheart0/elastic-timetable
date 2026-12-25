@@ -205,6 +205,31 @@ describe("color scheme", () => {
       [],
     );
   });
+
+  it("prefers-contrast: more applies in light and dark mode and passes axe-core", async () => {
+    const session = cdp();
+    try {
+      await session.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-contrast", value: "more" }] });
+      expect(window.matchMedia("(prefers-contrast: more)").matches).toBe(true);
+      for (const cls of [undefined, "et--dark"]) {
+        await show(
+          <main>
+            <ElasticTimetable
+              {...base}
+              {...(cls ? { className: cls } : {})}
+              onCellClick={() => {}}
+              onItemClick={() => {}}
+            />
+          </main>,
+        );
+        const result = await axe.run(table(), { rules: { "color-contrast": { enabled: true } } });
+        expect(result.violations).toEqual([]);
+        await cleanup();
+      }
+    } finally {
+      await session.send("Emulation.setEmulatedMedia", { features: [] });
+    }
+  });
 });
 
 describe("customizing with selectors (docs/customizing.md)", () => {

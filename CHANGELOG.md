@@ -12,6 +12,15 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-26
+
+### Added
+
+- Sticky-aware focus `scroll-margin` (`--_et-focus-scroll-{top,start,end,bottom}`) so keyboard focus stays clear of sticky headers, pinned-top rows, time/pinned columns, and footers (WCAG 2.2 SC 2.4.11).
+- `@media (prefers-contrast: more)` support strengthening dividers, card borders, and 3px focus rings (respecting `--et-*` overrides), plus expanded `@media (forced-colors: active)` coverage (continuation dashed borders, armed cards, selected bars, column resize handles, reorderable headers).
+- `:focus-visible` outline for `.et-header--reorderable` headers (WCAG 2.2 SC 2.4.7).
+- ARIA parity across all four adapters (React, Vue, Svelte, Web Component): `aria-valuemin` (honoring `minWidth`) and `aria-valuemax` on column resize `role="separator"` handles, and `aria-describedby` with non-empty drag instructions on draggable `pinnedTopItems` cards.
+
 ## [0.7.1] - 2026-12-25
 
 ### Added
@@ -186,6 +195,7 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.7.2]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.2
 [0.7.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.1
 [0.7.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.0
 [0.6.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.6.0

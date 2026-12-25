@@ -470,7 +470,20 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
     const view = this.#view as TimetableView;
     this.#stopSticky?.();
     const editable = this.#controllers.editable(model);
-    view.renderStructure(model, this.ariaLabel, this.#controllers.item.getInstructions(), editable);
+    const instructions =
+      this.#controllers.item.getInstructions() ||
+      (this.#controllers.item.isEditable() || this.#controllers.pinned.isEditable()
+        ? (model.props.getDragMessage ?? model.messages.dragMessage)({
+            type: "instructions",
+            kind: "move",
+            item: null,
+            candidate: null,
+            allowed: true,
+            column: undefined,
+            label: "",
+          })
+        : "");
+    view.renderStructure(model, this.ariaLabel, instructions, editable);
     this.#virtual.syncData(
       model.layout.rows,
       model.layout.columns.length,
