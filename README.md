@@ -6,6 +6,8 @@
 
 A **React 19 · Vue 3.5+ · Svelte 5** timetable for booking screens where many short appointments land on the same rooms at the same time. Rows use a fixed time step; when several bookings fall into one row, that row grows in every column and cards stack in order instead of squeezing side by side or overlapping.
 
+**v0.8.0** — Buffer before/after padding, groupId-linked highlighting, collapsible column groups, responsive snap/compact presets, `findAvailableSlots`, ICS/CSV export.
+
 **[Website and React demo](https://blueheart0.github.io/elastic-timetable/)** ·
 [Vue 3 demo](https://blueheart0.github.io/elastic-timetable/demos/vue/) ·
 [Svelte 5 demo](https://blueheart0.github.io/elastic-timetable/demos/svelte/) ·
@@ -92,6 +94,8 @@ Built for front-desk scheduling screens at clinics, studios, and salons. Every r
 - **Time localization** — Use `timeAdapter` to customize time formatting and parsing and `arMessages` for Arabic labels and keyboard announcements in React, Vue, and Svelte. [API documentation](docs/api.md#time-formatting-and-timeadapter)
 
 Times accept minutes, `"HH:mm"`, ISO strings, `Date`, `Temporal`, and dayjs/Moment objects.
+
+- **Booking display and availability** — All four adapters support collapsible column groups, linked booking highlights, buffer indicators, mobile snap and compact presets, and `findAvailableSlots`.
 
 ## Themes
 

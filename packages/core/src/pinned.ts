@@ -15,6 +15,8 @@ export interface PinnedTopItem {
   readonly order?: number;
   /** Default duration in minutes when scheduled into a timed body slot. */
   readonly duration?: number;
+  /** Optional linked reservation group id for multi-step highlighting across columns. */
+  readonly groupId?: string;
 }
 
 export interface RenderPinnedTopItemContext<P extends PinnedTopItem = PinnedTopItem> {

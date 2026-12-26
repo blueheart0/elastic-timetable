@@ -4,6 +4,8 @@
 [![CI](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml/badge.svg)](https://github.com/blueheart0/elastic-timetable/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
+**v0.8.0** — 버퍼 전/후 여 padding, groupId 연결 하이라이트, 접을 수 있는 열 그룹, 반응형 스냅/컴팩트 프리셋, `findAvailableSlots`, ICS/CSV 내보내기.
+
 같은 방, 같은 시각에 짧은 예약이 몰리는 예약 화면용 **React 19 · Vue 3.5+ · Svelte 5** 시간표입니다. 시간 행 간격은 고정이고, 한 행에 예약이 여러 개 몰리면 그 행이 모든 열에서 함께 높아지며 카드는 순서대로 쌓입니다. 카드가 가로로 좁아지거나 서로 가려지지 않습니다.
 
 **[웹사이트와 React 데모](https://blueheart0.github.io/elastic-timetable/ko/)** ·
@@ -92,6 +94,8 @@ table.items = [
 - **시간 현지화** — React, Vue, Svelte에서 `timeAdapter`로 시간 포맷과 파싱을 바꾸고 `arMessages`로 아랍어 라벨과 키보드 안내를 표시할 수 있습니다. [API 문서](docs/api.ko.md#시간-표기와-timeadapter)
 
 시간 입력은 분, `"HH:mm"`, ISO 문자열, `Date`, `Temporal`, dayjs/Moment 객체를 모두 허용합니다.
+
+- **예약 표시와 빈 시간 검색** — 열 그룹 접기, 연결 예약 강조, 준비·정리 시간 표시, 모바일 스냅·압축 프리셋 및 `findAvailableSlots`를 네 어댑터에서 지원합니다.
 
 ## 테마
 

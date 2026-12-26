@@ -11,6 +11,18 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Added
+
+- 준비·정리 버퍼 시간(`TimetableItem.bufferBefore`, `TimetableItem.bufferAfter`)과 시각 인디케이터(`.et-buffer--before`, `.et-buffer--after`)를 React, Vue, Svelte, Web Component 네 어댑터에 추가했습니다.
+- 연결 예약 강조(`TimetableItem.groupId`, `PinnedTopItem.groupId`): 항목을 호버하거나 활성화하면 같은 `groupId`를 공유하는 형제 예약(열·행·상단 고정 카드 포함)을 함께 강조(`data-group-linked`, `.et-card--group-linked`, `.et-bar--group-linked`)합니다.
+- 열 그룹 접기/펼치기(`ColumnDef.collapsible`, `collapsedGroupIds`, `defaultCollapsedGroupIds`, `onCollapsedGroupIdsChange`, WC `collapsed-group-ids` / `default-collapsed-group-ids` 속성 및 `et-collapsed-group-ids-change` 이벤트)와 `aria-expanded` 기반 `.et-group-toggle` 버튼·다국어 라벨을 추가했습니다.
+- 모바일 반응형 프리셋(`responsive?: "none" | "snap" | "compact"`, `.et--snap-columns`, `.et--compact-mobile`)을 추가해 수평 열 스크롤 스냅과 좁은 화면의 컴팩트 간격·터치 타겟을 지원합니다.
+- 빈 시간 검색 유틸리티 `findAvailableSlots`(`FindAvailableSlotsOptions`, `AvailableSlot`, `AvailableSlotSearchOptions`)를 코어와 네 어댑터 모두에서 제공합니다.
+- 외부 의존성 없는 내보내기 서브패스 `@blueheart0/elastic-timetable/export`(`exportToIcs` RFC 5545, `exportToCsv` RFC 4180)를 추가했습니다.
+- Next.js App Router, Nuxt 3, SvelteKit, Astro, Web Component SSR 통합 가이드(`docs/frameworks.{md,ko.md}`), Storybook `Docs/Accessibility`(`Accessibility.mdx`) 및 `BookingFeatures` 스토리를 추가했습니다.
+
 ## [0.7.2] - 2026-12-26
 
 ### Added
@@ -193,6 +205,7 @@
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.8.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.8.0
 [0.7.2]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.2
 [0.7.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.1
 [0.7.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.0

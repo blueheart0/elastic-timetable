@@ -45,7 +45,7 @@ export {
   type ScheduleHistoryOptions,
   type ScheduleHistorySnapshot,
 } from "./history.js";
-export { computeLayout, rowRange } from "./layout.js";
+export { computeLayout, getGroupId, rowRange } from "./layout.js";
 export {
   arMessages,
   enMessages,
@@ -105,6 +105,11 @@ export {
   type SelectionAction,
   type SelectionChangeEvent,
 } from "./selection.js";
+export {
+  type AvailableSlot,
+  type FindAvailableSlotsOptions,
+  findAvailableSlots,
+} from "./slots.js";
 export { formatMinutes, minutesToDate, splitMinutes, toMinutes } from "./time.js";
 export {
   createIntlTimeAdapter,

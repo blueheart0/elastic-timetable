@@ -21,6 +21,7 @@ import {
   type ElasticTimetableHandle,
   type ExternalDropEvent,
   findReorderableSiblings,
+  getGroupId,
   groupPinnedTopItems,
   type HeaderActionInfo,
   type HeaderCell,
@@ -212,6 +213,14 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly timeColumnLabel?: string;
   /** Built-in or custom i18n message preset (`enMessages`, `koMessages`, `jaMessages`, or partial override). */
   readonly messages?: Partial<TimetableMessages>;
+  /** Controlled list of collapsed group ids. */
+  readonly collapsedGroupIds?: readonly string[];
+  /** Default collapsed group ids (uncontrolled). */
+  readonly defaultCollapsedGroupIds?: readonly string[];
+  /** Fired when collapsed group ids change. */
+  readonly onCollapsedGroupIdsChange?: (ids: string[]) => void;
+  /** Mobile display preset for column snapping or compact spacing. */
+  readonly responsive?: "none" | "snap" | "compact";
 }
 
 export interface ElasticTimetableSlots<
@@ -392,6 +401,13 @@ const ElasticTimetableImpl = defineComponent({
     },
     timeColumnLabel: { type: String, default: undefined },
     messages: { type: Object as PropType<Partial<TimetableMessages>>, default: undefined },
+    collapsedGroupIds: { type: Array as PropType<readonly string[]>, default: undefined },
+    defaultCollapsedGroupIds: { type: Array as PropType<readonly string[]>, default: undefined },
+    onCollapsedGroupIdsChange: {
+      type: Function as PropType<(ids: string[]) => void>,
+      default: undefined,
+    },
+    responsive: { type: String as PropType<"none" | "snap" | "compact">, default: undefined },
     pinnedTopItems: { type: Array as PropType<readonly PinnedTopItem[]>, default: undefined },
     pinnedTopLabel: { type: String, default: undefined },
     pinnedTopDropDuration: {
@@ -457,6 +473,15 @@ const ElasticTimetableImpl = defineComponent({
     const resolvedTimeAdapter = computed(() => resolveTimeAdapter(props.timeAdapter));
     const resolvedMessages = computed(() => resolveMessages(props.messages));
 
+    const uncontrolledCollapsedGroupIds = shallowRef<readonly string[]>(props.defaultCollapsedGroupIds ?? []);
+    const effectiveCollapsedGroupIds = computed(() => props.collapsedGroupIds ?? uncontrolledCollapsedGroupIds.value);
+    const toggleCollapsedGroup = (groupId: string) => {
+      const current = effectiveCollapsedGroupIds.value;
+      const next = current.includes(groupId) ? current.filter((id) => id !== groupId) : [...current, groupId];
+      if (props.collapsedGroupIds === undefined) uncontrolledCollapsedGroupIds.value = next;
+      props.onCollapsedGroupIdsChange?.(next);
+    };
+
     const layout = computed(() =>
       computeLayout(props.items, props.columns, {
         start: props.start,
@@ -467,6 +492,7 @@ const ElasticTimetableImpl = defineComponent({
         parseTime: resolvedTimeAdapter.value.parseTime,
         ...(props.maxBarLanes === undefined ? {} : { maxBarLanes: props.maxBarLanes }),
         ...(props.nextDayColumn === undefined ? {} : { nextDayColumn: props.nextDayColumn }),
+        collapsedGroupIds: effectiveCollapsedGroupIds.value,
       }),
     );
 
@@ -495,6 +521,7 @@ const ElasticTimetableImpl = defineComponent({
         }
       },
     );
+
     const collapsed = computed(() =>
       computeCollapsedRanges(layout.value, {
         collapseEmptyRanges: props.collapseEmptyRanges,
@@ -543,6 +570,7 @@ const ElasticTimetableImpl = defineComponent({
       parseTime: resolvedTimeAdapter.value.parseTime,
       ...(props.maxBarLanes === undefined ? {} : { maxBarLanes: props.maxBarLanes }),
       ...(props.nextDayColumn === undefined ? {} : { nextDayColumn: props.nextDayColumn }),
+      collapsedGroupIds: effectiveCollapsedGroupIds.value,
       isCellDisabled: disabledComposition.value.isCellDisabled,
       getCellDisabledReason: disabledComposition.value.getCellDisabledReason,
       canDropItem: props.canDropItem,
@@ -577,6 +605,16 @@ const ElasticTimetableImpl = defineComponent({
     const hoveredItemId = shallowRef<string | null>(null);
     const focusedItemId = shallowRef<string | null>(null);
     const linkedItemId = computed(() => hoveredItemId.value ?? focusedItemId.value);
+    const effectiveActiveItemId = computed(() => props.activeItemId ?? linkedItemId.value);
+    const activeGroupId = computed(() => {
+      const id = effectiveActiveItemId.value;
+      const item = id === null ? undefined : (itemById.value.get(id) ?? pinnedItemById.value.get(id));
+      return item ? getGroupId(item) : undefined;
+    });
+    const isGroupLinked = (item: TimetableItem | PinnedTopItem) =>
+      activeGroupId.value !== undefined &&
+      item.id !== effectiveActiveItemId.value &&
+      getGroupId(item) === activeGroupId.value;
     const findReady = shallowRef(false);
     let lastHover: HoveredItemTarget<TimetableItem> | null = null;
     let moveFocus = false;
@@ -1346,6 +1384,7 @@ const ElasticTimetableImpl = defineComponent({
             ...pinClasses,
             isNow && showNowHighlight && "et-cell--now",
             disabled && "et-cell--disabled",
+            column.isCollapsedGroup && "et-cell--collapsed-group",
             extraCellClass,
           ]
             .filter(Boolean)
@@ -1417,6 +1456,15 @@ const ElasticTimetableImpl = defineComponent({
             if (!placement.isLast) classes.push("et-card--continues");
             if (currentLinked === placement.itemId) classes.push("et-card--linked");
             if (currentActiveId === placement.itemId) classes.push("et-card--active");
+            const isActiveItem = currentActiveId === placement.itemId;
+            const groupLinked = isGroupLinked(item);
+            if (groupLinked) {
+              classes.push("et-card--group-linked");
+              classes.push("et-card--linked");
+            }
+            if (isActiveItem && activeGroupId.value !== undefined) {
+              classes.push("et-card--linked");
+            }
             if (isSelected) classes.push("et-card--selected");
             const extra = props.itemClassName?.(item);
             if (extra) classes.push(extra);
@@ -1433,9 +1481,33 @@ const ElasticTimetableImpl = defineComponent({
             if (canResizeStart && canResizeEnd) classes.push("et-card--resize-both");
             if (draggingIds.has(placement.itemId)) classes.push("et-card--dragging");
 
+            const { bufferBefore, bufferAfter } = placement;
+            const cardAttrs = {
+              class: classes.join(" "),
+              "data-item": placement.itemId,
+              "data-line": placement.line,
+              "data-selected": isSelected ? "" : undefined,
+              "data-group-linked": groupLinked ? "true" : undefined,
+              "data-buffer-before": bufferBefore,
+              "data-buffer-after": bufferAfter,
+            };
             const content: VNodeChild[] = [
+              bufferBefore === undefined
+                ? null
+                : h(
+                    "span",
+                    { "aria-hidden": "true", class: "et-card-buffer et-card-buffer--before" },
+                    `-${bufferBefore}m`,
+                  ),
               h("span", { class: "et-sr-only" }, `${timeRange(item, formatTimeRange, parseTime)} `),
               renderCardItem({ item, placement }),
+              bufferAfter === undefined
+                ? null
+                : h(
+                    "span",
+                    { "aria-hidden": "true", class: "et-card-buffer et-card-buffer--after" },
+                    `+${bufferAfter}m`,
+                  ),
             ];
 
             let cardVNode: VNode;
@@ -1464,10 +1536,7 @@ const ElasticTimetableImpl = defineComponent({
                 "button",
                 {
                   type: "button",
-                  class: classes.join(" "),
-                  "data-item": placement.itemId,
-                  "data-line": placement.line,
-                  "data-selected": isSelected ? "" : undefined,
+                  ...cardAttrs,
                   "aria-pressed": isSelectionEnabled ? (isSelected ? "true" : "false") : undefined,
                   "data-et-draggable": canMove || canReorder ? "" : undefined,
                   "aria-describedby":
@@ -1509,16 +1578,7 @@ const ElasticTimetableImpl = defineComponent({
                 cardChildren,
               );
             } else {
-              cardVNode = h(
-                "div",
-                {
-                  class: classes.join(" "),
-                  "data-item": placement.itemId,
-                  "data-line": placement.line,
-                  "data-selected": isSelected ? "" : undefined,
-                },
-                content,
-              );
+              cardVNode = h("div", cardAttrs, content);
             }
             cardListItems.push(
               h(
@@ -1629,13 +1689,15 @@ const ElasticTimetableImpl = defineComponent({
         })
         .map((p) => {
           const col = currentLayout.columns[p.columnIndex];
-          const item = props.itemClassName && itemsMap.get(p.itemId);
-          const extra = item ? props.itemClassName(item) : undefined;
+          const item = itemsMap.get(p.itemId);
+          const extra = item ? props.itemClassName?.(item) : undefined;
+          const groupLinked = item !== undefined && isGroupLinked(item);
           const barClasses = [
             "et-bar",
             col?.pinned && `et-bar--pinned-${col.pinned}`,
             barLinked === p.itemId && "et-bar--linked",
             barActive === p.itemId && "et-bar--active",
+            groupLinked && "et-bar--group-linked",
             currentSelectedSet.has(p.itemId) && "et-bar--selected",
             extra,
           ]
@@ -1647,6 +1709,7 @@ const ElasticTimetableImpl = defineComponent({
             "aria-hidden": "true",
             "data-item": p.itemId,
             "data-carried-over": p.carriedOver ? "" : undefined,
+            "data-group-linked": groupLinked ? "true" : undefined,
             style: {
               gridRow: `${bodyRow(p.rowStart)} / ${bodyRow(p.rowEnd) + 1}`,
               gridColumn: bodyColumn(p.columnIndex),
@@ -1892,23 +1955,29 @@ const ElasticTimetableImpl = defineComponent({
                             { role: "list", class: "et-card-list" },
                             colItems.map((pItem, idx) => {
                               const extra = props.pinnedTopItemClassName?.(pItem);
+                              const groupLinked = isGroupLinked(pItem);
                               const cardClasses = [
                                 "et-card",
                                 "et-pinned-card",
                                 props.activeItemId === pItem.id && "et-card--active",
                                 curPinnedSession?.item.id === pItem.id && "et-card--dragging",
+                                groupLinked && "et-card--group-linked",
                                 extra,
                               ]
                                 .filter(Boolean)
                                 .join(" ");
                               const content = renderPinnedCard({ item: pItem, column: col, index: idx });
+                              const pinnedCardAttrs = {
+                                class: cardClasses,
+                                "data-pinned-item": pItem.id,
+                                "data-group-linked": groupLinked ? "true" : undefined,
+                              };
                               const inner = pinnedCardsFocusable
                                 ? h(
                                     "button",
                                     {
                                       type: "button",
-                                      class: cardClasses,
-                                      "data-pinned-item": pItem.id,
+                                      ...pinnedCardAttrs,
                                       "data-et-pinned-draggable": pinnedEditable ? "" : undefined,
                                       "aria-describedby": pinnedEditable ? describedById : undefined,
                                       onClick: props.onPinnedTopItemClick
@@ -1930,7 +1999,7 @@ const ElasticTimetableImpl = defineComponent({
                                     },
                                     [content],
                                   )
-                                : h("div", { class: cardClasses, "data-pinned-item": pItem.id }, [content]);
+                                : h("div", pinnedCardAttrs, [content]);
                               return h(
                                 "div",
                                 {
@@ -2065,6 +2134,8 @@ const ElasticTimetableImpl = defineComponent({
           (curRange && (!curRange.allowed || curRange.outside)) ||
           (curExternal && !curExternal.allowed)) &&
           "et--drop-refused",
+        (props.responsive === "snap" || props.responsive === "compact") && "et--snap-columns",
+        props.responsive === "compact" && "et--compact-mobile",
         attrClass,
       ];
 
@@ -2157,6 +2228,8 @@ const ElasticTimetableImpl = defineComponent({
                   cell.isLeaf ? "et-header--leaf" : "et-header--group",
                   cell.pinned && `et-header--pinned-${cell.pinned}`,
                   ...pinClasses,
+                  cell.collapsible && "et-header--collapsible",
+                  cell.collapsed && "et-header--collapsed-group",
                   props.onHeaderClick && "et-header--clickable",
                   canReorderCol && "et-header--reorderable",
                   isDraggingCol && "et-header--dragging",
@@ -2164,6 +2237,24 @@ const ElasticTimetableImpl = defineComponent({
                   .filter(Boolean)
                   .join(" ");
                 const headerContent = renderColHeader(cell, meta);
+                const headerBody = props.onHeaderClick
+                  ? h(
+                      "button",
+                      {
+                        type: "button",
+                        class: "et-header-button",
+                        onClick: (event: MouseEvent) => {
+                          props.onHeaderClick?.(cell, {
+                            anchor: event.currentTarget as HTMLElement,
+                            point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                            via: event.detail === 0 ? "keyboard" : "pointer",
+                            meta,
+                          });
+                        },
+                      },
+                      [headerContent],
+                    )
+                  : headerContent;
                 return h(
                   "div",
                   {
@@ -2172,6 +2263,7 @@ const ElasticTimetableImpl = defineComponent({
                     class: headerClasses,
                     "data-column": cell.id,
                     "data-pinned": cell.pinned,
+                    "data-collapsed-group": cell.collapsed ? "true" : undefined,
                     "data-et-col-index": cell.isLeaf ? cell.columnStart : undefined,
                     "data-et-col-reorder": canReorderCol ? cell.id : undefined,
                     "data-et-header-row": headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined,
@@ -2191,24 +2283,27 @@ const ElasticTimetableImpl = defineComponent({
                     },
                   },
                   [
-                    props.onHeaderClick
-                      ? h(
-                          "button",
-                          {
+                    cell.collapsible
+                      ? h("span", { class: "et-header-collapse" }, [
+                          headerBody,
+                          h("button", {
                             type: "button",
-                            class: "et-header-button",
-                            onClick: (event: MouseEvent) => {
-                              props.onHeaderClick?.(cell, {
-                                anchor: event.currentTarget as HTMLElement,
-                                point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-                                via: event.detail === 0 ? "keyboard" : "pointer",
-                                meta,
-                              });
-                            },
-                          },
-                          [headerContent],
-                        )
-                      : headerContent,
+                            class: "et-header-collapse-btn",
+                            "aria-expanded": !cell.collapsed,
+                            "aria-label": cell.collapsed
+                              ? curMessages.expandGroupLabel(cell.label, cell.collapsedChildCount ?? 0)
+                              : curMessages.collapseGroupLabel(cell.label),
+                            onClick: () => toggleCollapsedGroup(cell.id),
+                          }),
+                          cell.collapsed
+                            ? h(
+                                "span",
+                                { class: "et-header-collapse-count", "aria-hidden": "true" },
+                                cell.collapsedChildCount,
+                              )
+                            : null,
+                        ])
+                      : headerBody,
                     canResizeCol
                       ? h("span", {
                           class: "et-col-resize-handle",

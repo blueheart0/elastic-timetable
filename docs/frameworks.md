@@ -21,6 +21,8 @@ Every package re-exports core utilities (`computeLayout`, `flattenColumns`, `toM
 
 All three adapters also accept the same `timeAdapter` object: pass `timeAdapter={timeAdapter}` in React, bind `:time-adapter="timeAdapter"` in Vue 3.5+, and pass `{timeAdapter}` in Svelte 5. See [Time formatting and `TimeAdapter`](./api.md#time-formatting-and-timeadapter).
 
+All four adapters support collapsible column groups, highlights for bookings that share a `groupId`, indicators for `bufferBefore` and `bufferAfter`, and the `responsive` preset. Each package also exports `findAvailableSlots`, `AvailableSlot`, and `FindAvailableSlotsOptions`.
+
 ## Undo / redo history
 
 `createScheduleHistory` is the same store in every framework; only the subscription differs. All three packages also export `historyKeyAction` and `applyItemChange`.
@@ -350,6 +352,132 @@ document.querySelector("#scroll-now")!.addEventListener("click", () => {
 The table is controlled and never mutates `items`; assign a new array to `table.items`. You can use callback properties such as `table.onItemMove` instead of events. Strings returned by renderers are inserted as `textContent`, so they are never parsed as HTML.
 
 See the [Web Component API](./api.md#web-component) for attributes, properties, and events.
+
+## SSR integration guide
+
+When server-rendering `@blueheart0/elastic-timetable` adapters, the stylesheet is safe to import on the first paint because it is plain CSS with no runtime. However, hydration directives are needed to avoid flash of unstyled content (FOUC) and to ensure client-side interactivity works immediately.
+
+### Next.js App Router (`app/` directory)
+
+Mark interactive timetable components with `"use client"` so pointer/keyboard handlers and React state run in the browser while Next.js still pre-renders the initial HTML on the server:
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import "@blueheart0/elastic-timetable-react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+
+export default function Schedule() {
+  const [collapsedGroupIds, setCollapsedGroupIds] = useState<string[]>([]);
+
+  return (
+    <ElasticTimetable
+      items={items}
+      columns={columns}
+      start="09:00"
+      end="18:00"
+      step={10}
+      collapsedGroupIds={collapsedGroupIds}
+      onCollapsedGroupIdsChange={setCollapsedGroupIds}
+    />
+  );
+}
+```
+
+Import the stylesheet in `app/layout.tsx` or the client component so CSS is bundled into the initial document. Because `--et-color-scheme` defaults to `light dark` (following OS preferences), set it explicitly on `:root` if your app manages light/dark themes manually.
+
+### Nuxt 3
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import "@blueheart0/elastic-timetable-vue/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-vue";
+
+const collapsedGroupIds = ref<string[]>([]);
+</script>
+
+<template>
+  <ElasticTimetable
+    :items="items"
+    :columns="columns"
+    start="09:00"
+    end="18:00"
+    :step="10"
+    :collapsed-group-ids="collapsedGroupIds"
+    :on-collapsed-group-ids-change="(ids) => (collapsedGroupIds = ids)"
+    responsive="snap"
+  />
+</template>
+```
+
+Nuxt renders the initial grid HTML on the server and automatically injects the imported stylesheet into `<head>`, preventing FOUC on first paint.
+
+### SvelteKit
+
+```svelte
+<script lang="ts">
+import "@blueheart0/elastic-timetable-svelte/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-svelte";
+
+let collapsedGroupIds = $state<string[]>([]);
+</script>
+
+<ElasticTimetable
+  {items}
+  {columns}
+  start="09:00"
+  end="18:00"
+  step={10}
+  {collapsedGroupIds}
+  onCollapsedGroupIdsChange={(ids) => {
+    collapsedGroupIds = ids;
+  }}
+  responsive="snap"
+/>
+```
+
+SvelteKit pre-renders the Svelte 5 component on the server and injects the stylesheet automatically. Pass `responsive="snap"` or `responsive="compact"` for mobile viewports.
+
+### Astro
+
+For an adapter component, add `client:load` in an `.astro` file so the timetable hydrates in the browser:
+
+```astro
+---
+import "@blueheart0/elastic-timetable-react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+import { items, columns } from "../data/schedule";
+---
+
+<ElasticTimetable
+  client:load
+  {items}
+  {columns}
+  start="09:00"
+  end="18:00"
+  step={10}
+/>
+```
+
+Or use the Web Component in `.astro`; load its stylesheet and register the element in a client script when interaction is needed:
+
+```astro
+---
+import "@blueheart0/elastic-timetable-wc/styles.css";
+---
+
+<elastic-timetable start="09:00" end="18:00" step="10"></elastic-timetable>
+<script>
+  import { defineElasticTimetableElement } from "@blueheart0/elastic-timetable-wc";
+  defineElasticTimetableElement();
+</script>
+```
+
+### Web Component (`<elastic-timetable>`)
+
+`defineElasticTimetableElement()` is SSR-safe (a no-op when `customElements` is unavailable) and renders into the Light DOM once upgraded in the browser, so `--et-*` CSS variables, `hidden="until-found"` find-in-page, and `axe-core` accessibility checks work without Shadow DOM barriers.
 
 ## Shared architecture (`@blueheart0/elastic-timetable/dom`)
 

@@ -1,9 +1,9 @@
 import type { ColumnDef, ColumnPin, HeaderCell, LeafColumn } from "./types.js";
 
-function depthOf(defs: readonly ColumnDef[]): number {
+function depthOf(defs: readonly ColumnDef[], collapsed: ReadonlySet<string>): number {
   let max = 0;
   for (const def of defs) {
-    const d = def.children && def.children.length > 0 ? 1 + depthOf(def.children) : 1;
+    const d = def.children?.length && !collapsed.has(def.id) ? 1 + depthOf(def.children, collapsed) : 1;
     if (d > max) max = d;
   }
   return max;
@@ -24,7 +24,10 @@ function uniformPin(leaves: readonly LeafColumn[]): ColumnPin | undefined {
  * Top-level definitions are stably partitioned into `pinned: "start"`, unpinned, and `pinned: "end"`.
  * Leaves that sit higher than the deepest level span the remaining header rows.
  */
-export function flattenColumns(defs: readonly ColumnDef[]): {
+export function flattenColumns(
+  defs: readonly ColumnDef[],
+  collapsedGroupIds?: readonly string[],
+): {
   leaves: LeafColumn[];
   header: HeaderCell[];
   headerRowCount: number;
@@ -38,10 +41,20 @@ export function flattenColumns(defs: readonly ColumnDef[]): {
     else middleDefs.push(def);
   }
   const orderedDefs = [...startDefs, ...middleDefs, ...endDefs];
-  const headerRowCount = depthOf(orderedDefs);
+  const collapsedSet = new Set(collapsedGroupIds);
+  const headerRowCount = depthOf(orderedDefs, collapsedSet);
   const leaves: LeafColumn[] = [];
   const header: HeaderCell[] = [];
   const seen = new Set<string>();
+
+  const collectDescendantLeafIds = (nodes: readonly ColumnDef[], out: string[]): void => {
+    for (const child of nodes) {
+      if (seen.has(child.id)) throw new Error(`Duplicate column id: "${child.id}"`);
+      seen.add(child.id);
+      if (child.children && child.children.length > 0) collectDescendantLeafIds(child.children, out);
+      else out.push(child.id);
+    }
+  };
 
   const walk = (
     nodes: readonly ColumnDef[],
@@ -57,18 +70,49 @@ export function flattenColumns(defs: readonly ColumnDef[]): {
       const effectivePin = node.pinned ?? inheritedPin;
       const columnStart = leaves.length;
       if (node.children && node.children.length > 0) {
-        walk(node.children, level + 1, [...path, node.id], [...pathLabels, label], effectivePin);
-        const groupPin = uniformPin(leaves.slice(columnStart, leaves.length));
-        header.push({
-          id: node.id,
-          label,
-          headerRow: level,
-          rowSpan: 1,
-          columnStart,
-          columnSpan: leaves.length - columnStart,
-          isLeaf: false,
-          ...(groupPin === undefined ? {} : { pinned: groupPin }),
-        });
+        if (collapsedSet.has(node.id)) {
+          const collapsedChildIds: string[] = [];
+          collectDescendantLeafIds(node.children, collapsedChildIds);
+          leaves.push({
+            id: node.id,
+            label,
+            index: columnStart,
+            path,
+            pathLabels,
+            isCollapsedGroup: true,
+            collapsedChildIds,
+            ...(node.width === undefined ? {} : { width: node.width }),
+            ...(node.minWidth === undefined ? {} : { minWidth: node.minWidth }),
+            ...(effectivePin === undefined ? {} : { pinned: effectivePin }),
+          });
+          header.push({
+            id: node.id,
+            label,
+            headerRow: level,
+            rowSpan: headerRowCount - level,
+            columnStart,
+            columnSpan: 1,
+            isLeaf: true,
+            collapsible: true,
+            collapsed: true,
+            collapsedChildCount: collapsedChildIds.length,
+            ...(effectivePin === undefined ? {} : { pinned: effectivePin }),
+          });
+        } else {
+          walk(node.children, level + 1, [...path, node.id], [...pathLabels, label], effectivePin);
+          const groupPin = uniformPin(leaves.slice(columnStart, leaves.length));
+          header.push({
+            id: node.id,
+            label,
+            headerRow: level,
+            rowSpan: 1,
+            columnStart,
+            columnSpan: leaves.length - columnStart,
+            isLeaf: false,
+            ...(groupPin === undefined ? {} : { pinned: groupPin }),
+            ...(node.collapsible === true ? { collapsible: true, collapsed: false } : {}),
+          });
+        }
       } else {
         leaves.push({
           id: node.id,

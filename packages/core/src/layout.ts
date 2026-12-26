@@ -12,6 +12,15 @@ import type {
   TimetableLayout,
 } from "./types.js";
 
+/** Returns the linked reservation group id of an item, if any. */
+export function getGroupId(item: { readonly groupId?: string }): string | undefined {
+  return item.groupId;
+}
+
+function normalizeBuffer(value: number | undefined): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
 const MINUTES_PER_DAY = 24 * 60;
 
 interface Span {
@@ -87,8 +96,16 @@ export function computeLayout(
     throw new RangeError(`maxBarLanes must be a non-negative integer (got ${maxBarLanes})`);
   }
 
-  const { leaves, header, headerRowCount } = flattenColumns(columnDefs);
+  const { leaves, header, headerRowCount } = flattenColumns(columnDefs, options.collapsedGroupIds);
   const columnIndexById = new Map(leaves.map((c) => [c.id, c.index]));
+  /** Routes items belonging to any hidden child of a collapsed group into its summary column. */
+  const collapsedChildTargets = new Map<string, { readonly id: string; readonly index: number }>();
+  for (const leaf of leaves) {
+    if (!leaf.isCollapsedGroup || !leaf.collapsedChildIds) continue;
+    for (const childId of leaf.collapsedChildIds) {
+      collapsedChildTargets.set(childId, { id: leaf.id, index: leaf.index });
+    }
+  }
   const nextDayOf =
     options.nextDayColumn === false
       ? () => undefined
@@ -134,16 +151,18 @@ export function computeLayout(
     if (item.order !== undefined && !Number.isFinite(item.order)) {
       throw new RangeError(`order must be a finite number (item "${item.id}" has ${item.order})`);
     }
-    const columnIndex = columnIndexById.get(item.column);
+    const collapsedTarget = collapsedChildTargets.get(item.column);
+    const columnIndex = columnIndexById.get(item.column) ?? collapsedTarget?.index;
     if (columnIndex === undefined) {
       skipped.push({ itemId: item.id, reason: "unknown-column" });
       return;
     }
+    const columnId = collapsedTarget?.id ?? item.column;
     const [s, e] = normalizeItemMinutes(item, axisStart, axisEnd, parseTime);
-    let placed = addSpan(item, inputIndex, item.column, columnIndex, s, e, false);
+    let placed = addSpan(item, inputIndex, columnId, columnIndex, s, e, false);
     // The part after midnight also shows in the next day's column, as far as that column's axis reaches.
     if (e > MINUTES_PER_DAY) {
-      const nextId = nextDayOf(item.column);
+      const nextId = nextDayOf(columnId);
       const nextIndex = nextId === undefined ? undefined : columnIndexById.get(nextId);
       if (nextId !== undefined && nextIndex !== undefined) {
         const carriedStart = Math.max(s, axisStart + MINUTES_PER_DAY) - MINUTES_PER_DAY;
@@ -179,6 +198,14 @@ export function computeLayout(
   }));
 
   const placements: Placement[] = [];
+  const bufferFields = (item: TimetableItem) => {
+    const before = normalizeBuffer(item.bufferBefore);
+    const after = normalizeBuffer(item.bufferAfter);
+    return {
+      ...(before === undefined ? {} : { bufferBefore: before, bufferBeforeRows: Math.ceil(before / step) }),
+      ...(after === undefined ? {} : { bufferAfter: after, bufferAfterRows: Math.ceil(after / step) }),
+    };
+  };
   // Row by row, then column by column, as the placements have always been ordered.
   for (const key of [...cells.keys()].sort((a, b) => a - b)) {
     const row = Math.floor(key / columnCount);
@@ -197,6 +224,7 @@ export function computeLayout(
         clippedStart: span.firstRow < 0,
         clippedEnd: span.lastRow >= rowCount,
         carriedOver: span.carriedOver,
+        ...bufferFields(span.item),
       };
       placements.push(card);
     });
@@ -233,6 +261,7 @@ export function computeLayout(
           rowEnd: span.rowEnd,
           lane,
           carriedOver: span.carriedOver,
+          ...bufferFields(span.item),
         };
         placements.push(bar);
       }

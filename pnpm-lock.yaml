@@ -424,6 +424,9 @@ importers:
 
   apps/storybook:
     dependencies:
+      '@blueheart0/elastic-timetable':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@blueheart0/elastic-timetable-react':
         specifier: workspace:*
         version: link:../../packages/react

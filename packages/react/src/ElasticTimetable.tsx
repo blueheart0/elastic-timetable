@@ -24,6 +24,7 @@ import {
   type ElasticTimetableHandle,
   type ExternalDropEvent,
   findReorderableSiblings,
+  getGroupId,
   groupPinnedTopItems,
   type HeaderActionInfo,
   type HeaderCell,
@@ -158,6 +159,14 @@ export interface ElasticTimetableProps<T extends TimetableItem, P extends Pinned
   readonly backgroundRanges?: readonly BackgroundRange[];
   /** Collapses contiguous empty rows (`true` = 2+, or a minimum run length) and full-width collapsible bands. */
   readonly collapseEmptyRanges?: boolean | number;
+  /** Controlled ids of collapsible column groups currently rendered as summary leaves. */
+  readonly collapsedGroupIds?: readonly string[];
+  /** Initial ids of collapsible column groups when `collapsedGroupIds` is uncontrolled. */
+  readonly defaultCollapsedGroupIds?: readonly string[];
+  /** Fired when a collapsible column group is toggled. */
+  readonly onCollapsedGroupIdsChange?: (ids: string[]) => void;
+  /** Mobile/responsive display preset. `"snap"` snaps columns while scrolling, `"compact"` tightens mobile spacing. */
+  readonly responsive?: "none" | "snap" | "compact";
   /** Custom label content for a collapsed range toggle button. */
   readonly renderCollapsedRange?: (range: CollapsedRangeSummary) => ReactNode;
   /** Fired when the user toggles a collapsed range open. */
@@ -287,6 +296,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     canDropItems,
     backgroundRanges,
     collapseEmptyRanges,
+    collapsedGroupIds,
+    defaultCollapsedGroupIds,
+    onCollapsedGroupIdsChange,
+    responsive,
     renderCollapsedRange: renderCollapsedRangeProp,
     onCollapsedRangeToggle,
     pinnedTopItems,
@@ -385,6 +398,21 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     [renderColumnHeaderProp, resolvedMessages.hiddenBarsLabel],
   );
 
+  const [uncontrolledCollapsedGroupIds, setUncontrolledCollapsedGroupIds] = useState<readonly string[]>(
+    defaultCollapsedGroupIds ?? [],
+  );
+  const effectiveCollapsedGroupIds = collapsedGroupIds ?? uncontrolledCollapsedGroupIds;
+  const toggleCollapsedGroup = useCallback(
+    (groupId: string) => {
+      const next = effectiveCollapsedGroupIds.includes(groupId)
+        ? effectiveCollapsedGroupIds.filter((id) => id !== groupId)
+        : [...effectiveCollapsedGroupIds, groupId];
+      if (collapsedGroupIds === undefined) setUncontrolledCollapsedGroupIds(next);
+      onCollapsedGroupIdsChange?.(next);
+    },
+    [collapsedGroupIds, effectiveCollapsedGroupIds, onCollapsedGroupIdsChange],
+  );
+
   const layout = useMemo(
     () =>
       computeLayout(items, columns, {
@@ -396,8 +424,21 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         parseTime,
         ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
         ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+        collapsedGroupIds: effectiveCollapsedGroupIds,
       }),
-    [items, columns, start, end, step, mode, minLines, maxBarLanes, nextDayColumn, parseTime],
+    [
+      items,
+      columns,
+      start,
+      end,
+      step,
+      mode,
+      minLines,
+      maxBarLanes,
+      nextDayColumn,
+      parseTime,
+      effectiveCollapsedGroupIds,
+    ],
   );
   const selectedIdList = useMemo(() => normalizeSelectedIds(selectedIds), [selectedIds]);
   const selectedIdSet = useMemo(() => new Set(selectedIdList), [selectedIdList]);
@@ -522,6 +563,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       parseTime,
       ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
       ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+      collapsedGroupIds: effectiveCollapsedGroupIds,
       isCellDisabled: effectiveIsCellDisabled,
       getCellDisabledReason,
       canDropItem,
@@ -537,6 +579,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       parseTime,
       maxBarLanes,
       nextDayColumn,
+      effectiveCollapsedGroupIds,
       effectiveIsCellDisabled,
       getCellDisabledReason,
       canDropItem,
@@ -684,6 +727,12 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   const onItemHoverRef = useRef(onItemHover);
   onItemHoverRef.current = onItemHover;
   const linkedItemId = hoveredItemId ?? focusedItemId;
+  const effectiveActiveItemId = activeItemId ?? linkedItemId;
+  const activeGroupItem =
+    effectiveActiveItemId === null
+      ? undefined
+      : (itemById.get(effectiveActiveItemId) ?? pinnedItemById.get(effectiveActiveItemId));
+  const activeGroupId = activeGroupItem ? getGroupId(activeGroupItem) : undefined;
   const active = interactive
     ? clampPosition(focusPos ?? { row: Math.max(0, nowRow), column: 0, index: 0 }, shape)
     : null;
@@ -1163,6 +1212,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         canDragItem={canDragItem}
         rowActiveItemId={activeItemId && activeItemRows?.has(row.index) ? activeItemId : undefined}
         rowLinkedItemId={linkedItemId && linkedItemRows?.has(row.index) ? linkedItemId : undefined}
+        activeGroupId={activeGroupId}
+        effectiveActiveItemId={effectiveActiveItemId ?? undefined}
         reorderPreview={
           session && !session.outside && session.reorderPreview?.row === row.index ? session.reorderPreview : null
         }
@@ -1234,6 +1285,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         session?.kind === "resize" && (session.edge === "start" ? "et--resize-start" : "et--resize-end"),
         rangeSelect.session && "et--selecting",
         externalDrag && "et--external-dragging",
+        (responsive === "snap" || responsive === "compact") && "et--snap-columns",
+        responsive === "compact" && "et--compact-mobile",
         ((session && (!session.allowed || session.outside)) ||
           (pinnedSession && (!pinnedSession.allowed || pinnedSession.outside)) ||
           (rangeSelect.session && (!rangeSelect.session.allowed || rangeSelect.session.outside)) ||
@@ -1325,10 +1378,30 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
               onHeaderClick && "et-header--clickable",
               canReorderCol && "et-header--reorderable",
               isDraggingCol && "et-header--dragging",
+              cell.collapsible && "et-header--collapsible",
+              cell.collapsed && "et-header--collapsed-group",
             ]
               .filter(Boolean)
               .join(" ");
             const headerContent = renderColumnHeader(cell, meta);
+            const headerBody = onHeaderClick ? (
+              <button
+                type="button"
+                className="et-header-button"
+                onClick={(event) =>
+                  onHeaderClick(cell, {
+                    anchor: event.currentTarget,
+                    point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+                    via: event.detail === 0 ? "keyboard" : "pointer",
+                    meta,
+                  })
+                }
+              >
+                {headerContent}
+              </button>
+            ) : (
+              headerContent
+            );
             const currentResizingWidth =
               columnEdit.resizing?.columnId === cell.id ? columnEdit.resizing.width : undefined;
             const colMinWidth =
@@ -1345,6 +1418,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                 className={headerClasses}
                 data-column={cell.id}
                 data-pinned={cell.pinned}
+                data-collapsed-group={cell.collapsed ? "true" : undefined}
                 data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
                 data-et-col-reorder={canReorderCol ? cell.id : undefined}
                 data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
@@ -1363,23 +1437,28 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                       : {}),
                 }}
               >
-                {onHeaderClick ? (
-                  <button
-                    type="button"
-                    className="et-header-button"
-                    onClick={(event) =>
-                      onHeaderClick(cell, {
-                        anchor: event.currentTarget,
-                        point: event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
-                        via: event.detail === 0 ? "keyboard" : "pointer",
-                        meta,
-                      })
-                    }
-                  >
-                    {headerContent}
-                  </button>
+                {cell.collapsible ? (
+                  <span className="et-header-collapse">
+                    {headerBody}
+                    <button
+                      type="button"
+                      className="et-header-collapse-btn"
+                      aria-expanded={!cell.collapsed}
+                      aria-label={
+                        cell.collapsed
+                          ? resolvedMessages.expandGroupLabel(cell.label, cell.collapsedChildCount ?? 0)
+                          : resolvedMessages.collapseGroupLabel(cell.label)
+                      }
+                      onClick={() => toggleCollapsedGroup(cell.id)}
+                    />
+                    {cell.collapsed && (
+                      <span className="et-header-collapse-count" aria-hidden="true">
+                        {cell.collapsedChildCount}
+                      </span>
+                    )}
+                  </span>
                 ) : (
-                  headerContent
+                  headerBody
                 )}
                 {canResizeCol && (
                   <span
@@ -1477,11 +1556,16 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                   <div role="list" className="et-card-list">
                     {colItems.map((pItem, idx) => {
                       const extra = pinnedTopItemClassName?.(pItem);
+                      const groupLinked =
+                        activeGroupId !== undefined &&
+                        pItem.id !== effectiveActiveItemId &&
+                        getGroupId(pItem) === activeGroupId;
                       const cardClasses = [
                         "et-card",
                         "et-pinned-card",
                         activeItemId === pItem.id && "et-card--active",
                         pinnedSession?.item.id === pItem.id && "et-card--dragging",
+                        groupLinked && "et-card--group-linked",
                         extra,
                       ]
                         .filter(Boolean)
@@ -1500,6 +1584,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                               type="button"
                               className={cardClasses}
                               data-pinned-item={pItem.id}
+                              data-group-linked={groupLinked ? "true" : undefined}
                               data-et-pinned-draggable={pinnedEdit.editable ? "" : undefined}
                               aria-describedby={pinnedEdit.editable ? describedById : undefined}
                               onClick={
@@ -1526,7 +1611,11 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
                               {content}
                             </button>
                           ) : (
-                            <div className={cardClasses} data-pinned-item={pItem.id}>
+                            <div
+                              className={cardClasses}
+                              data-pinned-item={pItem.id}
+                              data-group-linked={groupLinked ? "true" : undefined}
+                            >
                               {content}
                             </div>
                           )}
@@ -1616,14 +1705,20 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
         ) {
           return null;
         }
-        const item = itemClassName && itemById.get(p.itemId);
-        const extra = item ? itemClassName(item) : undefined;
+        const item = itemById.get(p.itemId);
+        const extra = item && itemClassName ? itemClassName(item) : undefined;
+        const groupLinked =
+          activeGroupId !== undefined &&
+          p.itemId !== effectiveActiveItemId &&
+          item !== undefined &&
+          getGroupId(item) === activeGroupId;
         const barClasses = [
           "et-bar",
           col?.pinned && `et-bar--pinned-${col.pinned}`,
           linkedItemId === p.itemId && "et-bar--linked",
           activeItemId === p.itemId && "et-bar--active",
           selectedIdSet.has(p.itemId) && "et-bar--selected",
+          groupLinked && "et-bar--group-linked",
           extra,
         ]
           .filter(Boolean)
@@ -1634,6 +1729,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
             className={barClasses}
             aria-hidden="true"
             data-item={p.itemId}
+            data-group-linked={groupLinked ? "true" : undefined}
             data-carried-over={p.carriedOver ? "" : undefined}
             style={
               {
@@ -1918,6 +2014,8 @@ interface BodyRowProps<T extends TimetableItem> {
   readonly canDragItem: ((item: T, kind: EditKind) => boolean) | undefined;
   readonly rowActiveItemId: string | undefined;
   readonly rowLinkedItemId: string | undefined;
+  readonly activeGroupId: string | undefined;
+  readonly effectiveActiveItemId: string | undefined;
   readonly reorderPreview: ReorderPreview | null;
   readonly describedBy: string | undefined;
   readonly pinColumn: number;
@@ -1965,6 +2063,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
     canDragItem,
     rowActiveItemId,
     rowLinkedItemId,
+    activeGroupId,
+    effectiveActiveItemId,
     reorderPreview,
     describedBy,
     pinColumn,
@@ -2022,6 +2122,7 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
       "et-cell",
       column.pinned && `et-cell--pinned-${column.pinned}`,
       ...pinClasses,
+      column.isCollapsedGroup && "et-cell--collapsed-group",
       isNow && showNowHighlight && "et-cell--now",
       disabled && "et-cell--disabled",
       extraCellClass,
@@ -2096,14 +2197,33 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
               if (rowLinkedItemId === placement.itemId) classes.push("et-card--linked");
               if (rowActiveItemId === placement.itemId) classes.push("et-card--active");
               if (isSelected) classes.push("et-card--selected");
+              const isActiveItem = placement.itemId === effectiveActiveItemId;
+              const groupLinked = activeGroupId !== undefined && !isActiveItem && getGroupId(item) === activeGroupId;
+              if (groupLinked) {
+                classes.push("et-card--group-linked");
+                classes.push("et-card--linked");
+              }
+              if (isActiveItem && activeGroupId !== undefined && getGroupId(item) === activeGroupId) {
+                classes.push("et-card--linked");
+              }
               const extra = itemClassName?.(item);
               if (extra) classes.push(extra);
               const content = (
                 <>
+                  {placement.bufferBefore !== undefined && (
+                    <span className="et-card-buffer et-card-buffer--before" aria-hidden="true">
+                      -{placement.bufferBefore}m
+                    </span>
+                  )}
                   <span className="et-sr-only">
                     {timeRange(item, timeAdapter.formatTimeRange, timeAdapter.parseTime)}{" "}
                   </span>
                   {renderItem({ item, placement })}
+                  {placement.bufferAfter !== undefined && (
+                    <span className="et-card-buffer et-card-buffer--after" aria-hidden="true">
+                      +{placement.bufferAfter}m
+                    </span>
+                  )}
                 </>
               );
               const { canMove, canReorder, canResizeStart, canResizeEnd } = computeCardCapabilities(
@@ -2123,6 +2243,9 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
                 "data-item": placement.itemId,
                 "data-line": placement.line,
                 "data-selected": isSelected ? "" : undefined,
+                "data-group-linked": groupLinked ? "true" : undefined,
+                "data-buffer-before": placement.bufferBefore,
+                "data-buffer-after": placement.bufferAfter,
               };
               return (
                 <div
