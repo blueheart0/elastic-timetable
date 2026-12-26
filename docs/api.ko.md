@@ -23,19 +23,21 @@ const items = [
 
 export function Schedule() {
   return (
-    <ElasticTimetable
-      items={items}
-      columns={columns}
-      start="09:00"
-      end="18:00"
-      step={10}
-      mode="start"
-      now={new Date()}
-      responsive="snap"
-      onItemClick={(item) => console.log(item)}
-      onCellClick={({ column, start }) => console.log(column, start)}
-      renderItem={({ item }) => <strong>{item.title}</strong>}
-    />
+    <div className="et-snap-scroller">
+      <ElasticTimetable
+        items={items}
+        columns={columns}
+        start="09:00"
+        end="18:00"
+        step={10}
+        mode="start"
+        now={new Date()}
+        responsive="snap"
+        onItemClick={(item) => console.log(item)}
+        onCellClick={({ column, start }) => console.log(column, start)}
+        renderItem={({ item }) => <strong>{item.title}</strong>}
+      />
+    </div>
   );
 }
 ```
@@ -63,19 +65,19 @@ const columns = [
 
 ### 데이터와 시간 축
 
-| Prop            | 타입                      | 기본값               | 설명                                                               |
-| --------------- | ------------------------- | -------------------- | ------------------------------------------------------------------ |
-| `items`         | `TimetableItem[]`         | —                    | `{ id, column, start, end, order? }` 및 사용자 필드                |
-| `columns`       | `ColumnDef[]`             | —                    | `{ id, label?, width?, minWidth?, pinned?: ColumnPin, children? }` |
-| `start` / `end` | `TimeInput`               | —                    | 표시 시간 범위 (`end` 미포함)                                      |
-| `step`          | `number`                  | —                    | 한 행의 간격(분)                                                   |
-| `mode`          | `"start" \| "repeat"`     | `"start"`            | 여러 행에 걸친 일정 표시 방식                                      |
-| `minLines`      | `number`                  | `1`                  | 행별 최소 줄 수                                                    |
-| `maxBarLanes`   | `number`                  | `Infinity`           | `"start"` 모드 열당 최대 막대 레인 수 (`0`이면 숨김)               |
-| `nextDayColumn` | `(id) => string \| false` | 다음 그룹 같은 위치  | 밤샘 일정 뒷부분을 이어 그릴 열 (`undefined`는 기본값)             |
-| `now`           | `TimeInput \| null`       | —                    | 현재 시각이 포함된 행 강조                                         |
-| `nowIndicator`  | `"row" \| "line"`         | `"row"`              | 행 배경 강조(`"row"`) 또는 비례 가로선(`"line"`) 표시              |
-| `timeAdapter`   | `TimeAdapter`             | `defaultTimeAdapter` | 시간 입력을 파싱하고 기본 시간 라벨과 범위를 포맷합니다.           |
+| Prop            | 타입                  | 기본값               | 설명                                                               |
+| --------------- | --------------------- | -------------------- | ------------------------------------------------------------------ |
+| `items`         | `TimetableItem[]`     | —                    | `{ id, column, start, end, order? }` 및 사용자 필드                |
+| `columns`       | `ColumnDef[]`         | —                    | `{ id, label?, width?, minWidth?, pinned?: ColumnPin, children? }` |
+| `start` / `end` | `TimeInput`           | —                    | 표시 시간 범위 (`end` 미포함)                                      |
+| `step`          | `number`              | —                    | 한 행의 간격(분)                                                   |
+| `mode`          | `"start" \| "repeat"` | `"start"`            | 여러 행에 걸친 일정 표시 방식                                      |
+| `minLines`      | `number`              | `1`                  | 행별 최소 줄 수                                                    |
+| `maxBarLanes`   | `number`              | `Infinity`           | `"start"` 모드 열당 최대 막대 레인 수 (`0`이면 숨김)               |
+| `nextDayColumn` | `NextDayColumnOption` | 다음 그룹 같은 위치  | 밤샘 일정이 이어질 열을 지정하는 함수. `false`는 이월을 끕니다.    |
+| `now`           | `TimeInput \| null`   | —                    | 현재 시각이 포함된 행 강조                                         |
+| `nowIndicator`  | `"row" \| "line"`     | `"row"`              | 행 배경 강조(`"row"`) 또는 비례 가로선(`"line"`) 표시              |
+| `timeAdapter`   | `TimeAdapter`         | `defaultTimeAdapter` | 시간 입력을 파싱하고 기본 시간 라벨과 범위를 포맷합니다.           |
 
 멤버와 레시피는 [시간 표기와 `TimeAdapter`](#시간-표기와-timeadapter)를 참고하세요.
 
@@ -574,13 +576,15 @@ for (const p of layout.placements) {
 
 - 관찰하는 HTML 속성: `start`, `end`, `step`, `mode`, `min-lines`, `max-bar-lanes`, `now`, `now-indicator`, `virtualize`, `virtualize-threshold`, `find-in-page`, `pinned-top-label`, `column-footer-label`, `time-column-label`, `resizable-columns`, `collapse-empty-ranges`, `collapsed-group-ids`, `default-collapsed-group-ids`, `responsive`, `dir`, `aria-label`
 - 그룹 ID HTML 속성은 쉼표로 구분한 값을 받습니다. JavaScript에서는 `collapsedGroupIds` 또는 `defaultCollapsedGroupIds`에 배열을 할당합니다.
-- JS 프로퍼티: `items`, `columns`, `backgroundRanges`, `pinnedTopItems`, `selectedIds`, `activeItemId`, `messages`, `timeAdapter`, `resizeEdges`, `nextDayColumn`, `externalDropDuration`, `pinnedTopDropDuration`, `isCellDisabled`, `cellClassName`, `itemClassName`, `getItemText`, `getCellLabel`, `getDragMessage`
+- JS 프로퍼티: `items`, `columns`, `backgroundRanges`, `pinnedTopItems`, `selectedIds`, `activeItemId`, `messages`, `timeAdapter`, `resizeEdges`, `nextDayColumn`, `externalDropDuration`, `pinnedTopDropDuration`, `isCellDisabled`, `cellClassName`, `itemClassName`, `getItemText`, `pinnedTopItemClassName`, `getPinnedTopItemText`, `getCellLabel`, `getDragMessage`
 - 가드 콜백 프로퍼티: `canDragItem`, `canDropItem`, `canDropItems`, `canReorderItem`, `canMoveToPinnedTop`, `canScheduleFromPinnedTop`, `canMovePinnedTopItem`, `canSelectRange`, `canDropExternal`, `canReorderColumn`
 - 불리언 속성(`find-in-page`, `resizable-columns`)은 속성이 있으면 켜지고 `"false"`로 지정하면 꺼집니다.
 
+`pinnedTopItemClassName(item)`은 상단 고정 카드에 추가할 CSS 클래스를 반환합니다. `getPinnedTopItemText(item)`은 상단 고정 카드를 드래그할 때 읽어 줄 라벨을 반환하며, 기본값은 문자열 `title` 또는 `id`입니다. 카드에 표시되는 내용은 `renderPinnedTopItem`으로 지정합니다.
+
 ### 이벤트 맵
 
-각 상호작용은 콜백 프로퍼티와 버블링·composed `CustomEvent`를 모두 지원합니다. `addEventListener("et-item-move", ...)`처럼 리스너를 등록하기만 해도 해당 편집 기능이 켜집니다.
+각 상호작용은 콜백 프로퍼티와 버블링·composed `CustomEvent`를 모두 지원합니다. 이벤트 기반 기능을 활성화하려면 해당 콜백 프로퍼티를 설정하거나 `timetable.addEventListener("et-item-move", ...)`처럼 `<elastic-timetable>`에 직접 리스너를 등록하세요. 상위 요소에서 이벤트를 위임받으려면 먼저 이 방식으로 기능을 활성화해야 합니다.
 
 `event.detail`은 콜백이 받는 객체와 같습니다. 인자가 여러 개인 콜백은 아래처럼 묶이며, 나머지 이벤트는 콜백의 이벤트·셀 객체를 그대로 전달합니다.
 
@@ -589,35 +593,40 @@ for (const p of layout.placements) {
 | `et-item-click`, `et-item-double-click`, `et-item-context-menu` | `{ item, placement, info }` |
 | `et-item-hover`                                                 | `{ item, placement }`       |
 | `et-header-click`                                               | `{ cell, info }`            |
+| `et-pinned-top-item-click`, `et-pinned-top-item-double-click`   | `{ item, info }`            |
+| `et-pinned-top-cell-click`                                      | `LeafColumn`                |
 | `et-selection-change`                                           | `SelectionChangeEvent`      |
 | `et-collapsed-range-toggle`                                     | `{ range, expanded }`       |
 | `et-collapsed-group-ids-change`                                 | `{ ids }`                   |
 
 `ElasticTimetableEventMap` 타입은 각 이벤트 이름을 `CustomEvent` 타입에 연결합니다.
 
-| 이벤트                          | 콜백 프로퍼티               |
-| ------------------------------- | --------------------------- |
-| `et-item-click`                 | `onItemClick`               |
-| `et-item-double-click`          | `onItemDoubleClick`         |
-| `et-item-context-menu`          | `onItemContextMenu`         |
-| `et-item-hover`                 | `onItemHover`               |
-| `et-cell-click`                 | `onCellClick`               |
-| `et-cell-double-click`          | `onCellDoubleClick`         |
-| `et-header-click`               | `onHeaderClick`             |
-| `et-item-move`                  | `onItemMove`                |
-| `et-items-move`                 | `onItemsMove`               |
-| `et-item-resize`                | `onItemResize`              |
-| `et-item-reorder`               | `onItemReorder`             |
-| `et-range-select`               | `onRangeSelect`             |
-| `et-external-drop`              | `onExternalDrop`            |
-| `et-selection-change`           | `onSelectionChange`         |
-| `et-column-resize`              | `onColumnResize`            |
-| `et-column-reorder`             | `onColumnReorder`           |
-| `et-item-move-to-pinned-top`    | `onItemMoveToPinnedTop`     |
-| `et-pinned-top-item-schedule`   | `onPinnedTopItemSchedule`   |
-| `et-pinned-top-item-move`       | `onPinnedTopItemMove`       |
-| `et-collapsed-range-toggle`     | `onCollapsedRangeToggle`    |
-| `et-collapsed-group-ids-change` | `onCollapsedGroupIdsChange` |
+| 이벤트                            | 콜백 프로퍼티                |
+| --------------------------------- | ---------------------------- |
+| `et-item-click`                   | `onItemClick`                |
+| `et-item-double-click`            | `onItemDoubleClick`          |
+| `et-item-context-menu`            | `onItemContextMenu`          |
+| `et-item-hover`                   | `onItemHover`                |
+| `et-cell-click`                   | `onCellClick`                |
+| `et-cell-double-click`            | `onCellDoubleClick`          |
+| `et-header-click`                 | `onHeaderClick`              |
+| `et-item-move`                    | `onItemMove`                 |
+| `et-items-move`                   | `onItemsMove`                |
+| `et-item-resize`                  | `onItemResize`               |
+| `et-item-reorder`                 | `onItemReorder`              |
+| `et-range-select`                 | `onRangeSelect`              |
+| `et-external-drop`                | `onExternalDrop`             |
+| `et-selection-change`             | `onSelectionChange`          |
+| `et-column-resize`                | `onColumnResize`             |
+| `et-column-reorder`               | `onColumnReorder`            |
+| `et-item-move-to-pinned-top`      | `onItemMoveToPinnedTop`      |
+| `et-pinned-top-item-click`        | `onPinnedTopItemClick`       |
+| `et-pinned-top-item-double-click` | `onPinnedTopItemDoubleClick` |
+| `et-pinned-top-cell-click`        | `onPinnedTopCellClick`       |
+| `et-pinned-top-item-schedule`     | `onPinnedTopItemSchedule`    |
+| `et-pinned-top-item-move`         | `onPinnedTopItemMove`        |
+| `et-collapsed-range-toggle`       | `onCollapsedRangeToggle`     |
+| `et-collapsed-group-ids-change`   | `onCollapsedGroupIdsChange`  |
 
 ### 렌더러
 
@@ -660,9 +669,9 @@ for (const p of layout.placements) {
 
 ## `responsive` 프리셋
 
-| Prop         | 유형                          | 기본값 | 설명                                                                                                                                                                      |
-| ------------ | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `responsive` | `"none" ∣ "snap" ∣ "compact"` | —      | 모바일/반응형 표시 설정. `"snap"`은 스크롤 시 열을 고정하고, `"compact"`는 모바일 간격을 압축합니다. `.et--snap-columns` / `.et--compact-mobile` CSS 클래스를 추가합니다. |
+`responsive="snap"`은 `.et--snap-columns`를 추가해 헤더와 셀에 `scroll-snap-align: start`를 적용합니다. 사용 예제처럼 가로 스크롤을 담당하는 래퍼에 `.et-snap-scroller`를 붙이면 `overflow-x: auto`와 `scroll-snap-type: x mandatory`가 적용됩니다.
+
+`responsive="compact"`는 스냅 클래스에 `.et--compact-mobile`을 더합니다. 뷰포트가 640px 이하일 때 시간 축 너비, 열 최소 너비, 셀 여백, 글자 크기의 기본값을 줄입니다.
 
 ## `findAvailableSlots` API
 
@@ -679,6 +688,7 @@ export interface FindAvailableSlotsOptions<T extends TimetableItem = TimetableIt
   readonly step: number;
   readonly duration: number;
   readonly columnIds?: readonly string[];
+  readonly nextDayColumn?: NextDayColumnOption;
   readonly backgroundRanges?: readonly BackgroundRange[];
   readonly blockedKinds?: readonly BackgroundRangeKind[];
   readonly isCellDisabled?: (column: LeafColumn, rowMinutes: number) => boolean;
@@ -694,6 +704,12 @@ export interface FindAvailableSlotsOptions<T extends TimetableItem = TimetableIt
 ```
 
 반환값은 `AvailableSlot[]`이며, 각 슬롯은 `columnId`, `start`, `end`, `startLabel`, `endLabel`을 갖습니다. `includeBuffers: true`(기본값)일 때 아이템의 버퍼가 반영됩니다. `requestBufferBefore` / `requestBufferAfter`는 요청된 슬롯 윈도우를 이동시킵니다. `maxOverlap`은 동시 중복 카운트 상한을 제한합니다. `after`는 검색 축의 시작을 오프셋합니다.
+
+`findAvailableSlots`는 기본적으로 다음 최상위 그룹의 같은 위치에 있는 리프 열을 찾아 밤샘 일정의 이월분을 반영합니다. `nextDayColumn`에 `(columnId) => string | undefined` 함수를 넘겨 이월될 열 ID를 직접 지정하거나, `false`로 이월을 끌 수 있습니다. 함수가 `undefined`를 반환한 열은 이월 대상에서 제외됩니다.
+
+## `findOverlappingItems` API
+
+`findOverlappingItems(items, candidate, options?)`는 후보 일정과 시간이 겹치는 일정을 반환합니다. `FindOverlappingOptions.nextDayColumn`에 같은 형태의 함수를 넘기면 후보 열로 이월되는 일정도 검사합니다. 이 옵션을 생략하거나 `false`로 지정하면 후보와 같은 열만 검사합니다. 시간표의 시간 축을 기준으로 시간을 정규화하려면 `axisStart`와 `axisEnd`를 함께 지정하세요.
 
 ## iCalendar 내보내기 (`exportToIcs`)
 
@@ -714,10 +730,17 @@ export interface ExportIcsOptions<T extends TimetableItem = TimetableItem> {
   readonly getLocation?: (item: T, column: LeafColumn) => string | undefined;
   readonly includeBuffers?: boolean;
   readonly parseTime?: (input: TimeInput) => number;
+  readonly axisStart?: TimeInput;
+  readonly axisEnd?: TimeInput;
+  readonly getUid?: (item: T, column: LeafColumn, startDate: string) => string;
 }
 ```
 
-RFC 5545 `VCALENDAR` 문자열을 내보냅니다. `includeBuffers: true`(기본값)일 경우, 각 이벤트마다 `X-ET-BUFFER-BEFORE`와 `X-ET-BUFFER-AFTER` 속성 라인을 추가합니다. `prodId`는 기본 `"-//elastic-timetable//EN"`, `date`는 `"1970-01-01"` 기본값을 사용합니다. 요약은 `item.id`로 폴백되며, 설명/위치는 커스텀 getter 또는 열 라벨을 사용합니다.
+RFC 5545 `VCALENDAR` 문자열을 내보냅니다. 기본 날짜는 `"1970-01-01"`이며, `date`에 `YYYY-MM-DD` 문자열이나 열별 날짜를 반환하는 함수를 지정할 수 있습니다. `DTSTART`와 `DTEND`는 `TZID`와 UTC 접미사 `Z`가 없는 floating time으로 기록합니다. 길이가 0인 일정은 `DTEND`를 생략합니다. 긴 줄은 UTF-8 문자를 중간에서 자르지 않고 RFC 5545에 따라 CRLF와 공백으로 접습니다. 각 줄은 이어지는 줄의 첫 공백을 포함해 최대 75옥텟입니다.
+
+`axisStart`와 `axisEnd`를 지정했을 때 시작이 축 시작보다 이르거나 종료가 축 끝보다 늦으면 일정을 하루 뒤로 옮깁니다. 종료가 시작보다 이르면 자정을 넘는 일정으로 처리합니다. `getUid(item, column, startDate)`는 사용자 지정 UID를 반환하며, `startDate`에는 날짜 보정 후의 시작일이 `YYYYMMDD` 형식으로 전달됩니다. 기본 UID는 이스케이프한 일정 ID 뒤에 `@elastic-timetable`을 붙인 값입니다.
+
+`prodId`의 기본값은 `"-//elastic-timetable//EN"`입니다. 요약의 기본값은 일정 ID이며, 위치의 기본값은 열 라벨입니다. `includeBuffers`는 기본적으로 `true`이며 양의 유한한 버퍼 값을 `X-ET-BUFFER-BEFORE`와 `X-ET-BUFFER-AFTER`에 기록합니다.
 
 ## CSV 내보내기 (`exportToCsv`)
 
@@ -735,10 +758,15 @@ export interface ExportCsvOptions<T extends TimetableItem = TimetableItem> {
   readonly extraColumns?: readonly CsvExtraColumn<T>[];
   readonly parseTime?: (input: TimeInput) => number;
   readonly formatTime?: (minutes: number) => string;
+  readonly sanitizeFormulas?: boolean;
+  readonly axisStart?: TimeInput;
+  readonly axisEnd?: TimeInput;
 }
 ```
 
 RFC 4180 CSV를 CRLF 줄 바꿈으로 내보냅니다. 열 순서: `id`, `columnId`, `column`, `start`, `end`, `duration`, `bufferBefore`, `bufferAfter`, `groupId`, `order`, 그 다음 extra columns. `bufferBefore` / `bufferAfter` / `groupId`는 항상 포함되며(설정되지 않았을 경우 빈 문자열), `extraColumns`가 추가됩니다.
+
+`sanitizeFormulas`는 기본적으로 `true`입니다. 수식으로 해석될 수 있는 문자열 헤더나 셀 값(첫 문자가 `=`, `+`, `-`, `@`, 탭 또는 캐리지 리턴) 앞에 작은따옴표를 붙입니다. `axisStart`와 `axisEnd`는 iCalendar 내보내기와 같은 방식으로 자정을 넘는 시간을 보정합니다. `formatTime`은 보정된 분 값을 받습니다.
 
 ### 렌더러
 

@@ -57,7 +57,7 @@ export function createRangeSelectController(
     via: InputVia,
   ): RangeSelectSession | null => {
     const col = opts.layout.columns[columnIndex];
-    if (!col || opts.layout.rows.length === 0) return null;
+    if (!col || col.isCollapsedGroup || opts.layout.rows.length === 0) return null;
     const startRow = clamp(Math.min(anchorRow, focusRow), 0, opts.layout.rows.length - 1);
     const endRow = clamp(Math.max(anchorRow, focusRow), 0, opts.layout.rows.length - 1);
     const start = opts.layout.rows[startRow]?.start ?? 0;
@@ -110,6 +110,8 @@ export function createRangeSelectController(
     cleanup = null;
     setSession(null);
     if (!current || !commit || current.outside || !current.allowed) return;
+    const column = opts.layout.columns[current.columnIndex];
+    if (column?.id !== current.column || column.isCollapsedGroup) return;
     opts.onRangeSelect?.({
       column: current.column,
       columnIndex: current.columnIndex,
@@ -128,6 +130,7 @@ export function createRangeSelectController(
     if (!el || !root.contains(el)) return null;
     const holder = el.closest<HTMLElement>(".et-cell, .et-time");
     if (!holder || !root.contains(holder)) return null;
+    if (opts.layout.columns.some((col) => col.isCollapsedGroup && col.id === holder.dataset.column)) return null;
     const row = Number(holder.dataset.row);
     return Number.isInteger(row) ? row : null;
   };
@@ -142,7 +145,7 @@ export function createRangeSelectController(
     if (!cell || cell.hasAttribute("data-disabled")) return;
     const startRow = Number(cell.dataset.row);
     const col = opts.layout.columns.find((c) => c.id === cell.dataset.column);
-    if (!Number.isInteger(startRow) || !col) return;
+    if (!Number.isInteger(startRow) || !col || col.isCollapsedGroup) return;
 
     const pointerId = event.pointerId;
     const startX = event.clientX;
@@ -279,7 +282,7 @@ export function createRangeSelectController(
     if (!cell || cell.hasAttribute("data-disabled")) return false;
     const row = Number(cell.dataset.row);
     const col = opts.layout.columns.find((c) => c.id === cell.dataset.column);
-    if (!Number.isInteger(row) || !col) return false;
+    if (!Number.isInteger(row) || !col || col.isCollapsedGroup) return false;
     event.preventDefault();
     const focusRow = clamp(row + (event.key === "ArrowDown" ? 1 : -1), 0, opts.layout.rows.length - 1);
     const next = evaluate(row, focusRow, col.index, "keyboard");

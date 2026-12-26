@@ -96,8 +96,8 @@ const en = {
       ],
       [
         "Responsive presets",
-        "`responsive='snap'` reflow columns into a single column below a width threshold; `responsive='compact'` reduces column count while keeping multiple columns. Adapts to mobile and narrow viewports.",
-        "`responsive='snap'` 임계값 이하이면 열을 단일 열로 재flow 하고, `responsive='compact'` 임계값 이하에서 열 수를 줄여 유지합니다. 모바일 및 좁은 뷰포트에 적응합니다.",
+        "`responsive='snap'` aligns columns during horizontal scrolling in a `.et-snap-scroller` wrapper. `responsive='compact'` uses smaller default time-axis and column widths, cell padding, and text on viewports up to 640 px wide.",
+        "`responsive='snap'`은 `.et-snap-scroller` 래퍼에서 가로로 스크롤할 때 열을 시작점에 맞춥니다. `responsive='compact'`는 뷰포트가 640px 이하일 때 시간 축 너비, 열 최소 너비, 셀 여백, 글자 크기의 기본값을 줄입니다.",
       ],
       [
         "findAvailableSlots",

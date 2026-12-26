@@ -2,7 +2,7 @@
 
 [English](./frameworks.md)
 
-`@blueheart0/elastic-timetable-vue`(Vue `^3.5.0`)와 `@blueheart0/elastic-timetable-svelte`(Svelte `^5.0.0`, Runes & Snippets)는 `@blueheart0/elastic-timetable-react`와 **100% 동일한 기능 스펙**을 제공합니다. 세 패키지는 모두 `@blueheart0/elastic-timetable/dom` 컨트롤러와 `@blueheart0/elastic-timetable/styles.css` 단일 원본을 공유합니다.
+`@blueheart0/elastic-timetable-vue`(Vue `^3.5.0`)와 `@blueheart0/elastic-timetable-svelte`(Svelte `^5.20.0`, Runes & Snippets)는 `@blueheart0/elastic-timetable-react`와 **100% 동일한 기능 스펙**을 제공합니다. 세 패키지는 모두 `@blueheart0/elastic-timetable/dom` 컨트롤러와 `@blueheart0/elastic-timetable/styles.css` 단일 원본을 공유합니다.
 
 - Vue 3 라이브 데모: [elastic-timetable Vue 3 데모](https://blueheart0.github.io/elastic-timetable/demos/vue/)
 - Svelte 5 라이브 데모: [elastic-timetable Svelte 5 데모](https://blueheart0.github.io/elastic-timetable/demos/svelte/)
@@ -13,7 +13,7 @@
 | ------------- | -------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | React         | `@blueheart0/elastic-timetable-react`  | React `^19.0.0`      | `renderItem`, `renderPinnedTopItem`, `renderCollapsedRange`, `renderTime`, `renderColumnHeader(cell, meta)`, `renderColumnFooter(col, meta)`                               | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                                | `ref`            |
 | Vue           | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`         | `#item`, `#pinned-top-item`, `#collapsed-range`, `#time`, `#column-header="{ cell, meta }"`, `#column-footer="{ column, meta }"` (`render*` props 폴백)                    | `@item-move`, `@item-resize`, `@item-reorder`, `@item-move-to-pinned-top`, `@pinned-top-item-schedule`, `@pinned-top-item-move`, `@collapsed-range-toggle`, `@item-double-click`, `@cell-double-click`, `@header-click`, `@item-hover`, `@range-select`, `@external-drop`, `@column-resize`, `@column-reorder` (또는 `:on-*` props) | `useTemplateRef` |
-| Svelte        | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0`      | `{#snippet item}`, `{#snippet pinnedTopItem}`, `{#snippet collapsedRange}`, `{#snippet time}`, `{#snippet columnHeader(cell, meta)}`, `{#snippet columnFooter(col, meta)}` | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                                | `bind:this`      |
+| Svelte        | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.20.0`     | `{#snippet item}`, `{#snippet pinnedTopItem}`, `{#snippet collapsedRange}`, `{#snippet time}`, `{#snippet columnHeader(cell, meta)}`, `{#snippet columnFooter(col, meta)}` | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                                | `bind:this`      |
 | Web Component | `@blueheart0/elastic-timetable-wc`     | ESM, Custom Elements | `render*` 프로퍼티 (`string \| Node \| null`)                                                                                                                              | `on*` 프로퍼티 또는 `et-*` `CustomEvent`                                                                                                                                                                                                                                                                                            | 엘리먼트 메서드  |
 | 기타 / DOM    | `@blueheart0/elastic-timetable`        | ESM / Node 22+       | 직접 렌더링 + `/dom` 컨트롤러                                                                                                                                              | 직접 콜백 연결                                                                                                                                                                                                                                                                                                                      | 직접 DOM         |
 
@@ -22,6 +22,18 @@
 세 어댑터는 같은 `timeAdapter` 객체도 받습니다. React는 `timeAdapter={timeAdapter}`, Vue 3.5+는 `:time-adapter="timeAdapter"`, Svelte 5는 `{timeAdapter}`로 전달합니다. [시간 표기와 `TimeAdapter`](./api.ko.md#시간-표기와-timeadapter)를 참고하세요.
 
 네 어댑터 모두 열 그룹 접기, 같은 `groupId`를 가진 예약 강조, `bufferBefore`·`bufferAfter` 표시, `responsive` 프리셋을 지원합니다. 빈 시간 검색용 `findAvailableSlots`와 `AvailableSlot`, `FindAvailableSlotsOptions` 타입도 각 패키지에서 가져올 수 있습니다.
+
+## 상단 고정 항목 대조표
+
+상단 고정 카드 옵션과 이벤트는 네 어댑터에서 모두 쓸 수 있습니다. Web Component의 항목 이벤트 `detail`은 `{ item, info }`이며, `et-pinned-top-cell-click`은 `LeafColumn`을 전달합니다.
+
+| React                        | Vue 3.5+                        | Svelte 5                     | Web Component                                                    |
+| ---------------------------- | ------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
+| `pinnedTopItemClassName`     | `pinnedTopItemClassName`        | `pinnedTopItemClassName`     | `pinnedTopItemClassName`                                         |
+| `getPinnedTopItemText`       | `getPinnedTopItemText`          | `getPinnedTopItemText`       | `getPinnedTopItemText`                                           |
+| `onPinnedTopItemClick`       | `@pinned-top-item-click`        | `onPinnedTopItemClick`       | `onPinnedTopItemClick` / `et-pinned-top-item-click`              |
+| `onPinnedTopItemDoubleClick` | `@pinned-top-item-double-click` | `onPinnedTopItemDoubleClick` | `onPinnedTopItemDoubleClick` / `et-pinned-top-item-double-click` |
+| `onPinnedTopCellClick`       | `@pinned-top-cell-click`        | `onPinnedTopCellClick`       | `onPinnedTopCellClick` / `et-pinned-top-cell-click`              |
 
 ## 실행 취소·다시 실행
 

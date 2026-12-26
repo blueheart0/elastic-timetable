@@ -344,6 +344,7 @@ const responsiveInitialItems: ClinicBooking[] = [
 
 function ResponsivePresetsDemo() {
   const [items, setItems] = useState<ClinicBooking[]>(responsiveInitialItems);
+  const [responsive, setResponsive] = useState<"snap" | "compact">("snap");
   const [lastAction, setLastAction] = useState<{ en: string; ko: string } | null>(null);
 
   const onEdit = (e: ItemChangeEvent<ClinicBooking>) => {
@@ -364,18 +365,27 @@ function ResponsivePresetsDemo() {
       `}</style>
       <p className="sb-note">
         <Bi
-          en='Responsive presets: `responsive="snap"` enables horizontal column scroll-snap (`et--snap-columns`) below a width threshold; `responsive="compact"` also tightens spacing on narrow/mobile viewports (`et--compact-mobile`). Switch between them to see the layout adapt.'
-          ko={
-            '반응형 프리셋: `responsive="snap"` 임계값 이하에서 열을 단일 열로 흐르게 하고 스크롤 스냅(`et--snap-columns`)을 활성화합니다; `responsive="compact"` 은 narrow/mobile 뷰포트에서 간격을 조여 줍니다(`et--compact-mobile`). 레이아웃 적응을 확인해 보세요.'
-          }
+          en='Responsive presets: `responsive="snap"` aligns columns while you scroll the `.et-snap-scroller` wrapper horizontally. `responsive="compact"` also tightens widths, padding, and text on viewports up to 640px.'
+          ko='반응형 프리셋: `responsive="snap"`은 `.et-snap-scroller` 래퍼를 가로로 스크롤할 때 열을 시작점에 맞춥니다. `responsive="compact"`는 640px 이하 뷰포트에서 너비, 여백, 글자 크기도 줄입니다.'
         />
       </p>
       <div className="toolbar">
         <button type="button" className="btn" onClick={() => setItems(responsiveInitialItems)}>
           <Bi en="Reset" ko="초기화" />
         </button>
+        {(["snap", "compact"] as const).map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            className="btn"
+            aria-pressed={responsive === preset}
+            onClick={() => setResponsive(preset)}
+          >
+            {preset}
+          </button>
+        ))}
       </div>
-      <div style={{ "--frame-height": "320px" } as never}>
+      <div className="et-snap-scroller" style={{ maxWidth: "20rem" }}>
         <ElasticTimetable<ClinicBooking>
           items={items}
           columns={responsiveColumns}
@@ -383,9 +393,9 @@ function ResponsivePresetsDemo() {
           end="13:00"
           step={30}
           now="10:15"
-          responsive="snap"
+          responsive={responsive}
           maxBarLanes={2}
-          aria-label="Responsive snap preset"
+          aria-label="Responsive preset"
           onItemMove={onEdit}
         />
       </div>
@@ -441,6 +451,7 @@ function FindSlotsAndExportDemo() {
       date: "2026-12-01",
       getSummary: (item) => `${item.patient} — ${item.procedure}`,
       getDescription: (item) => item.id,
+      getUid: (item, column, startDate) => `${item.id}-${column.id}-${startDate}@example.com`,
       includeBuffers: true,
     });
     const blob = new Blob([ics], { type: "text/calendar" });
@@ -458,6 +469,7 @@ function FindSlotsAndExportDemo() {
 
   const handleCsv = () => {
     const csv = exportToCsv(items, columns, {
+      sanitizeFormulas: true,
       extraColumns: [
         { header: "Patient", value: (it) => it.patient },
         { header: "Procedure", value: (it) => it.procedure },
@@ -484,8 +496,8 @@ function FindSlotsAndExportDemo() {
       `}</style>
       <p className="sb-note">
         <Bi
-          en="findAvailableSlots & ICS/CSV export: `findAvailableSlots` finds conflict-free slots of a given duration. ICS and CSV export buttons serialize the current items. Buffers (`bufferBefore`/`bufferAfter`) are respected in slot finding and included in ICS/X-ET-BUFFER-BEFORE/AFTER."
-          ko="findAvailableSlots & ICS/CSV 내보내기: `findAvailableSlots` 은 지정된 지속 시간의 충돌 없는 슬롯을 찾습니다. ICS 및 CSV 내보내기 버튼은 현재 일정을 직렬화합니다. 버퍼(`bufferBefore`/`bufferAfter`)는 슬롯 찾기와 ICS의 X-ET-BUFFER-BEFORE/AFTER에 반영됩니다."
+          en="findAvailableSlots & ICS/CSV export: `findAvailableSlots` finds conflict-free slots of a given duration. ICS and CSV export buttons serialize the current items, with a custom ICS UID (`getUid`) and CSV formula sanitizing (`sanitizeFormulas`, on by default). Buffers (`bufferBefore`/`bufferAfter`) are respected in slot finding and included in ICS/X-ET-BUFFER-BEFORE/AFTER."
+          ko="findAvailableSlots & ICS/CSV 내보내기: `findAvailableSlots` 은 지정된 지속 시간의 충돌 없는 슬롯을 찾습니다. ICS 및 CSV 내보내기 버튼은 현재 일정을 직렬화하며, 사용자 지정 ICS UID(`getUid`)와 CSV 수식 무력화(`sanitizeFormulas`, 기본 사용)를 적용합니다. 버퍼(`bufferBefore`/`bufferAfter`)는 슬롯 찾기와 ICS의 X-ET-BUFFER-BEFORE/AFTER에 반영됩니다."
         />
       </p>
       <div className="toolbar">

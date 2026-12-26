@@ -12,7 +12,7 @@ Full documentation: [Elastic Timetable Docs](https://blueheart0.github.io/elasti
 npm install @blueheart0/elastic-timetable-svelte
 ```
 
-Requires Svelte `^5.0.0`, ESM only, with TypeScript definitions included. The shipped `.svelte` component contains pure JavaScript so it works with or without a TypeScript preprocessor.
+Requires Svelte `^5.20.0`, ESM only, with TypeScript definitions included. The shipped `.svelte` component contains pure JavaScript so it works with or without a TypeScript preprocessor.
 
 ## Usage
 

@@ -127,6 +127,7 @@ export type {
   HeaderCell,
   LayoutOptions,
   LeafColumn,
+  NextDayColumnOption,
   Placement,
   Row,
   SkippedItem,

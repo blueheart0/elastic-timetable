@@ -1,4 +1,11 @@
-import type { ColumnDef, ElasticTimetableHandle, ItemChangeEvent, TimetableItem } from "@blueheart0/elastic-timetable";
+import {
+  type ColumnDef,
+  type ElasticTimetableHandle,
+  type ItemChangeEvent,
+  type TimeInput,
+  type TimetableItem,
+  toMinutes,
+} from "@blueheart0/elastic-timetable";
 import axe from "axe-core";
 import { tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -1450,5 +1457,151 @@ describe("time adapters", () => {
     expect(document.querySelector('[role="status"]')?.textContent).toContain("9h30 to 10h00");
     await userEvent.keyboard("{Enter}");
     expect(onItemMove).toHaveBeenCalledWith(expect.objectContaining({ start: 570, end: 600, via: "keyboard" }));
+  });
+});
+
+describe("adapter regressions", () => {
+  const base = { items: [], columns: [{ id: "a", label: "Room A" }], start: "09:00", end: "10:00", step: 10 };
+
+  it("checks disabled carry-over cells when moving a booking within a collapsed group", async () => {
+    const onItemMove = vi.fn();
+    render(ElasticTimetable, {
+      columns: [
+        { id: "group", label: "First day", collapsible: true, children: [{ id: "a", label: "Room A" }] },
+        { id: "b", label: "Second day" },
+      ],
+      defaultCollapsedGroupIds: ["group"],
+      items: [{ id: "late", column: "a", start: "23:00", end: "23:45" }],
+      start: "00:00",
+      end: "24:00",
+      step: 30,
+      virtualize: false,
+      nextDayColumn: (id: string) => (id === "group" ? "b" : undefined),
+      backgroundRanges: [{ start: "00:00", end: "00:30", column: "b", disabled: true, reason: "Room closed" }],
+      onItemMove,
+    });
+    await tick();
+    const card = document.querySelector<HTMLElement>('.et-cell[data-column="group"] [data-item="late"]');
+    expect(card).not.toBeNull();
+    card?.focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect
+      .element(page.getByRole("status"))
+      .toHaveTextContent("First day, 23:30–00:15, not allowed: Room closed");
+    await userEvent.keyboard("{Enter}");
+    expect(onItemMove).not.toHaveBeenCalled();
+  });
+
+  it.each(["keyboard", "click"])("restores focus after expanding an empty range using %s", async (input) => {
+    render(ElasticTimetable, {
+      ...base,
+      items: [{ id: "first", column: "a", start: "09:00", end: "09:10" }],
+      collapseEmptyRanges: true,
+      virtualize: true,
+      ...(input === "click" ? { onRangeSelect: vi.fn() } : {}),
+    });
+    await tick();
+    const toggle = document.querySelector<HTMLButtonElement>(".et-collapsed-toggle");
+    expect(toggle).not.toBeNull();
+    if (input === "keyboard") {
+      toggle?.focus();
+      await userEvent.keyboard("{Enter}");
+    } else {
+      await page.getByRole("button").click();
+    }
+    const destination =
+      input === "keyboard"
+        ? page.getByRole("rowheader", { name: "09:10", exact: true })
+        : document.querySelector<HTMLElement>('.et-cell[data-row="1"][data-column="a"]');
+    await expect.element(destination).toHaveFocus();
+  });
+
+  it("announces range-only selection start, updates, refusal and completion", async () => {
+    const onRangeSelect = vi.fn();
+    render(ElasticTimetable, {
+      ...base,
+      onRangeSelect,
+      backgroundRanges: [{ start: "09:30", end: "09:40", disabled: true, reason: "Room closed" }],
+    });
+    await tick();
+    const status = page.getByRole("status");
+    await expect.element(status).toHaveAttribute("aria-live", "polite");
+    const cell = document.querySelector<HTMLElement>('.et-cell[data-row="0"][data-column="a"]');
+    expect(cell).not.toBeNull();
+    cell?.focus();
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    await expect.element(status).toHaveTextContent("Range selection started for 09:00–09:20.");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.element(status).toHaveTextContent("Range updated to 09:00–09:30.");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.element(status).toHaveTextContent("Range selection unavailable. Room closed");
+    await userEvent.keyboard("{Enter}");
+    expect(onRangeSelect).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(status).toHaveTextContent("Range selected for 09:00–09:20.");
+    expect(onRangeSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ start: 540, end: 560 }));
+  });
+
+  it.each([false, true])("resolves parseTime with adapter parser present=%s", async (hasAdapterParser) => {
+    const parseTime = (input: TimeInput) => (input === "09:00" ? 550 : toMinutes(input));
+    const timeAdapter = {
+      formatTime: (minutes: number) => `t${minutes}`,
+      ...(hasAdapterParser ? { parseTime: toMinutes } : {}),
+    };
+    render(ElasticTimetable, {
+      ...base,
+      start: "08:50",
+      items: [{ id: "custom", column: "a", start: "09:00", end: "09:30" }],
+      now: "09:00",
+      parseTime,
+      timeAdapter,
+    });
+    await tick();
+    const expectedMinutes = hasAdapterParser ? 540 : 550;
+    const card = document.querySelector<HTMLElement>('.et-card[data-item="custom"]');
+    expect(card?.textContent).toContain(`t${expectedMinutes}–t570`);
+    expect(card?.closest(".et-row")?.querySelector('[aria-current="time"]')?.textContent).toBe(`t${expectedMinutes}`);
+  });
+
+  it("announces buffers and highlights body reservations from pinned-card hover and focus", async () => {
+    render(ElasticTimetable, {
+      ...base,
+      items: [
+        { id: "body", column: "a", groupId: "linked", start: "09:00", end: "09:10", bufferBefore: 5, bufferAfter: 10 },
+      ],
+      pinnedTopItems: [{ id: "pinned", column: "a", groupId: "linked" }],
+      onPinnedTopItemClick: vi.fn(),
+    });
+    await tick();
+    const pinned = document.querySelector<HTMLElement>('.et-card[data-pinned-item="pinned"]');
+    const bodyCard = document.querySelector('.et-card[data-item="body"]');
+    const accessibleText = bodyCard?.querySelector(".et-sr-only")?.textContent;
+    expect(accessibleText).toContain("5 minutes of buffer before");
+    expect(accessibleText).toContain("10 minutes of buffer after");
+    expect(pinned).not.toBeNull();
+    pinned?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await expect.poll(() => bodyCard?.getAttribute("data-group-linked")).toBe("true");
+    pinned?.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" }));
+    await expect.poll(() => bodyCard?.getAttribute("data-group-linked")).toBeNull();
+    pinned?.focus();
+    await expect.poll(() => bodyCard?.getAttribute("data-group-linked")).toBe("true");
+  });
+
+  it("rejects unsafe column width declarations in serialized styles", async () => {
+    render(ElasticTimetable, {
+      ...base,
+      columns: [
+        { id: "a", label: "Room A", width: "50px; --injected: 1" },
+        { id: "b", label: "Room B", minWidth: "60px}" },
+        { id: "c", label: "Room C", width: "70px{" },
+        { id: "d", label: "Room D", width: 120 },
+      ],
+    });
+    await tick();
+    const root = document.querySelector<HTMLElement>(".et");
+    expect(root?.style.gridTemplateColumns).toContain("120px");
+    expect(root?.getAttribute("style")).not.toMatch(/--injected|60px}|70px\{/);
   });
 });

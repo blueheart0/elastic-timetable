@@ -89,11 +89,18 @@ export function createColumnEditController(
     fn?.();
   };
 
+  const replaceActive = () => {
+    stopActive();
+    if (snapshot.resizing || snapshot.reordering) emit({ resizing: null, reordering: null });
+  };
+
   const startResizePointer = (event: ColumnPointerDownLike, column: LeafColumn) => {
     const root = options.getRoot();
     const header = queryLeafHeader(root, column.id);
     if (!root || !header) return;
     const win = root.ownerDocument.defaultView ?? window;
+    replaceActive();
+    const pointerId = event.pointerId;
     const startX = event.clientX;
     const startWidth = header.getBoundingClientRect().width;
     let currentWidth = Math.round(startWidth);
@@ -119,11 +126,16 @@ export function createColumnEditController(
     };
 
     const onMove = (moveEv: PointerEvent) => {
+      if (moveEv.pointerId !== pointerId) return;
       currentWidth = computeResizedWidth(startWidth, moveEv.clientX - startX, options.isRtl(), minW);
       emit({ resizing: { columnId: column.id, columnIndex: column.index, width: currentWidth } });
     };
-    const onUp = () => finish(true);
-    const onCancel = () => finish(false);
+    const onUp = (upEv: PointerEvent) => {
+      if (upEv.pointerId === pointerId) finish(true);
+    };
+    const onCancel = (cancelEv: PointerEvent) => {
+      if (cancelEv.pointerId === pointerId) finish(false);
+    };
     const onKey = (keyEv: KeyboardEvent) => {
       if (keyEv.key === "Escape") {
         keyEv.preventDefault();
@@ -131,7 +143,6 @@ export function createColumnEditController(
       }
     };
 
-    emit({ resizing: { columnId: column.id, columnIndex: column.index, width: currentWidth } });
     win.addEventListener("pointermove", onMove);
     win.addEventListener("pointerup", onUp);
     win.addEventListener("pointercancel", onCancel);
@@ -142,6 +153,7 @@ export function createColumnEditController(
       win.removeEventListener("pointercancel", onCancel);
       win.removeEventListener("keydown", onKey);
     };
+    emit({ resizing: { columnId: column.id, columnIndex: column.index, width: currentWidth } });
   };
 
   const startReorderPointer = (event: ColumnPointerDownLike, column: LeafColumn) => {
@@ -150,6 +162,8 @@ export function createColumnEditController(
     const siblingInfo = findReorderableSiblings(options.layout.columns, column.id);
     if (!siblingInfo || siblingInfo.siblings.length < 2) return;
     const win = root.ownerDocument.defaultView ?? window;
+    replaceActive();
+    const pointerId = event.pointerId;
     const startX = event.clientX;
     const startY = event.clientY;
     let started = false;
@@ -178,6 +192,7 @@ export function createColumnEditController(
     };
 
     const onMove = (moveEv: PointerEvent) => {
+      if (moveEv.pointerId !== pointerId) return;
       if (!started) {
         if (!exceedsThreshold(moveEv.clientX - startX, moveEv.clientY - startY)) return;
         started = true;
@@ -224,8 +239,12 @@ export function createColumnEditController(
       });
     };
 
-    const onUp = () => finish(true);
-    const onCancel = () => finish(false);
+    const onUp = (upEv: PointerEvent) => {
+      if (upEv.pointerId === pointerId) finish(true);
+    };
+    const onCancel = (cancelEv: PointerEvent) => {
+      if (cancelEv.pointerId === pointerId) finish(false);
+    };
     const onKey = (keyEv: KeyboardEvent) => {
       if (keyEv.key === "Escape") {
         keyEv.preventDefault();
@@ -251,7 +270,7 @@ export function createColumnEditController(
       options = next;
     },
     onPointerDown: (event) => {
-      if (event.button !== 0) return;
+      if (!event.isPrimary || event.button !== 0) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
       const resizeHandle = target.closest<HTMLElement>("[data-et-col-resize]");

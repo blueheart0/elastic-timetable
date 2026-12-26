@@ -326,6 +326,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     nextDayColumn,
     now,
     timeAdapter,
+    parseTime: parseTimeProp,
     nowIndicator = "row",
     activeItemId,
     virtualize = "auto",
@@ -373,7 +374,10 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     style,
   } = props;
 
-  const resolvedTimeAdapter = useMemo(() => resolveTimeAdapter(timeAdapter), [timeAdapter]);
+  const resolvedTimeAdapter = useMemo(() => {
+    const adapter = resolveTimeAdapter(timeAdapter);
+    return !timeAdapter?.parseTime && parseTimeProp ? { ...adapter, parseTime: parseTimeProp } : adapter;
+  }, [timeAdapter, parseTimeProp]);
   const { formatTime, formatTimeRange, parseTime } = resolvedTimeAdapter;
   const renderTime = useMemo(
     () => renderTimeProp ?? ((row: Row) => formatTime(row.start)),
@@ -651,6 +655,7 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     getCellDisabledReason,
     onRangeSelect,
     canSelectRange,
+    formatTimeRange,
   });
   const canResizeColumns = resizableColumns ?? onColumnResize !== undefined;
   const columnEdit = useColumnEdit({
@@ -737,32 +742,46 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
     ? clampPosition(focusPos ?? { row: Math.max(0, nowRow), column: 0, index: 0 }, shape)
     : null;
   const moveFocus = useRef(false);
+  const expandedFocusRow = useRef<number | null>(null);
 
-  const setHoverTarget = useCallback((next: HoveredItemTarget<T> | null) => {
+  const setHoverTarget = useCallback((next: HoveredItemTarget<T> | null, pinnedId?: string) => {
+    setHoveredItemId(next?.item.id ?? pinnedId ?? null);
     if (sameHoveredTarget(lastHoverRef.current, next)) return;
     lastHoverRef.current = next;
-    setHoveredItemId(next ? next.item.id : null);
     onItemHoverRef.current?.(next ? next.item : null, next ? next.placement : null);
   }, []);
 
   useEffect(() => {
-    if (hoveredItemId !== null && !itemById.has(hoveredItemId)) setHoverTarget(null);
-    if (focusedItemId !== null && !itemById.has(focusedItemId)) setFocusedItemId(null);
-  }, [itemById, hoveredItemId, focusedItemId, setHoverTarget]);
+    if (hoveredItemId !== null && !itemById.has(hoveredItemId) && !pinnedItemById.has(hoveredItemId)) {
+      setHoverTarget(null);
+    }
+    if (focusedItemId !== null && !itemById.has(focusedItemId) && !pinnedItemById.has(focusedItemId)) {
+      setFocusedItemId(null);
+    }
+  }, [itemById, pinnedItemById, hoveredItemId, focusedItemId, setHoverTarget]);
 
   const onPointerOver = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (event.pointerType === "touch") return;
-      setHoverTarget(resolveItemTarget(rootRef.current, event.target, layout, itemById, cardsByCell));
+      const pinned =
+        event.target instanceof Element ? event.target.closest<HTMLElement>(".et-pinned-card[data-pinned-item]") : null;
+      setHoverTarget(
+        resolveItemTarget(rootRef.current, event.target, layout, itemById, cardsByCell),
+        pinned?.dataset.pinnedItem,
+      );
     },
     [layout, itemById, cardsByCell, setHoverTarget],
   );
   const onPointerOut = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.pointerType === "touch" || lastHoverRef.current === null) return;
+      if (event.pointerType === "touch") return;
       const related = event.relatedTarget;
       if (related instanceof Node && rootRef.current?.contains(related)) {
-        if (resolveItemTarget(rootRef.current, related, layout, itemById, cardsByCell)) return;
+        if (
+          (related instanceof Element && related.closest(".et-pinned-card[data-pinned-item]")) ||
+          resolveItemTarget(rootRef.current, related, layout, itemById, cardsByCell)
+        )
+          return;
       }
       setHoverTarget(null);
     },
@@ -911,7 +930,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   const onFocus = useCallback((event: FocusEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     const card = target.closest<HTMLElement>(".et-card[data-item]");
-    setFocusedItemId(card?.dataset.item ?? null);
+    const pinned = target.closest<HTMLElement>(".et-pinned-card[data-pinned-item]");
+    setFocusedItemId(card?.dataset.item ?? pinned?.dataset.pinnedItem ?? null);
     const pos = parsePosition(target.closest<HTMLElement>("[data-et-pos]")?.dataset.etPos);
     if (pos) {
       setFocusPos((prev) =>
@@ -923,6 +943,18 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
   }, []);
 
   useLayoutEffect(() => {
+    const expandedRow = expandedFocusRow.current;
+    if (expandedRow !== null) {
+      expandedFocusRow.current = null;
+      const cellTarget = rootRef.current?.querySelector<HTMLElement>(
+        `[data-et-pos="${positionKey(expandedRow, 0, 0)}"]`,
+      );
+      const timeHeader = rootRef.current?.querySelector<HTMLElement>(
+        `.et-time[data-row="${expandedRow}"]:not(.et-time--collapsed)`,
+      );
+      if (!cellTarget && timeHeader) timeHeader.tabIndex = -1;
+      (cellTarget ?? timeHeader)?.focus();
+    }
     if (!moveFocus.current || !active) return;
     moveFocus.current = false;
     const targetKey = collapsed.byStartRow.has(active.row)
@@ -1155,6 +1187,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
               tabIndex={interactive ? (isActiveRow ? 0 : -1) : undefined}
               data-et-pos={interactive ? positionKey(row.index, 0, 0) : undefined}
               onClick={() => {
+                expandedFocusRow.current = row.index;
+                if (interactive) setFocusPos({ row: row.index, column: 0, index: 0 });
                 setExpandedKeys((prev) => {
                   const next = new Set(prev);
                   next.add(rangeKey);
@@ -1312,8 +1346,8 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
             }
           : undefined
       }
-      onFocus={interactive ? onFocus : undefined}
-      onBlur={interactive || anyEditable || onRangeSelect ? onBlur : undefined}
+      onFocus={interactive || hasPinnedTop ? onFocus : undefined}
+      onBlur={interactive || anyEditable || hasPinnedTop ? onBlur : undefined}
       onPointerOver={onPointerOver}
       onPointerOut={onPointerOut}
       onPointerLeave={onPointerLeave}
@@ -1913,36 +1947,19 @@ export function ElasticTimetable<T extends TimetableItem, P extends PinnedTopIte
       {virtual && <div ref={probeRef} className="et-probe" aria-hidden="true" />}
     </div>
   );
-  const lastLiveRef = useRef<{ source: "body" | "pinned" | "col"; body: string; pinned: string; col: string }>({
-    source: "body",
-    body: "",
-    pinned: "",
-    col: "",
-  });
-  if (columnEdit.liveText !== lastLiveRef.current.col) {
-    lastLiveRef.current = { source: "col", body: edit.liveText, pinned: pinnedEdit.liveText, col: columnEdit.liveText };
-  } else if (pinnedEdit.liveText !== lastLiveRef.current.pinned) {
-    lastLiveRef.current = {
-      source: "pinned",
-      body: edit.liveText,
-      pinned: pinnedEdit.liveText,
-      col: columnEdit.liveText,
-    };
-  } else if (edit.liveText !== lastLiveRef.current.body) {
-    lastLiveRef.current = {
-      source: "body",
-      body: edit.liveText,
-      pinned: pinnedEdit.liveText,
-      col: columnEdit.liveText,
-    };
-  }
-  const activeLiveText =
-    lastLiveRef.current.source === "col"
-      ? columnEdit.liveText
-      : lastLiveRef.current.source === "pinned"
-        ? pinnedEdit.liveText
-        : edit.liveText;
-  if (!anyEditable) return grid;
+  const liveTexts = {
+    body: edit.liveText,
+    pinned: pinnedEdit.liveText,
+    col: columnEdit.liveText,
+    range: rangeSelect.liveText,
+  };
+  const lastLiveRef = useRef({ source: "body" as keyof typeof liveTexts, texts: liveTexts });
+  const changedSource = (["range", "col", "pinned", "body"] as const).find(
+    (source) => liveTexts[source] !== lastLiveRef.current.texts[source],
+  );
+  if (changedSource) lastLiveRef.current = { source: changedSource, texts: liveTexts };
+  const activeLiveText = liveTexts[lastLiveRef.current.source];
+  if (!anyEditable && !onRangeSelect) return grid;
   return (
     <>
       {grid}
@@ -2217,6 +2234,8 @@ const BodyRow = memo(function BodyRow<T extends TimetableItem>(props: BodyRowPro
                   )}
                   <span className="et-sr-only">
                     {timeRange(item, timeAdapter.formatTimeRange, timeAdapter.parseTime)}{" "}
+                    {placement.bufferBefore !== undefined && `${placement.bufferBefore} minutes of buffer before. `}
+                    {placement.bufferAfter !== undefined && `${placement.bufferAfter} minutes of buffer after. `}
                   </span>
                   {renderItem({ item, placement })}
                   {placement.bufferAfter !== undefined && (

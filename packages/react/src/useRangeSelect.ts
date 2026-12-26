@@ -22,11 +22,16 @@ export interface RangeSelectOptions {
   readonly getCellDisabledReason?: ((cell: CellInfo, column: LeafColumn) => string | undefined) | undefined;
   readonly onRangeSelect: ((event: RangeSelectEvent) => void) | undefined;
   readonly canSelectRange: ((event: RangeSelectEvent) => DropResult) | undefined;
+  readonly formatTimeRange: (start: number, end: number) => string;
 }
 
 export function useRangeSelect(options: RangeSelectOptions) {
   const controllerRef = useRef<ReturnType<typeof createRangeSelectController> | null>(null);
   const [session, setSession] = useState<RangeSelectSession | null>(null);
+  const [liveText, setLiveText] = useState("");
+  const previousSession = useRef<RangeSelectSession | null>(null);
+  const formatTimeRange = useRef(options.formatTimeRange);
+  formatTimeRange.current = options.formatTimeRange;
 
   const domOptions: DomRangeSelectOptions = {
     layout: options.layout,
@@ -34,13 +39,29 @@ export function useRangeSelect(options: RangeSelectOptions) {
     getCorner: () => options.cornerRef.current,
     isCellDisabled: options.isCellDisabled,
     getCellDisabledReason: options.getCellDisabledReason,
-    onRangeSelect: options.onRangeSelect,
+    onRangeSelect: options.onRangeSelect
+      ? (event) => {
+          setLiveText(`Range selected for ${options.formatTimeRange(event.start, event.end)}.`);
+          options.onRangeSelect?.(event);
+        }
+      : undefined,
     canSelectRange: options.canSelectRange,
   };
 
   if (!controllerRef.current) {
     controllerRef.current = createRangeSelectController(domOptions, (next) => {
+      const prev = previousSession.current;
+      previousSession.current = next;
       setSession(next);
+      if (next) {
+        if (next.outside) setLiveText("Range selection is outside the timetable.");
+        else if (!next.allowed)
+          setLiveText(next.reason ? `Range selection unavailable. ${next.reason}` : "Range selection unavailable.");
+        else {
+          const range = formatTimeRange.current(next.start, next.end);
+          setLiveText(prev ? `Range updated to ${range}.` : `Range selection started for ${range}.`);
+        }
+      } else if (prev?.allowed && !prev.outside) setLiveText("Range selection cancelled.");
     });
   } else {
     controllerRef.current.updateOptions(domOptions);
@@ -63,6 +84,7 @@ export function useRangeSelect(options: RangeSelectOptions) {
 
   return {
     session,
+    liveText,
     onPointerDown,
     onKeyDown,
     onKeyUp,

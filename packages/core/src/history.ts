@@ -57,7 +57,7 @@ export function createScheduleHistory<S>(
 
   const listeners = new Set<(snapshot: ScheduleHistorySnapshot<S>) => void>();
   let revision: Revision<S> = { present: { value: clone(initial), label: undefined }, past: [], future: [] };
-  let transaction: { pushed: boolean } | undefined;
+  let transaction: { pushed: boolean; resetTo?: Revision<S> } | undefined;
 
   const getSnapshot = (): ScheduleHistorySnapshot<S> => {
     const { present, past, future } = revision;
@@ -124,22 +124,33 @@ export function createScheduleHistory<S>(
     batch(fn, label) {
       const before = revision;
       const parent = transaction;
-      const current = { pushed: false };
+      const current: NonNullable<typeof transaction> = { pushed: false };
       transaction = current;
 
       let result: ReturnType<typeof fn>;
       try {
         result = fn();
         if (revision !== before) {
-          if (isEqual(before.present.value, revision.present.value)) {
+          const baseline = current.resetTo ?? before;
+          if (!current.resetTo && isEqual(before.present.value, revision.present.value)) {
             revision = before;
           } else {
             const present = { value: revision.present.value, label: label ?? revision.present.label };
             if (current.pushed) {
-              revision = { present, past: appendPast(before), future: [] };
-              if (parent) parent.pushed = true;
+              const past =
+                current.resetTo && isEqual(baseline.present.value, present.value)
+                  ? baseline.past
+                  : appendPast(baseline);
+              revision = { present, past, future: [] };
             } else if (present.label !== revision.present.label) {
               revision = { present, past: revision.past, future: revision.future };
+            }
+            if (parent) {
+              if (current.resetTo) {
+                parent.resetTo = current.resetTo;
+                parent.pushed = false;
+              }
+              parent.pushed ||= current.pushed;
             }
           }
         }
@@ -159,8 +170,11 @@ export function createScheduleHistory<S>(
     reset(initial, label) {
       const { present: previous, past, future } = revision;
       const present = { value: clone(initial), label };
+      if (transaction) transaction.pushed = false;
       if (past.length || future.length || !Object.is(previous.value, present.value) || previous.label !== label) {
-        commit({ present, past: [], future: [] });
+        const resetTo = { present, past: [], future: [] };
+        if (transaction) transaction.resetTo = resetTo;
+        commit(resetTo);
       } else if (!transaction) {
         notify();
       }

@@ -3,9 +3,9 @@
  */
 import type { DragTarget, InputVia, ItemChangeEvent } from "./drag.js";
 import { itemSpan, moveSpan, toItemTimes } from "./edit.js";
-import { normalizeItemMinutes } from "./layout.js";
-import { toMinutes } from "./time.js";
-import type { CardPlacement, TimeInput, TimetableItem, TimetableLayout } from "./types.js";
+import { carryOverInterval } from "./layout.js";
+import { normalizeTimeInterval, toMinutes } from "./time.js";
+import type { CardPlacement, NextDayColumnOption, TimeInput, TimetableItem, TimetableLayout } from "./types.js";
 
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -19,6 +19,7 @@ export interface OverlapCandidate {
 export interface FindOverlappingOptions {
   readonly excludeIds?: ReadonlySet<string> | readonly string[] | undefined;
   readonly includeSelf?: boolean | undefined;
+  readonly nextDayColumn?: NextDayColumnOption | undefined;
   readonly axisStart?: TimeInput | undefined;
   readonly axisEnd?: TimeInput | undefined;
   readonly parseTime?: ((input: TimeInput) => number) | undefined;
@@ -50,22 +51,23 @@ export function findOverlappingItems<T extends TimetableItem>(
     if (axisEnd < axisStart && typeof options.axisEnd !== "number") axisEnd += MINUTES_PER_DAY;
   }
 
-  const normalize = (start: TimeInput, end: TimeInput): [number, number] => {
-    if (hasAxis) {
-      return normalizeItemMinutes({ id: "", column: candidate.column, start, end }, axisStart, axisEnd, parseTime);
-    }
-    const s = parseTime(start);
-    let e = parseTime(end);
-    if (e < s) e += MINUTES_PER_DAY;
-    return [s, e];
-  };
+  const normalize = (start: TimeInput, end: TimeInput): [number, number] =>
+    normalizeTimeInterval(start, end, axisStart, axisEnd, parseTime);
+  const nextDayOf = options?.nextDayColumn;
 
   const [cs, ce] = normalize(candidate.start, candidate.end);
   const result: T[] = [];
   for (const item of items) {
-    if (item.column !== candidate.column || exclude.has(item.id)) continue;
+    if (exclude.has(item.id)) continue;
+    const sameColumn = item.column === candidate.column;
+    const carriesHere = nextDayOf && nextDayOf(item.column) === candidate.column;
+    if (!sameColumn && !carriesHere) continue;
+
     const [s, e] = normalize(item.start, item.end);
-    if (spansOverlap(cs, ce, s, e)) result.push(item);
+    const carried = carriesHere ? carryOverInterval(s, e, axisStart) : null;
+    if ((sameColumn && spansOverlap(cs, ce, s, e)) || (carried && spansOverlap(cs, ce, ...carried))) {
+      result.push(item);
+    }
   }
   return result;
 }
@@ -312,7 +314,9 @@ export function buildBatchMove<T extends TimetableItem>(
     const clampedCol = Math.min(colCount - 1, Math.max(0, destCol));
     const span = itemSpan(layout, member.item, parseTime);
     const previous = toItemTimes(span);
-    const colId = layout.columns[clampedCol]?.id ?? span.column;
+    const dest = layout.columns[clampedCol];
+    if (destCol !== member.placement.columnIndex && dest?.isCollapsedGroup) return null;
+    const colId = clampedCol === member.placement.columnIndex ? span.column : (dest?.id ?? span.column);
     const next = moveSpan(layout, span, clampedRow - member.placement.row, colId);
     const change: ItemChangeEvent<T> = {
       ...toItemTimes(next),

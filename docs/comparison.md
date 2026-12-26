@@ -36,7 +36,7 @@ Most calendar libraries keep a fixed time axis and split concurrent events into 
 
 - **React 19 (`^19.0.0`):** `@blueheart0/elastic-timetable-react` — regular `ref` prop on generic `<ElasticTimetable<T>>` and two-argument `useDeferredValue`.
 - **Vue 3.5+ (`^3.5.0`):** `@blueheart0/elastic-timetable-vue` — Composition API with typed scoped slots.
-- **Svelte 5 (`^5.0.0`):** `@blueheart0/elastic-timetable-svelte` — Runes (`$props`, `$state.raw`) and Snippets.
+- **Svelte 5 (`^5.20.0`):** `@blueheart0/elastic-timetable-svelte` — Runes (`$props`, `$state.raw`) and Snippets.
 - **Web Components:** `@blueheart0/elastic-timetable-wc` — framework-agnostic Light DOM `<elastic-timetable>` custom element.
 
 See the [framework guide](./frameworks.md) for install commands and side-by-side examples. On React 18, Angular, Solid, or plain DOM/Canvas, use [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) directly (`computeLayout`, `./dom`, `./styles.css`). See [Using the core directly](./api.md#using-the-core-directly).

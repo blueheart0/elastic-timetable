@@ -6,6 +6,8 @@
 
 A **React 19 · Vue 3.5+ · Svelte 5** timetable for booking screens where many short appointments land on the same rooms at the same time. Rows use a fixed time step; when several bookings fall into one row, that row grows in every column and cards stack in order instead of squeezing side by side or overlapping.
 
+**v0.8.1** — Fixes for collapsed groups, availability search, export safety, and accessibility; Svelte now requires `^5.20.0` ([changelog](./CHANGELOG.md)).
+
 **v0.8.0** — Buffer before/after padding, groupId-linked highlighting, collapsible column groups, responsive snap/compact presets, `findAvailableSlots`, ICS/CSV export.
 
 **[Website and React demo](https://blueheart0.github.io/elastic-timetable/)** ·

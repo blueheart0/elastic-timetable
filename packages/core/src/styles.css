@@ -297,11 +297,18 @@
   border-inline-end: 1.5px solid currentColor;
   border-block-end: 1.5px solid currentColor;
   transform: rotate(-45deg);
-  transition: transform var(--_et-motion-fast) var(--_et-motion-easing);
+}
+
+.et-header-collapse-btn:dir(rtl)::before {
+  transform: rotate(45deg);
 }
 
 .et-header-collapse-btn[aria-expanded="true"]::before {
   transform: rotate(45deg);
+}
+
+.et-header-collapse-btn:dir(rtl)[aria-expanded="true"]::before {
+  transform: rotate(-45deg);
 }
 
 .et-header-collapse-count {
@@ -1266,6 +1273,13 @@ button.et-card {
   z-index: 2;
 }
 
+@media (pointer: coarse) {
+  .et-col-resize-handle {
+    width: max(var(--_et-handle-size), min(var(--_et-handle-touch-size), 25%));
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
 .et-col-resize-handle::after {
   content: "";
   position: absolute;
@@ -1312,6 +1326,10 @@ button.et-card {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .et-header-collapse-btn::before {
+    transition: transform var(--_et-motion-fast) var(--_et-motion-easing);
+  }
+
   .et-card {
     transition:
       background-color var(--_et-motion-duration) var(--_et-motion-easing),
@@ -1447,8 +1465,7 @@ button.et-card {
 
   /* Keep touch targets usable at the tighter mobile spacing. */
   .et.et--compact-mobile .et-header-collapse-btn,
-  .et.et--compact-mobile .et-collapsed-toggle,
-  .et.et--compact-mobile .et-col-resize-handle {
+  .et.et--compact-mobile .et-collapsed-toggle {
     min-width: 1.75rem;
     min-height: 1.75rem;
   }

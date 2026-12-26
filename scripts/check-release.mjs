@@ -52,6 +52,11 @@ if (release) {
   if (tags) errors.push(`tag ${tag} already exists: bump the version first`);
 }
 
+if (errors.length) {
+  for (const error of errors) console.error(`✗ ${error}`);
+  process.exit(1);
+}
+
 if (notesFile) {
   const changelog = read("CHANGELOG.md");
   const start = changelog.search(heading);
@@ -62,8 +67,4 @@ if (notesFile) {
   }
 }
 
-if (errors.length) {
-  for (const error of errors) console.error(`✗ ${error}`);
-  process.exit(1);
-}
 console.log(`Release check passed for ${version} (5 packages)${release ? " (ready to publish)" : ""}`);

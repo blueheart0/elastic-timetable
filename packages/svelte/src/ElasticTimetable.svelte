@@ -18,6 +18,7 @@
     type HeaderCell,
     type ItemChangeEvent,
     type PinnedTopItem,
+    type RangeSelectEvent,
     resolveBackgroundRanges,
     resolveMessages,
     resolveTimeAdapter,
@@ -127,6 +128,7 @@
     nextDayColumn,
     now,
     timeAdapter,
+    parseTime,
     nowIndicator = "row",
     activeItemId,
     virtualize = "auto",
@@ -208,7 +210,10 @@
   let moveFocus = false;
   let prevCollapseEnabled = false;
 
-  const resolvedTimeAdapter = $derived(resolveTimeAdapter(timeAdapter));
+  const resolvedTimeAdapter = $derived.by(() => {
+    const adapter = resolveTimeAdapter(timeAdapter);
+    return !timeAdapter?.parseTime && parseTime ? { ...adapter, parseTime } : adapter;
+  });
   const resolvedMessages = $derived(resolveMessages(messages));
   const effectiveTimeColumnLabel = $derived(timeColumnLabel ?? resolvedMessages.timeColumnLabel);
   const effectivePinnedTopLabel = $derived(pinnedTopLabel ?? resolvedMessages.pinnedTopLabel);
@@ -298,8 +303,21 @@
     return activeGroupId !== undefined && item !== undefined && item.id !== effectiveActiveItemId && getGroupId(item) === activeGroupId;
   }
 
+  const safeColumnWidth = (value: number | string | undefined) =>
+    typeof value === "string" && /[;{}]/.test(value) ? undefined : value;
+  const styleColumns = $derived(
+    layout.columns.map(({ width, minWidth, ...column }) => {
+      const safeWidth = safeColumnWidth(width);
+      const safeMinWidth = safeColumnWidth(minWidth);
+      return {
+        ...column,
+        ...(safeWidth === undefined ? {} : { width: safeWidth }),
+        ...(safeMinWidth === undefined ? {} : { minWidth: safeMinWidth }),
+      };
+    }),
+  );
   const hasCustomColumnWidths = $derived(
-    layout.columns.some((c) => c.width !== undefined || c.minWidth !== undefined),
+    styleColumns.some((column) => column.width !== undefined || column.minWidth !== undefined),
   );
   const isVirtual = $derived(shouldVirtualize(virtualize, layout.rows.length, layout.columns.length, virtualizeThreshold));
 
@@ -330,17 +348,20 @@
     if (result.changed) onSelectionChange(result.selectedIds, result.event);
   }
 
-  function setHoverTarget(next: HoveredItemTarget<TimetableItem> | null) {
+  function setHoverTarget(next: HoveredItemTarget<TimetableItem> | null, pinnedId?: string) {
+    hoveredItemId = next?.item.id ?? pinnedId ?? null;
     if (sameHoveredTarget(lastHover, next)) return;
     lastHover = next;
-    hoveredItemId = next ? next.item.id : null;
     onItemHover?.(next ? next.item : null, next ? next.placement : null);
   }
 
   $effect(() => {
-    const map = itemById;
-    if (hoveredItemId !== null && !map.has(hoveredItemId)) setHoverTarget(null);
-    if (focusedItemId !== null && !map.has(focusedItemId)) focusedItemId = null;
+    if (hoveredItemId !== null && !itemById.has(hoveredItemId) && !pinnedItemById.has(hoveredItemId)) {
+      setHoverTarget(null);
+    }
+    if (focusedItemId !== null && !itemById.has(focusedItemId) && !pinnedItemById.has(focusedItemId)) {
+      focusedItemId = null;
+    }
   });
 
   const guardedCanDrop = (event: ItemChangeEvent<TimetableItem>): DropResult =>
@@ -411,12 +432,26 @@
     getCorner: () => cornerEl,
     isCellDisabled: effectiveIsCellDisabled,
     getCellDisabledReason,
-    onRangeSelect,
+    onRangeSelect: onRangeSelect
+      ? (event: RangeSelectEvent) => {
+          liveText = `Range selected for ${resolvedTimeAdapter.formatTimeRange(event.start, event.end)}.`;
+          onRangeSelect?.(event);
+        }
+      : undefined,
     canSelectRange,
   });
 
   const rangeController = createRangeSelectController(buildRangeOptions(), (next) => {
+    const prev = rangeSession;
     rangeSession = next;
+    if (next) {
+      if (next.outside) liveText = "Range selection is outside the timetable.";
+      else if (!next.allowed) liveText = next.reason ? `Range selection unavailable. ${next.reason}` : "Range selection unavailable.";
+      else {
+        const range = resolvedTimeAdapter.formatTimeRange(next.start, next.end);
+        liveText = prev ? `Range updated to ${range}.` : `Range selection started for ${range}.`;
+      }
+    } else if (prev?.allowed && !prev.outside) liveText = "Range selection cancelled.";
   });
 
   let columnEditSnap = $state.raw<ColumnEditSnapshot>({ resizing: null, reordering: null, liveText: "" });
@@ -607,7 +642,7 @@
     const widthOverrides = columnEditSnap.resizing
       ? new Map([[columnEditSnap.resizing.columnId, columnEditSnap.resizing.width]])
       : undefined;
-    const colStyles = buildGridColumnStyles(layout.columns, hasCustomColumnWidths, widthOverrides);
+    const colStyles = buildGridColumnStyles(styleColumns, hasCustomColumnWidths, widthOverrides);
     const nonVirtualTracks =
       collapsed.hiddenRows.size > 0
         ? bodyRowTracks(layout.rows, 0, layout.rows.length, undefined, collapsed.hiddenRows)
@@ -673,7 +708,14 @@
     const next = new Set(expandedKeys);
     next.add(rangeKey);
     expandedKeys = next;
+    if (interactive) focusPos = { row: summary.rowStart, column: 0, index: 0 };
     onCollapsedRangeToggle?.(summary, true);
+    void tick().then(() => {
+      const cellTarget = rootEl?.querySelector<HTMLElement>(`[data-et-pos="${positionKey(summary.rowStart, 0, 0)}"]`);
+      const timeHeader = rootEl?.querySelector<HTMLElement>(`.et-time[data-row="${summary.rowStart}"]:not(.et-time--collapsed)`);
+      if (!cellTarget && timeHeader) timeHeader.tabIndex = -1;
+      (cellTarget ?? timeHeader)?.focus();
+    });
   }
 
   function buildRowCells(rowIndex: number, row: (typeof layout.rows)[number], isNow: boolean) {
@@ -968,7 +1010,8 @@
   function handleFocusin(event: FocusEvent) {
     const target = event.target instanceof Element ? event.target : null;
     const card = target?.closest<HTMLElement>(".et-card[data-item]");
-    focusedItemId = card?.dataset.item ?? null;
+    const pinned = target?.closest<HTMLElement>(".et-pinned-card[data-pinned-item]");
+    focusedItemId = card?.dataset.item ?? pinned?.dataset.pinnedItem ?? null;
     const posEl = target?.closest<HTMLElement>("[data-et-pos]") ?? null;
     const pos = parsePosition(posEl?.dataset.etPos);
     if (!pos) return;
@@ -989,14 +1032,19 @@
 
   function handlePointerover(event: PointerEvent) {
     if (event.pointerType === "touch") return;
-    setHoverTarget(resolveItemTarget(rootEl, event.target, layout, itemById, indexed.cardsByCell));
+    const pinned =
+      event.target instanceof Element ? event.target.closest<HTMLElement>(".et-pinned-card[data-pinned-item]") : null;
+    setHoverTarget(resolveItemTarget(rootEl, event.target, layout, itemById, indexed.cardsByCell), pinned?.dataset.pinnedItem);
   }
 
   function handlePointerout(event: PointerEvent) {
-    if (event.pointerType === "touch" || lastHover === null) return;
+    if (event.pointerType === "touch") return;
     const related = event.relatedTarget;
     if (rootEl && related instanceof Node && rootEl.contains(related)) {
-      if (resolveItemTarget(rootEl, related, layout, itemById, indexed.cardsByCell)) return;
+      if (
+        (related instanceof Element && related.closest(".et-pinned-card[data-pinned-item]")) ||
+        resolveItemTarget(rootEl, related, layout, itemById, indexed.cardsByCell)
+      ) return;
     }
     setHoverTarget(null);
   }
@@ -1255,8 +1303,8 @@
   onclick={onSelectionChange ? handleRootClick : undefined}
   onkeydown={interactive || pinnedEditable || columnEditable ? handleKeydown : undefined}
   onkeyup={anyEditable || onRangeSelect ? handleKeyup : undefined}
-  onfocusin={interactive ? handleFocusin : undefined}
-  onfocusout={interactive || anyEditable || onRangeSelect ? handleFocusout : undefined}
+  onfocusin={interactive || hasPinnedTop ? handleFocusin : undefined}
+  onfocusout={interactive || anyEditable || hasPinnedTop ? handleFocusout : undefined}
   onpointerover={handlePointerover}
   onpointerout={handlePointerout}
   onpointerleave={handlePointerleave}
@@ -1685,7 +1733,11 @@
                             {#if card.placement.bufferBefore !== undefined}
                               <span class="et-card-buffer et-card-buffer--before" aria-hidden="true">-{card.placement.bufferBefore}m</span>
                             {/if}
-                            <span class="et-sr-only">{timeRange(card.item, resolvedTimeAdapter.formatTimeRange, resolvedTimeAdapter.parseTime)} </span>
+                            <span class="et-sr-only">
+                              {timeRange(card.item, resolvedTimeAdapter.formatTimeRange, resolvedTimeAdapter.parseTime)}
+                              {card.placement.bufferBefore !== undefined ? ` ${card.placement.bufferBefore} minutes of buffer before.` : ""}
+                              {card.placement.bufferAfter !== undefined ? ` ${card.placement.bufferAfter} minutes of buffer after.` : ""}
+                            </span>
                             {#if itemSnippet}
                               {@render itemSnippet({ item: card.item, placement: card.placement })}
                             {:else}
@@ -1909,7 +1961,7 @@
   {/if}
 </div>
 
-{#if anyEditable}
+{#if anyEditable || onRangeSelect}
   <div class="et-sr-only">
     <div role="status" aria-live="polite" aria-atomic="true">{liveText}</div>
     {#if editable || pinnedEditable}

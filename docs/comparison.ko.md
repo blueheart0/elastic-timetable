@@ -36,7 +36,7 @@
 
 - **React 19 (`^19.0.0`):** `@blueheart0/elastic-timetable-react` — 제네릭 일반 `ref` prop과 2인자 `useDeferredValue` 사용.
 - **Vue 3.5+ (`^3.5.0`):** `@blueheart0/elastic-timetable-vue` — Composition API 및 scoped slots 지원.
-- **Svelte 5 (`^5.0.0`):** `@blueheart0/elastic-timetable-svelte` — Runes(`$props`, `$state.raw`) 및 Snippets 지원.
+- **Svelte 5 (`^5.20.0`):** `@blueheart0/elastic-timetable-svelte` — Runes(`$props`, `$state.raw`) 및 Snippets 지원.
 - **Web Components:** `@blueheart0/elastic-timetable-wc` — 프레임워크 무관 Light DOM `<elastic-timetable>` 커스텀 엘리먼트.
 
 설치 방법과 프레임워크별 예제는 [프레임워크 가이드](./frameworks.ko.md)를 참고하세요. React 18, Angular, Solid 또는 순수 DOM/Canvas 환경에서는 프레임워크 의존성이 없는 [`@blueheart0/elastic-timetable`](https://www.npmjs.com/package/@blueheart0/elastic-timetable) (`computeLayout`, `./dom`, `./styles.css`)을 직접 사용할 수 있습니다([코어 직접 쓰기](./api.ko.md#코어-직접-쓰기)).

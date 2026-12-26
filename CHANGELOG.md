@@ -12,15 +12,40 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-26
+
+### Changed
+
+- `@blueheart0/elastic-timetable-svelte` now requires Svelte `^5.20.0` (it uses `$props.id()`).
+- `exportToCsv` sanitizes spreadsheet formulas in strings by default (`sanitizeFormulas`, default `true`); negative numbers are preserved.
+
+### Added
+
+- Export options: `sanitizeFormulas` (CSV), `axisStart` / `axisEnd` (overnight normalization), and `getUid` (ICS).
+- `nextDayColumn` for overnight carry-over in `findAvailableSlots` and `findOverlappingItems`.
+- Web Component: the five pinned-top APIs (`pinnedTopItemClassName`, `getPinnedTopItemText`, `onPinnedTopItemClick`, `onPinnedTopItemDoubleClick`, `onPinnedTopCellClick`) and the `et-pinned-top-item-click`, `et-pinned-top-item-double-click`, and `et-pinned-top-cell-click` events.
+- `packages/wc/README.ko.md`.
+
+### Fixed
+
+- **Collapsed groups:** vertical moves keep the child column; drops and range selection into the collapsed summary column are refused; drop guards receive `collapsedGroupIds`; child pinned-top items and blocked ranges are preserved; `collapsedGroupIds` entries for groups without `collapsible: true` are ignored.
+- **Editing and layout:** an active edit is re-validated when the layout changes; `maxBarLanes: 0` keeps occupied rows out of collapsed empty ranges; non-finite layout options and more than 100,000 rows throw `RangeError`; fixed a duplicate `pointerdown` listener leak in column editing; column widths are sanitized before they reach CSS; fixed history `reset` inside `batch`; 24-hour item moves keep their duration.
+- **Availability:** `findAvailableSlots` and `findOverlappingItems` account for overnight carry-over and count concurrent (not cumulative) overlaps with a sweep line; overnight blocked ranges are handled the same way as background ranges.
+- **Export:** zero-duration items export as `duration=0` (CSV) and without `DTEND` (ICS); ICS output strips control characters and folds lines at 75 UTF-8 octets (RFC 5545).
+- **Adapters:** the Web Component recovers from an exception during the first render and matches the others for `getItemText` display and the `.et-bar--group-linked` class; React, Vue, and Svelte honor the `parseTime` prop; Svelte sanitizes CSS widths.
+- **Accessibility (all four adapters):** focus is restored after expanding a collapsed range, range selection is announced in a live region, buffers are described to screen readers, and pinned-top cards take part in `groupId` highlighting.
+- **CSS:** the collapse chevron mirrors in RTL, its rotation respects `prefers-reduced-motion`, and column resize handles are larger on coarse pointers.
+- **Tooling and CI:** `check:packages` verifies `README.ko.md`; `check-release --notes` stops when checks fail; CI and Release smoke-test `./export.js` in plain Node ESM; the Release workflow also runs `test:coverage`, `test:bdd`, and the Astryx theme sync check.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
 
 - Prep & cleanup buffers (`TimetableItem.bufferBefore`, `TimetableItem.bufferAfter`) rendered as visual buffer indicators (`.et-buffer--before`, `.et-buffer--after`) across React, Vue, Svelte, and Web Component.
 - Linked booking highlights (`TimetableItem.groupId`, `PinnedTopItem.groupId`): hovering or activating an item highlights all sibling bookings sharing the same `groupId` (`data-group-linked`, `.et-card--group-linked`, `.et-bar--group-linked`) across columns, rows, and pinned-top cards.
-- Collapsible column groups (`ColumnDef.collapsible`, `collapsedGroupIds`, `defaultCollapsedGroupIds`, `onCollapsedGroupIdsChange`, WC `collapsed-group-ids` / `default-collapsed-group-ids` attributes and `et-collapsed-group-ids-change` event) with accessible `.et-group-toggle` buttons (`aria-expanded`) and localized i18n labels.
+- Collapsible column groups (`ColumnDef.collapsible`, `collapsedGroupIds`, `defaultCollapsedGroupIds`, `onCollapsedGroupIdsChange`, WC `collapsed-group-ids` / `default-collapsed-group-ids` attributes and `et-collapsed-group-ids-change` event) with accessible `.et-header-collapse-btn` buttons (`aria-expanded`) and localized i18n labels.
 - Mobile responsive display presets (`responsive?: "none" | "snap" | "compact"`, `.et--snap-columns`, `.et--compact-mobile`) with horizontal column scroll-snap and tighter spacing / larger touch targets on narrow viewports.
-- Availability search utility `findAvailableSlots` (with `FindAvailableSlotsOptions`, `AvailableSlot`, `AvailableSlotSearchOptions`) exported from core and all four framework adapters.
+- Availability search utility `findAvailableSlots` (with `FindAvailableSlotsOptions`, `AvailableSlot`) exported from core and all four framework adapters.
 - Zero-dependency calendar export subpath `@blueheart0/elastic-timetable/export` providing `exportToIcs` (RFC 5545 iCalendar) and `exportToCsv` (RFC 4180 CSV).
 - SSR integration guides for Next.js App Router, Nuxt 3, SvelteKit, Astro, and Web Components (`docs/frameworks.{md,ko.md}`), Storybook `Docs/Accessibility` (`Accessibility.mdx`), and `BookingFeatures` stories.
 
@@ -206,7 +231,8 @@ First public release.
   by CSS Grid, with the scrollbar corrected from measured row heights.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
-[Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[Unreleased]: https://github.com/blueheart0/elastic-timetable/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/blueheart0/elastic-timetable/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.8.0
 [0.7.2]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.2
 [0.7.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.1

@@ -11,7 +11,7 @@
 1. **Sync versions:** Set the same `version` in `packages/core`, `packages/react`, `packages/vue`, `packages/svelte`, and `packages/wc` `package.json` files. While on `0.x`, breaking changes bump the minor version (`0.3.0` → `0.4.0`) and other changes bump patch. Pre-releases such as `0.4.0-beta.1` publish to the `next` dist-tag.
 2. **Update changelogs:** Move `[Unreleased]` items in both [`CHANGELOG.md`](../CHANGELOG.md) and [`CHANGELOG.ko.md`](../CHANGELOG.ko.md) into `## [x.y.z] - YYYY-MM-DD` and add the comparison link at the bottom.
 3. **Check and merge PR:** Run `pnpm check:release`, open a PR, and squash-merge into `main` once CI passes.
-4. **Dry run:** Run Actions → **Release** → **Run workflow** on `main` with `publish` off. This executes lint, typecheck, tests, build, `pnpm check:packages`, `npm whoami`, and `pnpm publish --dry-run`.
+4. **Dry run:** Run Actions → **Release** → **Run workflow** on `main` with `publish` off. This executes lint, typecheck, `pnpm test:coverage`, `pnpm test:bdd`, the Astryx theme sync check (`node scripts/build-astryx-themes.mjs --check`), build, a plain Node ESM `import` check of the `dist` entry points including `./export.js`, `pnpm check:packages`, `npm whoami`, and `pnpm publish --dry-run`.
 5. **Publish:** Re-run with `publish` on. After the same checks, all five packages publish with [provenance](https://docs.npmjs.com/generating-provenance-statements), tag `vx.y.z` is pushed, and a GitHub Release is created from `CHANGELOG.md`.
 
 If publishing fails halfway through (for example core succeeded and a wrapper failed), fix the issue and re-run the workflow. `pnpm publish` skips versions already on npm, and the tag and GitHub Release are created only after all five packages succeed.

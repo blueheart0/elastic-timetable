@@ -12,7 +12,7 @@
 npm install @blueheart0/elastic-timetable-svelte
 ```
 
-Svelte `^5.0.0`, ESM 전용이며 TypeScript 타입 선언을 포함합니다. 배포되는 `.svelte` 파일은 순수 JS `<script>`로 변환되어 TS 전처리기가 없는 앱에서도 그대로 동작합니다.
+Svelte `^5.20.0`, ESM 전용이며 TypeScript 타입 선언을 포함합니다. 배포되는 `.svelte` 파일은 순수 JS `<script>`로 변환되어 TS 전처리기가 없는 앱에서도 그대로 동작합니다.
 
 ## 기본 사용법
 

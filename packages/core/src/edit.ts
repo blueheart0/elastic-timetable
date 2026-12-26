@@ -109,7 +109,7 @@ export function toItemTimes(span: ItemSpan): ItemTimes {
   return {
     column: span.column,
     start,
-    end: e <= MINUTES_PER_DAY ? e : e - MINUTES_PER_DAY,
+    end: e > MINUTES_PER_DAY && span.end - span.start < MINUTES_PER_DAY ? e - MINUTES_PER_DAY : e,
     startOnAxis: span.start,
     endOnAxis: span.end,
   };

@@ -11,15 +11,40 @@
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-26
+
+### Changed
+
+- `@blueheart0/elastic-timetable-svelte`는 이제 Svelte `^5.20.0`이 필요합니다(`$props.id()` 사용).
+- `exportToCsv`는 기본적으로 문자열의 스프레드시트 수식을 무력화합니다(`sanitizeFormulas`, 기본값 `true`). 음수 숫자는 그대로 유지합니다.
+
+### Added
+
+- 내보내기 옵션 `sanitizeFormulas`(CSV), `axisStart` / `axisEnd`(자정을 넘는 시간 보정), `getUid`(ICS).
+- `findAvailableSlots`와 `findOverlappingItems`의 밤샘 이월을 지정하는 `nextDayColumn`.
+- Web Component: 상단 고정 API 다섯 가지(`pinnedTopItemClassName`, `getPinnedTopItemText`, `onPinnedTopItemClick`, `onPinnedTopItemDoubleClick`, `onPinnedTopCellClick`)와 `et-pinned-top-item-click`, `et-pinned-top-item-double-click`, `et-pinned-top-cell-click` 이벤트.
+- `packages/wc/README.ko.md`.
+
+### Fixed
+
+- **접힌 그룹:** 세로 이동 시 자식 열을 유지하고, 접힌 요약 열로의 드롭과 범위 선택을 거부합니다. 드롭 가드에 `collapsedGroupIds`를 전달하고, 자식 열의 상단 고정 항목과 차단 구간을 유지합니다. `collapsible: true`가 아닌 그룹의 `collapsedGroupIds` 항목은 무시합니다.
+- **편집·레이아웃:** 편집 중 레이아웃이 바뀌면 다시 검증합니다. `maxBarLanes: 0`에서도 일정이 차지한 행은 빈 구간으로 접지 않습니다. 유한하지 않은 레이아웃 옵션과 100,000행 초과는 `RangeError`를 던집니다. 열 편집의 `pointerdown` 리스너 중복 누수와 `batch` 안의 이력 `reset` 처리를 고치고, CSS에 전달하는 열 너비를 검증하며, 24시간 일정을 이동해도 길이를 유지합니다.
+- **빈 시간·겹침:** `findAvailableSlots`와 `findOverlappingItems`가 밤샘 이월을 반영하고, 누적이 아닌 동시 겹침 수를 스윕 라인으로 셉니다. 자정을 넘는 차단 구간은 배경 구간과 같은 방식으로 처리합니다.
+- **내보내기:** 길이가 0인 일정은 `duration=0`(CSV), `DTEND` 생략(ICS)으로 내보냅니다. ICS는 제어 문자를 제거하고 UTF-8 75옥텟에서 줄을 접습니다(RFC 5545).
+- **어댑터:** Web Component는 첫 렌더링 예외에서 복구하며, `getItemText` 표시와 `.et-bar--group-linked` 클래스를 다른 어댑터와 맞췄습니다. React·Vue·Svelte는 `parseTime` prop을 따르고, Svelte는 CSS 너비 값을 검증합니다.
+- **접근성(네 어댑터 공통):** 접힌 구간을 펼친 뒤 포커스를 복원하고, 범위 선택을 live region으로 안내하며, 버퍼를 스크린 리더에 설명하고, 상단 고정 카드도 `groupId` 강조에 참여합니다.
+- **CSS:** 접기 화살표는 RTL에서 좌우 반전되고 회전 모션은 `prefers-reduced-motion`을 따르며, coarse pointer에서는 열 리사이즈 핸들이 커집니다.
+- **도구·CI:** `check:packages`가 `README.ko.md`를 검사하고, `check-release --notes`는 검사 실패 시 중단합니다. CI와 Release는 `./export.js`를 순수 Node ESM에서 확인하며, Release 워크플로는 `test:coverage`, `test:bdd`, Astryx 테마 동기화 검사도 실행합니다.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
 
 - 준비·정리 버퍼 시간(`TimetableItem.bufferBefore`, `TimetableItem.bufferAfter`)과 시각 인디케이터(`.et-buffer--before`, `.et-buffer--after`)를 React, Vue, Svelte, Web Component 네 어댑터에 추가했습니다.
 - 연결 예약 강조(`TimetableItem.groupId`, `PinnedTopItem.groupId`): 항목을 호버하거나 활성화하면 같은 `groupId`를 공유하는 형제 예약(열·행·상단 고정 카드 포함)을 함께 강조(`data-group-linked`, `.et-card--group-linked`, `.et-bar--group-linked`)합니다.
-- 열 그룹 접기/펼치기(`ColumnDef.collapsible`, `collapsedGroupIds`, `defaultCollapsedGroupIds`, `onCollapsedGroupIdsChange`, WC `collapsed-group-ids` / `default-collapsed-group-ids` 속성 및 `et-collapsed-group-ids-change` 이벤트)와 `aria-expanded` 기반 `.et-group-toggle` 버튼·다국어 라벨을 추가했습니다.
+- 열 그룹 접기/펼치기(`ColumnDef.collapsible`, `collapsedGroupIds`, `defaultCollapsedGroupIds`, `onCollapsedGroupIdsChange`, WC `collapsed-group-ids` / `default-collapsed-group-ids` 속성 및 `et-collapsed-group-ids-change` 이벤트)와 `aria-expanded` 기반 `.et-header-collapse-btn` 버튼·다국어 라벨을 추가했습니다.
 - 모바일 반응형 프리셋(`responsive?: "none" | "snap" | "compact"`, `.et--snap-columns`, `.et--compact-mobile`)을 추가해 수평 열 스크롤 스냅과 좁은 화면의 컴팩트 간격·터치 타겟을 지원합니다.
-- 빈 시간 검색 유틸리티 `findAvailableSlots`(`FindAvailableSlotsOptions`, `AvailableSlot`, `AvailableSlotSearchOptions`)를 코어와 네 어댑터 모두에서 제공합니다.
+- 빈 시간 검색 유틸리티 `findAvailableSlots`(`FindAvailableSlotsOptions`, `AvailableSlot`)를 코어와 네 어댑터 모두에서 제공합니다.
 - 외부 의존성 없는 내보내기 서브패스 `@blueheart0/elastic-timetable/export`(`exportToIcs` RFC 5545, `exportToCsv` RFC 4180)를 추가했습니다.
 - Next.js App Router, Nuxt 3, SvelteKit, Astro, Web Component SSR 통합 가이드(`docs/frameworks.{md,ko.md}`), Storybook `Docs/Accessibility`(`Accessibility.mdx`) 및 `BookingFeatures` 스토리를 추가했습니다.
 
@@ -204,7 +229,8 @@
   스크롤바를 보정합니다.
 - 페이지 내 찾기(Ctrl+F)가 그려지지 않은 항목도 찾습니다(`findInPage`, `getItemText`).
 
-[Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[Unreleased]: https://github.com/blueheart0/elastic-timetable/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/blueheart0/elastic-timetable/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.8.0
 [0.7.2]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.2
 [0.7.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.1

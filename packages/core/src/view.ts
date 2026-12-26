@@ -240,30 +240,33 @@ export function findRowForTime(
 
 export const formatCssLength = (value: number | string): string => (typeof value === "number" ? `${value}px` : value);
 
+const safeColumnLength = (value: LeafColumn["width"]): string | undefined =>
+  value === undefined || (typeof value === "string" && /[;{}]/.test(value)) ? undefined : formatCssLength(value);
+
 export function columnTrack(col: LeafColumn): string {
-  const min = col.minWidth !== undefined ? formatCssLength(col.minWidth) : "var(--_et-column-min-width)";
-  if (col.width === undefined) return `minmax(${min}, 1fr)`;
-  if (typeof col.width === "number") {
-    return col.minWidth !== undefined ? `minmax(${min}, ${col.width}px)` : `${col.width}px`;
-  }
-  const trimmed = col.width.trim();
-  if (/^minmax\(/i.test(trimmed)) return col.width;
+  const minWidth = safeColumnLength(col.minWidth);
+  const min = minWidth ?? "var(--_et-column-min-width)";
+  const width = safeColumnLength(col.width);
+  if (width === undefined) return `minmax(${min}, 1fr)`;
+  const trimmed = width.trim();
+  if (/^minmax\(/i.test(trimmed)) return width;
   if (/^[\d.]+fr$/i.test(trimmed)) return `minmax(${min}, ${trimmed})`;
-  return col.minWidth !== undefined ? `minmax(${min}, ${col.width})` : col.width;
+  return minWidth !== undefined ? `minmax(${min}, ${width})` : width;
 }
 
 export function columnMinExpr(col: LeafColumn): string {
-  if (col.minWidth !== undefined) return formatCssLength(col.minWidth);
-  if (typeof col.width === "number") return `${col.width}px`;
-  if (typeof col.width === "string") {
-    const trimmed = col.width.trim();
+  const minWidth = safeColumnLength(col.minWidth);
+  if (minWidth !== undefined) return minWidth;
+  const width = safeColumnLength(col.width);
+  if (width !== undefined) {
+    const trimmed = width.trim();
     if (
       !/fr$/i.test(trimmed) &&
       !/^minmax\(/i.test(trimmed) &&
       !/^(auto|min-content|max-content)$/i.test(trimmed) &&
       !trimmed.includes("%")
     ) {
-      return col.width;
+      return width;
     }
   }
   return "var(--_et-column-min-width)";
@@ -465,6 +468,7 @@ function layoutOfCandidate<T extends TimetableItem>(
     minLines: options.minLines ?? 1,
     ...(options.maxBarLanes === undefined ? {} : { maxBarLanes: options.maxBarLanes }),
     ...(options.nextDayColumn === undefined ? {} : { nextDayColumn: options.nextDayColumn }),
+    ...(options.collapsedGroupIds === undefined ? {} : { collapsedGroupIds: options.collapsedGroupIds }),
   });
 }
 
@@ -494,7 +498,7 @@ export function computeGuardedCanDrop<T extends TimetableItem>(
   if (options.isCellDisabled && candidate) {
     for (const p of candidate.placements) {
       if (p.kind !== "card") continue;
-      const col = layout.columns[p.columnIndex];
+      const col = layout.columns.find((c) => c.id === p.column || c.collapsedChildIds?.includes(p.column));
       if (!col) continue;
       const lastRow = p.row + (mode === "repeat" ? 0 : p.rowSpan - 1);
       for (let r = p.row; r <= lastRow; r++) {

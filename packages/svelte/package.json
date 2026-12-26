@@ -1,6 +1,6 @@
 {
   "name": "@blueheart0/elastic-timetable-svelte",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Svelte 5 timetable whose rows grow to stack concurrent items instead of squeezing them.",
   "license": "MIT",
   "author": "blueheart0 (https://github.com/blueheart0)",
@@ -56,7 +56,7 @@
     "@blueheart0/elastic-timetable": "workspace:*"
   },
   "peerDependencies": {
-    "svelte": "^5.0.0"
+    "svelte": "^5.20.0"
   },
   "keywords": [
     "svelte",
