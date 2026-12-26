@@ -7,6 +7,7 @@
 - Package (Svelte): `@blueheart0/elastic-timetable-svelte` (MIT, ESM only, Svelte 5)
 - Package (Web Component): `@blueheart0/elastic-timetable-wc` (MIT, ESM only, no third-party runtime dependencies, `<elastic-timetable>` custom element)
 - Package (Core): `@blueheart0/elastic-timetable` (MIT, ESM only, 0 dependencies, `./dom` controllers, shared CSS)
+- v0.8.0 new APIs: `bufferBefore`, `bufferAfter`, `groupId` for linked reservations, `collapsible` / `collapsedGroupIds` / `defaultCollapsedGroupIds` / `onCollapsedGroupIdsChange` for collapsible column groups, `responsive="snap"` / `"compact"` presets, `findAvailableSlots`, `@blueheart0/elastic-timetable/export` (ICS/CSV), SSR guide notes.
 - Live site & docs: https://blueheart0.github.io/elastic-timetable/
 - Korean docs: https://blueheart0.github.io/elastic-timetable/ko/
 - Interactive theme builder: https://blueheart0.github.io/elastic-timetable/theme-builder (Korean: https://blueheart0.github.io/elastic-timetable/ko/theme-builder)

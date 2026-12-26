@@ -31,6 +31,7 @@ export function Schedule() {
       step={10}
       mode="start"
       now={new Date()}
+      responsive="snap"
       onItemClick={(item) => console.log(item)}
       onCellClick={({ column, start }) => console.log(column, start)}
       renderItem={({ item }) => <strong>{item.title}</strong>}
@@ -80,20 +81,24 @@ For members and recipes, see [Time formatting and `TimeAdapter`](#time-formattin
 
 ### Rendering and cell styling
 
-| Prop                     | Type                                                        | Default                      | Description                                                                                |
-| ------------------------ | ----------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------ |
-| `backgroundRanges`       | `readonly BackgroundRange[]`                                | —                            | Declarative `business` / `break` / `blocked` / `custom` bands                              |
-| `collapseEmptyRanges`    | `boolean \| number`                                         | —                            | Collapses empty runs (`true` = 2+ rows) and collapsible bands                              |
-| `renderCollapsedRange`   | `(range: CollapsedRangeSummary) => ReactNode`               | `defaultCollapsedRangeLabel` | Custom label content inside `.et-collapsed-toggle` button                                  |
-| `onCollapsedRangeToggle` | `(range: CollapsedRangeSummary, expanded: boolean) => void` | —                            | Fired when expanding a collapsed range summary row                                         |
-| `activeItemId`           | `string \| null`                                            | —                            | Controlled highlight on all cards and bars of an item (`--active`)                         |
-| `renderItem`             | `({ item, placement }) => ReactNode`                        | `item.title` or `item.id`    | Card content renderer                                                                      |
-| `itemClassName`          | `(item) => string \| undefined`                             | —                            | Extra class on an item's cards and duration bar                                            |
-| `cellClassName`          | `(cell, col) => string \| undefined`                        | —                            | Extra class on a body cell (pairs well with `isCellDisabled`)                              |
-| `renderTime`             | `(row) => ReactNode`                                        | `"HH:mm"`                    | Time-axis label renderer                                                                   |
-| `renderColumnHeader`     | `(cell, meta: ColumnHeaderMeta) => ReactNode`               | `cell.label` (+ `+N` badge)  | Header renderer; `meta` has `{ barLanes, hiddenBars, itemCount, totalMinutes, occupancy }` |
-| `renderColumnFooter`     | `(column: LeafColumn, meta: ColumnHeaderMeta) => ReactNode` | —                            | Sticky summary footer cell renderer per leaf column                                        |
-| `columnFooterLabel`      | `string`                                                    | `"Summary"` (sr-only)        | Row header text for `.et-row--footer`                                                      |
+| Prop                        | Type                                                        | Default                      | Description                                                                                |
+| --------------------------- | ----------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------ |
+| `backgroundRanges`          | `readonly BackgroundRange[]`                                | —                            | Declarative `business` / `break` / `blocked` / `custom` bands                              |
+| `collapseEmptyRanges`       | `boolean \| number`                                         | —                            | Collapses empty runs (`true` = 2+ rows) and collapsible bands                              |
+| `renderCollapsedRange`      | `(range: CollapsedRangeSummary) => ReactNode`               | `defaultCollapsedRangeLabel` | Custom label content inside `.et-collapsed-toggle` button                                  |
+| `onCollapsedRangeToggle`    | `(range: CollapsedRangeSummary, expanded: boolean) => void` | —                            | Fired when expanding a collapsed range summary row                                         |
+| `collapsedGroupIds`         | `readonly string[]`                                         | —                            | Controls which column groups are collapsed.                                                |
+| `defaultCollapsedGroupIds`  | `readonly string[]`                                         | —                            | Sets the initial collapsed group IDs in uncontrolled mode.                                 |
+| `onCollapsedGroupIdsChange` | `(ids: string[]) => void`                                   | —                            | Receives the next list of IDs when a group is toggled.                                     |
+| `responsive`                | `"none" \| "snap" \| "compact"`                             | `none`                       | `snap` enables column snapping. `compact` also reduces spacing on small screens.           |
+| `activeItemId`              | `string \| null`                                            | —                            | Controlled highlight on all cards and bars of an item (`--active`)                         |
+| `renderItem`                | `({ item, placement }) => ReactNode`                        | `item.title` or `item.id`    | Card content renderer                                                                      |
+| `itemClassName`             | `(item) => string \| undefined`                             | —                            | Extra class on an item's cards and duration bar                                            |
+| `cellClassName`             | `(cell, col) => string \| undefined`                        | —                            | Extra class on a body cell (pairs well with `isCellDisabled`)                              |
+| `renderTime`                | `(row) => ReactNode`                                        | `"HH:mm"`                    | Time-axis label renderer                                                                   |
+| `renderColumnHeader`        | `(cell, meta: ColumnHeaderMeta) => ReactNode`               | `cell.label` (+ `+N` badge)  | Header renderer; `meta` has `{ barLanes, hiddenBars, itemCount, totalMinutes, occupancy }` |
+| `renderColumnFooter`        | `(column: LeafColumn, meta: ColumnHeaderMeta) => ReactNode` | —                            | Sticky summary footer cell renderer per leaf column                                        |
+| `columnFooterLabel`         | `string`                                                    | `"Summary"` (sr-only)        | Row header text for `.et-row--footer`                                                      |
 
 > **Note:** In interactive tables (`onItemClick`, `onItemMove`, etc.), each card renders as a `<button>`. Do not nest `<button>` or `<a href>` inside `renderItem`; open menus or secondary actions via `onItemClick` and `onItemContextMenu` instead.
 
@@ -567,7 +572,8 @@ for (const p of layout.placements) {
 
 ### Attributes and properties
 
-- Observed HTML attributes: `start`, `end`, `step`, `mode`, `min-lines`, `max-bar-lanes`, `now`, `now-indicator`, `virtualize`, `virtualize-threshold`, `find-in-page`, `pinned-top-label`, `column-footer-label`, `time-column-label`, `resizable-columns`, `collapse-empty-ranges`, `dir`, `aria-label`
+- Observed HTML attributes: `start`, `end`, `step`, `mode`, `min-lines`, `max-bar-lanes`, `now`, `now-indicator`, `virtualize`, `virtualize-threshold`, `find-in-page`, `pinned-top-label`, `column-footer-label`, `time-column-label`, `resizable-columns`, `collapse-empty-ranges`, `collapsed-group-ids`, `default-collapsed-group-ids`, `responsive`, `dir`, `aria-label`
+- The group ID attributes accept comma-separated values. Set `collapsedGroupIds` or `defaultCollapsedGroupIds` to an array in JavaScript.
 - JS properties: `items`, `columns`, `backgroundRanges`, `pinnedTopItems`, `selectedIds`, `activeItemId`, `messages`, `timeAdapter`, `resizeEdges`, `nextDayColumn`, `externalDropDuration`, `pinnedTopDropDuration`, `isCellDisabled`, `cellClassName`, `itemClassName`, `getItemText`, `getCellLabel`, `getDragMessage`
 - Guard callback properties: `canDragItem`, `canDropItem`, `canDropItems`, `canReorderItem`, `canMoveToPinnedTop`, `canScheduleFromPinnedTop`, `canMovePinnedTopItem`, `canSelectRange`, `canDropExternal`, `canReorderColumn`
 - Boolean attributes (`find-in-page`, `resizable-columns`) are on when present and off when set to `"false"`.
@@ -585,31 +591,154 @@ Each interaction is available as a callback property and as a bubbling, composed
 | `et-header-click`                                               | `{ cell, info }`            |
 | `et-selection-change`                                           | `SelectionChangeEvent`      |
 | `et-collapsed-range-toggle`                                     | `{ range, expanded }`       |
+| `et-collapsed-group-ids-change`                                 | `{ ids }`                   |
 
 The `ElasticTimetableEventMap` type maps each event name to its `CustomEvent` type.
 
-| Event                         | Callback property         |
-| ----------------------------- | ------------------------- |
-| `et-item-click`               | `onItemClick`             |
-| `et-item-double-click`        | `onItemDoubleClick`       |
-| `et-item-context-menu`        | `onItemContextMenu`       |
-| `et-item-hover`               | `onItemHover`             |
-| `et-cell-click`               | `onCellClick`             |
-| `et-cell-double-click`        | `onCellDoubleClick`       |
-| `et-header-click`             | `onHeaderClick`           |
-| `et-item-move`                | `onItemMove`              |
-| `et-items-move`               | `onItemsMove`             |
-| `et-item-resize`              | `onItemResize`            |
-| `et-item-reorder`             | `onItemReorder`           |
-| `et-range-select`             | `onRangeSelect`           |
-| `et-external-drop`            | `onExternalDrop`          |
-| `et-selection-change`         | `onSelectionChange`       |
-| `et-column-resize`            | `onColumnResize`          |
-| `et-column-reorder`           | `onColumnReorder`         |
-| `et-item-move-to-pinned-top`  | `onItemMoveToPinnedTop`   |
-| `et-pinned-top-item-schedule` | `onPinnedTopItemSchedule` |
-| `et-pinned-top-item-move`     | `onPinnedTopItemMove`     |
-| `et-collapsed-range-toggle`   | `onCollapsedRangeToggle`  |
+| Event                           | Callback property           |
+| ------------------------------- | --------------------------- |
+| `et-item-click`                 | `onItemClick`               |
+| `et-item-double-click`          | `onItemDoubleClick`         |
+| `et-item-context-menu`          | `onItemContextMenu`         |
+| `et-item-hover`                 | `onItemHover`               |
+| `et-cell-click`                 | `onCellClick`               |
+| `et-cell-double-click`          | `onCellDoubleClick`         |
+| `et-header-click`               | `onHeaderClick`             |
+| `et-item-move`                  | `onItemMove`                |
+| `et-items-move`                 | `onItemsMove`               |
+| `et-item-resize`                | `onItemResize`              |
+| `et-item-reorder`               | `onItemReorder`             |
+| `et-range-select`               | `onRangeSelect`             |
+| `et-external-drop`              | `onExternalDrop`            |
+| `et-selection-change`           | `onSelectionChange`         |
+| `et-column-resize`              | `onColumnResize`            |
+| `et-column-reorder`             | `onColumnReorder`           |
+| `et-item-move-to-pinned-top`    | `onItemMoveToPinnedTop`     |
+| `et-pinned-top-item-schedule`   | `onPinnedTopItemSchedule`   |
+| `et-pinned-top-item-move`       | `onPinnedTopItemMove`       |
+| `et-collapsed-range-toggle`     | `onCollapsedRangeToggle`    |
+| `et-collapsed-group-ids-change` | `onCollapsedGroupIdsChange` |
+
+### Renderers
+
+The `renderItem`, `renderTime`, `renderColumnHeader`, `renderColumnFooter`, `renderPinnedTopItem`, and `renderCollapsedRange` properties return `string | Node | null`. Strings are inserted safely as `textContent`.
+
+## Buffer before / after padding
+
+| Prop           | Type     | Default | Description                                                                                                                            |
+| -------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `bufferBefore` | `number` | —       | Reserved padding time in minutes before the item (positive finite numbers take effect). Renders `.et-card-buffer--before` on the card. |
+| `bufferAfter`  | `number` | —       | Reserved padding time in minutes after the item (positive finite numbers take effect). Renders `.et-card-buffer--after` on the card.   |
+
+Both props are defined on [`TimetableItem`](/api/#timetableitem) and are included in CSV export (`exportToCsv`) and iCalendar export (`exportToIcs` when `includeBuffers: true`).
+
+## Group ID linked highlighting
+
+| Prop      | Type     | Default | Description                                                                                                                                                                                                |
+| --------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `groupId` | `string` | —       | Optional linked reservation group id for multi-step highlighting across cards and duration bars. Cards and bars sharing the same `groupId` receive the `.et-card--linked` / `.et-bar--linked` CSS classes. |
+
+Used together with `activeItemId` for controlled highlighting; see [Linked highlight & callbacks (V10)](#V10---linked-highlight--callbacks) in the behavior spec.
+
+## Collapsible column groups
+
+| Prop          | Type      | Default | Description                                                                                                                           |
+| ------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `collapsible` | `boolean` | —       | When set on a [`ColumnDef`](/api/#columndef) that has `children`, allows the group to be collapsed into a single summary leaf column. |
+
+Related props: [`collapsedGroupIds`](#collapsedgroupids--defaultcollapsedgroupids--oncollapsedgroupidschange), [`defaultCollapsedGroupIds`](#defaultcollapsedgroupids), [`onCollapsedGroupIdsChange`](#oncollapsedgroupidschange).
+
+## `collapsedGroupIds` / `defaultCollapsedGroupIds` / `onCollapsedGroupIdsChange`
+
+| Prop                        | Type                      | Default | Description                                                                        |
+| --------------------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `collapsedGroupIds`         | `readonly string[]`       | —       | Controlled ids of collapsible column groups currently rendered as summary leaves.  |
+| `defaultCollapsedGroupIds`  | `readonly string[]`       | —       | Initial ids of collapsible column groups when `collapsedGroupIds` is uncontrolled. |
+| `onCollapsedGroupIdsChange` | `(ids: string[]) => void` | —       | Fired when a collapsible column group is toggled open/closed.                      |
+
+All three are defined on [`LayoutOptions`](/api/#layoutoptions) and passed through to [`ElasticTimetableProps`](#elastic timetable props).
+
+## `responsive` preset
+
+| Prop         | Type                          | Default | Description                                                                                                                                                                  |
+| ------------ | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `responsive` | `"none" ∣ "snap" ∣ "compact"` | —       | Mobile/responsive display preset. `"snap"` snaps columns while scrolling, `"compact"` tightens mobile spacing. Adds `.et--snap-columns` / `.et--compact-mobile` CSS classes. |
+
+## `findAvailableSlots` API
+
+```ts
+export function findAvailableSlots<T extends TimetableItem>(options: FindAvailableSlotsOptions<T>): AvailableSlot[];
+```
+
+```ts
+export interface FindAvailableSlotsOptions<T extends TimetableItem = TimetableItem> {
+  readonly columns: readonly ColumnDef[];
+  readonly items: readonly T[];
+  readonly start: TimeInput;
+  readonly end: TimeInput;
+  readonly step: number;
+  readonly duration: number;
+  readonly columnIds?: readonly string[];
+  readonly backgroundRanges?: readonly BackgroundRange[];
+  readonly blockedKinds?: readonly BackgroundRangeKind[];
+  readonly isCellDisabled?: (column: LeafColumn, rowMinutes: number) => boolean;
+  readonly includeBuffers?: boolean;
+  readonly requestBufferBefore?: number;
+  readonly requestBufferAfter?: number;
+  readonly maxOverlap?: number;
+  readonly after?: TimeInput;
+  readonly limit?: number;
+  readonly parseTime?: (input: TimeInput) => number;
+  readonly formatTime?: (minutes: number) => string;
+}
+```
+
+Returns `AvailableSlot[]` where each slot has `columnId`, `start`, `end`, `startLabel`, `endLabel`. Buffers from items are respected when `includeBuffers: true` (default). `requestBufferBefore` / `requestBufferAfter` shift the requested slot window. `maxOverlap` caps concurrent overlap count. `after` offsets the start of the search axis.
+
+## Export to iCalendar (`exportToIcs`)
+
+```ts
+export function exportToIcs<T extends TimetableItem>(
+  items: readonly T[],
+  columns: readonly ColumnDef[],
+  options: ExportIcsOptions<T> = {},
+): string;
+```
+
+```ts
+export interface ExportIcsOptions<T extends TimetableItem = TimetableItem> {
+  readonly prodId?: string;
+  readonly date?: string | ((column: LeafColumn) => string);
+  readonly getSummary?: (item: T, column: LeafColumn) => string | undefined;
+  readonly getDescription?: (item: T, column: LeafColumn) => string | undefined;
+  readonly getLocation?: (item: T, column: LeafColumn) => string | undefined;
+  readonly includeBuffers?: boolean;
+  readonly parseTime?: (input: TimeInput) => number;
+}
+```
+
+Exports an RFC 5545 `VCALENDAR` string. When `includeBuffers: true` (default), adds `X-ET-BUFFER-BEFORE` and `X-ET-BUFFER-AFTER` property lines per event. Uses `prodId` of `"-//elastic-timetable//EN"` by default; `date` defaults to `"1970-01-01"`. Summary falls back to `item.id`; description/location use custom getters or the column label.
+
+## Export to CSV (`exportToCsv`)
+
+```ts
+export function exportToCsv<T extends TimetableItem>(
+  items: readonly T[],
+  columns: readonly ColumnDef[],
+  options: ExportCsvOptions<T> = {},
+): string;
+```
+
+```ts
+export interface ExportCsvOptions<T extends TimetableItem = TimetableItem> {
+  readonly bom?: boolean;
+  readonly extraColumns?: readonly CsvExtraColumn<T>[];
+  readonly parseTime?: (input: TimeInput) => number;
+  readonly formatTime?: (minutes: number) => string;
+}
+```
+
+Exports RFC 4180 CSV with CRLF line endings. Column order: `id`, `columnId`, `column`, `start`, `end`, `duration`, `bufferBefore`, `bufferAfter`, `groupId`, `order`, then any extra columns. `bufferBefore` / `bufferAfter` / `groupId` are always included (empty string when not set).
 
 ### Renderers
 

@@ -145,6 +145,17 @@ Both default palettes pass axe color-contrast checks (`theme.browser.test.tsx`, 
 | `--et-motion-easing`         | `cubic-bezier(0.2, 0, 0, 1)`        | Standard transition easing                                                                                                                          |
 | `--et-motion-spring`         | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Spring easing for card pickup and duration bar emphasis. Browsers with `linear()` support get a subtle physical spring `linear(…)` curve by default |
 
+### Buffer and collapsible CSS variables (internal)
+
+These internal `--_et-*` variables control secondary rendering features; they are not set directly by users but are part of the stylesheet's variable system.
+
+| Variable              | Default                                                       | Description                                            |
+| --------------------- | ------------------------------------------------------------- | ------------------------------------------------------ |
+| `--_et-buffer-bg`     | `color-mix(in srgb, var(--_et-fg) 8%, transparent)`           | Background of buffer indicators on cards and bars      |
+| `--_et-buffer-border` | `color-mix(in srgb, var(--_et-fg) 22%, transparent)`          | Border color of buffer indicators on cards and bars    |
+| `--_et-collapsed-bg`  | `var(--_et-header-bg)`                                        | Background of collapsed empty/non-working summary rows |
+| `--_et-collapsed-fg`  | `color-mix(in srgb, var(--_et-fg) 80%, var(--_et-header-bg))` | Text color on collapsed range toggle buttons           |
+
 #### Motion and `prefers-reduced-motion`
 
 - Non-motion feedback (color, border, shadow) applies by default.
@@ -167,6 +178,15 @@ To turn motion off right away, set the three durations to zero.
 | Variable            | Default      | Description                                                                                  |
 | ------------------- | ------------ | -------------------------------------------------------------------------------------------- |
 | `--et-color-scheme` | `light dark` | `light`, `dark`, or `light dark` (follow OS). `.et--light` / `.et--dark` also set this value |
+
+### Responsive presets
+
+The following CSS classes are applied by the library based on the `responsive` prop:
+
+| Class                 | Effect                                                                                                                                                                                                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.et--snap-columns`   | Enables horizontal column scroll-snap (`scroll-snap-align: start`) on headers, cells, pinned cells, and footer cells. Combined with `.et-snap-scroller` (`overflow-x: auto; scroll-snap-type: x mandatory`) for horizontal scrolling with snap.                                                     |
+| `.et--compact-mobile` | Tightens spacing on narrow/mobile viewports (`max-width: 640px`). Reduces `--_et-time-width` to `3.25rem`, `--_et-column-min-width` to `7.5rem`, `--_et-cell-padding` to `4px`, and `--_et-font-size` to `0.8125rem`. Also increases minimum touch target sizes for collapse/toggle/resize handles. |
 
 ## Built-in Astryx themes
 

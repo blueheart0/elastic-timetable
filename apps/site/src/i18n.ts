@@ -79,6 +79,36 @@ const en = {
         "Accessible, RTL & print-ready",
         '`role="grid"` semantics, roving tabindex, `aria-current="time"`, live-region updates, RTL layout, print styles, `prefers-contrast: more`/`forced-colors` support, sticky-safe focus scrolling and axe-core checks.',
       ],
+      [
+        "Buffers & padding",
+        "`bufferBefore` and `bufferAfter` reserve minutes before and after an item. Slots and ICS/CSV export respect these buffers; `X-ET-BUFFER-BEFORE` / `X-ET-BUFFER-AFTER` headers appear in ICS output.",
+        "`bufferBefore`과 `bufferAfter`는 일정 전·후 여분 분을 예약합니다. 슬롯 찾기와 ICS/CSV 내보내기가 이러한 버퍼를 존중하며, ICS 출력에 `X-ET-BUFFER-BEFORE` / `X-ET-BUFFER-AFTER` 헤더가 포함됩니다.",
+      ],
+      [
+        "Linked bookings (`groupId`)",
+        "Items sharing the same `groupId` are highlighted together across columns/rows via `.et-card--linked` / `.et-bar--linked`. Useful for multi-step or split reservations.",
+        "같은 `groupId`를 가진 아이템은 `.et-card--linked` / `.et-bar--linked`로 열/행 전반에 강조 표시됩니다. 다단계 또는 분할 예약에 유용합니다.",
+      ],
+      [
+        "Collapsible column groups",
+        "Set `collapsible` on a column definition and control state with `defaultCollapsedGroupIds` / `onCollapsedGroupIdsChange`. Collapsed groups render as summary rows with `aria-expanded`.",
+        "열 정의에 `collapsible` 을 설정하고 `defaultCollapsedGroupIds` / `onCollapsedGroupIdsChange` 로 상태를 제어합니다. 접힌 그룹은 `aria-expanded` 가 달린 요약 행으로 렌더링됩니다.",
+      ],
+      [
+        "Responsive presets",
+        "`responsive='snap'` reflow columns into a single column below a width threshold; `responsive='compact'` reduces column count while keeping multiple columns. Adapts to mobile and narrow viewports.",
+        "`responsive='snap'` 임계값 이하이면 열을 단일 열로 재flow 하고, `responsive='compact'` 임계값 이하에서 열 수를 줄여 유지합니다. 모바일 및 좁은 뷰포트에 적응합니다.",
+      ],
+      [
+        "findAvailableSlots",
+        "Imperatively find conflict-free slots of a given duration with `findAvailableSlots`. Supports `includeBuffers`, `columnIds`, `maxOverlap`, `blockedKinds`, and `isCellDisabled` filtering.",
+        "Imperatively `findAvailableSlots` 로 주어진 지속 시간의 충돌 없는 슬롯을 찾습니다. `includeBuffers`, `columnIds`, `maxOverlap`, `blockedKinds`, `isCellDisabled` 필터링을 지원합니다.",
+      ],
+      [
+        "ICS & CSV export",
+        "Serialize items to RFC 5545 iCalendar (`exportToIcs`) or RFC 4180 CSV (`exportToCsv`). Includes `bufferBefore`/`bufferAfter` in ICS (`X-ET-BUFFER-BEFORE`/`X-ET-BUFFER-AFTER`) and custom extra columns in CSV.",
+        "RFC 5545 iCalendar (`exportToIcs`) 또는 RFC 4180 CSV (`exportToCsv`) 로 일정을 직렬화합니다. ICS에 `bufferBefore`/`bufferAfter` (`X-ET-BUFFER-BEFORE`/`X-ET-BUFFER-AFTER`) 포함 및 CSV에 커스텀 추가 열 지원.",
+      ],
     ] as [string, string][],
     rules: "Read all layout rules →",
   },
@@ -88,7 +118,7 @@ const en = {
     use: "Render",
     frameworkLabel: "Framework",
     needs:
-      "React 19, Vue 3.5+, Svelte 5, and Web Component (`@blueheart0/elastic-timetable-wc`) packages share the same spec, CSS, and TypeScript types (ESM only). The layout engine and DOM controllers are also on npm as `@blueheart0/elastic-timetable`.",
+      "React 19, Vue 3.5+, Svelte 5, and Web Component (`@blueheart0/elastic-timetable-wc`) packages share the same spec, CSS, and TypeScript types (ESM only). The layout engine and DOM controllers are also on npm as `@blueheart0/elastic-timetable`. Features in v0.8.0: `bufferBefore`/`bufferAfter` padding, `groupId` for linked bookings, `collapsible` column groups, `responsive='snap'`/`'compact'` presets, `findAvailableSlots`, and ICS/CSV export (`@blueheart0/elastic-timetable/export`).",
     guideLink: "Compare React, Vue & Svelte →",
     vueDemo: "Open Vue 3 live demo →",
     svelteDemo: "Open Svelte 5 live demo →",

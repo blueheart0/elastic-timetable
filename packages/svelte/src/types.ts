@@ -55,6 +55,14 @@ export interface ElasticTimetableProps<T extends TimetableItem = TimetableItem, 
   readonly backgroundRanges?: readonly BackgroundRange[];
   /** Collapses contiguous empty rows (`true` = 2+, or a minimum run length) and full-width collapsible bands. */
   readonly collapseEmptyRanges?: boolean | number;
+  /** Controlled ids of collapsed column groups. */
+  readonly collapsedGroupIds?: readonly string[];
+  /** Initial ids of collapsed column groups in uncontrolled mode. */
+  readonly defaultCollapsedGroupIds?: readonly string[];
+  /** Fired when a collapsible column group is toggled. */
+  readonly onCollapsedGroupIdsChange?: (ids: string[]) => void;
+  /** Mobile display preset for column snapping or compact spacing. */
+  readonly responsive?: "none" | "snap" | "compact";
   /** Custom label snippet for a collapsed range toggle button. */
   readonly collapsedRange?: Snippet<[CollapsedRangeSummary]>;
   /** Fired when the user toggles a collapsed range open. */

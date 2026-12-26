@@ -1,5 +1,5 @@
 import axe from "axe-core";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   applyColumnReorder,
   applyColumnResize,
@@ -538,6 +538,198 @@ it("schedules, moves, and reorders pinned top items and moves bookings into the 
     },
   });
   expect(moveToTop).toHaveBeenCalledWith(expect.objectContaining({ column: "b", via: "pointer" }));
+});
+
+describe("booking features (axe-core)", () => {
+  const a = { id: "a", label: "Room A", width: 160 };
+  const b = { id: "b", label: "Room B", width: 160 };
+  const one = { id: "one", column: "a", start: 540, end: 560, title: "Consult" };
+  const two = { id: "two", column: "a", start: 540, end: 550, title: "Intake" };
+  const three = { id: "three", column: "b", start: 560, end: 570, title: "Review" };
+  const nested = [
+    {
+      id: "d1",
+      label: "Mon",
+      children: [
+        { id: "a", label: "Room A" },
+        { id: "b", label: "Room B" },
+      ],
+    },
+    {
+      id: "d2",
+      label: "Tue",
+      children: [
+        { id: "c", label: "Room A" },
+        { id: "d", label: "Room B" },
+      ],
+    },
+  ];
+  const items = [
+    { id: "one", column: "a", start: 540, end: 560, title: "Consult", groupId: "g1" },
+    { id: "two", column: "a", start: 540, end: 550, title: "Intake", groupId: "g1" },
+    { id: "three", column: "b", start: 560, end: 570, title: "Review" },
+  ];
+  const fixture = () => {
+    const node = document.createElement("section");
+    node.style.cssText = "width: 640px; max-height: 440px; overflow: auto";
+    document.body.append(node);
+    return node;
+  };
+
+  function mount(options: Partial<ElasticTimetableElement> = {}) {
+    const scroller = fixture();
+    const table = document.createElement("elastic-timetable");
+    Object.assign(table, { start: 540, end: 620, step: 10, columns: nested, items }, options);
+    scroller.append(table);
+    return { table, scroller };
+  }
+
+  function find(root: ParentNode, selector: string) {
+    const found = root.querySelector<HTMLElement>(selector);
+    if (!found) throw new Error(`Missing ${selector}`);
+    return found;
+  }
+
+  function card(root: ParentNode, id: string) {
+    return find(root, `.et-card[data-item="${id}"]`);
+  }
+  function cell(root: ParentNode, column: string, row: number) {
+    return find(root, `.et-cell[data-column="${column}"][data-row="${row}"]`);
+  }
+
+  async function update() {
+    await Promise.resolve();
+    await Promise.resolve();
+  }
+
+  it("bufferBefore renders .et-buffer--before", async () => {
+    const { table } = mount({
+      items: [{ ...one, groupId: "g1", bufferBefore: 15 }],
+    });
+    await update();
+    const root = find(table, ".et");
+    const before = root.querySelector<HTMLElement>(".et-card-buffer--before");
+    expect(before).not.toBeNull();
+    expect(before?.textContent).toContain("-15");
+    const results = await axe.run(table);
+    expect(results.violations).toEqual([]);
+  });
+
+  it("bufferAfter renders .et-buffer--after", async () => {
+    const { table } = mount({
+      items: [{ ...one, groupId: "g1", bufferAfter: 10 }],
+    });
+    await update();
+    const root = find(table, ".et");
+    const after = root.querySelector<HTMLElement>(".et-card-buffer--after");
+    expect(after).not.toBeNull();
+    expect(after?.textContent).toContain("+10");
+    const results = await axe.run(table);
+    expect(results.violations).toEqual([]);
+  });
+
+  it("groupId linked highlighting: activeItemId highlights siblings with same groupId", async () => {
+    const { table } = mount({ items, activeItemId: "one" });
+    await update();
+    const root = find(table, ".et");
+    const results = await axe.run(root);
+    expect(results.violations).toEqual([]);
+    const activeCard = card(root, "one");
+    const linkedCard = card(root, "two");
+    const unrelatedCard = card(root, "three");
+    expect(activeCard.classList.contains("et-card--linked")).toBe(true);
+    expect(linkedCard.classList.contains("et-card--linked")).toBe(true);
+    expect(unrelatedCard.classList.contains("et-card--linked")).toBe(false);
+  });
+
+  it("groupId linked highlighting: hover highlights siblings with same groupId", async () => {
+    const { table } = mount({ items });
+    await update();
+    const root = find(table, ".et");
+    const from = card(root, "one");
+    const rect = from.getBoundingClientRect();
+    from.dispatchEvent(
+      new PointerEvent("pointerover", {
+        bubbles: true,
+        pointerType: "mouse",
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+      }),
+    );
+    await update();
+    const results = await axe.run(root);
+    expect(results.violations).toEqual([]);
+    const linkedTwo = card(root, "two");
+    const linkedThree = card(root, "three");
+    expect(linkedTwo.classList.contains("et-card--linked")).toBe(true);
+    expect(linkedThree.classList.contains("et-card--linked")).toBe(false);
+  });
+
+  it("collapsible column groups: defaultCollapsedGroupIds uncontrolled", async () => {
+    const { table } = mount({
+      columns: [
+        { id: "d1", label: "Mon", collapsible: true, children: [{ id: "a", label: "Room A" }] },
+        { id: "d2", label: "Tue", children: [{ id: "b", label: "Room B" }] },
+      ],
+      items: [{ ...one, column: "a" }],
+      defaultCollapsedGroupIds: ["d1"],
+    });
+    await update();
+    const root = find(table, ".et");
+    const results = await axe.run(root);
+    expect(results.violations).toEqual([]);
+    const toggle = root.querySelector<HTMLElement>(".et-header-collapse-btn")!;
+    expect(toggle).not.toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    toggle.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await update();
+    const expanded = root.querySelector<HTMLElement>(".et-header-collapse-btn");
+    expect(expanded?.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("collapsible column groups: controlled collapsedGroupIds + onCollapsedGroupIdsChange", async () => {
+    const onChange = vi.fn();
+    const { table } = mount({
+      columns: [{ id: "d1", label: "Mon", collapsible: true, children: [{ id: "a", label: "Room A" }] }],
+      items: [{ ...one, column: "a" }],
+      collapsedGroupIds: ["d1"],
+      onCollapsedGroupIdsChange: onChange,
+    });
+    await update();
+    const root = find(table, ".et");
+    const results = await axe.run(root);
+    expect(results.violations).toEqual([]);
+    const toggle = root.querySelector<HTMLElement>(".et-header-collapse-btn")!;
+    expect(toggle).not.toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    toggle.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await update();
+    expect(onChange).toHaveBeenCalledWith([]);
+    const collapsed = root.querySelector<HTMLElement>(".et-header-collapse-btn");
+    expect(collapsed?.getAttribute("aria-expanded")).toBe("false");
+    table.collapsedGroupIds = [];
+    await update();
+    expect(root.querySelector(".et-header-collapse-btn")?.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("responsive='snap' adds et--snap-columns", async () => {
+    const { table } = mount({ responsive: "snap" });
+    await update();
+    const root = find(table, ".et");
+    const results = await axe.run(root);
+    expect(results.violations).toEqual([]);
+    expect(root.classList.contains("et--snap-columns")).toBe(true);
+  });
+
+  it("responsive='compact' adds et--snap-columns and et--compact-mobile", async () => {
+    const { table } = mount({ responsive: "compact" });
+    await update();
+    const root = find(table, ".et");
+    const results = await axe.run(root);
+    expect(results.violations).toEqual([]);
+    expect(root.classList.contains("et--snap-columns")).toBe(true);
+    expect(root.classList.contains("et--compact-mobile")).toBe(true);
+  });
 });
 
 it("selects ranges and previews allowed and refused external drops", async () => {

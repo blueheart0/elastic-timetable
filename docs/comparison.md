@@ -8,27 +8,29 @@ Most calendar libraries keep a fixed time axis and split concurrent events into 
 
 ## When to choose elastic-timetable
 
-| Use case                                    | Fit                 | Why                                                                                          |
-| ------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------- |
-| Clinics, salons, studios, consultation bays | Strong fit          | Full-width stacked cards in `order`; shared row heights align times across rooms             |
-| High-density day / multi-day × room boards  | Strong fit          | 2D virtualization keeps ~300 DOM nodes at 12,000+ cells while preserving `Ctrl+F`            |
-| Accessible keyboard & touch dispatch boards | Strong fit          | `role="grid"`, roving tabindex, keyboard editing, live announcements, RTL, print, `axe-core` |
-| Month view, `RRULE` recurrence, timezone UI | Use another library | Outside scope; prefer FullCalendar, Schedule-X, or `@event-calendar/core`                    |
-| Gantt dependencies & resource leveling      | Use another library | Prefer a Gantt planner such as Bryntum, DayPilot Pro, or DHTMLX                              |
+| Use case                                    | Fit                 | Why                                                                                                          |
+| ------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Clinics, salons, studios, consultation bays | Strong fit          | Full-width stacked cards in `order`; shared row heights align times across rooms                             |
+| High-density day / multi-day × room boards  | Strong fit          | 2D virtualization keeps ~300 DOM nodes at 12,000+ cells while preserving `Ctrl+F`; gzip-compressed CSS ~15KB |
+| Accessible keyboard & touch dispatch boards | Strong fit          | `role="grid"`, roving tabindex, keyboard editing, live announcements, RTL, print, `axe-core`                 |
+| Month view, `RRULE` recurrence, timezone UI | Use another library | Outside scope; prefer FullCalendar, Schedule-X, or `@event-calendar/core`                                    |
+| Gantt dependencies & resource leveling      | Use another library | Prefer a Gantt planner such as Bryntum, DayPilot Pro, or DHTMLX                                              |
+
+> **v0.8.0 features:** Buffer before/after padding, `groupId`-linked card highlighting, collapsible column groups, responsive `snap`/`compact` presets, `findAvailableSlots` API, and ICS/CSV export.
 
 ## Feature and license comparison
 
-| Library                              | Resources               | Overlap                         | Drag / resize                       | Large / Find               | License / size                                             |
-| ------------------------------------ | ----------------------- | ------------------------------- | ----------------------------------- | -------------------------- | ---------------------------------------------------------- |
-| `elastic-timetable`                  | MIT (nested, widths)    | Shared rows by `order`          | MIT (move, 2-edge, reorder, pinned) | 2D virtual + `until-found` | MIT (core 21.6KB, React 14.1KB, Vue 12.6KB, Svelte 11.3KB) |
-| FullCalendar v7.1                    | Premium                 | Fixed axis; split / `+more`     | Standard MIT / Resource Premium     | Scroll only (no find)      | MIT (pure React / `temporal-polyfill`) / from $480/yr      |
-| Schedule-X v4                        | Premium (`Resource`)    | Fixed axis; split narrower      | Premium (since v4)                  | Infinite scroll (Premium)  | MIT / €479/yr (€999 lifetime)                              |
-| `react-big-calendar`                 | MIT (`resources`)       | Fixed axis; split narrower      | MIT (`withDragAndDrop`)             | None                       | MIT (localizer + SASS)                                     |
-| MUI X Scheduler v9                   | Premium extensions      | Fixed axis; split narrower      | Community MIT                       | Lazy DataSource (Premium)  | MIT / $599/dev/yr (beta)                                   |
-| `@event-calendar/core`               | MIT (`Resource`)        | Fixed axis; split narrower      | MIT (`Interaction`)                 | Lightweight CSS Grid       | MIT (~39KB Brotli)                                         |
-| Bryntum 8 / DayPilot / Syncfusion 35 | Commercial (Lite: ASL2) | Fixed axis (select auto height) | Rich (queues, dual, validation)     | Paid tiers                 | Commercial (Bryntum 8.0, Syncfusion 35 pure React)         |
+| Library                              | Resources               | Overlap                         | Drag / resize                       | Large / Find               | License / size                                                             |
+| ------------------------------------ | ----------------------- | ------------------------------- | ----------------------------------- | -------------------------- | -------------------------------------------------------------------------- |
+| `elastic-timetable`                  | MIT (nested, widths)    | Shared rows by `order`          | MIT (move, 2-edge, reorder, pinned) | 2D virtual + `until-found` | MIT (core 31.4KB, React 16.6KB, Vue 16.4KB, Svelte 14.9KB, WC 17.3KB gzip) |
+| FullCalendar v7.1                    | Premium                 | Fixed axis; split / `+more`     | Standard MIT / Resource Premium     | Scroll only (no find)      | MIT (pure React / `temporal-polyfill`) / from $480/yr                      |
+| Schedule-X v4                        | Premium (`Resource`)    | Fixed axis; split narrower      | Premium (since v4)                  | Infinite scroll (Premium)  | MIT / €479/yr (€999 lifetime)                                              |
+| `react-big-calendar`                 | MIT (`resources`)       | Fixed axis; split narrower      | MIT (`withDragAndDrop`)             | None                       | MIT (localizer + SASS)                                                     |
+| MUI X Scheduler v9                   | Premium extensions      | Fixed axis; split narrower      | Community MIT                       | Lazy DataSource (Premium)  | MIT / $599/dev/yr (beta)                                                   |
+| `@event-calendar/core`               | MIT (`Resource`)        | Fixed axis; split narrower      | MIT (`Interaction`)                 | Lightweight CSS Grid       | MIT (~39KB Brotli)                                                         |
+| Bryntum 8 / DayPilot / Syncfusion 35 | Commercial (Lite: ASL2) | Fixed axis (select auto height) | Rich (queues, dual, validation)     | Paid tiers                 | Commercial (Bryntum 8.0, Syncfusion 35 pure React)                         |
 
-> Measured v0.7.2 unminified `tsc` output (gzip): `@blueheart0/elastic-timetable` `120.5 KB` raw / `29.2 KB` gzip (`244.0 KB` raw / `50.7 KB` gzip including `./dom`), `styles.css` `36.6 KB` raw / `7.3 KB` gzip, `@blueheart0/elastic-timetable-react` `82.2 KB` raw / `15.9 KB` gzip, `@blueheart0/elastic-timetable-vue` `94.4 KB` raw / `15.7 KB` gzip, `@blueheart0/elastic-timetable-svelte` `70.7 KB` raw / `14.0 KB` gzip, and `@blueheart0/elastic-timetable-wc` `72.0 KB` raw / `16.3 KB` gzip. App bundlers tree-shake and minify them further. All five packages ship with zero external runtime dependencies and identical features (`maxBarLanes`, refusal reasons, `isCellDisabled`, same-cell reorder, linked highlight, sticky `pinnedTopItems` band, `backgroundRanges`, `collapseEmptyRanges`, `nowIndicator="line"`, multi-select & batch drag, pinned columns/footer, column resize/reorder, i18n presets & `timeAdapter` DI, `createScheduleHistory`, CSS motion tokens, imperative scrolling, RTL, and print styles).
+> Measured v0.8.0 unminified `tsc` output (gzip): `@blueheart0/elastic-timetable` `130.6 KB` raw / `31.4 KB` gzip (`260.3 KB` raw / `54.7 KB` gzip including `./dom` and `./export`; `./export` alone `6.2 KB` raw / `1.9 KB` gzip), `styles.css` `42.7 KB` raw / `8.2 KB` gzip, `@blueheart0/elastic-timetable-react` `86.7 KB` raw / `16.6 KB` gzip, `@blueheart0/elastic-timetable-vue` `99.2 KB` raw / `16.4 KB` gzip, `@blueheart0/elastic-timetable-svelte` `74.7 KB` raw / `14.9 KB` gzip, and `@blueheart0/elastic-timetable-wc` `76.5 KB` raw / `17.3 KB` gzip. App bundlers tree-shake and minify them further. All five packages ship with zero external runtime dependencies and identical features (`maxBarLanes`, refusal reasons, `isCellDisabled`, same-cell reorder, linked highlight & `groupId` booking groups, prep/cleanup buffers, collapsible column groups, mobile `responsive` presets, `findAvailableSlots`, `./export` ICS/CSV, sticky `pinnedTopItems` band, `backgroundRanges`, `collapseEmptyRanges`, `nowIndicator="line"`, multi-select & batch drag, pinned columns/footer, column resize/reorder, i18n presets & `timeAdapter` DI, `createScheduleHistory`, CSS motion tokens, imperative scrolling, RTL, and print styles).
 
 ## Supported frameworks and direct core usage
 

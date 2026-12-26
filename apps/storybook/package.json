@@ -10,6 +10,7 @@
     "test:find": "node scripts/find-in-page.cjs"
   },
   "dependencies": {
+    "@blueheart0/elastic-timetable": "workspace:*",
     "@blueheart0/elastic-timetable-react": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

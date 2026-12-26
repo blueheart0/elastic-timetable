@@ -31,6 +31,8 @@ export interface ColumnDef {
   readonly minWidth?: number | string;
   /** Pins this column (or descendants when set on a group) to the inline start or end edge while scrolling horizontally. */
   readonly pinned?: ColumnPin;
+  /** When set on a group column, allows collapsing the group into a single summary leaf column. */
+  readonly collapsible?: boolean;
   readonly children?: readonly ColumnDef[];
 }
 
@@ -47,6 +49,12 @@ export interface TimetableItem {
    * Items without `order` keep their input order and come after ordered items with the same value.
    */
   readonly order?: number;
+  /** Reserved padding time in minutes before the item (positive finite numbers take effect). */
+  readonly bufferBefore?: number;
+  /** Reserved padding time in minutes after the item (positive finite numbers take effect). */
+  readonly bufferAfter?: number;
+  /** Optional linked reservation group id for multi-step highlighting across columns. */
+  readonly groupId?: string;
 }
 
 /**
@@ -84,6 +92,8 @@ export interface LayoutOptions {
    * the same position inside the next group: room 2 of day 1 continues in room 2 of day 2.
    */
   readonly nextDayColumn?: ((columnId: string) => string | undefined) | false;
+  /** Ids of group columns that should be flattened into a single collapsed summary leaf column. */
+  readonly collapsedGroupIds?: readonly string[];
 }
 
 /** A leaf column after flattening nested definitions. */
@@ -102,6 +112,10 @@ export interface LeafColumn {
   readonly minWidth?: number | string;
   /** Sticky edge for horizontal scrolling, if pinned directly or inherited from an ancestor group. */
   readonly pinned?: ColumnPin;
+  /** True when this leaf is the summary column of a collapsed group. */
+  readonly isCollapsedGroup?: boolean;
+  /** Leaf column ids hidden inside this collapsed group summary leaf. */
+  readonly collapsedChildIds?: readonly string[];
 }
 
 /** A cell in the column header. Header rows are numbered from 0 (outermost group). */
@@ -115,6 +129,12 @@ export interface HeaderCell {
   readonly isLeaf: boolean;
   /** Sticky edge when this leaf (or every descendant leaf of this group) shares the same pin side. */
   readonly pinned?: ColumnPin;
+  /** True when the group column can be collapsed. */
+  readonly collapsible?: boolean;
+  /** True when a collapsible group is currently collapsed into a summary leaf. */
+  readonly collapsed?: boolean;
+  /** Number of leaf columns hidden inside a collapsed group summary header. */
+  readonly collapsedChildCount?: number;
 }
 
 export interface Row {
@@ -134,6 +154,14 @@ interface PlacementBase {
   readonly columnIndex: number;
   /** This is the after-midnight part of an overnight item, drawn in the next day's column. */
   readonly carriedOver: boolean;
+  /** Padding time in minutes before the item (positive finite numbers only). */
+  readonly bufferBefore?: number;
+  /** Padding time in minutes after the item (positive finite numbers only). */
+  readonly bufferAfter?: number;
+  /** Number of rows covered by `bufferBefore`. */
+  readonly bufferBeforeRows?: number;
+  /** Number of rows covered by `bufferAfter`. */
+  readonly bufferAfterRows?: number;
 }
 
 /** A card occupying one line of one cell. */

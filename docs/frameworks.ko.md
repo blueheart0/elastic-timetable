@@ -21,6 +21,8 @@
 
 세 어댑터는 같은 `timeAdapter` 객체도 받습니다. React는 `timeAdapter={timeAdapter}`, Vue 3.5+는 `:time-adapter="timeAdapter"`, Svelte 5는 `{timeAdapter}`로 전달합니다. [시간 표기와 `TimeAdapter`](./api.ko.md#시간-표기와-timeadapter)를 참고하세요.
 
+네 어댑터 모두 열 그룹 접기, 같은 `groupId`를 가진 예약 강조, `bufferBefore`·`bufferAfter` 표시, `responsive` 프리셋을 지원합니다. 빈 시간 검색용 `findAvailableSlots`와 `AvailableSlot`, `FindAvailableSlotsOptions` 타입도 각 패키지에서 가져올 수 있습니다.
+
 ## 실행 취소·다시 실행
 
 `createScheduleHistory`는 모든 프레임워크에서 같은 저장소이며 구독 방법만 다릅니다. 세 패키지 모두 `historyKeyAction`과 `applyItemChange`도 export합니다.
@@ -350,6 +352,132 @@ document.querySelector("#scroll-now")!.addEventListener("click", () => {
 표는 제어형이므로 `items`를 직접 바꾸지 않습니다. 새 배열을 `table.items`에 다시 대입하세요. 이벤트 대신 `table.onItemMove` 같은 콜백 프로퍼티를 쓸 수도 있습니다. 렌더러가 반환한 문자열은 `textContent`로 삽입되므로 HTML로 해석되지 않습니다.
 
 속성·프로퍼티·이벤트 목록은 [Web Component API](./api.ko.md#web-component)를 참고하세요.
+
+## SSR 가이드
+
+`@blueheart0/elastic-timetable` 어댑터를 서버 렌더링할 때 스타일시트는 런타임이 없는 순수 CSS이므로 첫 페인트 전에 안전하게 import할 수 있습니다. 다만 스타일이 적용되지 않은 콘텐츠의 깜박임(FOUC)을 막고 클라이언트 상호작용이 즉시 동작하도록 하이드레이션 지시문이 필요합니다.
+
+### Next.js App Router (`app/` 디렉터리)
+
+상호작용이 있는 시간표 컴포넌트에는 `"use client"`를 선언해 브라우저에서 포인터·키보드 핸들러와 React 상태가 동작하도록 합니다. Next.js는 초기 HTML을 서버에서 사전 렌더링합니다.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import "@blueheart0/elastic-timetable-react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+
+export default function Schedule() {
+  const [collapsedGroupIds, setCollapsedGroupIds] = useState<string[]>([]);
+
+  return (
+    <ElasticTimetable
+      items={items}
+      columns={columns}
+      start="09:00"
+      end="18:00"
+      step={10}
+      collapsedGroupIds={collapsedGroupIds}
+      onCollapsedGroupIdsChange={setCollapsedGroupIds}
+    />
+  );
+}
+```
+
+스타일시트는 `app/layout.tsx` 또는 클라이언트 컴포넌트에서 import해 초기 문서에 함께 번들링합니다. `--et-color-scheme` 변수는 기본값이 `light dark`(OS 설정 따름)이므로 앱에서 라이트/다크 모드를 직접 관리한다면 `:root`에 값을 명시하세요.
+
+### Nuxt 3
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import "@blueheart0/elastic-timetable-vue/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-vue";
+
+const collapsedGroupIds = ref<string[]>([]);
+</script>
+
+<template>
+  <ElasticTimetable
+    :items="items"
+    :columns="columns"
+    start="09:00"
+    end="18:00"
+    :step="10"
+    :collapsed-group-ids="collapsedGroupIds"
+    :on-collapsed-group-ids-change="(ids) => (collapsedGroupIds = ids)"
+    responsive="snap"
+  />
+</template>
+```
+
+Nuxt는 서버에서 초기 그리드 HTML을 렌더링하고 import한 스타일시트를 `<head>`에 자동 주입해 첫 페인트의 FOUC를 방지합니다.
+
+### SvelteKit
+
+```svelte
+<script lang="ts">
+import "@blueheart0/elastic-timetable-svelte/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-svelte";
+
+let collapsedGroupIds = $state<string[]>([]);
+</script>
+
+<ElasticTimetable
+  {items}
+  {columns}
+  start="09:00"
+  end="18:00"
+  step={10}
+  {collapsedGroupIds}
+  onCollapsedGroupIdsChange={(ids) => {
+    collapsedGroupIds = ids;
+  }}
+  responsive="snap"
+/>
+```
+
+SvelteKit은 Svelte 5 컴포넌트를 서버에서 사전 렌더링하고 스타일시트를 자동 주입합니다. 모바일 뷰포트에는 `responsive="snap"` 또는 `responsive="compact"`를 사용하세요.
+
+### Astro
+
+어댑터 컴포넌트를 사용할 때는 `.astro` 파일에 `client:load`를 지정해 브라우저에서 시간표를 하이드레이션합니다.
+
+```astro
+---
+import "@blueheart0/elastic-timetable-react/styles.css";
+import { ElasticTimetable } from "@blueheart0/elastic-timetable-react";
+import { items, columns } from "../data/schedule";
+---
+
+<ElasticTimetable
+  client:load
+  {items}
+  {columns}
+  start="09:00"
+  end="18:00"
+  step={10}
+/>
+```
+
+또는 `.astro`에서 웹 컴포넌트를 사용합니다. 스타일시트를 불러오고 상호작용이 필요하면 클라이언트 스크립트에서 엘리먼트를 등록하세요.
+
+```astro
+---
+import "@blueheart0/elastic-timetable-wc/styles.css";
+---
+
+<elastic-timetable start="09:00" end="18:00" step="10"></elastic-timetable>
+<script>
+  import { defineElasticTimetableElement } from "@blueheart0/elastic-timetable-wc";
+  defineElasticTimetableElement();
+</script>
+```
+
+### 웹 컴포넌트 (`<elastic-timetable>`)
+
+`defineElasticTimetableElement()`는 SSR 안전(`customElements`가 없으면 no-op)하며 브라우저에서 업그레이드되면 Light DOM에 렌더링합니다. 따라서 `--et-*` CSS 변수, `hidden="until-found"` 페이지 내 찾기, `axe-core` 접근성 검사가 Shadow DOM 제약 없이 그대로 동작합니다.
 
 ## 공용 아키텍처 (`@blueheart0/elastic-timetable/dom`)
 

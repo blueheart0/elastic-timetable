@@ -53,6 +53,10 @@ export interface TimetableMessages {
   readonly columnReordered: (columnLabel: string, position: number, total: number) => string;
   /** Live-region announcement when a leaf column reorder is refused. */
   readonly columnReorderRefused: (reason?: string) => string;
+  /** Accessible label for collapsing a collapsible column group. */
+  readonly collapseGroupLabel: (label: string) => string;
+  /** Accessible label for expanding a collapsed column group. */
+  readonly expandGroupLabel: (label: string, count: number) => string;
   /** Batch drag preview count label (e.g. `"3 items"`, `"3개 항목"`, `"3件"`). */
   readonly batchItemsCount: (count: number) => string;
   /** Screen-reader announcements for body item keyboard drag / resize / reorder (`getDragMessage`). */
@@ -120,6 +124,8 @@ export const enMessages: TimetableMessages = {
   columnResized: (columnLabel, width) => `${columnLabel} resized to ${width}px`,
   columnReordered: (columnLabel, position, total) => `${columnLabel} moved to position ${position} of ${total}`,
   columnReorderRefused: (reason) => (reason ? `Cannot move column: ${reason}` : "Cannot move column"),
+  collapseGroupLabel: (label) => `Collapse ${label}`,
+  expandGroupLabel: (label, count) => `Expand ${label} (${count} columns)`,
   batchItemsCount: (count) => `${count} items`,
   dragMessage: defaultDragMessage,
   pinnedMoveMessage: formatEnPinned,
@@ -232,6 +238,8 @@ export const koMessages: TimetableMessages = {
   columnResized: (columnLabel, width) => `${columnLabel} 너비 ${width}px로 변경됨`,
   columnReordered: (columnLabel, position, total) => `${columnLabel} 열을 ${total}개 중 ${position}번째 위치로 이동함`,
   columnReorderRefused: (reason) => (reason ? `열을 이동할 수 없음: ${reason}` : "열을 이동할 수 없음"),
+  collapseGroupLabel: (label) => `${label} 접기`,
+  expandGroupLabel: (label, count) => `${label} 펼치기 (${count}열)`,
   batchItemsCount: (count) => `${count}개 항목`,
   dragMessage: formatKoDragMessage,
   pinnedMoveMessage: formatKoPinned,
@@ -343,6 +351,8 @@ export const jaMessages: TimetableMessages = {
   columnResized: (columnLabel, width) => `${columnLabel}の幅を${width}pxに変更しました`,
   columnReordered: (columnLabel, position, total) => `${columnLabel}を${total}列中${position}番目に移動しました`,
   columnReorderRefused: (reason) => (reason ? `列を移動できません: ${reason}` : "列を移動できません"),
+  collapseGroupLabel: (label) => `${label}を折りたたむ`,
+  expandGroupLabel: (label, count) => `${label}を展開 (${count}列)`,
   batchItemsCount: (count) => `${count}件`,
   dragMessage: formatJaDragMessage,
   pinnedMoveMessage: formatJaPinned,
@@ -459,6 +469,8 @@ export const arMessages: TimetableMessages = {
   columnResized: (columnLabel, width) => `تم تغيير عرض ${columnLabel} إلى ${width} بكسل`,
   columnReordered: (columnLabel, position, total) => `تم نقل ${columnLabel} إلى الموضع ${position} من ${total}`,
   columnReorderRefused: (reason) => (reason ? `تعذّر نقل العمود: ${reason}` : "تعذّر نقل العمود"),
+  collapseGroupLabel: (label) => `طي ${label}`,
+  expandGroupLabel: (label, count) => `توسيع ${label} (${count} أعمدة)`,
   batchItemsCount: (count) => `عدد العناصر: ${count}`,
   dragMessage: formatArDragMessage,
   pinnedMoveMessage: formatArPinned,

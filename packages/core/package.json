@@ -1,6 +1,6 @@
 {
   "name": "@blueheart0/elastic-timetable",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "Framework-agnostic layout engine, DOM controllers, and stylesheets for elastic timetables.",
   "license": "MIT",
   "author": "blueheart0 (https://github.com/blueheart0)",
@@ -22,6 +22,11 @@
       "elastic-timetable-source": "./src/dom/index.ts",
       "types": "./dist/dom/index.d.ts",
       "default": "./dist/dom/index.js"
+    },
+    "./export": {
+      "elastic-timetable-source": "./src/export.ts",
+      "types": "./dist/export.d.ts",
+      "default": "./dist/export.js"
     },
     "./styles.css": {
       "elastic-timetable-source": "./src/styles.css",

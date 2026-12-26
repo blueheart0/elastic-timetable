@@ -13,6 +13,7 @@
     DEFAULT_VIRTUALIZE_THRESHOLD,
     type DropResult,
     findReorderableSiblings,
+    getGroupId,
     groupPinnedTopItems,
     type HeaderCell,
     type ItemChangeEvent,
@@ -74,7 +75,7 @@
     targetCount,
     timeRange,
   } from "@blueheart0/elastic-timetable/dom";
-  import { flushSync, tick } from "svelte";
+  import { flushSync, tick, untrack } from "svelte";
   import type { ElasticTimetableProps } from "./types.js";
 
   const describedById = $props.id();
@@ -99,6 +100,9 @@
     collapseEmptyRanges,
     collapsedRange: collapsedRangeSnippet,
     onCollapsedRangeToggle,
+    collapsedGroupIds,
+    defaultCollapsedGroupIds,
+    onCollapsedGroupIdsChange,
     pinnedTopItems,
     pinnedTopLabel,
     pinnedTopDropDuration,
@@ -169,6 +173,7 @@
     dir,
     class: className,
     style: styleProp,
+    responsive,
   }: ElasticTimetableProps<TimetableItem, PinnedTopItem> = $props();
 
   let rootEl = $state.raw<HTMLDivElement | null>(null);
@@ -187,6 +192,17 @@
   let focusedItemId = $state.raw<string | null>(null);
   let findReady = $state.raw(false);
   let expandedKeys = $state.raw<ReadonlySet<string>>(EMPTY_EXPANDED_KEYS);
+  let uncontrolledCollapsedGroupIds = $state.raw<readonly string[]>(untrack(() => defaultCollapsedGroupIds ?? []));
+  const effectiveCollapsedGroupIds = $derived(collapsedGroupIds ?? uncontrolledCollapsedGroupIds);
+
+  function toggleCollapsedGroup(groupId: string) {
+    const next = effectiveCollapsedGroupIds.includes(groupId)
+      ? effectiveCollapsedGroupIds.filter((id) => id !== groupId)
+      : [...effectiveCollapsedGroupIds, groupId];
+    if (collapsedGroupIds === undefined) uncontrolledCollapsedGroupIds = next;
+    onCollapsedGroupIdsChange?.(next);
+  }
+
   let lastHover: HoveredItemTarget<TimetableItem> | null = null;
   let selectionAnchorId: string | null = null;
   let moveFocus = false;
@@ -207,6 +223,7 @@
       parseTime: resolvedTimeAdapter.parseTime,
       ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
       ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+      collapsedGroupIds: effectiveCollapsedGroupIds,
     }),
   );
 
@@ -259,6 +276,7 @@
     parseTime: resolvedTimeAdapter.parseTime,
     ...(maxBarLanes === undefined ? {} : { maxBarLanes }),
     ...(nextDayColumn === undefined ? {} : { nextDayColumn }),
+    collapsedGroupIds: effectiveCollapsedGroupIds,
     isCellDisabled: effectiveIsCellDisabled,
     getCellDisabledReason,
     canDropItem,
@@ -268,6 +286,18 @@
   const indexed = $derived(indexPlacements(layout));
   const headerMeta = $derived(computeColumnHeaderMeta(layout));
   const linkedItemId = $derived(hoveredItemId ?? focusedItemId);
+  const effectiveActiveItemId = $derived(activeItemId ?? linkedItemId);
+  const activeGroupItem = $derived(
+    effectiveActiveItemId === null
+      ? undefined
+      : (itemById.get(effectiveActiveItemId) ?? pinnedItemById.get(effectiveActiveItemId)),
+  );
+  const activeGroupId = $derived(activeGroupItem ? getGroupId(activeGroupItem) : undefined);
+
+  function isGroupLinked(item: TimetableItem | PinnedTopItem | undefined): boolean {
+    return activeGroupId !== undefined && item !== undefined && item.id !== effectiveActiveItemId && getGroupId(item) === activeGroupId;
+  }
+
   const hasCustomColumnWidths = $derived(
     layout.columns.some((c) => c.width !== undefined || c.minWidth !== undefined),
   );
@@ -565,6 +595,8 @@
         (rangeSession && (!rangeSession.allowed || rangeSession.outside)) ||
         (externalDrag && !externalDrag.allowed)) &&
         "et--drop-refused",
+      (responsive === "snap" || responsive === "compact") && "et--snap-columns",
+      responsive === "compact" && "et--compact-mobile",
       className,
     ]
       .filter(Boolean)
@@ -679,6 +711,7 @@
             item: TimetableItem;
             classes: string;
             isSelected: boolean;
+            groupLinked: boolean;
             canMove: boolean;
             canReorder: boolean;
             canResizeStart: boolean;
@@ -716,6 +749,7 @@
         "et-cell",
         column.pinned && `et-cell--pinned-${column.pinned}`,
         ...pinClasses,
+        column.isCollapsedGroup && "et-cell--collapsed-group",
         isNow && showNowHighlight && "et-cell--now",
         disabled && "et-cell--disabled",
         extraCellClass,
@@ -748,6 +782,7 @@
         item: TimetableItem;
         classes: string;
         isSelected: boolean;
+        groupLinked: boolean;
         canMove: boolean;
         canReorder: boolean;
         canResizeStart: boolean;
@@ -767,6 +802,15 @@
         if (linkedItemId === placement.itemId) cls.push("et-card--linked");
         if (activeItemId === placement.itemId) cls.push("et-card--active");
         if (isSelected) cls.push("et-card--selected");
+        const isActiveItem = activeItemId === placement.itemId;
+        const groupLinked = isGroupLinked(item);
+        if (groupLinked) {
+          cls.push("et-card--group-linked");
+          cls.push("et-card--linked");
+        }
+        if (isActiveItem && activeGroupId !== undefined) {
+          cls.push("et-card--linked");
+        }
         const extra = itemClassName?.(item);
         if (extra) cls.push(extra);
         const caps = computeCardCapabilities(
@@ -786,6 +830,7 @@
           item,
           classes: cls.join(" "),
           isSelected,
+          groupLinked,
           canMove: caps.canMove,
           canReorder: caps.canReorder,
           canResizeStart: caps.canResizeStart,
@@ -814,7 +859,7 @@
     return entries;
   }
 
-  function barClass(itemId: string, pinned?: "start" | "end"): string {
+  function barClass(itemId: string, pinned: "start" | "end" | undefined, groupLinked: boolean): string {
     const item = itemClassName && itemById.get(itemId);
     const extra = item ? itemClassName(item) : undefined;
     return [
@@ -823,6 +868,7 @@
       linkedItemId === itemId && "et-bar--linked",
       activeItemId === itemId && "et-bar--active",
       selectedIdSet.has(itemId) && "et-bar--selected",
+      groupLinked && "et-bar--group-linked",
       extra,
     ]
       .filter(Boolean)
@@ -1268,49 +1314,73 @@
         {@const currentWidth = Math.round(
           currentResizingWidth ?? (typeof leafCol?.width === "number" ? leafCol.width : 144),
         )}
+        {@const cellCollapsible = cell.collapsible}
+        {@const cellCollapsed = cell.collapsed}
+        {@const collapsedChildCount = cell.collapsedChildCount ?? 0}
+        {@const headerClasses = [
+          "et-header",
+          cell.isLeaf ? "et-header--leaf" : "et-header--group",
+          cell.pinned && `et-header--pinned-${cell.pinned}`,
+          ...pinClasses,
+          onHeaderClick && "et-header--clickable",
+          canReorderCol && "et-header--reorderable",
+          isDraggingCol && "et-header--dragging",
+          cellCollapsible && "et-header--collapsible",
+          cellCollapsed && "et-header--collapsed-group",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div
           role="columnheader"
-          class={[
-            "et-header",
-            cell.isLeaf ? "et-header--leaf" : "et-header--group",
-            cell.pinned && `et-header--pinned-${cell.pinned}`,
-            ...pinClasses,
-            onHeaderClick && "et-header--clickable",
-            canReorderCol && "et-header--reorderable",
-            isDraggingCol && "et-header--dragging",
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          class={headerClasses}
           data-column={cell.id}
           data-pinned={cell.pinned}
           data-et-col-index={cell.isLeaf ? cell.columnStart : undefined}
           data-et-col-reorder={canReorderCol ? cell.id : undefined}
           data-et-header-row={headerRows > 1 && cell.rowSpan === 1 ? cell.headerRow : undefined}
+          data-collapsed-group={cellCollapsed ? "true" : undefined}
           tabindex={canReorderCol && !onHeaderClick ? 0 : undefined}
           aria-colindex={isVirtual ? bodyColumn(cell.columnStart) : undefined}
           aria-colspan={cell.columnSpan > 1 ? cell.columnSpan : undefined}
           aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
           style="grid-row: {cell.headerRow + 1} / span {cell.rowSpan}; grid-column: {bodyColumn(cell.columnStart)} / span {cell.columnSpan}{cell.headerRow > 0 ? `; top: var(--_et-header-top-${cell.headerRow}, 0px)` : ''}{pinCss}"
         >
-          {#if onHeaderClick}
-            <button type="button" class="et-header-button" onclick={(e) => handleHeaderClick(e, cell, meta)}>
-              {#if columnHeaderSnippet}
-                {@render columnHeaderSnippet(cell, meta)}
-              {:else if cell.isLeaf && meta.hiddenBars > 0}
-                {@const badgeLabel = resolvedMessages.hiddenBarsLabel(meta.hiddenBars)}
-                {cell.label}<span class="et-header-badge" data-hidden-bars={meta.hiddenBars} title={badgeLabel}><span aria-hidden="true">+{meta.hiddenBars}</span><span class="et-sr-only"> ({badgeLabel})</span></span>
-              {:else}
-                {cell.label}
-              {/if}
-            </button>
-          {:else if columnHeaderSnippet}
-            {@render columnHeaderSnippet(cell, meta)}
-          {:else if cell.isLeaf && meta.hiddenBars > 0}
-            {@const badgeLabel = resolvedMessages.hiddenBarsLabel(meta.hiddenBars)}
-            {cell.label}<span class="et-header-badge" data-hidden-bars={meta.hiddenBars} title={badgeLabel}><span aria-hidden="true">+{meta.hiddenBars}</span><span class="et-sr-only"> ({badgeLabel})</span></span>
+          {#snippet headerContent()}
+            {#if columnHeaderSnippet}
+              {@render columnHeaderSnippet(cell, meta)}
+            {:else if cell.isLeaf && meta.hiddenBars > 0}
+              {@const badgeLabel = resolvedMessages.hiddenBarsLabel(meta.hiddenBars)}
+              {cell.label}<span class="et-header-badge" data-hidden-bars={meta.hiddenBars} title={badgeLabel}><span aria-hidden="true">+{meta.hiddenBars}</span><span class="et-sr-only"> ({badgeLabel})</span></span>
+            {:else}
+              {cell.label}
+            {/if}
+          {/snippet}
+          {#snippet headerBody()}
+            {#if onHeaderClick}
+              <button type="button" class="et-header-button" onclick={(e) => handleHeaderClick(e, cell, meta)}>
+                {@render headerContent()}
+              </button>
+            {:else}
+              {@render headerContent()}
+            {/if}
+          {/snippet}
+          {#if cellCollapsible}
+            <span class="et-header-collapse">
+              {@render headerBody()}
+              <button
+                type="button"
+                class="et-header-collapse-btn"
+                aria-expanded={!cellCollapsed}
+                aria-label={cellCollapsed
+                  ? resolvedMessages.expandGroupLabel(cell.label, collapsedChildCount)
+                  : resolvedMessages.collapseGroupLabel(cell.label)}
+                onclick={() => toggleCollapsedGroup(cell.id)}
+              ></button>
+              {#if cellCollapsed}<span class="et-header-collapse-count" aria-hidden="true">{collapsedChildCount}</span>{/if}
+            </span>
           {:else}
-            {cell.label}
+            {@render headerBody()}
           {/if}
           {#if canResizeCol}
             <span
@@ -1403,11 +1473,13 @@
             <div role="list" class="et-card-list">
               {#each colItems as pItem, idx (pItem.id)}
                 {@const extra = pinnedTopItemClassName?.(pItem)}
+                {@const groupLinked = isGroupLinked(pItem)}
                 {@const pClasses = [
                   "et-card",
                   "et-pinned-card",
                   activeItemId === pItem.id && "et-card--active",
                   pinnedSession?.item.id === pItem.id && "et-card--dragging",
+                  groupLinked && "et-card--group-linked",
                   extra,
                 ]
                   .filter(Boolean)
@@ -1418,6 +1490,7 @@
                       type="button"
                       class={pClasses}
                       data-pinned-item={pItem.id}
+                      data-group-linked={groupLinked ? "true" : undefined}
                       data-et-pinned-draggable={pinnedEditable ? "" : undefined}
                       aria-describedby={pinnedEditable ? describedById : undefined}
                       onclick={onPinnedTopItemClick
@@ -1444,7 +1517,7 @@
                       {/if}
                     </button>
                   {:else}
-                    <div class={pClasses} data-pinned-item={pItem.id}>
+                    <div class={pClasses} data-pinned-item={pItem.id} data-group-linked={groupLinked ? "true" : undefined}>
                       {#if pinnedTopItemSnippet}
                         {@render pinnedTopItemSnippet({ item: pItem, column: col, index: idx })}
                       {:else}
@@ -1608,6 +1681,20 @@
                           aria-posinset={cardIndex + 1}
                           aria-setsize={entry.cards.length}
                         >
+                          {#snippet cardContent()}
+                            {#if card.placement.bufferBefore !== undefined}
+                              <span class="et-card-buffer et-card-buffer--before" aria-hidden="true">-{card.placement.bufferBefore}m</span>
+                            {/if}
+                            <span class="et-sr-only">{timeRange(card.item, resolvedTimeAdapter.formatTimeRange, resolvedTimeAdapter.parseTime)} </span>
+                            {#if itemSnippet}
+                              {@render itemSnippet({ item: card.item, placement: card.placement })}
+                            {:else}
+                              {defaultGetItemText(card.item)}
+                            {/if}
+                            {#if card.placement.bufferAfter !== undefined}
+                              <span class="et-card-buffer et-card-buffer--after" aria-hidden="true">+{card.placement.bufferAfter}m</span>
+                            {/if}
+                          {/snippet}
                           {#if itemTargets}
                             <button
                               type="button"
@@ -1618,6 +1705,9 @@
                               aria-pressed={selectionEnabled ? (card.isSelected ? "true" : "false") : undefined}
                               data-et-draggable={card.canMove || card.canReorder ? "" : undefined}
                               aria-describedby={card.canMove || card.canReorder || card.canResizeStart || card.canResizeEnd ? describedById : undefined}
+                              data-group-linked={card.groupLinked ? "true" : undefined}
+                              data-buffer-before={card.placement.bufferBefore}
+                              data-buffer-after={card.placement.bufferAfter}
                               tabindex={card.tabIndex}
                               data-et-pos={card.pos}
                               onclick={(e) => handleItemClick(e, card.item, card.placement)}
@@ -1626,12 +1716,7 @@
                               {#if card.canResizeStart}
                                 <span class="et-resize-handle et-resize-handle--start" data-et-resize="start" aria-hidden="true"></span>
                               {/if}
-                              <span class="et-sr-only">{timeRange(card.item, resolvedTimeAdapter.formatTimeRange, resolvedTimeAdapter.parseTime)} </span>
-                              {#if itemSnippet}
-                                {@render itemSnippet({ item: card.item, placement: card.placement })}
-                              {:else}
-                                {defaultGetItemText(card.item)}
-                              {/if}
+                              {@render cardContent()}
                               {#if card.canResizeEnd}
                                 <span class="et-resize-handle et-resize-handle--end" data-et-resize="end" aria-hidden="true"></span>
                               {/if}
@@ -1642,13 +1727,11 @@
                               data-item={card.placement.itemId}
                               data-line={card.placement.line}
                               data-selected={card.isSelected ? "" : undefined}
+                              data-group-linked={card.groupLinked ? "true" : undefined}
+                              data-buffer-before={card.placement.bufferBefore}
+                              data-buffer-after={card.placement.bufferAfter}
                             >
-                              <span class="et-sr-only">{timeRange(card.item, resolvedTimeAdapter.formatTimeRange, resolvedTimeAdapter.parseTime)} </span>
-                              {#if itemSnippet}
-                                {@render itemSnippet({ item: card.item, placement: card.placement })}
-                              {:else}
-                                {defaultGetItemText(card.item)}
-                              {/if}
+                              {@render cardContent()}
                             </div>
                           {/if}
                         </div>
@@ -1687,11 +1770,13 @@
         : barCol?.pinned === "end"
           ? `; --et-pin-offset: var(--_et-pin-end-${bar.columnIndex}, 0px); --et-pin-width: var(--_et-col-width-${bar.columnIndex}, var(--_et-column-min-width))`
           : ""}
+    {@const groupLinked = isGroupLinked(itemById.get(bar.itemId))}
     <div
-      class={barClass(bar.itemId, barCol?.pinned)}
+      class={barClass(bar.itemId, barCol?.pinned, groupLinked)}
       aria-hidden="true"
       data-item={bar.itemId}
       data-carried-over={bar.carriedOver ? "" : undefined}
+      data-group-linked={groupLinked ? "true" : undefined}
       style="grid-row: {bodyRow(bar.rowStart)} / {bodyRow(bar.rowEnd) + 1}; grid-column: {bodyColumn(bar.columnIndex)}; --et-bar-lane: {bar.lane}{barPinCss}"
     ></div>
   {/each}

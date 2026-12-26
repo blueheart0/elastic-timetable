@@ -12,6 +12,18 @@ changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Added
+
+- Prep & cleanup buffers (`TimetableItem.bufferBefore`, `TimetableItem.bufferAfter`) rendered as visual buffer indicators (`.et-buffer--before`, `.et-buffer--after`) across React, Vue, Svelte, and Web Component.
+- Linked booking highlights (`TimetableItem.groupId`, `PinnedTopItem.groupId`): hovering or activating an item highlights all sibling bookings sharing the same `groupId` (`data-group-linked`, `.et-card--group-linked`, `.et-bar--group-linked`) across columns, rows, and pinned-top cards.
+- Collapsible column groups (`ColumnDef.collapsible`, `collapsedGroupIds`, `defaultCollapsedGroupIds`, `onCollapsedGroupIdsChange`, WC `collapsed-group-ids` / `default-collapsed-group-ids` attributes and `et-collapsed-group-ids-change` event) with accessible `.et-group-toggle` buttons (`aria-expanded`) and localized i18n labels.
+- Mobile responsive display presets (`responsive?: "none" | "snap" | "compact"`, `.et--snap-columns`, `.et--compact-mobile`) with horizontal column scroll-snap and tighter spacing / larger touch targets on narrow viewports.
+- Availability search utility `findAvailableSlots` (with `FindAvailableSlotsOptions`, `AvailableSlot`, `AvailableSlotSearchOptions`) exported from core and all four framework adapters.
+- Zero-dependency calendar export subpath `@blueheart0/elastic-timetable/export` providing `exportToIcs` (RFC 5545 iCalendar) and `exportToCsv` (RFC 4180 CSV).
+- SSR integration guides for Next.js App Router, Nuxt 3, SvelteKit, Astro, and Web Components (`docs/frameworks.{md,ko.md}`), Storybook `Docs/Accessibility` (`Accessibility.mdx`), and `BookingFeatures` stories.
+
 ## [0.7.2] - 2026-12-26
 
 ### Added
@@ -195,6 +207,7 @@ First public release.
 - Find in page (Ctrl+F) keeps finding items that are not rendered (`findInPage`, `getItemText`).
 
 [Unreleased]: https://github.com/blueheart0/elastic-timetable/commits/main
+[0.8.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.8.0
 [0.7.2]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.2
 [0.7.1]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.1
 [0.7.0]: https://github.com/blueheart0/elastic-timetable/releases/tag/v0.7.0

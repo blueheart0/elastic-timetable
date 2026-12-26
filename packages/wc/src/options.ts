@@ -64,6 +64,7 @@ export interface Callbacks {
   onPinnedTopItemSchedule: (event: ScheduleFromPinnedTopEvent<PinnedTopItem>) => void;
   onPinnedTopItemMove: (event: PinnedTopMoveEvent<PinnedTopItem>) => void;
   onCollapsedRangeToggle: (range: CollapsedRangeSummary, expanded: boolean) => void;
+  onCollapsedGroupIdsChange: (ids: string[]) => void;
 }
 
 const itemDetail = (item: TimetableItem, placement: CardPlacement, info: ItemActionInfo) => ({ item, placement, info });
@@ -99,6 +100,7 @@ export const events = {
     "et-collapsed-range-toggle",
     (range: CollapsedRangeSummary, expanded: boolean) => ({ range, expanded }),
   ],
+  onCollapsedGroupIdsChange: ["et-collapsed-group-ids-change", (ids: string[]) => ({ ids })],
 } as const satisfies { [K in keyof Callbacks]: readonly [string, (...args: Parameters<Callbacks[K]>) => unknown] };
 
 export type ElasticTimetableEventMap = {
@@ -121,6 +123,9 @@ export interface Options extends Partial<Callbacks> {
   pinnedTopLabel?: string;
   pinnedTopDropDuration?: number | ((item: PinnedTopItem) => number);
   collapseEmptyRanges?: boolean | number;
+  collapsedGroupIds?: readonly string[];
+  defaultCollapsedGroupIds?: readonly string[];
+  responsive?: "none" | "snap" | "compact";
   virtualize: VirtualizeOption;
   virtualizeThreshold: number;
   findInPage: boolean;
@@ -195,6 +200,13 @@ export function timeAttribute(value: string): TimeInput | undefined {
   return trimmed ? (Number.isFinite(Number(trimmed)) ? Number(trimmed) : trimmed) : undefined;
 }
 
+function groupIdsAttribute(value: string): readonly string[] {
+  return value
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
 export const attributes = {
   start: ["start", timeAttribute],
   end: ["end", timeAttribute],
@@ -220,6 +232,12 @@ export const attributes = {
   "collapse-empty-ranges": [
     "collapseEmptyRanges",
     (value: string) => numberAttribute(value, 0) ?? booleanAttribute(value),
+  ],
+  "collapsed-group-ids": ["collapsedGroupIds", groupIdsAttribute],
+  "default-collapsed-group-ids": ["defaultCollapsedGroupIds", groupIdsAttribute],
+  responsive: [
+    "responsive",
+    (value: string) => (value === "none" || value === "snap" || value === "compact" ? value : undefined),
   ],
 } as const;
 

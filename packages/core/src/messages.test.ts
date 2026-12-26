@@ -145,6 +145,67 @@ describe("built-in i18n message presets", () => {
     expect(enMessages.batchItemsCount(4)).toBe("4 items");
   });
 
+  it("provides exact Korean defaults matching legacy behavior", () => {
+    expect(koMessages.tableLabel).toBe("시간표");
+    expect(koMessages.timeColumnLabel).toBe("시간");
+    expect(koMessages.pinnedTopLabel).toBe("종일");
+    expect(koMessages.columnFooterLabel).toBe("요약");
+    expect(koMessages.hiddenBarsLabel(2)).toBe("숨겨진 기간 막대 2개");
+    expect(koMessages.collapsedRangeLabel(collapsedUnlabeled)).toBe("09:00–10:30 · 빈 슬롯 3개");
+    expect(koMessages.collapsedRangeLabel(collapsedLabeled)).toBe("09:00–10:30 · Lunch");
+    expect(koMessages.resizeColumnLabel("진료실 A")).toBe("진료실 A 너비 조절");
+    expect(koMessages.columnResized("진료실 A", 220)).toBe("진료실 A 너비 220px로 변경됨");
+    expect(koMessages.columnReordered("진료실 A", 2, 4)).toBe("진료실 A 열을 4개 중 2번째 위치로 이동함");
+    expect(koMessages.columnReorderRefused()).toBe("열을 이동할 수 없음");
+    expect(koMessages.columnReorderRefused("고정됨")).toBe("열을 이동할 수 없음: 고정됨");
+    expect(koMessages.batchItemsCount(3)).toBe("3개 항목");
+  });
+
+  it("provides exact Japanese defaults matching legacy behavior", () => {
+    expect(jaMessages.tableLabel).toBe("タイムテーブル");
+    expect(jaMessages.timeColumnLabel).toBe("時刻");
+    expect(jaMessages.pinnedTopLabel).toBe("終日");
+    expect(jaMessages.columnFooterLabel).toBe("集計");
+    expect(jaMessages.hiddenBarsLabel(2)).toBe("非表示の期間バー 2件");
+    expect(jaMessages.collapsedRangeLabel(collapsedUnlabeled)).toBe("09:00–10:30 · 空き枠 3件");
+    expect(jaMessages.collapsedRangeLabel(collapsedLabeled)).toBe("09:00–10:30 · Lunch");
+    expect(jaMessages.resizeColumnLabel("Room A")).toBe("Room Aの幅を変更");
+    expect(jaMessages.columnResized("Room A", 180)).toBe("Room Aの幅を180pxに変更しました");
+    expect(jaMessages.columnReordered("Room A", 1, 3)).toBe("Room Aを3列中1番目に移動しました");
+    expect(jaMessages.columnReorderRefused()).toBe("列を移動できません");
+    expect(jaMessages.columnReorderRefused("固定")).toBe("列を移動できません: 固定");
+    expect(jaMessages.batchItemsCount(2)).toBe("2件");
+  });
+
+  it("provides collapse/expand group labels across locales", () => {
+    expect(enMessages.collapseGroupLabel("Mon")).toBe("Collapse Mon");
+    expect(enMessages.expandGroupLabel("Mon", 3)).toBe("Expand Mon (3 columns)");
+    expect(koMessages.collapseGroupLabel("월")).toBe("월 접기");
+    expect(koMessages.expandGroupLabel("월", 3)).toBe("월 펼치기 (3열)");
+    expect(jaMessages.collapseGroupLabel("月")).toBe("月を折りたたむ");
+    expect(jaMessages.expandGroupLabel("月", 3)).toBe("月を展開 (3列)");
+    const custom = resolveMessages({ collapseGroupLabel: (l) => `hide ${l}` });
+    expect(custom.collapseGroupLabel("Mon")).toBe("hide Mon");
+    expect(resolveMessages().expandGroupLabel("Mon", 2)).toBe(enMessages.expandGroupLabel("Mon", 2));
+  });
+
+  it("provides exact Arabic defaults matching legacy behavior", () => {
+    const ar = arMessages;
+    expect(ar.tableLabel).toBe("الجدول الزمني");
+    expect(ar.timeColumnLabel).toBe("الوقت");
+    expect(ar.pinnedTopLabel).toBe("طوال اليوم");
+    expect(ar.columnFooterLabel).toBe("الملخص");
+    expect(ar.hiddenBarsLabel(2)).toBe("أشرطة المدة المخفية: 2");
+    expect(ar.collapsedRangeLabel(collapsedUnlabeled)).toBe("09:00–10:30 · الفترات الفارغة: 3");
+    expect(ar.collapsedRangeLabel(collapsedLabeled)).toBe("09:00–10:30 · Lunch");
+    expect(ar.resizeColumnLabel("A")).toBe("تغيير عرض A");
+    expect(ar.columnResized("A", 180)).toBe("تم تغيير عرض A إلى 180 بكسل");
+    expect(ar.columnReordered("A", 2, 3)).toBe("تم نقل A إلى الموضع 2 من 3");
+    expect(ar.columnReorderRefused()).toBe("تعذّر نقل العمود");
+    expect(ar.columnReorderRefused("مثبت")).toBe("تعذّر نقل العمود: مثبت");
+    expect(ar.batchItemsCount(3)).toBe("عدد العناصر: 3");
+  });
+
   it("formats every Korean message preset branch accurately", () => {
     expect(koMessages.tableLabel).toBe("시간표");
     expect(koMessages.timeColumnLabel).toBe("시간");

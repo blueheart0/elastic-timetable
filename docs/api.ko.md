@@ -31,6 +31,7 @@ export function Schedule() {
       step={10}
       mode="start"
       now={new Date()}
+      responsive="snap"
       onItemClick={(item) => console.log(item)}
       onCellClick={({ column, start }) => console.log(column, start)}
       renderItem={({ item }) => <strong>{item.title}</strong>}
@@ -80,20 +81,24 @@ const columns = [
 
 ### 렌더링과 셀 스타일
 
-| Prop                     | 타입                                                        | 기본값                       | 설명                                                                                    |
-| ------------------------ | ----------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------- |
-| `backgroundRanges`       | `readonly BackgroundRange[]`                                | —                            | 선언적 `business` / `break` / `blocked` / `custom` 배경 시간대                          |
-| `collapseEmptyRanges`    | `boolean \| number`                                         | —                            | 연속 빈 행(`true` = 2행 이상)과 `collapsible` 구간 접기                                 |
-| `renderCollapsedRange`   | `(range: CollapsedRangeSummary) => ReactNode`               | `defaultCollapsedRangeLabel` | `.et-collapsed-toggle` 버튼 내부 라벨 커스텀 렌더러                                     |
-| `onCollapsedRangeToggle` | `(range: CollapsedRangeSummary, expanded: boolean) => void` | —                            | 접힌 요약 행을 펼칠 때 호출                                                             |
-| `activeItemId`           | `string \| null`                                            | —                            | 지정한 일정의 모든 카드·기간 막대 제어형 강조 (`--active`)                              |
-| `renderItem`             | `({ item, placement }) => ReactNode`                        | `item.title` 또는 `item.id`  | 카드 내용 렌더러                                                                        |
-| `itemClassName`          | `(item) => string \| undefined`                             | —                            | 일정의 카드와 기간 막대에 추가할 클래스                                                 |
-| `cellClassName`          | `(cell, col) => string \| undefined`                        | —                            | 본문 셀에 추가할 클래스 (`isCellDisabled`와 병용 가능)                                  |
-| `renderTime`             | `(row) => ReactNode`                                        | `"HH:mm"`                    | 시간 축 라벨 렌더러                                                                     |
-| `renderColumnHeader`     | `(cell, meta: ColumnHeaderMeta) => ReactNode`               | `cell.label` (+ `+N` 배지)   | 열 헤더 렌더러 (`meta`: `{ barLanes, hiddenBars, itemCount, totalMinutes, occupancy }`) |
-| `renderColumnFooter`     | `(column: LeafColumn, meta: ColumnHeaderMeta) => ReactNode` | —                            | 리프 열별 하단 고정 요약 푸터 셀 렌더러                                                 |
-| `columnFooterLabel`      | `string`                                                    | `"Summary"` (sr-only)        | `.et-row--footer` 행 머리글 텍스트                                                      |
+| Prop                        | 타입                                                        | 기본값                       | 설명                                                                                    |
+| --------------------------- | ----------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------- |
+| `backgroundRanges`          | `readonly BackgroundRange[]`                                | —                            | 선언적 `business` / `break` / `blocked` / `custom` 배경 시간대                          |
+| `collapseEmptyRanges`       | `boolean \| number`                                         | —                            | 연속 빈 행(`true` = 2행 이상)과 `collapsible` 구간 접기                                 |
+| `renderCollapsedRange`      | `(range: CollapsedRangeSummary) => ReactNode`               | `defaultCollapsedRangeLabel` | `.et-collapsed-toggle` 버튼 내부 라벨 커스텀 렌더러                                     |
+| `onCollapsedRangeToggle`    | `(range: CollapsedRangeSummary, expanded: boolean) => void` | —                            | 접힌 요약 행을 펼칠 때 호출                                                             |
+| `collapsedGroupIds`         | `readonly string[]`                                         | —                            | 접힌 열 그룹 ID를 외부에서 제어합니다.                                                  |
+| `defaultCollapsedGroupIds`  | `readonly string[]`                                         | —                            | 비제어 모드에서 처음 접힐 열 그룹 ID를 지정합니다.                                      |
+| `onCollapsedGroupIdsChange` | `(ids: string[]) => void`                                   | —                            | 열 그룹을 전환할 때 다음 ID 목록을 전달합니다.                                          |
+| `responsive`                | `"none" \| "snap" \| "compact"`                             | `none`                       | `snap`은 열 스냅을 적용하고 `compact`는 작은 화면의 간격도 줄입니다.                    |
+| `activeItemId`              | `string \| null`                                            | —                            | 지정한 일정의 모든 카드·기간 막대 제어형 강조 (`--active`)                              |
+| `renderItem`                | `({ item, placement }) => ReactNode`                        | `item.title` 또는 `item.id`  | 카드 내용 렌더러                                                                        |
+| `itemClassName`             | `(item) => string \| undefined`                             | —                            | 일정의 카드와 기간 막대에 추가할 클래스                                                 |
+| `cellClassName`             | `(cell, col) => string \| undefined`                        | —                            | 본문 셀에 추가할 클래스 (`isCellDisabled`와 병용 가능)                                  |
+| `renderTime`                | `(row) => ReactNode`                                        | `"HH:mm"`                    | 시간 축 라벨 렌더러                                                                     |
+| `renderColumnHeader`        | `(cell, meta: ColumnHeaderMeta) => ReactNode`               | `cell.label` (+ `+N` 배지)   | 열 헤더 렌더러 (`meta`: `{ barLanes, hiddenBars, itemCount, totalMinutes, occupancy }`) |
+| `renderColumnFooter`        | `(column: LeafColumn, meta: ColumnHeaderMeta) => ReactNode` | —                            | 리프 열별 하단 고정 요약 푸터 셀 렌더러                                                 |
+| `columnFooterLabel`         | `string`                                                    | `"Summary"` (sr-only)        | `.et-row--footer` 행 머리글 텍스트                                                      |
 
 > **주의:** 상호작용 모드(`onItemClick`, `onItemMove` 등)에서는 카드 자체가 `<button>`으로 렌더링됩니다. `renderItem` 안에 `<button>`이나 `<a href>` 같은 대화형 요소를 중첩하지 말고, 보조 액션이나 메뉴는 `onItemClick`과 `onItemContextMenu`로 여세요.
 
@@ -567,7 +572,8 @@ for (const p of layout.placements) {
 
 ### 속성과 프로퍼티
 
-- 관찰하는 HTML 속성: `start`, `end`, `step`, `mode`, `min-lines`, `max-bar-lanes`, `now`, `now-indicator`, `virtualize`, `virtualize-threshold`, `find-in-page`, `pinned-top-label`, `column-footer-label`, `time-column-label`, `resizable-columns`, `collapse-empty-ranges`, `dir`, `aria-label`
+- 관찰하는 HTML 속성: `start`, `end`, `step`, `mode`, `min-lines`, `max-bar-lanes`, `now`, `now-indicator`, `virtualize`, `virtualize-threshold`, `find-in-page`, `pinned-top-label`, `column-footer-label`, `time-column-label`, `resizable-columns`, `collapse-empty-ranges`, `collapsed-group-ids`, `default-collapsed-group-ids`, `responsive`, `dir`, `aria-label`
+- 그룹 ID HTML 속성은 쉼표로 구분한 값을 받습니다. JavaScript에서는 `collapsedGroupIds` 또는 `defaultCollapsedGroupIds`에 배열을 할당합니다.
 - JS 프로퍼티: `items`, `columns`, `backgroundRanges`, `pinnedTopItems`, `selectedIds`, `activeItemId`, `messages`, `timeAdapter`, `resizeEdges`, `nextDayColumn`, `externalDropDuration`, `pinnedTopDropDuration`, `isCellDisabled`, `cellClassName`, `itemClassName`, `getItemText`, `getCellLabel`, `getDragMessage`
 - 가드 콜백 프로퍼티: `canDragItem`, `canDropItem`, `canDropItems`, `canReorderItem`, `canMoveToPinnedTop`, `canScheduleFromPinnedTop`, `canMovePinnedTopItem`, `canSelectRange`, `canDropExternal`, `canReorderColumn`
 - 불리언 속성(`find-in-page`, `resizable-columns`)은 속성이 있으면 켜지고 `"false"`로 지정하면 꺼집니다.
@@ -585,31 +591,154 @@ for (const p of layout.placements) {
 | `et-header-click`                                               | `{ cell, info }`            |
 | `et-selection-change`                                           | `SelectionChangeEvent`      |
 | `et-collapsed-range-toggle`                                     | `{ range, expanded }`       |
+| `et-collapsed-group-ids-change`                                 | `{ ids }`                   |
 
 `ElasticTimetableEventMap` 타입은 각 이벤트 이름을 `CustomEvent` 타입에 연결합니다.
 
-| 이벤트                        | 콜백 프로퍼티             |
-| ----------------------------- | ------------------------- |
-| `et-item-click`               | `onItemClick`             |
-| `et-item-double-click`        | `onItemDoubleClick`       |
-| `et-item-context-menu`        | `onItemContextMenu`       |
-| `et-item-hover`               | `onItemHover`             |
-| `et-cell-click`               | `onCellClick`             |
-| `et-cell-double-click`        | `onCellDoubleClick`       |
-| `et-header-click`             | `onHeaderClick`           |
-| `et-item-move`                | `onItemMove`              |
-| `et-items-move`               | `onItemsMove`             |
-| `et-item-resize`              | `onItemResize`            |
-| `et-item-reorder`             | `onItemReorder`           |
-| `et-range-select`             | `onRangeSelect`           |
-| `et-external-drop`            | `onExternalDrop`          |
-| `et-selection-change`         | `onSelectionChange`       |
-| `et-column-resize`            | `onColumnResize`          |
-| `et-column-reorder`           | `onColumnReorder`         |
-| `et-item-move-to-pinned-top`  | `onItemMoveToPinnedTop`   |
-| `et-pinned-top-item-schedule` | `onPinnedTopItemSchedule` |
-| `et-pinned-top-item-move`     | `onPinnedTopItemMove`     |
-| `et-collapsed-range-toggle`   | `onCollapsedRangeToggle`  |
+| 이벤트                          | 콜백 프로퍼티               |
+| ------------------------------- | --------------------------- |
+| `et-item-click`                 | `onItemClick`               |
+| `et-item-double-click`          | `onItemDoubleClick`         |
+| `et-item-context-menu`          | `onItemContextMenu`         |
+| `et-item-hover`                 | `onItemHover`               |
+| `et-cell-click`                 | `onCellClick`               |
+| `et-cell-double-click`          | `onCellDoubleClick`         |
+| `et-header-click`               | `onHeaderClick`             |
+| `et-item-move`                  | `onItemMove`                |
+| `et-items-move`                 | `onItemsMove`               |
+| `et-item-resize`                | `onItemResize`              |
+| `et-item-reorder`               | `onItemReorder`             |
+| `et-range-select`               | `onRangeSelect`             |
+| `et-external-drop`              | `onExternalDrop`            |
+| `et-selection-change`           | `onSelectionChange`         |
+| `et-column-resize`              | `onColumnResize`            |
+| `et-column-reorder`             | `onColumnReorder`           |
+| `et-item-move-to-pinned-top`    | `onItemMoveToPinnedTop`     |
+| `et-pinned-top-item-schedule`   | `onPinnedTopItemSchedule`   |
+| `et-pinned-top-item-move`       | `onPinnedTopItemMove`       |
+| `et-collapsed-range-toggle`     | `onCollapsedRangeToggle`    |
+| `et-collapsed-group-ids-change` | `onCollapsedGroupIdsChange` |
+
+### 렌더러
+
+`renderItem`, `renderTime`, `renderColumnHeader`, `renderColumnFooter`, `renderPinnedTopItem`, `renderCollapsedRange` 프로퍼티는 `string | Node | null`을 반환합니다. 문자열은 `textContent`로 안전하게 삽입됩니다.
+
+## 버퍼 전/후 Padding
+
+| Prop           | 유형     | 기본값 | 설명                                                                                                         |
+| -------------- | -------- | ------ | ------------------------------------------------------------------------------------------------------------ |
+| `bufferBefore` | `number` | —      | 아이템 앞에 예약된 시간(분). 유한한 양의 숫자만 적용됩니다. 카드에 `.et-card-buffer--before`가 렌더링됩니다. |
+| `bufferAfter`  | `number` | —      | 아이템 뒤에 예약된 시간(분). 유한한 양의 숫자만 적용됩니다. 카드에 `.et-card-buffer--after`가 렌더링됩니다.  |
+
+두 프로퍼트는 [`TimetableItem`](/api/#timetableitem)에서 정의되며, CSV 내보내기(`exportToCsv`)와 iCalendar 내보내기(`exportToIcs` `includeBuffers: true` 시)에 포함됩니다.
+
+## groupId 연결 하이라이트
+
+| Prop      | 유형     | 기본값 | 설명                                                                                                |
+| --------- | -------- | ------ | --------------------------------------------------------------------------------------------------- |
+| `groupId` | `string` | —      | 같은 `groupId`를 가진 카드와 막대는 CSS 클래스 `.et-card--linked` / `.et-bar--linked`가 적용됩니다. |
+
+제어형 하이라이트(`activeItemId`)와 함께 사용하면 [연결 강조·세부 콜백(V10)](./api/#V10---연결-강조--콜백)을 참조하세요.
+
+## 열 그룹 접기
+
+| Prop          | 유형      | 기본값 | 설명                                                                                |
+| ------------- | --------- | ------ | ----------------------------------------------------------------------------------- |
+| `collapsible` | `boolean` | —      | `ColumnDef`에 `children`이 있을 때, 그룹을 단일 요약 리프 열로 접을 수 있게 합니다. |
+
+관련 프로퍼터: [`collapsedGroupIds`](#collapsedgroupids--defaultcollapsedgroupids--oncollapsedgroupidschange), [`defaultCollapsedGroupIds`](#defaultcollapsedgroupids), [`onCollapsedGroupIdsChange`](#oncollapsedgroupidschange).
+
+## `collapsedGroupIds` / `defaultCollapsedGroupIds` / `onCollapsedGroupIdsChange`
+
+| Prop                        | 유형                      | 기본값 | 설명                                                                |
+| --------------------------- | ------------------------- | ------ | ------------------------------------------------------------------- |
+| `collapsedGroupIds`         | `readonly string[]`       | —      | 현재 요약 리프 열로 렌더링된 접을 수 있는 열 그룹 ID들 (controlled) |
+| `defaultCollapsedGroupIds`  | `readonly string[]`       | —      | `collapsedGroupIds`가 제어되지 않을 때 초기화될 그룹 ID들           |
+| `onCollapsedGroupIdsChange` | `(ids: string[]) => void` | —      | 콜라프스블 그룹이 열렸다가 닫히면 호출됩니다.                       |
+
+위 세 프로퍼터는 [`LayoutOptions`](/api/#layoutoptions)에서 정의되며 `ElasticTimetableProps`를 통해 전달됩니다.
+
+## `responsive` 프리셋
+
+| Prop         | 유형                          | 기본값 | 설명                                                                                                                                                                      |
+| ------------ | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `responsive` | `"none" ∣ "snap" ∣ "compact"` | —      | 모바일/반응형 표시 설정. `"snap"`은 스크롤 시 열을 고정하고, `"compact"`는 모바일 간격을 압축합니다. `.et--snap-columns` / `.et--compact-mobile` CSS 클래스를 추가합니다. |
+
+## `findAvailableSlots` API
+
+```ts
+export function findAvailableSlots<T extends TimetableItem>(options: FindAvailableSlotsOptions<T>): AvailableSlot[];
+```
+
+```ts
+export interface FindAvailableSlotsOptions<T extends TimetableItem = TimetableItem> {
+  readonly columns: readonly ColumnDef[];
+  readonly items: readonly T[];
+  readonly start: TimeInput;
+  readonly end: TimeInput;
+  readonly step: number;
+  readonly duration: number;
+  readonly columnIds?: readonly string[];
+  readonly backgroundRanges?: readonly BackgroundRange[];
+  readonly blockedKinds?: readonly BackgroundRangeKind[];
+  readonly isCellDisabled?: (column: LeafColumn, rowMinutes: number) => boolean;
+  readonly includeBuffers?: boolean;
+  readonly requestBufferBefore?: number;
+  readonly requestBufferAfter?: number;
+  readonly maxOverlap?: number;
+  readonly after?: TimeInput;
+  readonly limit?: number;
+  readonly parseTime?: (input: TimeInput) => number;
+  readonly formatTime?: (minutes: number) => string;
+}
+```
+
+반환값은 `AvailableSlot[]`이며, 각 슬롯은 `columnId`, `start`, `end`, `startLabel`, `endLabel`을 갖습니다. `includeBuffers: true`(기본값)일 때 아이템의 버퍼가 반영됩니다. `requestBufferBefore` / `requestBufferAfter`는 요청된 슬롯 윈도우를 이동시킵니다. `maxOverlap`은 동시 중복 카운트 상한을 제한합니다. `after`는 검색 축의 시작을 오프셋합니다.
+
+## iCalendar 내보내기 (`exportToIcs`)
+
+```ts
+export function exportToIcs<T extends TimetableItem>(
+  items: readonly T[],
+  columns: readonly ColumnDef[],
+  options: ExportIcsOptions<T> = {},
+): string;
+```
+
+```ts
+export interface ExportIcsOptions<T extends TimetableItem = TimetableItem> {
+  readonly prodId?: string;
+  readonly date?: string | ((column: LeafColumn) => string);
+  readonly getSummary?: (item: T, column: LeafColumn) => string | undefined;
+  readonly getDescription?: (item: T, column: LeafColumn) => string | undefined;
+  readonly getLocation?: (item: T, column: LeafColumn) => string | undefined;
+  readonly includeBuffers?: boolean;
+  readonly parseTime?: (input: TimeInput) => number;
+}
+```
+
+RFC 5545 `VCALENDAR` 문자열을 내보냅니다. `includeBuffers: true`(기본값)일 경우, 각 이벤트마다 `X-ET-BUFFER-BEFORE`와 `X-ET-BUFFER-AFTER` 속성 라인을 추가합니다. `prodId`는 기본 `"-//elastic-timetable//EN"`, `date`는 `"1970-01-01"` 기본값을 사용합니다. 요약은 `item.id`로 폴백되며, 설명/위치는 커스텀 getter 또는 열 라벨을 사용합니다.
+
+## CSV 내보내기 (`exportToCsv`)
+
+```ts
+export function exportToCsv<T extends TimetableItem>(
+  items: readonly T[],
+  columns: readonly ColumnDef[],
+  options: ExportCsvOptions<T> = {},
+): string;
+```
+
+```ts
+export interface ExportCsvOptions<T extends TimetableItem = TimetableItem> {
+  readonly bom?: boolean;
+  readonly extraColumns?: readonly CsvExtraColumn<T>[];
+  readonly parseTime?: (input: TimeInput) => number;
+  readonly formatTime?: (minutes: number) => string;
+}
+```
+
+RFC 4180 CSV를 CRLF 줄 바꿈으로 내보냅니다. 열 순서: `id`, `columnId`, `column`, `start`, `end`, `duration`, `bufferBefore`, `bufferAfter`, `groupId`, `order`, 그 다음 extra columns. `bufferBefore` / `bufferAfter` / `groupId`는 항상 포함되며(설정되지 않았을 경우 빈 문자열), `extraColumns`가 추가됩니다.
 
 ### 렌더러
 

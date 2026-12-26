@@ -1473,6 +1473,246 @@ describe("Vue ElasticTimetable in Chromium", () => {
     expect(document.querySelectorAll(".et-card--selected")).toHaveLength(3);
   });
 
+  describe("booking features (axe-core)", () => {
+    const nested: ColumnDef[] = [
+      {
+        id: "d1",
+        label: "Mon",
+        children: [
+          { id: "a", label: "Room A" },
+          { id: "b", label: "Room B" },
+        ],
+      },
+      {
+        id: "d2",
+        label: "Tue",
+        children: [
+          { id: "c", label: "Room A" },
+          { id: "d", label: "Room B" },
+        ],
+      },
+    ];
+    const items: (TimetableItem & { title: string; groupId?: string })[] = [
+      { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1, groupId: "g1" },
+      { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2, groupId: "g1" },
+      { id: "3", column: "c", start: "23:30", end: "00:30", title: "Night shift" },
+    ];
+    const base = { items, columns: nested, start: "09:00", end: "12:00", step: 10 } as const;
+
+    it("bufferBefore renders .et-buffer--before", async () => {
+      const itemsWithBuffer = [
+        {
+          id: "1",
+          column: "a",
+          start: "09:00",
+          end: "09:30",
+          title: "Kim · Fitting",
+          order: 1,
+          groupId: "g1",
+          bufferBefore: 15,
+        },
+      ] as const;
+      const { container } = await render(ElasticTimetable, {
+        props: { items: itemsWithBuffer, columns: nested, start: "09:00", end: "12:00", step: 10 },
+      });
+      await nextTick();
+      const root = container.querySelector(".et") as HTMLElement;
+      const before = root?.querySelector<HTMLElement>(".et-card-buffer--before");
+      expect(before).not.toBeNull();
+      expect(before?.textContent).toContain("-15");
+      const results = await axe.run(root);
+      expect(results.violations).toEqual([]);
+    });
+
+    it("bufferAfter renders .et-buffer--after", async () => {
+      const itemsWithBuffer = [
+        {
+          id: "1",
+          column: "a",
+          start: "09:00",
+          end: "09:30",
+          title: "Kim · Fitting",
+          order: 1,
+          groupId: "g1",
+          bufferAfter: 10,
+        },
+      ] as const;
+      const { container } = await render(ElasticTimetable, {
+        props: { items: itemsWithBuffer, columns: nested, start: "09:00", end: "12:00", step: 10 },
+      });
+      await nextTick();
+      const root = container.querySelector(".et") as HTMLElement;
+      const after = root?.querySelector<HTMLElement>(".et-card-buffer--after");
+      expect(after).not.toBeNull();
+      expect(after?.textContent).toContain("+10");
+      const results = await axe.run(root);
+      expect(results.violations).toEqual([]);
+    });
+
+    it("groupId linked highlighting: activeItemId highlights siblings with same groupId", async () => {
+      render(ElasticTimetable, {
+        props: {
+          items: [
+            { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1, groupId: "g1" },
+            { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2, groupId: "g1" },
+            { id: "3", column: "b", start: "09:00", end: "09:30", title: "Unrelated", order: 3 },
+          ],
+          columns: nested,
+          start: "09:00",
+          end: "12:00",
+          step: 10,
+          activeItemId: "1",
+        },
+      });
+      await nextTick();
+      const root = document.querySelector(".et") as HTMLElement;
+      const results = await axe.run(root);
+      expect(results.violations).toEqual([]);
+      const activeCard = document.querySelector<HTMLElement>('.et-card[data-item="1"]');
+      const linkedCard = document.querySelector<HTMLElement>('.et-card[data-item="2"]');
+      const unrelatedCard = document.querySelector<HTMLElement>('.et-card[data-item="3"]');
+      expect(activeCard?.classList.contains("et-card--linked")).toBe(true);
+      expect(linkedCard?.classList.contains("et-card--linked")).toBe(true);
+      expect(unrelatedCard?.classList.contains("et-card--linked")).toBe(false);
+    });
+
+    it("groupId linked highlighting: hover highlights siblings with same groupId", async () => {
+      render(ElasticTimetable, {
+        props: {
+          items: [
+            { id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim · Fitting", order: 1, groupId: "g1" },
+            { id: "2", column: "a", start: "09:00", end: "09:10", title: "Park · Setup", order: 2, groupId: "g1" },
+            { id: "3", column: "b", start: "09:00", end: "09:30", title: "Unrelated", order: 3 },
+          ],
+          columns: nested,
+          start: "09:00",
+          end: "12:00",
+          step: 10,
+          onItemHover: vi.fn(),
+        },
+      });
+      await nextTick();
+      const root = document.querySelector(".et") as HTMLElement;
+      const from = document.querySelector<HTMLElement>('.et-card[data-item="1"]')!;
+      const rect = from.getBoundingClientRect();
+      from.dispatchEvent(
+        new PointerEvent("pointerover", {
+          bubbles: true,
+          pointerType: "mouse",
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+        }),
+      );
+      await nextTick();
+      const results = await axe.run(root);
+      expect(results.violations).toEqual([]);
+      const linked2 = document.querySelector<HTMLElement>('.et-card[data-item="2"]');
+      const linked3 = document.querySelector<HTMLElement>('.et-card[data-item="3"]');
+      expect(linked2?.classList.contains("et-card--linked")).toBe(true);
+      expect(linked3?.classList.contains("et-card--linked")).toBe(false);
+    });
+
+    it("collapsible column groups: defaultCollapsedGroupIds uncontrolled", async () => {
+      const cols: ColumnDef[] = [
+        { id: "d1", label: "Mon", collapsible: true, children: [{ id: "a", label: "Room A" }] },
+        { id: "d2", label: "Tue", children: [{ id: "b", label: "Room B" }] },
+      ];
+      render(ElasticTimetable, {
+        props: {
+          items: [{ id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim", order: 1 }],
+          columns: cols,
+          start: "09:00",
+          end: "12:00",
+          step: 10,
+          defaultCollapsedGroupIds: ["d1"],
+        },
+      });
+      await nextTick();
+      const root = document.querySelector(".et") as HTMLElement;
+      const results = await axe.run(root);
+      expect(results.violations).toEqual([]);
+      const toggle = root.querySelector<HTMLElement>(".et-header-collapse-btn")!;
+      expect(toggle).not.toBeNull();
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      toggle.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await nextTick();
+      const expanded = root.querySelector<HTMLElement>(".et-header-collapse-btn");
+      expect(expanded?.getAttribute("aria-expanded")).toBe("true");
+      expect((await axe.run(root)).violations).toEqual([]);
+      expanded?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await nextTick();
+      const collapsed = root.querySelector<HTMLElement>(".et-header-collapse-btn");
+      expect(collapsed?.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("collapsible column groups: controlled collapsedGroupIds + onCollapsedGroupIdsChange", async () => {
+      const onChange = vi.fn();
+      const cols: ColumnDef[] = [
+        { id: "d1", label: "Mon", collapsible: true, children: [{ id: "a", label: "Room A" }] },
+      ];
+      render(ElasticTimetable, {
+        props: {
+          items: [{ id: "1", column: "a", start: "09:00", end: "09:30", title: "Kim", order: 1 }],
+          columns: cols,
+          start: "09:00",
+          end: "12:00",
+          step: 10,
+          collapsedGroupIds: ["d1"],
+          onCollapsedGroupIdsChange: onChange,
+        },
+      });
+      await nextTick();
+      const root = document.querySelector(".et") as HTMLElement;
+      const results = await axe.run(root);
+      expect(results.violations).toEqual([]);
+      const toggle = root.querySelector<HTMLElement>(".et-header-collapse-btn")!;
+      expect(toggle).not.toBeNull();
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      toggle.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await nextTick();
+      expect(onChange).toHaveBeenCalledWith([]);
+      const collapsed = root.querySelector<HTMLElement>(".et-header-collapse-btn");
+      expect(collapsed?.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("responsive='snap' adds et--snap-columns", async () => {
+      render(ElasticTimetable, {
+        props: {
+          items,
+          columns: nested,
+          start: "09:00",
+          end: "12:00",
+          step: 10,
+          responsive: "snap" as const,
+        },
+      });
+      await nextTick();
+      const root = document.querySelector(".et") as HTMLElement;
+      const results = await axe.run(root);
+      expect(results.violations).toEqual([]);
+      expect(root?.classList.contains("et--snap-columns")).toBe(true);
+    });
+
+    it("responsive='compact' adds et--snap-columns and et--compact-mobile", async () => {
+      render(ElasticTimetable, {
+        props: {
+          items,
+          columns: nested,
+          start: "09:00",
+          end: "12:00",
+          step: 10,
+          responsive: "compact" as const,
+        },
+      });
+      await nextTick();
+      const root = document.querySelector(".et") as HTMLElement;
+      const results = await axe.run(root);
+      expect(results.violations).toEqual([]);
+      expect(root?.classList.contains("et--snap-columns")).toBe(true);
+      expect(root?.classList.contains("et--compact-mobile")).toBe(true);
+    });
+  });
+
   it("supports pinned start/end columns, #column-footer slot, header stats, and axe-core", async () => {
     const pinnedColumns: ColumnDef[] = [
       { id: "c0", label: "Pinned Start", pinned: "start", width: 140 },
