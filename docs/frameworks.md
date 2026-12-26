@@ -2,7 +2,7 @@
 
 [한국어](./frameworks.ko.md)
 
-`@blueheart0/elastic-timetable-vue` (Vue `^3.5.0`) and `@blueheart0/elastic-timetable-svelte` (Svelte `^5.0.0`, Runes & Snippets) provide the **exact same feature set** as `@blueheart0/elastic-timetable-react` — all three packages share `@blueheart0/elastic-timetable/dom` controllers and `@blueheart0/elastic-timetable/styles.css`.
+`@blueheart0/elastic-timetable-vue` (Vue `^3.5.0`) and `@blueheart0/elastic-timetable-svelte` (Svelte `^5.20.0`, Runes & Snippets) provide the **exact same feature set** as `@blueheart0/elastic-timetable-react` — all three packages share `@blueheart0/elastic-timetable/dom` controllers and `@blueheart0/elastic-timetable/styles.css`.
 
 - Live Vue 3 demo: [elastic-timetable Vue 3 Demo](https://blueheart0.github.io/elastic-timetable/demos/vue/)
 - Live Svelte 5 demo: [elastic-timetable Svelte 5 Demo](https://blueheart0.github.io/elastic-timetable/demos/svelte/)
@@ -13,7 +13,7 @@
 | ------------- | -------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | React         | `@blueheart0/elastic-timetable-react`  | React `^19.0.0`      | `renderItem`, `renderPinnedTopItem`, `renderCollapsedRange`, `renderTime`, `renderColumnHeader(cell, meta)`, `renderColumnFooter(col, meta)`                               | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                              | `ref`             |
 | Vue           | `@blueheart0/elastic-timetable-vue`    | Vue `^3.5.0`         | `#item`, `#pinned-top-item`, `#collapsed-range`, `#time`, `#column-header="{ cell, meta }"`, `#column-footer="{ column, meta }"` (plus `render*` props)                    | `@item-move`, `@item-resize`, `@item-reorder`, `@item-move-to-pinned-top`, `@pinned-top-item-schedule`, `@pinned-top-item-move`, `@collapsed-range-toggle`, `@item-double-click`, `@cell-double-click`, `@header-click`, `@item-hover`, `@range-select`, `@external-drop`, `@column-resize`, `@column-reorder` (or `:on-*` props) | `useTemplateRef`  |
-| Svelte        | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.0.0`      | `{#snippet item}`, `{#snippet pinnedTopItem}`, `{#snippet collapsedRange}`, `{#snippet time}`, `{#snippet columnHeader(cell, meta)}`, `{#snippet columnFooter(col, meta)}` | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                              | `bind:this`       |
+| Svelte        | `@blueheart0/elastic-timetable-svelte` | Svelte `^5.20.0`     | `{#snippet item}`, `{#snippet pinnedTopItem}`, `{#snippet collapsedRange}`, `{#snippet time}`, `{#snippet columnHeader(cell, meta)}`, `{#snippet columnFooter(col, meta)}` | `onItemMove`, `onItemResize`, `onItemReorder`, `onItemMoveToPinnedTop`, `onPinnedTopItemSchedule`, `onPinnedTopItemMove`, `onCollapsedRangeToggle`, `onItemDoubleClick`, `onCellDoubleClick`, `onHeaderClick`, `onItemHover`, `onRangeSelect`, `onExternalDrop`, `onColumnResize`, `onColumnReorder`                              | `bind:this`       |
 | Web Component | `@blueheart0/elastic-timetable-wc`     | ESM, Custom Elements | `render*` properties (`string \| Node \| null`)                                                                                                                            | `on*` properties or `et-*` `CustomEvent`s                                                                                                                                                                                                                                                                                         | Element methods   |
 | Any / DOM     | `@blueheart0/elastic-timetable`        | ESM / Node 22+       | Your renderer + `/dom` controllers                                                                                                                                         | Direct callbacks                                                                                                                                                                                                                                                                                                                  | Direct DOM        |
 
@@ -22,6 +22,18 @@ Every package re-exports core utilities (`computeLayout`, `flattenColumns`, `toM
 All three adapters also accept the same `timeAdapter` object: pass `timeAdapter={timeAdapter}` in React, bind `:time-adapter="timeAdapter"` in Vue 3.5+, and pass `{timeAdapter}` in Svelte 5. See [Time formatting and `TimeAdapter`](./api.md#time-formatting-and-timeadapter).
 
 All four adapters support collapsible column groups, highlights for bookings that share a `groupId`, indicators for `bufferBefore` and `bufferAfter`, and the `responsive` preset. Each package also exports `findAvailableSlots`, `AvailableSlot`, and `FindAvailableSlotsOptions`.
+
+## Pinned-top parity
+
+Pinned-top card options and events are available in all four adapters. The item events of the Web Component carry `{ item, info }`; `et-pinned-top-cell-click` carries the `LeafColumn`.
+
+| React                        | Vue 3.5+                        | Svelte 5                     | Web Component                                                    |
+| ---------------------------- | ------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
+| `pinnedTopItemClassName`     | `pinnedTopItemClassName`        | `pinnedTopItemClassName`     | `pinnedTopItemClassName`                                         |
+| `getPinnedTopItemText`       | `getPinnedTopItemText`          | `getPinnedTopItemText`       | `getPinnedTopItemText`                                           |
+| `onPinnedTopItemClick`       | `@pinned-top-item-click`        | `onPinnedTopItemClick`       | `onPinnedTopItemClick` / `et-pinned-top-item-click`              |
+| `onPinnedTopItemDoubleClick` | `@pinned-top-item-double-click` | `onPinnedTopItemDoubleClick` | `onPinnedTopItemDoubleClick` / `et-pinned-top-item-double-click` |
+| `onPinnedTopCellClick`       | `@pinned-top-cell-click`        | `onPinnedTopCellClick`       | `onPinnedTopCellClick` / `et-pinned-top-cell-click`              |
 
 ## Undo / redo history
 

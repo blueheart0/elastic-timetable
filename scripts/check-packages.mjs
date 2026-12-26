@@ -4,7 +4,7 @@
 //   - publint (--strict): package.json fields, exports and files that would break consumers
 //   - are-the-types-wrong (esm-only profile): type declarations resolve for every export condition
 //   - the packed package.json has no "workspace:" ranges left (pnpm must replace them)
-//   - README.md and LICENSE are in the tarball
+//   - README.md, README.ko.md, and LICENSE are in the tarball
 //   - every source map (.js.map, .d.ts.map) points only to files that are in the tarball
 // Run after `pnpm build`. Exits non-zero on any problem.
 import { execFileSync } from "node:child_process";
@@ -69,7 +69,7 @@ for (const dir of packages) {
       .filter(Boolean)
       .map((f) => f.replace(/^package\//, "")),
   );
-  for (const required of ["README.md", "LICENSE"]) {
+  for (const required of ["README.md", "README.ko.md", "LICENSE"]) {
     if (!files.has(required)) {
       console.error(`✗ ${dir}: ${required} is not in the tarball`);
       failed++;

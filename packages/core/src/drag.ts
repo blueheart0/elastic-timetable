@@ -119,7 +119,9 @@ export function buildChange<T extends TimetableItem>(
   if (kind === "move") {
     // The overnight part in the next day's column has no single column of its own to move from.
     if (placement.carriedOver) return null;
-    const column = layout.columns[target.column]?.id ?? span.column;
+    const dest = layout.columns[target.column];
+    if (target.column !== placement.columnIndex && dest?.isCollapsedGroup) return null;
+    const column = target.column === placement.columnIndex ? span.column : (dest?.id ?? span.column);
     next = moveSpan(layout, span, target.row - placement.row, column);
     if (next.start === span.start && next.column === span.column) return null;
   } else {

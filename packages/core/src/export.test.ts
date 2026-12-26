@@ -96,7 +96,7 @@ describe("exportToIcs", () => {
     expect(ics).toContain("DTSTART:20261231T230000\r\n");
     expect(ics).toContain("DTEND:20270101T010000\r\n");
     expect(ics).toContain("DTSTART:20260101T090000\r\n");
-    expect(ics).toContain("DTEND:20260102T090000\r\n");
+    expect(ics).not.toContain("DTEND:20260102T090000\r\n");
     expect(ics).toContain("UID:u1@elastic-timetable\r\n");
     expect(ics).toContain("DTSTART:20260203T093030\r\n");
     expect(ics).toContain("DTEND:20260203T100000\r\n");
@@ -135,6 +135,35 @@ describe("exportToIcs", () => {
       expect(() => exportToIcs([item], cols, { date })).toThrow(RangeError);
     }
     expect(() => exportToIcs([item], cols, { date: () => "bad" })).toThrow(RangeError);
+  });
+
+  it("supports custom UIDs and normalizes overnight axis times", () => {
+    const ics = exportToIcs([{ id: "e1", column: "a", start: "01:00", end: "02:00" }], cols, {
+      date: "2026-12-01",
+      axisStart: "22:00",
+      axisEnd: "06:00",
+      getUid: (_item, column, startDate) => `custom-${column.id}-${startDate},1`,
+    });
+    expect(ics).toContain("UID:custom-a-20261202\\,1\r\n");
+    expect(ics).toContain("DTSTART:20261202T010000\r\n");
+    expect(ics).toContain("DTEND:20261202T020000\r\n");
+  });
+
+  it("strips disallowed controls and folds UTF-8 lines to at most 75 octets", () => {
+    const ics = exportToIcs([{ id: "e1", column: "a", start: "09:00", end: "10:00" }], cols, {
+      getSummary: () => `${"한글🙂".repeat(30)}\u0001tail`,
+    });
+    expect(ics).not.toContain("\u0001");
+    for (const line of ics.split("\r\n")) {
+      expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    }
+    expect(ics).toContain("\r\n ");
+  });
+
+  it("omits DTEND for zero-duration events", () => {
+    const ics = exportToIcs([{ id: "same", column: "a", start: "09:00", end: "09:00" }], cols);
+    expect(ics).toContain("DTSTART:19700101T090000\r\n");
+    expect(ics).not.toContain("DTEND:");
   });
 });
 
@@ -220,7 +249,7 @@ describe("exportToCsv", () => {
       [
         "id,columnId,column,start,end,duration,bufferBefore,bufferAfter,groupId,order",
         "night,a,Room A,1380m,1500m,120,,,,",
-        "same,a,Room A,540m,1980m,1440,,,,",
+        "same,a,Room A,540m,540m,0,,,,",
         "missing,nope,nope,600m,660m,60,,,,",
       ].join("\r\n"),
     );
@@ -228,5 +257,42 @@ describe("exportToCsv", () => {
 
   it("exports only the header when there are no items", () => {
     expect(exportToCsv([], cols)).toBe("id,columnId,column,start,end,duration,bufferBefore,bufferAfter,groupId,order");
+  });
+
+  it("sanitizes formula strings in headers and rows while preserving negative numbers", () => {
+    const csv = exportToCsv([{ id: "=SUM(A1:A2)", column: "a", start: "09:00", end: "10:00" }], cols, {
+      extraColumns: [
+        { header: "=header", value: () => "+formula" },
+        { header: "negative", value: () => -42 },
+        { header: "tab", value: () => "\tcmd" },
+        { header: "carriage", value: () => "\rcmd" },
+      ],
+    });
+    expect(csv).toContain("'=SUM(A1:A2)");
+    expect(csv.split("\r\n")[0]).toContain("'=header");
+    expect(csv.split("\r\n")[1]).toContain("'+formula,-42,'\tcmd,\"'\rcmd\"");
+  });
+
+  it("allows formula strings when sanitizeFormulas is false", () => {
+    const csv = exportToCsv([{ id: "=SUM(A1:A2)", column: "a", start: "09:00", end: "10:00" }], cols, {
+      sanitizeFormulas: false,
+      extraColumns: [{ header: "=header", value: () => "@formula" }],
+    });
+    expect(csv).toContain("=header");
+    expect(csv).toContain("=SUM(A1:A2)");
+    expect(csv).toContain("@formula");
+  });
+
+  it("normalizes item times relative to an overnight axis and keeps same times at zero duration", () => {
+    const csv = exportToCsv(
+      [
+        { id: "early", column: "a", start: "01:00", end: "02:00" },
+        { id: "same", column: "a", start: "23:00", end: "23:00" },
+      ],
+      cols,
+      { axisStart: "22:00", axisEnd: "06:00" },
+    );
+    expect(csv).toContain("early,a,Room A,01:00,02:00,60,,,,");
+    expect(csv).toContain("same,a,Room A,23:00,23:00,0,,,,");
   });
 });

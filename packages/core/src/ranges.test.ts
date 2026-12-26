@@ -96,7 +96,7 @@ describe("resolveBackgroundRanges", () => {
     expect(resolved.disabledCellReasons.size).toBe(1);
   });
 
-  it("clips ranges to axis bounds, handles overnight wrap, and ignores empty or inverted spans", () => {
+  it("clips ranges to axis bounds, wraps string and numeric overnight ranges, and ignores empty spans", () => {
     const overnight = makeLayout([], { start: "22:00", end: "02:00", step: 60 });
     const resolved = resolveBackgroundRanges(
       [
@@ -115,9 +115,11 @@ describe("resolveBackgroundRanges", () => {
       ["business", 0, 0],
       ["break", 2, 3],
       ["blocked", 1, 2],
+      ["blocked", 1, 3],
     ]);
     expect(resolved.disabledCellReasons.get("1:0")).toBe("Closed");
     expect(resolved.disabledCellReasons.get("2:0")).toBe("Closed");
+    expect(resolved.disabledCellReasons.get("3:0")).toBe(true);
   });
 
   it("merges disabled cell reasons without overwriting an existing string reason", () => {

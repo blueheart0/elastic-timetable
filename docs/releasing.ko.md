@@ -11,7 +11,7 @@
 1. **버전 동기화:** `packages/core`, `packages/react`, `packages/vue`, `packages/svelte`, `packages/wc` 다섯 곳의 `package.json` `version`을 같은 값으로 올립니다. `0.x`에서는 호환성이 깨지는 변경을 마이너 버전(`0.3.0` → `0.4.0`), 그 외 변경을 패치 버전으로 올립니다. `0.4.0-beta.1` 같은 사전 배포 버전은 npm `next` dist-tag로 발행됩니다.
 2. **CHANGELOG 갱신:** [`CHANGELOG.md`](../CHANGELOG.md)와 [`CHANGELOG.ko.md`](../CHANGELOG.ko.md) 모두에서 `[Unreleased]` 항목을 오늘 날짜의 `## [x.y.z] - YYYY-MM-DD` 섹션으로 옮기고 하단 비교 링크를 추가합니다.
 3. **사전 검사 및 PR 병합:** `pnpm check:release`를 통과한 뒤 PR을 열고, CI 통과 후 `main`에 스쿼시 병합합니다.
-4. **Dry run 검증:** GitHub Actions → **Release** → **Run workflow**를 `main`에서 `publish`를 끈 상태로 실행합니다. 전체 검사(lint·타입·테스트·빌드·패키지 검사), `npm whoami` 토큰 확인, `pnpm publish --dry-run`이 실행됩니다.
+4. **Dry run 검증:** GitHub Actions → **Release** → **Run workflow**를 `main`에서 `publish`를 끈 상태로 실행합니다. 전체 검사(lint, 타입, `pnpm test:coverage`, `pnpm test:bdd`, Astryx 테마 동기화 검사 `node scripts/build-astryx-themes.mjs --check`, 빌드, `./export.js`를 포함한 `dist` 진입점의 순수 Node ESM `import` 확인, `pnpm check:packages`), `npm whoami` 토큰 확인, `pnpm publish --dry-run`이 실행됩니다.
 5. **실제 배포:** `publish`를 켜고 다시 실행합니다. 같은 검사를 거친 뒤 다섯 패키지를 [provenance](https://docs.npmjs.com/generating-provenance-statements)와 함께 동시 배포하고, `vx.y.z` 태그 푸시와 GitHub Release 생성(`CHANGELOG.md` 본문 사용)을 수행합니다.
 
 배포 도중 일부 패키지만 발행된 채 실패하면 원인을 해결하고 워크플로를 다시 실행하세요. `pnpm publish`는 이미 npm에 존재하는 버전을 자동으로 건너뛰며, 태그와 GitHub Release는 다섯 패키지 배포가 모두 완료된 뒤에만 생성됩니다.

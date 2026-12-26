@@ -151,7 +151,7 @@ export function createPinnedEditController<P extends PinnedTopItem>(
     if (!id) return null;
     const item = opts.itemById.get(id);
     if (!item) return null;
-    const col = opts.layout.columns.find((c) => c.id === item.column);
+    const col = opts.layout.columns.find((c) => c.id === item.column || c.collapsedChildIds?.includes(item.column));
     if (!col) return null;
     const list = opts.itemsByColumn.get(col.id) ?? [];
     const index = list.findIndex((entry) => entry.id === item.id);
@@ -224,7 +224,7 @@ export function createPinnedEditController<P extends PinnedTopItem>(
     gap: number | null,
   ): PinnedEditSession<P> => {
     const toCol = opts.layout.columns[toColumnIndex];
-    if (!toCol) {
+    if (!toCol || toCol.isCollapsedGroup) {
       return {
         ...base,
         targetPinnedColumn: null,
@@ -280,15 +280,17 @@ export function createPinnedEditController<P extends PinnedTopItem>(
     emit();
     if (!current) return;
     const label = opts.getPinnedTopItemText(current.item);
-    const doneSchedule = commit && current.schedule !== null && current.allowed && !current.outside;
-    const doneMove = commit && current.pinnedMove !== null && current.allowed && !current.outside;
-    if (doneSchedule && current.schedule) {
+    const canCommit = (target: { columnIndex: number; column: string }) => {
+      const col = opts.layout.columns[target.columnIndex];
+      return commit && current.allowed && !current.outside && col?.id === target.column && !col.isCollapsedGroup;
+    };
+    if (current.schedule && canCommit(current.schedule)) {
       pendingFocus.current = null;
       opts.onPinnedTopItemSchedule?.(current.schedule);
       if (announceIt) announceEvent({ type: "scheduled", label, column: current.schedule.column });
       return;
     }
-    if (doneMove && current.pinnedMove) {
+    if (current.pinnedMove && canCommit(current.pinnedMove)) {
       if (current.via === "keyboard") pendingFocus.current = current.item.id;
       opts.onPinnedTopItemMove?.(current.pinnedMove);
       if (announceIt) announceEvent({ type: "moved", label, column: current.pinnedMove.column });

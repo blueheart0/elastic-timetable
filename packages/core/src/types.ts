@@ -65,6 +65,8 @@ export interface TimetableItem {
  */
 export type SpanMode = "start" | "repeat";
 
+export type NextDayColumnOption = ((columnId: string) => string | undefined) | false;
+
 export interface LayoutOptions {
   /** First time on the axis (inclusive). */
   readonly start: TimeInput;
@@ -91,7 +93,7 @@ export interface LayoutOptions {
    * By default, when the outermost columns are groups (e.g. dates), a leaf continues in the leaf at
    * the same position inside the next group: room 2 of day 1 continues in room 2 of day 2.
    */
-  readonly nextDayColumn?: ((columnId: string) => string | undefined) | false;
+  readonly nextDayColumn?: NextDayColumnOption;
   /** Ids of group columns that should be flattened into a single collapsed summary leaf column. */
   readonly collapsedGroupIds?: readonly string[];
 }

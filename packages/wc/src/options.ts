@@ -43,6 +43,8 @@ import { defaultGetItemText } from "@blueheart0/elastic-timetable/dom";
 export type ElasticTimetableRendererResult = string | Node | null;
 type ItemCallback = (item: TimetableItem, placement: CardPlacement, info: ItemActionInfo) => void;
 
+type PinnedItemCallback = (item: PinnedTopItem, info: ItemActionInfo) => void;
+
 export interface Callbacks {
   onItemClick: ItemCallback;
   onItemDoubleClick: ItemCallback;
@@ -61,6 +63,9 @@ export interface Callbacks {
   onColumnResize: (event: ColumnResizeEvent) => void;
   onColumnReorder: (event: ColumnReorderEvent) => void;
   onItemMoveToPinnedTop: (event: MoveToPinnedTopEvent<TimetableItem>) => void;
+  onPinnedTopItemClick: PinnedItemCallback;
+  onPinnedTopItemDoubleClick: PinnedItemCallback;
+  onPinnedTopCellClick: (column: LeafColumn) => void;
   onPinnedTopItemSchedule: (event: ScheduleFromPinnedTopEvent<PinnedTopItem>) => void;
   onPinnedTopItemMove: (event: PinnedTopMoveEvent<PinnedTopItem>) => void;
   onCollapsedRangeToggle: (range: CollapsedRangeSummary, expanded: boolean) => void;
@@ -68,6 +73,7 @@ export interface Callbacks {
 }
 
 const itemDetail = (item: TimetableItem, placement: CardPlacement, info: ItemActionInfo) => ({ item, placement, info });
+const pinnedItemDetail = (item: PinnedTopItem, info: ItemActionInfo) => ({ item, info });
 const detail = <T>(event: T) => event;
 
 export const events = {
@@ -94,6 +100,9 @@ export const events = {
   onColumnResize: ["et-column-resize", detail<ColumnResizeEvent>],
   onColumnReorder: ["et-column-reorder", detail<ColumnReorderEvent>],
   onItemMoveToPinnedTop: ["et-item-move-to-pinned-top", detail<MoveToPinnedTopEvent<TimetableItem>>],
+  onPinnedTopItemClick: ["et-pinned-top-item-click", pinnedItemDetail],
+  onPinnedTopItemDoubleClick: ["et-pinned-top-item-double-click", pinnedItemDetail],
+  onPinnedTopCellClick: ["et-pinned-top-cell-click", detail<LeafColumn>],
   onPinnedTopItemSchedule: ["et-pinned-top-item-schedule", detail<ScheduleFromPinnedTopEvent<PinnedTopItem>>],
   onPinnedTopItemMove: ["et-pinned-top-item-move", detail<PinnedTopMoveEvent<PinnedTopItem>>],
   onCollapsedRangeToggle: [
@@ -121,6 +130,7 @@ export interface Options extends Partial<Callbacks> {
   backgroundRanges?: readonly BackgroundRange[];
   pinnedTopItems?: readonly PinnedTopItem[];
   pinnedTopLabel?: string;
+  pinnedTopItemClassName?: (item: PinnedTopItem) => string | undefined;
   pinnedTopDropDuration?: number | ((item: PinnedTopItem) => number);
   collapseEmptyRanges?: boolean | number;
   collapsedGroupIds?: readonly string[];
@@ -143,6 +153,7 @@ export interface Options extends Partial<Callbacks> {
   cellClassName?: (cell: CellInfo, column: LeafColumn) => string | undefined;
   itemClassName?: (item: TimetableItem) => string | undefined;
   getItemText: (item: TimetableItem) => string;
+  getPinnedTopItemText: (item: PinnedTopItem) => string;
   getCellLabel?: (cell: CellInfo, column: LeafColumn) => string;
   getDragMessage?: (message: DragMessage<TimetableItem>) => string;
   canDragItem?: (item: TimetableItem, kind: EditKind) => boolean;
@@ -177,6 +188,7 @@ export const defaults = {
   findInPage: true,
   resizeEdges: "end",
   getItemText: defaultGetItemText,
+  getPinnedTopItemText: defaultGetItemText,
 } satisfies Partial<Options>;
 
 export function numberAttribute(value: string, minimum: number, allowInfinity = false): number | undefined {
@@ -247,6 +259,7 @@ export const optionKeys = [
   ...Object.keys(events),
   "backgroundRanges",
   "pinnedTopItems",
+  "pinnedTopItemClassName",
   "pinnedTopDropDuration",
   "selectedIds",
   "activeItemId",

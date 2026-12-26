@@ -83,7 +83,11 @@ export function groupPinnedTopItems<P extends PinnedTopItem>(
   columns: readonly LeafColumn[],
 ): PinnedTopGroup<P> {
   const seen = new Set<string>();
-  const leafIds = new Set(columns.map((c) => c.id));
+  const visibleIds = new Map<string, string>();
+  for (const col of columns) {
+    visibleIds.set(col.id, col.id);
+    for (const childId of col.collapsedChildIds ?? []) visibleIds.set(childId, col.id);
+  }
   const buckets = new Map<string, IndexedPinned<P>[]>();
   const skipped: SkippedItem[] = [];
 
@@ -93,13 +97,14 @@ export function groupPinnedTopItems<P extends PinnedTopItem>(
     if (item.order !== undefined && !Number.isFinite(item.order)) {
       throw new RangeError(`Pinned top item "${item.id}" has non-finite order: ${item.order}`);
     }
-    if (!leafIds.has(item.column)) {
+    const visibleId = visibleIds.get(item.column);
+    if (visibleId === undefined) {
       skipped.push({ itemId: item.id, reason: "unknown-column" });
       continue;
     }
-    const list = buckets.get(item.column) ?? [];
+    const list = buckets.get(visibleId) ?? [];
     list.push({ item, inputIndex: i });
-    buckets.set(item.column, list);
+    buckets.set(visibleId, list);
   }
 
   const itemsByColumn = new Map<string, readonly P[]>();
@@ -142,7 +147,7 @@ export function buildMoveToPinnedTop<T extends TimetableItem>(
 ): MoveToPinnedTopEvent<T> | null {
   if (placement.carriedOver) return null;
   const col = layout.columns[columnIndex];
-  if (!col) return null;
+  if (!col || col.isCollapsedGroup) return null;
   const previous = toItemTimes(itemSpan(layout, item, parseTime));
   return { item, placement, column: col.id, columnIndex, previous, via };
 }
@@ -158,7 +163,7 @@ export function buildScheduleFromPinnedTop<P extends PinnedTopItem>(
 ): ScheduleFromPinnedTopEvent<P> | null {
   const col = layout.columns[columnIndex];
   const startRow = layout.rows[row];
-  if (!col || !startRow) return null;
+  if (!col || col.isCollapsedGroup || !startRow) return null;
   const duration = resolvePinnedTopDuration(item, layout.step, fallbackDuration);
   const rowSpan = Math.ceil(duration / layout.step);
   const rowEnd = Math.min(layout.rows.length - 1, row + rowSpan - 1);
@@ -183,9 +188,9 @@ export function buildPinnedTopMove<P extends PinnedTopItem>(
   toIndex: number,
   via: InputVia,
 ): PinnedTopMoveEvent<P> | null {
-  const fromCol = columns.find((c) => c.id === item.column);
+  const fromCol = columns.find((c) => c.id === item.column || c.collapsedChildIds?.includes(item.column));
   const toCol = columns[toColumnIndex];
-  if (!fromCol || !toCol) return null;
+  if (!fromCol || !toCol || toCol.isCollapsedGroup) return null;
   const fromList = itemsByColumn.get(fromCol.id) ?? [];
   const fromIndex = fromList.findIndex((entry) => entry.id === item.id);
   if (fromIndex < 0) return null;
@@ -213,7 +218,7 @@ export function buildPinnedTopMove<P extends PinnedTopItem>(
   orderedIds.splice(clampedIndex, 0, item.id);
   return {
     item,
-    fromColumn: fromCol.id,
+    fromColumn: item.column,
     fromColumnIndex: fromCol.index,
     column: toCol.id,
     columnIndex: toCol.index,

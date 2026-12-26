@@ -3,7 +3,10 @@ import type { ColumnDef, ColumnPin, HeaderCell, LeafColumn } from "./types.js";
 function depthOf(defs: readonly ColumnDef[], collapsed: ReadonlySet<string>): number {
   let max = 0;
   for (const def of defs) {
-    const d = def.children?.length && !collapsed.has(def.id) ? 1 + depthOf(def.children, collapsed) : 1;
+    const d =
+      def.children?.length && !(def.collapsible === true && collapsed.has(def.id))
+        ? 1 + depthOf(def.children, collapsed)
+        : 1;
     if (d > max) max = d;
   }
   return max;
@@ -70,7 +73,7 @@ export function flattenColumns(
       const effectivePin = node.pinned ?? inheritedPin;
       const columnStart = leaves.length;
       if (node.children && node.children.length > 0) {
-        if (collapsedSet.has(node.id)) {
+        if (node.collapsible === true && collapsedSet.has(node.id)) {
           const collapsedChildIds: string[] = [];
           collectDescendantLeafIds(node.children, collapsedChildIds);
           leaves.push({

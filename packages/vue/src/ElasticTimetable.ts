@@ -313,6 +313,7 @@ const ElasticTimetableImpl = defineComponent({
       type: Function as PropType<LayoutOptions["nextDayColumn"]>,
       default: undefined,
     },
+    parseTime: { type: Function as PropType<NonNullable<LayoutOptions["parseTime"]>>, default: undefined },
     timeAdapter: { type: Object as PropType<TimeAdapter>, default: undefined },
     now: { type: [String, Number, Date, Object] as PropType<TimeInput | null>, default: undefined },
     nowIndicator: { type: String as PropType<NowIndicatorMode>, default: "row" },
@@ -470,7 +471,10 @@ const ElasticTimetableImpl = defineComponent({
     const probeRef = shallowRef<HTMLDivElement | null>(null);
     const cornerRef = shallowRef<HTMLDivElement | null>(null);
     const dropAnchorRef = shallowRef<HTMLSpanElement | null>(null);
-    const resolvedTimeAdapter = computed(() => resolveTimeAdapter(props.timeAdapter));
+    const resolvedTimeAdapter = computed(() => {
+      const adapter = resolveTimeAdapter(props.timeAdapter);
+      return !props.timeAdapter?.parseTime && props.parseTime ? { ...adapter, parseTime: props.parseTime } : adapter;
+    });
     const resolvedMessages = computed(() => resolveMessages(props.messages));
 
     const uncontrolledCollapsedGroupIds = shallowRef<readonly string[]>(props.defaultCollapsedGroupIds ?? []);
@@ -622,16 +626,18 @@ const ElasticTimetableImpl = defineComponent({
     let detachVirtual: (() => void) | null = null;
     let detachHeaders: (() => void) | null = null;
 
-    const setHoverTarget = (next: HoveredItemTarget<TimetableItem> | null) => {
+    const setHoverTarget = (next: HoveredItemTarget<TimetableItem> | null, pinnedId?: string) => {
+      hoveredItemId.value = next?.item.id ?? pinnedId ?? null;
       if (sameHoveredTarget(lastHover, next)) return;
       lastHover = next;
-      hoveredItemId.value = next ? next.item.id : null;
       props.onItemHover?.(next ? next.item : null, next ? next.placement : null);
     };
 
-    watch(itemById, (map) => {
-      if (hoveredItemId.value !== null && !map.has(hoveredItemId.value)) setHoverTarget(null);
-      if (focusedItemId.value !== null && !map.has(focusedItemId.value)) focusedItemId.value = null;
+    watch([itemById, pinnedItemById], ([items, pinned]) => {
+      const hovered = hoveredItemId.value;
+      const focused = focusedItemId.value;
+      if (hovered !== null && !items.has(hovered) && !pinned.has(hovered)) setHoverTarget(null);
+      if (focused !== null && !items.has(focused) && !pinned.has(focused)) focusedItemId.value = null;
     });
 
     const getRefs = () => ({
@@ -711,12 +717,27 @@ const ElasticTimetableImpl = defineComponent({
       getCorner: () => cornerRef.value,
       isCellDisabled: disabledComposition.value.isCellDisabled,
       getCellDisabledReason: disabledComposition.value.getCellDisabledReason,
-      onRangeSelect: props.onRangeSelect,
+      onRangeSelect: props.onRangeSelect
+        ? (event: RangeSelectEvent) => {
+            liveText.value = `Range selected for ${resolvedTimeAdapter.value.formatTimeRange(event.start, event.end)}.`;
+            props.onRangeSelect?.(event);
+          }
+        : undefined,
       canSelectRange: props.canSelectRange,
     });
 
     const rangeController = createRangeSelectController(buildRangeOptions(), (next) => {
+      const prev = rangeSession.value;
       rangeSession.value = next;
+      if (next) {
+        if (next.outside) liveText.value = "Range selection is outside the timetable.";
+        else if (!next.allowed)
+          liveText.value = next.reason ? `Range selection unavailable. ${next.reason}` : "Range selection unavailable.";
+        else {
+          const range = resolvedTimeAdapter.value.formatTimeRange(next.start, next.end);
+          liveText.value = prev ? `Range updated to ${range}.` : `Range selection started for ${range}.`;
+        }
+      } else if (prev?.allowed && !prev.outside) liveText.value = "Range selection cancelled.";
     });
     const canResizeColumns = computed(
       () => (props.resizableColumns ?? props.onColumnResize !== undefined) && props.onColumnResize !== undefined,
@@ -1099,7 +1120,8 @@ const ElasticTimetableImpl = defineComponent({
     const onFocusin = (event: FocusEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       const card = target?.closest<HTMLElement>(".et-card[data-item]");
-      focusedItemId.value = card?.dataset.item ?? null;
+      const pinned = target?.closest<HTMLElement>(".et-pinned-card[data-pinned-item]");
+      focusedItemId.value = card?.dataset.item ?? pinned?.dataset.pinnedItem ?? null;
       const posEl = target?.closest<HTMLElement>("[data-et-pos]") ?? null;
       const pos = parsePosition(posEl?.dataset.etPos);
       if (pos) {
@@ -1123,17 +1145,24 @@ const ElasticTimetableImpl = defineComponent({
 
     const onPointerover = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
+      const pinned =
+        event.target instanceof Element ? event.target.closest<HTMLElement>(".et-pinned-card[data-pinned-item]") : null;
       setHoverTarget(
         resolveItemTarget(rootRef.value, event.target, layout.value, itemById.value, placements.value.cardsByCell),
+        pinned?.dataset.pinnedItem,
       );
     };
 
     const onPointerout = (event: PointerEvent) => {
-      if (event.pointerType === "touch" || lastHover === null) return;
+      if (event.pointerType === "touch") return;
       const root = rootRef.value;
       const related = event.relatedTarget;
       if (root && related instanceof Node && root.contains(related)) {
-        if (resolveItemTarget(root, related, layout.value, itemById.value, placements.value.cardsByCell)) return;
+        if (
+          (related instanceof Element && related.closest(".et-pinned-card[data-pinned-item]")) ||
+          resolveItemTarget(root, related, layout.value, itemById.value, placements.value.cardsByCell)
+        )
+          return;
       }
       setHoverTarget(null);
     };
@@ -1335,7 +1364,18 @@ const ElasticTimetableImpl = defineComponent({
                         const next = new Set(expandedKeys.value);
                         next.add(rangeKey);
                         expandedKeys.value = next;
+                        if (isInteractive) focusPos.value = { row: row.index, column: 0, index: 0 };
                         props.onCollapsedRangeToggle?.(summary, true);
+                        void nextTick().then(() => {
+                          const cellTarget = rootRef.value?.querySelector<HTMLElement>(
+                            `[data-et-pos="${positionKey(row.index, 0, 0)}"]`,
+                          );
+                          const timeHeader = rootRef.value?.querySelector<HTMLElement>(
+                            `.et-time[data-row="${row.index}"]:not(.et-time--collapsed)`,
+                          );
+                          if (!cellTarget && timeHeader) timeHeader.tabIndex = -1;
+                          (cellTarget ?? timeHeader)?.focus();
+                        });
                       },
                     },
                     [renderCollapsed(summary)],
@@ -1499,7 +1539,11 @@ const ElasticTimetableImpl = defineComponent({
                     { "aria-hidden": "true", class: "et-card-buffer et-card-buffer--before" },
                     `-${bufferBefore}m`,
                   ),
-              h("span", { class: "et-sr-only" }, `${timeRange(item, formatTimeRange, parseTime)} `),
+              h("span", { class: "et-sr-only" }, [
+                `${timeRange(item, formatTimeRange, parseTime)} `,
+                bufferBefore === undefined ? null : `${bufferBefore} minutes of buffer before. `,
+                bufferAfter === undefined ? null : `${bufferAfter} minutes of buffer after. `,
+              ]),
               renderCardItem({ item, placement }),
               bufferAfter === undefined
                 ? null
@@ -2161,8 +2205,8 @@ const ElasticTimetableImpl = defineComponent({
                   rangeController.onKeyUp(event);
                 }
               : undefined,
-          onFocusin: isInteractive ? onFocusin : undefined,
-          onFocusout: isInteractive || anyEditable || props.onRangeSelect ? onFocusout : undefined,
+          onFocusin: isInteractive || hasPinnedTop.value ? onFocusin : undefined,
+          onFocusout: isInteractive || anyEditable || hasPinnedTop.value ? onFocusout : undefined,
           onPointerover,
           onPointerout,
           onPointerleave,
@@ -2409,7 +2453,7 @@ const ElasticTimetableImpl = defineComponent({
         ],
       );
 
-      if (!anyEditable) return grid;
+      if (!anyEditable && !props.onRangeSelect) return grid;
       return [
         grid,
         h("div", { class: "et-sr-only" }, [

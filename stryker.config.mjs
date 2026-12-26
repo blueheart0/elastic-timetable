@@ -11,7 +11,7 @@ export default {
   // For vitest-cucumber Given/When/Then specs, use `pnpm test:mutation:bdd` (stryker.bdd.config.mjs).
   coverageAnalysis: "perTest",
   ignoreStatic: false,
-  // Browser Mode is unsupported by @stryker-mutator/vitest-runner; mutate pure core & react logic modules.
+  // Browser Mode is unsupported by @stryker-mutator/vitest-runner. Mutate only core logic outside the DOM layer.
   mutate: [
     "packages/core/src/**/*.ts",
     "!packages/core/src/**/*.test.ts",

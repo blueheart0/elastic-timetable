@@ -2,6 +2,7 @@ import type {
   CardPlacement,
   ElasticTimetableHandle,
   PinnedTopItem,
+  RangeSelectEvent,
   ScrollToOptions,
   SelectionChangeEvent,
   TimeInput,
@@ -17,7 +18,6 @@ import {
   createPinnedEditController,
   createRangeSelectController,
   createVirtualWindowController,
-  defaultGetItemText,
   findRowForTime,
   type GridPosition,
   type HoveredItemTarget,
@@ -91,6 +91,8 @@ function controllers(model: Model, refs: () => VirtualWindowRefs, state: Interac
   const getRoot = () => refs().root;
   const getCorner = () => refs().corner;
   const isRtl = () => isElementRtl(getRoot());
+  const rangeLabel = ({ columnIndex, column, start, end }: RangeSelectEvent) =>
+    `${model.layout.columns[columnIndex]?.label ?? column}, ${model.adapter.formatTimeRange(start, end)}`;
   function options(model: Model) {
     const { props, layout, items, placements, messages, adapter, disabled, guardOptions, pinned } = model;
     const common = { layout, getRoot, getCorner };
@@ -132,12 +134,22 @@ function controllers(model: Model, refs: () => VirtualWindowRefs, state: Interac
         canScheduleFromPinnedTop: props.canScheduleFromPinnedTop,
         onPinnedTopItemMove: props.onPinnedTopItemMove,
         canMovePinnedTopItem: props.canMovePinnedTopItem,
-        getPinnedTopItemText: defaultGetItemText,
-        hasPinnedTopItemClick: false,
+        getPinnedTopItemText: props.getPinnedTopItemText,
+        hasPinnedTopItemClick: Boolean(props.onPinnedTopItemClick),
         isRtl,
         formatAnnouncement: messages.pinnedMoveMessage,
       },
-      range: { ...common, ...disabled, onRangeSelect: props.onRangeSelect, canSelectRange: props.canSelectRange },
+      range: {
+        ...common,
+        ...disabled,
+        canSelectRange: props.canSelectRange,
+        onRangeSelect: props.onRangeSelect
+          ? (event: RangeSelectEvent) => {
+              state.live = `Range selected: ${rangeLabel(event)}.`;
+              props.onRangeSelect?.(event);
+            }
+          : undefined,
+      },
       column: {
         ...common,
         isRtl,
@@ -161,6 +173,16 @@ function controllers(model: Model, refs: () => VirtualWindowRefs, state: Interac
     redraw();
   });
   const range = createRangeSelectController(initial.range, (session) => {
+    if (session) {
+      const label = rangeLabel(session);
+      const action = state.range ? "Range selection updated" : "Range selection started";
+      const refusal = session.reason ? ` Not allowed: ${session.reason}` : " Not allowed.";
+      state.live = session.outside
+        ? "Range selection outside the timetable."
+        : `${action}: ${label}.${session.allowed ? "" : refusal}`;
+    } else if (state.range?.allowed && !state.range.outside) {
+      state.live = "Range selection ended.";
+    }
     state.range = session;
     redraw();
   });
@@ -174,7 +196,8 @@ function controllers(model: Model, refs: () => VirtualWindowRefs, state: Interac
     pinned,
     range,
     column,
-    update(model: Model) {
+    update(nextModel: Model) {
+      model = nextModel;
       const next = options(model);
       item.updateOptions(next.item);
       pinned.updateOptions(next.pinned);
@@ -222,7 +245,9 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
   #position: GridPosition | null = null;
   #anchor: string | null = null;
   #hover: HoveredItemTarget<TimetableItem> | null = null;
-  #focused: string | null = null;
+  #hoveredPinned: string | null = null;
+  #focused: { id: string; pinned: boolean } | null = null;
+  #expandedFocusRow: number | null = null;
   #uncontrolledCollapsedGroupIds: readonly string[] | undefined;
   #scrollPreview = "";
 
@@ -360,12 +385,14 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
       Object.assign(this, { [key]: value });
     }
     this.#uncontrolledCollapsedGroupIds ??= this.defaultCollapsedGroupIds ?? [];
-    const view = new TimetableView(this.ownerDocument, `et-wc-instructions-${++nextId}`);
-    this.#view = view;
-    this.append(view.root, view.live);
+    this.#mount();
+  }
+
+  #mount() {
+    this.#updatePending = false;
     const model = createModel(this.#options(), this.#expanded);
-    this.#model = model;
-    this.#state = {
+    const view = new TimetableView(this.ownerDocument, `et-wc-instructions-${++nextId}`);
+    const state: Interaction = {
       item: null,
       pinned: null,
       range: null,
@@ -373,13 +400,24 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
       column: { resizing: null, reordering: null, liveText: "" },
       live: "",
     };
-    this.#controllers = controllers(model, this.#refs, this.#state, () => this.#schedulePaint());
-    this.#virtual = createVirtualWindowController(model.layout.rows, model.layout.columns.length, () => {
+    const edits = controllers(model, this.#refs, state, () => this.#schedulePaint());
+    const virtual = createVirtualWindowController(model.layout.rows, model.layout.columns.length, () => {
       this.#virtualDirty = true;
       this.#schedulePaint();
     });
-    this.#bind(view.root);
-    this.#commitStructure(model);
+    this.#model = model;
+    this.#state = state;
+    this.#controllers = edits;
+    this.#virtual = virtual;
+    this.#view = view;
+    try {
+      this.append(view.root, view.live);
+      this.#bind(view.root);
+      this.#commitStructure(model);
+    } catch (error) {
+      this.#unmount();
+      throw error;
+    }
   }
 
   #toggleCollapsedGroup = (groupId: string) => {
@@ -397,10 +435,14 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
   }
 
   disconnectedCallback() {
+    this.#unmount();
+  }
+
+  #unmount() {
+    this.#updatePending = false;
     const view = this.#view;
     if (!view) return;
     this.#view = null;
-    this.#updatePending = false;
     this.#events?.abort();
     this.#events = null;
     this.#controllers.destroy();
@@ -409,16 +451,22 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
     this.#stopSticky = undefined;
     this.#stopVirtual = undefined;
     this.#hover = null;
+    this.#hoveredPinned = null;
     this.#focused = null;
+    this.#expandedFocusRow = null;
+    this.#virtualDirty = false;
     this.#scrollPreview = "";
     view.root.remove();
     view.live.remove();
   }
 
   refresh() {
-    const view = this.#view;
-    if (!view) return;
     this.#updatePending = false;
+    const view = this.#view;
+    if (!view) {
+      if (this.isConnected) this.#mount();
+      return;
+    }
     const oldTarget = this.ownerDocument.activeElement;
     const restore = oldTarget instanceof HTMLElement && view.root.contains(oldTarget);
     const card = restore ? oldTarget.closest<HTMLElement>(".et-card") : null;
@@ -426,7 +474,20 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
     const model = createModel(this.#options(), this.#expanded);
     this.#model = model;
     this.#controllers.update(model);
+    const expandedRow = this.#expandedFocusRow;
     this.#commitStructure(model);
+    this.#expandedFocusRow = null;
+    if (expandedRow !== null) {
+      const target =
+        view.setActive(model, this.#activePosition()) ??
+        view.root.querySelector<HTMLElement>(`.et-cell[data-row="${expandedRow}"]`) ??
+        view.root.querySelector<HTMLElement>(`.et-time[data-row="${expandedRow}"]`);
+      if (target) {
+        if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+        target.focus();
+        return;
+      }
+    }
     const pending = this.#controllers.item.pendingFocus.current;
     if (pending) {
       this.#controllers.item.pendingFocus.current = null;
@@ -458,7 +519,7 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
   }
 
   #scheduleUpdate() {
-    if (this.#updatePending || !this.#view) return;
+    if (this.#updatePending || !this.isConnected) return;
     this.#updatePending = true;
     queueMicrotask(() => {
       if (this.#updatePending) this.refresh();
@@ -506,6 +567,7 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
     );
     this.#paint();
     const headers = observeStickyHeaders(view.root, model.layout.headerRowCount, model.pinned !== null);
+    this.#stopSticky = headers;
     const columns = observeStickyColumns(view.root, model.layout.columns);
     this.#stopSticky = () => {
       headers();
@@ -518,6 +580,7 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
       this.#stopVirtual();
       this.#stopVirtual = undefined;
     }
+    if (this.#hoveredPinned !== null && !model.pinnedItems.has(this.#hoveredPinned)) this.#setHover(this.#hover);
     if (this.#hover && !model.items.has(this.#hover.item.id)) this.#setHover(null);
   }
 
@@ -538,17 +601,19 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
     const changed = view.renderWindow(
       model,
       this.#virtual.getSnapshot(),
-      active,
+      active ?? (this.#expandedFocusRow === null ? null : { row: this.#expandedFocusRow, column: 0, index: 0 }),
       origin,
       model.props.findInPage,
       this.#selectCard,
-      (key) => {
+      (key, row) => {
         this.#expanded.add(key);
+        this.#expandedFocusRow = row;
+        this.#position = { row, column: 0, index: 0 };
         this.#scheduleUpdate();
       },
     );
     view.setActive(model, active);
-    view.setLinked(model, this.#hover?.item.id ?? this.#focused);
+    this.#syncLinked();
     view.renderInteraction(model, this.#state, this.#controllers.editable(model));
     const measure = changed || this.#virtualDirty || this.#state.column.resizing;
     this.#virtualDirty = false;
@@ -635,13 +700,20 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
     root.addEventListener(
       "focusin",
       (event) => {
-        this.#focused = closest(event, ".et-card[data-item]")?.dataset.item ?? null;
+        const itemId = closest(event, ".et-card[data-item]")?.dataset.item;
+        const pinnedId = closest(event, ".et-pinned-card")?.dataset.pinnedItem;
+        this.#focused =
+          itemId !== undefined
+            ? { id: itemId, pinned: false }
+            : pinnedId !== undefined
+              ? { id: pinnedId, pinned: true }
+              : null;
         const pos = parsePosition(closest(event, "[data-et-pos]")?.dataset.etPos);
         if (pos) {
           this.#position = pos;
           this.#view?.setActive(this.#model, pos);
         }
-        this.#view?.setLinked(this.#model, this.#hover?.item.id ?? this.#focused);
+        this.#syncLinked();
       },
       { signal },
     );
@@ -653,14 +725,16 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
         range.onBlur(event.target, event.relatedTarget);
         if (!(event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) {
           this.#focused = null;
-          this.#view?.setLinked(this.#model, this.#hover?.item.id ?? null);
+          this.#syncLinked();
         }
       },
       { signal },
     );
     const hover = (target: EventTarget | null) => {
       const { layout, items, placements } = this.#model;
-      this.#setHover(resolveItemTarget(root, target, layout, items, placements.cardsByCell));
+      const card = target instanceof Element ? target.closest<HTMLElement>(".et-pinned-card") : null;
+      const pinnedId = card && root.contains(card) ? (card.dataset.pinnedItem ?? null) : null;
+      this.#setHover(resolveItemTarget(root, target, layout, items, placements.cardsByCell), pinnedId);
     };
     root.addEventListener(
       "pointerover",
@@ -704,11 +778,21 @@ export class ElasticTimetableElement extends BaseElement implements ElasticTimet
     );
   }
 
-  #setHover(next: HoveredItemTarget<TimetableItem> | null) {
-    if (sameHoveredTarget(this.#hover, next)) return;
+  #syncLinked() {
+    const pinned = this.#hoveredPinned;
+    const hovered = this.#hover?.item.id;
+    const focused = this.#focused;
+    if (pinned !== null) this.#view?.setLinked(this.#model, pinned, true);
+    else this.#view?.setLinked(this.#model, hovered ?? focused?.id ?? null, hovered === undefined && focused?.pinned);
+  }
+
+  #setHover(next: HoveredItemTarget<TimetableItem> | null, pinned: string | null = null) {
+    const changed = !sameHoveredTarget(this.#hover, next);
+    if (!changed && this.#hoveredPinned === pinned) return;
     this.#hover = next;
-    this.#view?.setLinked(this.#model, next?.item.id ?? this.#focused);
-    this.#model.props.onItemHover?.(next?.item ?? null, next?.placement ?? null);
+    this.#hoveredPinned = pinned;
+    this.#syncLinked();
+    if (changed) this.#model.props.onItemHover?.(next?.item ?? null, next?.placement ?? null);
   }
 
   #externalDrag = (event: DragEvent) => {

@@ -34,7 +34,7 @@ import {
 } from "../selection.js";
 import { toMinutes } from "../time.js";
 import type { CardPlacement, TimeInput, TimetableItem, TimetableLayout } from "../types.js";
-import type { EditSession, ReorderPreview } from "../view.js";
+import { computeCardCapabilities, type EditSession, type ReorderPreview } from "../view.js";
 import { clippingAncestors, stickyTopHeight } from "./scroll.js";
 
 export interface PointerDownLike {
@@ -142,6 +142,7 @@ export function createItemEditController<T extends TimetableItem>(
 ): ItemEditController<T> {
   let opts = initialOptions;
   let session: EditSession<T> | null = null;
+  let sessionLayout = opts.layout;
   let liveText = "";
   let liveCount = 0;
   let suppressClick = false;
@@ -339,8 +340,10 @@ export function createItemEditController<T extends TimetableItem>(
         base.via,
         opts.parseTime,
       );
-      const res =
-        built === null ? { allowed: true } : normalizeDropResult(opts.canDropItems?.(built.event, built.outOfBounds));
+      const unchanged = target.row === base.placement.row && target.column === base.placement.columnIndex;
+      const res = built
+        ? normalizeDropResult(opts.canDropItems?.(built.event, built.outOfBounds) ?? !built.outOfBounds)
+        : { allowed: unchanged };
       return {
         kind: base.kind,
         via: base.via,
@@ -369,7 +372,9 @@ export function createItemEditController<T extends TimetableItem>(
       edge,
       opts.parseTime,
     );
-    const res = change === null ? { allowed: true } : normalizeDropResult(opts.canDropItem?.(change));
+    const dest = opts.layout.columns[target.column];
+    const invalidColumn = !dest || (dest.isCollapsedGroup && target.column !== base.placement.columnIndex);
+    const res = change === null ? { allowed: !invalidColumn } : normalizeDropResult(opts.canDropItem?.(change));
     return {
       kind: base.kind,
       ...(edge === undefined ? {} : { edge }),
@@ -405,6 +410,10 @@ export function createItemEditController<T extends TimetableItem>(
   };
 
   const end = (commit: boolean, announceIt: boolean) => {
+    if (commit) {
+      reconcile();
+      if (!session) return;
+    }
     const current = session;
     session = null;
     keyboardReorderIndex = -1;
@@ -484,6 +493,7 @@ export function createItemEditController<T extends TimetableItem>(
   };
 
   const retarget = (x: number, y: number) => {
+    if (sessionLayout !== opts.layout) reconcile();
     const current = session;
     if (!current) return;
     const found = hit(x, y);
@@ -630,6 +640,7 @@ export function createItemEditController<T extends TimetableItem>(
       placement: press.placement,
       ...(batchMembers !== undefined ? { batchMembers } : {}),
     };
+    sessionLayout = opts.layout;
     session = evaluate(base, start);
     emit();
     try {
@@ -814,6 +825,10 @@ export function createItemEditController<T extends TimetableItem>(
   };
 
   const onKeyDown = (event: KeyboardEventLike): boolean => {
+    if (session?.via === "keyboard" && sessionLayout !== opts.layout) {
+      reconcile();
+      if (!session) return false;
+    }
     const current = session;
     if (current && current.via === "keyboard") {
       const action = dragKeyAction(event.key, current.kind);
@@ -1039,6 +1054,7 @@ export function createItemEditController<T extends TimetableItem>(
         allowed: true,
         outside: false,
       };
+      sessionLayout = opts.layout;
       session = first;
       emit();
       announce(message("pickup", first));
@@ -1058,6 +1074,7 @@ export function createItemEditController<T extends TimetableItem>(
         : { row: placement.row, column: placement.columnIndex };
     const batchMembers = kind === "move" ? resolveBatchMembers({ item: found.item, placement }) : undefined;
     const first = evaluate({ ...base, placement, ...(batchMembers !== undefined ? { batchMembers } : {}) }, start);
+    sessionLayout = opts.layout;
     session = first;
     emit();
     announce(message("pickup", first));
@@ -1090,40 +1107,105 @@ export function createItemEditController<T extends TimetableItem>(
   const reconcile = () => {
     const current = session;
     if (!current) return;
-    const latest = opts.itemById.get(current.item.id);
-    const placed = opts.cardsByCell
-      .get(`${current.placement.row}:${current.placement.columnIndex}`)
-      ?.some((p) => p.itemId === current.item.id && p.carriedOver === current.placement.carriedOver);
-    const active =
-      current.kind === "resize"
-        ? opts.onItemResize !== undefined
-        : opts.onItemMove !== undefined ||
-          opts.onItemsMove !== undefined ||
-          opts.onItemReorder !== undefined ||
-          (opts.hasPinnedTop === true && opts.onItemMoveToPinnedTop !== undefined);
+    const { layout } = opts;
+    const layoutChanged = sessionLayout !== layout;
     const parseTime = opts.parseTime ?? toMinutes;
-    const batchChanged =
-      current.batchMembers?.some((member) => {
-        const next = opts.itemById.get(member.item.id);
-        return (
-          !next ||
-          next.column !== member.item.column ||
-          parseTime(next.start) !== parseTime(member.item.start) ||
-          parseTime(next.end) !== parseTime(member.item.end) ||
-          next.order !== member.item.order
-        );
-      }) ?? false;
+
+    const refreshMember = ({ item, placement }: BatchMoveMember<T>): BatchMoveMember<T> | null => {
+      const latest = opts.itemById.get(item.id);
+      if (
+        !latest ||
+        latest.column !== item.column ||
+        parseTime(latest.start) !== parseTime(item.start) ||
+        parseTime(latest.end) !== parseTime(item.end) ||
+        latest.order !== item.order ||
+        opts.canDragItem?.(latest, current.kind) === false
+      ) {
+        return null;
+      }
+      const card = opts.cardsByCell
+        .get(`${placement.row}:${placement.columnIndex}`)
+        ?.find((p) => p.itemId === item.id && p.column === placement.column && p.carriedOver === placement.carriedOver);
+      return card ? { item: latest, placement: card } : null;
+    };
+
+    const source = refreshMember(current);
+    const targetColumn = layout.columns[current.target.column];
+    const pinned = current.pinnedTopColumn != null;
     if (
-      !latest ||
-      latest.column !== current.item.column ||
-      parseTime(latest.start) !== parseTime(current.item.start) ||
-      parseTime(latest.end) !== parseTime(current.item.end) ||
-      latest.order !== current.item.order ||
-      !placed ||
-      !active ||
-      batchChanged
+      !source ||
+      !targetColumn ||
+      targetColumn.id !== sessionLayout.columns[current.target.column]?.id ||
+      (targetColumn.isCollapsedGroup && (pinned || current.target.column !== source.placement.columnIndex)) ||
+      (!pinned && !layout.rows[current.target.row])
     ) {
       end(false, false);
+      return;
+    }
+
+    const batchMembers: BatchMoveMember<T>[] = [];
+    for (const member of current.batchMembers ?? []) {
+      const refreshed = member.item.id === source.item.id ? source : refreshMember(member);
+      if (!refreshed) {
+        end(false, false);
+        return;
+      }
+      batchMembers.push(refreshed);
+    }
+    const base = { ...current, ...source, ...(current.batchMembers ? { batchMembers } : {}) };
+    let next: EditSession<T>;
+    if (pinned) {
+      if (!opts.hasPinnedTop || !opts.onItemMoveToPinnedTop) {
+        end(false, false);
+        return;
+      }
+      next = buildPinnedTopState(base, targetColumn.index);
+    } else if (current.reorderOnly || current.reorder) {
+      if (!opts.onItemReorder) {
+        end(false, false);
+        return;
+      }
+      const cellCards = opts.cardsByCell.get(`${source.placement.row}:${source.placement.columnIndex}`) ?? [];
+      const toIndex = current.reorder?.toIndex ?? null;
+      next = buildReorderState(
+        base,
+        current.target,
+        cellCards,
+        current.reorderPreview?.gap ?? 0,
+        toIndex,
+        findCellElement(source.placement.row, source.placement.column),
+      );
+    } else {
+      if (current.kind === "resize") {
+        const caps = computeCardCapabilities(
+          source.placement,
+          source.item,
+          false,
+          !!opts.onItemResize,
+          opts.resizeEdges,
+        );
+        if (!(current.edge === "start" ? caps.canResizeStart : caps.canResizeEnd)) {
+          end(false, false);
+          return;
+        }
+      } else if (batchMembers.length > 1 ? !opts.onItemsMove : !isEditable()) {
+        end(false, false);
+        return;
+      }
+      next = evaluate(base, current.target);
+    }
+
+    sessionLayout = layout;
+    session = { ...next, outside: current.outside || next.outside };
+    if (
+      layoutChanged ||
+      current.allowed !== session.allowed ||
+      current.reason !== session.reason ||
+      current.outside !== session.outside ||
+      current.change?.startOnAxis !== session.change?.startOnAxis ||
+      current.change?.endOnAxis !== session.change?.endOnAxis
+    ) {
+      emit();
     }
   };
 

@@ -64,7 +64,7 @@ export function createModel(props: Options, expandedKeys: ReadonlySet<string>) {
     parseTime: adapter.parseTime,
     ...(props.maxBarLanes === undefined ? {} : { maxBarLanes: props.maxBarLanes }),
     ...(props.nextDayColumn === undefined ? {} : { nextDayColumn: props.nextDayColumn }),
-    ...(props.collapsedGroupIds === undefined ? {} : { collapsedGroupIds: props.collapsedGroupIds }),
+    collapsedGroupIds: props.collapsedGroupIds ?? [],
   };
   const layout = computeLayout(props.items, props.columns, layoutOptions);
   const ranges = resolveBackgroundRanges(props.backgroundRanges, layout, adapter.parseTime);
@@ -427,6 +427,7 @@ export class TimetableView {
       ),
     );
     const editable = Boolean(props.onPinnedTopItemSchedule || props.onPinnedTopItemMove);
+    const button = editable || Boolean(props.onPinnedTopItemClick || props.onPinnedTopItemDoubleClick);
     for (const column of layout.columns) {
       const { index, pinned, id } = column;
       const cell = this.#place(
@@ -443,12 +444,27 @@ export class TimetableView {
             "data-pinned-column": id,
             "data-pinned": pinned,
           },
-          this.#list(byColumn.get(id) ?? [], (item, itemIndex) =>
-            this.#node(
-              editable ? "button" : "div",
-              classes("et-card et-pinned-card", props.activeItemId === item.id && "et-card--active"),
+          props.onPinnedTopCellClick
+            ? Object.assign(
+                this.#node("button", "et-cell-hit", {
+                  type: "button",
+                  "aria-label": `${props.pinnedTopLabel ?? messages.pinnedTopLabel}, ${column.label}`,
+                }),
+                { onclick: () => props.onPinnedTopCellClick?.(column) },
+              )
+            : null,
+          this.#list(byColumn.get(id) ?? [], (item, itemIndex) => {
+            const grouped = getGroupId(item) !== undefined;
+            const card = this.#node(
+              button ? "button" : "div",
+              classes(
+                "et-card et-pinned-card",
+                props.activeItemId === item.id && "et-card--active",
+                props.pinnedTopItemClassName?.(item),
+              ),
               {
-                type: editable ? "button" : undefined,
+                type: button ? "button" : undefined,
+                tabindex: !button && grouped ? 0 : undefined,
                 "data-pinned-item": item.id,
                 "data-et-pinned-draggable": editable ? "" : undefined,
                 "aria-describedby": editable ? this.instructionsId : undefined,
@@ -456,8 +472,13 @@ export class TimetableView {
               props.renderPinnedTopItem
                 ? props.renderPinnedTopItem({ item, column, index: itemIndex })
                 : defaultGetItemText(item),
-            ),
-          ),
+            );
+            if (props.onPinnedTopItemClick)
+              card.onclick = (event) => props.onPinnedTopItemClick?.(item, actionInfo(event, card));
+            if (props.onPinnedTopItemDoubleClick)
+              card.ondblclick = (event) => props.onPinnedTopItemDoubleClick?.(item, actionInfo(event, card));
+            return card;
+          }),
         ),
         topRows,
         columnTrack(index),
@@ -623,10 +644,14 @@ export class TimetableView {
                 `-${bufferBefore}m`,
               ),
           this.#node("span", "et-sr-only", {}, `${timeRange(item, adapter.formatTimeRange, adapter.parseTime)} `),
-          props.renderItem ? props.renderItem({ item, placement }) : props.getItemText(item),
+          props.renderItem ? props.renderItem({ item, placement }) : defaultGetItemText(item),
           bufferAfter === undefined
             ? null
             : this.#node("span", "et-card-buffer et-card-buffer--after", { "aria-hidden": "true" }, `+${bufferAfter}m`),
+          bufferBefore === undefined
+            ? null
+            : this.#node("span", "et-sr-only", {}, ` Buffer before: ${bufferBefore} min.`),
+          bufferAfter === undefined ? null : this.#node("span", "et-sr-only", {}, ` Buffer after: ${bufferAfter} min.`),
           canResizeEnd ? this.#resizeHandle("end") : null,
         );
         if (model.cards) {
@@ -652,7 +677,7 @@ export class TimetableView {
     });
   }
 
-  #collapsed(model: Model, row: Row, expand: (key: string) => void) {
+  #collapsed(model: Model, row: Row, expand: (key: string, row: number) => void) {
     const summary = model.collapsed.byStartRow.get(row.index);
     if (!summary) return null;
     const index = model.topRows + row.index + 1;
@@ -672,7 +697,7 @@ export class TimetableView {
         : model.messages.collapsedRangeLabel(summary, model.adapter.formatTimeRange),
     );
     toggle.onclick = () => {
-      expand(key);
+      expand(key, row.index);
       model.props.onCollapsedRangeToggle?.(summary, true);
     };
     node.append(
@@ -716,7 +741,7 @@ export class TimetableView {
     origin: GridPosition | null,
     find: boolean,
     select: (event: MouseEvent, item: TimetableItem, placement: CardPlacement) => boolean,
-    expand: (key: string) => void,
+    expand: (key: string, row: number) => void,
   ) {
     const { layout, props, virtual, collapsed, adapter, placements, now, topRows } = model;
     const [first, last, firstCol, lastCol] = virtual
@@ -940,21 +965,29 @@ export class TimetableView {
     return this.#active;
   }
 
-  setLinked(model: Model, id: string | null) {
+  setLinked(model: Model, id: string | null, pinned = false) {
     for (const node of this.root.querySelectorAll(".et-card--linked, .et-bar--linked")) {
       node.classList.remove("et-card--linked", "et-bar--linked");
     }
     if (id !== null) {
-      for (const node of this.root.querySelectorAll(`[data-item="${CSS.escape(id)}"]`)) {
+      const attr = pinned ? "data-pinned-item" : "data-item";
+      for (const node of this.root.querySelectorAll(`[${attr}="${CSS.escape(id)}"]`)) {
         node.classList.add(node.classList.contains("et-card") ? "et-card--linked" : "et-bar--linked");
       }
     }
 
     const activeId = model.props.activeItemId ?? id;
-    const activeItem = activeId === null ? undefined : (model.items.get(activeId) ?? model.pinnedItems.get(activeId));
+    const activeItem =
+      activeId === null
+        ? undefined
+        : model.props.activeItemId == null && pinned
+          ? model.pinnedItems.get(activeId)
+          : (model.items.get(activeId) ?? model.pinnedItems.get(activeId));
     const groupId = activeItem ? getGroupId(activeItem) : undefined;
     const selector =
-      groupId === undefined ? "[data-group-linked]" : ".et-card[data-item], .et-bar[data-item], .et-pinned-card";
+      groupId === undefined
+        ? "[data-group-linked], .et-card[aria-description]"
+        : ".et-card[data-item], .et-bar[data-item], .et-pinned-card";
     for (const node of this.root.querySelectorAll<HTMLElement>(selector)) {
       const itemId = node.dataset.item ?? node.dataset.pinnedItem;
       const item =
@@ -962,13 +995,18 @@ export class TimetableView {
           ? undefined
           : (node.dataset.item === undefined ? model.pinnedItems : model.items).get(itemId);
       const sameGroup = groupId !== undefined && item !== undefined && getGroupId(item) === groupId;
-      const linked = sameGroup && item.id !== activeId;
+      const linked = sameGroup && item !== activeItem;
       node.classList.toggle(
         node.classList.contains("et-card") ? "et-card--group-linked" : "et-bar--group-linked",
         linked,
       );
-      if (sameGroup) node.classList.add(node.classList.contains("et-card") ? "et-card--linked" : "et-bar--linked");
-      attributes(node, { "data-group-linked": linked ? "true" : undefined });
+      const card = node.classList.contains("et-card");
+      if (card && sameGroup) node.classList.add("et-card--linked");
+      attributes(node, {
+        "data-group-linked": linked ? "true" : undefined,
+        "aria-description":
+          card && sameGroup ? (linked ? "Linked to the active item" : "Part of a linked group") : undefined,
+      });
     }
   }
 

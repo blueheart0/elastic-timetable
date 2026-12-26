@@ -48,6 +48,24 @@ export function toMinutes(input: TimeInput): number {
   throw new TypeError(`Unsupported time input: ${String(input)}`);
 }
 
+/** Normalizes a time interval on an axis that may extend past midnight. */
+export function normalizeTimeInterval(
+  start: TimeInput,
+  end: TimeInput,
+  axisStart: number,
+  axisEnd: number,
+  parseTime: (input: TimeInput) => number,
+): [number, number] {
+  let s = parseTime(start);
+  let e = parseTime(end);
+  if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
+    s += MINUTES_PER_DAY;
+    e += MINUTES_PER_DAY;
+  }
+  if (e < s) e += MINUTES_PER_DAY;
+  return [s, e];
+}
+
 /**
  * Splits minutes since 00:00 into `{ hour, minute }` (wrapping past midnight), the shape that `Temporal.PlainTime`,
  * Luxon's `set` and dayjs / date-fns setters take, e.g. `dayjs(day).hour(h).minute(m)`.

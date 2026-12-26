@@ -22,7 +22,7 @@ export function resolveExternalDrag(
   const { layout, externalDropDuration, isCellDisabled, getCellDisabledReason, canDropExternal } = options;
   const col = layout.columns.find((c) => c.id === cell.dataset.column);
   const row = Number(cell.dataset.row);
-  if (!col || !Number.isInteger(row) || row < 0 || row >= layout.rows.length) return null;
+  if (!col || col.isCollapsedGroup || !Number.isInteger(row) || row < 0 || row >= layout.rows.length) return null;
   const rawDuration =
     typeof externalDropDuration === "function"
       ? externalDropDuration(dataTransfer)

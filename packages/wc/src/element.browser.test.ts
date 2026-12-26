@@ -646,6 +646,8 @@ describe("booking features (axe-core)", () => {
     const { table } = mount({ items });
     await update();
     const root = find(table, ".et");
+    const results = await axe.run(root);
+    expect(results.violations).toEqual([]);
     const from = card(root, "one");
     const rect = from.getBoundingClientRect();
     from.dispatchEvent(
@@ -656,9 +658,6 @@ describe("booking features (axe-core)", () => {
         clientY: rect.top + rect.height / 2,
       }),
     );
-    await update();
-    const results = await axe.run(root);
-    expect(results.violations).toEqual([]);
     const linkedTwo = card(root, "two");
     const linkedThree = card(root, "three");
     expect(linkedTwo.classList.contains("et-card--linked")).toBe(true);
@@ -748,13 +747,21 @@ it("selects ranges and previews allowed and refused external drops", async () =>
   key(empty, "ArrowDown", { shiftKey: true });
   await update();
   expect(find(table, ".et-select-label").textContent).toContain("09:50");
+  const status = find(table, '[role="status"]');
+  expect(status.textContent).toContain("Range selection started");
+  key(empty, "ArrowDown");
+  await update();
+  expect(status.textContent).toContain("Range selection updated");
   key(empty, "Enter");
+  await update();
+  expect(status.textContent).toContain("Range selected");
   expect(range).toHaveBeenCalledWith(
     expect.objectContaining({ detail: expect.objectContaining({ column: "a", via: "keyboard" }) }),
   );
   await drag(cell(table, "b", 4), cell(table, "b", 7), {
     beforeDrop: () => {
       expect(find(table, ".et-select--refused").textContent).toContain("Outside business hours");
+      expect(status.textContent).toContain("Not allowed: Outside business hours");
     },
   });
   await drag(cell(table, "b", 3), cell(table, "b", 4));
@@ -795,7 +802,7 @@ it("virtualizes both axes, exposes searchable placeholders, and scrolls/focuses 
     width: 150,
     ...(i === 0 ? { pinned: "start" as const } : i === 29 ? { pinned: "end" as const } : {}),
   }));
-  const item = { id: "remote", column: "room-22", start: 1100, end: 1120 };
+  const item = { id: "remote", column: "room-22", start: 1100, end: 1120, title: "Visible booking" };
   const { table, scroller } = mount({
     start: 0,
     end: 1440,
@@ -828,6 +835,8 @@ it("virtualizes both axes, exposes searchable placeholders, and scrolls/focuses 
   expect(table.focusItem(item.id)).toBe(true);
   await frame();
   expect(document.activeElement).toBe(card(table, item.id));
+  expect(card(table, item.id).textContent).toContain("Visible booking");
+  expect(card(table, item.id).textContent).not.toContain("Search needle");
   expect(card(table, item.id).closest("[role=row]")?.getAttribute("aria-rowindex")).toBe("112");
   table.findInPage = false;
   await update();
@@ -912,4 +921,154 @@ it("applies shared theme variables and handles overnight carry-over and hidden b
   expect(table.querySelector('.et-cell[data-column="b"] [data-item="overnight"]')).toBeNull();
   expect(table.querySelector(".et-header-badge")).toBeNull();
   expect(table.querySelector(".et-bar")).not.toBeNull();
+});
+
+it("recovers from invalid first renders after corrections to attributes and properties", async () => {
+  // Capture the exception at the lifecycle boundary so the browser runner does not treat it as unhandled.
+  const errors = vi.fn();
+  class RecoveringTimetable extends ElasticTimetableElement {
+    override connectedCallback() {
+      try {
+        super.connectedCallback();
+      } catch (error) {
+        errors(error);
+      }
+    }
+  }
+  customElements.define("et-recovery-test", RecoveringTimetable);
+
+  const scroller = fixture();
+  const table = document.createElement("et-recovery-test") as RecoveringTimetable;
+  Object.assign(table, { start: 540, end: 540, columns: [a], items: [one] });
+  scroller.append(table);
+  expect(errors).toHaveBeenLastCalledWith(expect.objectContaining({ message: "end must be after start" }));
+  expect(table.childElementCount).toBe(0);
+  table.setAttribute("end", "10:00");
+  await update();
+  expect(card(table, "one").textContent).toContain("Consult");
+
+  table.remove();
+  table.items = [one, one];
+  scroller.append(table);
+  expect(errors).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Duplicate item id: "one"' }));
+  expect(table.childElementCount).toBe(0);
+  table.remove();
+  table.items = [one];
+  const renderError = new Error("Renderer unavailable");
+  table.renderItem = () => {
+    throw renderError;
+  };
+  scroller.append(table);
+  expect(errors).toHaveBeenLastCalledWith(renderError);
+  expect(table.childElementCount).toBe(0);
+  table.renderItem = undefined;
+  await update();
+  expect(table.querySelectorAll(".et")).toHaveLength(1);
+  expect(table.querySelectorAll('[role="status"]')).toHaveLength(1);
+  expect(card(table, "one").textContent).toContain("Consult");
+});
+
+it("exposes pinned top callbacks and events with click-only buttons and a cell trigger", async () => {
+  const item = { id: "queued", column: "a", title: "Queued" };
+  const click = vi.fn();
+  const doubleClick = vi.fn();
+  const cellClick = vi.fn();
+  const { table, scroller } = mount({
+    pinnedTopItems: [item],
+    pinnedTopLabel: "Queue",
+    pinnedTopItemClassName: () => "custom-queue",
+    getPinnedTopItemText: () => "Queued appointment",
+    onPinnedTopItemClick: click,
+    onPinnedTopCellClick: cellClick,
+  });
+  const bubbledClick = vi.fn();
+  scroller.addEventListener("et-pinned-top-item-click", bubbledClick);
+  table.addEventListener("et-pinned-top-item-double-click", doubleClick);
+  const cellEvent = vi.fn();
+  table.addEventListener("et-pinned-top-cell-click", (event) => cellEvent(event.detail));
+  await update();
+
+  const pinned = find(table, "button.et-pinned-card.custom-queue");
+  expect(pinned.textContent).toBe("Queued");
+  expect(pinned.hasAttribute("data-et-pinned-draggable")).toBe(false);
+  pinned.click();
+  const keyboard = { anchor: pinned, point: null, via: "keyboard" };
+  expect(click).toHaveBeenCalledWith(item, keyboard);
+  expect(bubbledClick).toHaveBeenCalledWith(
+    expect.objectContaining({ detail: { item, info: keyboard }, composed: true }),
+  );
+  mouse(pinned, "dblclick", { detail: 2 });
+  expect(doubleClick).toHaveBeenCalledWith(
+    expect.objectContaining({
+      detail: { item, info: { anchor: pinned, point: { x: 12, y: 18 }, via: "pointer" } },
+    }),
+  );
+
+  const trigger = find(table, '[data-pinned-column="a"] > button.et-cell-hit');
+  expect(trigger.getAttribute("aria-label")).toBe("Queue, Room A");
+  trigger.click();
+  expect(cellClick).toHaveBeenCalledWith(expect.objectContaining({ id: "a" }));
+  expect(cellEvent).toHaveBeenCalledWith(expect.objectContaining({ id: "a" }));
+
+  table.onPinnedTopItemClick = undefined;
+  await update();
+  expect(find(table, ".et-pinned-card").tagName).toBe("BUTTON");
+  table.removeEventListener("et-pinned-top-item-double-click", doubleClick);
+  await update();
+  expect(find(table, ".et-pinned-card").tagName).toBe("DIV");
+
+  table.onPinnedTopItemDoubleClick = vi.fn();
+  table.onPinnedTopItemSchedule = vi.fn();
+  await update();
+  const editable = find(table, "button.et-pinned-card");
+  mouse(editable, "dblclick", { detail: 2 });
+  expect(table.onPinnedTopItemDoubleClick).toHaveBeenCalledWith(item, expect.objectContaining({ via: "pointer" }));
+  editable.focus();
+  key(editable, " ");
+  await update();
+  expect(find(table, '[role="status"]').textContent).toContain("Queued appointment");
+});
+
+it.each([false, true])("focuses the first expanded cell with interactive=%s", async (interactive) => {
+  const { table } = mount({
+    items: [],
+    collapseEmptyRanges: true,
+    virtualize: true,
+    ...(interactive ? { onCellClick: vi.fn() } : {}),
+  });
+  const toggle = find(table, ".et-collapsed-toggle");
+  toggle.focus();
+  toggle.click();
+  await update();
+  const first = cell(table, "a", 0);
+  expect(find(table, ".et").getAttribute("role")).toBe(interactive ? "grid" : "table");
+  expect(document.activeElement).toBe(interactive ? find(first, ".et-cell-hit") : first);
+  expect(document.activeElement?.getAttribute("tabindex")).toBe(interactive ? "0" : "-1");
+});
+
+it("exposes buffer and group context and highlights sibling bars from pinned focus and hover", () => {
+  const { table } = mount({
+    items: [{ ...one, groupId: "visit", bufferBefore: 5, bufferAfter: 10 }],
+    pinnedTopItems: [{ id: "queued", column: "b", groupId: "visit" }],
+  });
+  const pinned = find(table, ".et-pinned-card");
+  const body = card(table, "one");
+  const bar = find(table, '.et-bar[data-item="one"]');
+  expect(body.querySelector(".et-card-buffer--before")?.getAttribute("aria-hidden")).toBe("true");
+  expect(body.textContent).toContain("Buffer before: 5 min.");
+  expect(body.textContent).toContain("Buffer after: 10 min.");
+  pinned.focus();
+  expect(document.activeElement).toBe(pinned);
+  expect(body.getAttribute("aria-description")).toBe("Linked to the active item");
+  expect(bar.classList.contains("et-bar--group-linked")).toBe(true);
+  expect(bar.classList.contains("et-bar--linked")).toBe(false);
+
+  pinned.blur();
+  expect(body.hasAttribute("aria-description")).toBe(false);
+  pinned.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+  expect(body.classList.contains("et-card--group-linked")).toBe(true);
+  expect(bar.classList.contains("et-bar--group-linked")).toBe(true);
+  pinned.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" }));
+  expect(body.classList.contains("et-card--group-linked")).toBe(false);
+  expect(bar.classList.contains("et-bar--group-linked")).toBe(false);
 });

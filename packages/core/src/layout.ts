@@ -1,10 +1,12 @@
 import { flattenColumns, nextDayColumns } from "./columns.js";
-import { toMinutes } from "./time.js";
+import { normalizeTimeInterval, toMinutes } from "./time.js";
 import type {
   BarPlacement,
   CardPlacement,
   ColumnDef,
   LayoutOptions,
+  LeafColumn,
+  NextDayColumnOption,
   Placement,
   Row,
   TimeInput,
@@ -48,14 +50,25 @@ export function normalizeItemMinutes(
   axisEnd: number,
   parseTime: (input: TimeInput) => number = toMinutes,
 ): [number, number] {
-  let s = parseTime(item.start);
-  let e = parseTime(item.end);
-  if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
-    s += MINUTES_PER_DAY;
-    e += MINUTES_PER_DAY;
-  }
-  if (e < s) e += MINUTES_PER_DAY;
-  return [s, e];
+  return normalizeTimeInterval(item.start, item.end, axisStart, axisEnd, parseTime);
+}
+
+export function resolveNextDayColumn(
+  leaves: readonly LeafColumn[],
+  nextDayColumn: NextDayColumnOption | undefined,
+): (id: string) => string | undefined {
+  if (nextDayColumn === false) return () => undefined;
+  if (nextDayColumn !== undefined) return nextDayColumn;
+  const autoNextDay = nextDayColumns(leaves);
+  return (id) => autoNextDay.get(id);
+}
+
+/** Returns the portion visible on the next column's axis, shifted back by a day. */
+export function carryOverInterval(start: number, end: number, axisStart: number): [number, number] | null {
+  if (end <= MINUTES_PER_DAY) return null;
+  const carriedStart = Math.max(start, axisStart + MINUTES_PER_DAY) - MINUTES_PER_DAY;
+  const carriedEnd = end - MINUTES_PER_DAY;
+  return carriedEnd > carriedStart ? [carriedStart, carriedEnd] : null;
 }
 
 function compareOrder(a: Span, b: Span): number {
@@ -79,14 +92,22 @@ export function computeLayout(
 ): TimetableLayout {
   const mode = options.mode ?? "start";
   const step = options.step;
-  if (!(step > 0)) throw new RangeError(`step must be greater than 0 (got ${step})`);
+  if (!Number.isFinite(step)) throw new RangeError(`step must be finite (got ${step})`);
+  if (step <= 0) throw new RangeError(`step must be greater than 0 (got ${step})`);
   const parseTime = options.parseTime ?? toMinutes;
   const axisStart = parseTime(options.start);
   let axisEnd = parseTime(options.end);
+  if (!Number.isFinite(axisStart) || !Number.isFinite(axisEnd)) {
+    throw new RangeError("start and end must be finite");
+  }
   // An end before the start means the axis runs past midnight (e.g. "22:00" to "02:00").
   if (axisEnd < axisStart && typeof options.end !== "number") axisEnd += MINUTES_PER_DAY;
   if (!(axisEnd > axisStart)) throw new RangeError("end must be after start");
-  const minLines = Math.max(0, Math.floor(options.minLines ?? 1));
+  const rowCount = Math.max(1, Math.ceil((axisEnd - axisStart) / step));
+  if (rowCount > 100_000) throw new RangeError("layout row count must not exceed 100,000");
+  const requestedMinLines = options.minLines ?? 1;
+  if (!Number.isFinite(requestedMinLines)) throw new RangeError("minLines must be finite");
+  const minLines = Math.max(0, Math.floor(requestedMinLines));
   const maxBarLanes = options.maxBarLanes;
   if (
     maxBarLanes !== undefined &&
@@ -106,12 +127,7 @@ export function computeLayout(
       collapsedChildTargets.set(childId, { id: leaf.id, index: leaf.index });
     }
   }
-  const nextDayOf =
-    options.nextDayColumn === false
-      ? () => undefined
-      : (options.nextDayColumn ?? ((id: string) => autoNextDay.get(id)));
-  const autoNextDay = options.nextDayColumn === undefined ? nextDayColumns(leaves) : new Map<string, string>();
-  const rowCount = Math.ceil((axisEnd - axisStart) / step);
+  const nextDayOf = resolveNextDayColumn(leaves, options.nextDayColumn);
 
   const skipped: { itemId: string; reason: "out-of-range" | "unknown-column" }[] = [];
   const spans: Span[] = [];
@@ -125,7 +141,6 @@ export function computeLayout(
     e: number,
     carriedOver: boolean,
   ): boolean => {
-    if (carriedOver && e <= s) return false;
     const firstRow = Math.floor((s - axisStart) / step);
     // An item ending exactly on a row boundary does not occupy the next row.
     const lastRow = e > s ? Math.ceil((e - axisStart) / step) - 1 : firstRow;
@@ -161,12 +176,12 @@ export function computeLayout(
     const [s, e] = normalizeItemMinutes(item, axisStart, axisEnd, parseTime);
     let placed = addSpan(item, inputIndex, columnId, columnIndex, s, e, false);
     // The part after midnight also shows in the next day's column, as far as that column's axis reaches.
-    if (e > MINUTES_PER_DAY) {
+    const carriedInterval = carryOverInterval(s, e, axisStart);
+    if (carriedInterval) {
       const nextId = nextDayOf(columnId);
       const nextIndex = nextId === undefined ? undefined : columnIndexById.get(nextId);
       if (nextId !== undefined && nextIndex !== undefined) {
-        const carriedStart = Math.max(s, axisStart + MINUTES_PER_DAY) - MINUTES_PER_DAY;
-        const carried = addSpan(item, inputIndex, nextId, nextIndex, carriedStart, e - MINUTES_PER_DAY, true);
+        const carried = addSpan(item, inputIndex, nextId, nextIndex, ...carriedInterval, true);
         placed = placed || carried;
       }
     }

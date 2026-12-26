@@ -23,19 +23,21 @@ const items = [
 
 export function Schedule() {
   return (
-    <ElasticTimetable
-      items={items}
-      columns={columns}
-      start="09:00"
-      end="18:00"
-      step={10}
-      mode="start"
-      now={new Date()}
-      responsive="snap"
-      onItemClick={(item) => console.log(item)}
-      onCellClick={({ column, start }) => console.log(column, start)}
-      renderItem={({ item }) => <strong>{item.title}</strong>}
-    />
+    <div className="et-snap-scroller">
+      <ElasticTimetable
+        items={items}
+        columns={columns}
+        start="09:00"
+        end="18:00"
+        step={10}
+        mode="start"
+        now={new Date()}
+        responsive="snap"
+        onItemClick={(item) => console.log(item)}
+        onCellClick={({ column, start }) => console.log(column, start)}
+        renderItem={({ item }) => <strong>{item.title}</strong>}
+      />
+    </div>
   );
 }
 ```
@@ -63,19 +65,19 @@ const columns = [
 
 ### Data and time axis
 
-| Prop            | Type                      | Default                   | Description                                                               |
-| --------------- | ------------------------- | ------------------------- | ------------------------------------------------------------------------- |
-| `items`         | `TimetableItem[]`         | —                         | `{ id, column, start, end, order? }` plus custom fields                   |
-| `columns`       | `ColumnDef[]`             | —                         | `{ id, label?, width?, minWidth?, pinned?: ColumnPin, children? }`        |
-| `start` / `end` | `TimeInput`               | —                         | Visible axis range (`end` exclusive)                                      |
-| `step`          | `number`                  | —                         | Row duration in minutes                                                   |
-| `mode`          | `"start" \| "repeat"`     | `"start"`                 | Multi-row item display mode                                               |
-| `minLines`      | `number`                  | `1`                       | Minimum stacked lines per row                                             |
-| `maxBarLanes`   | `number`                  | `Infinity`                | Max duration-bar lanes per column in `"start"` mode (`0` hides bars)      |
-| `nextDayColumn` | `(id) => string \| false` | Next group, same position | Target column for overnight carry-over (`undefined` uses default)         |
-| `now`           | `TimeInput \| null`       | —                         | Highlights the row containing this time                                   |
-| `nowIndicator`  | `"row" \| "line"`         | `"row"`                   | Highlights row background (`"row"`) or draws proportional line (`"line"`) |
-| `timeAdapter`   | `TimeAdapter`             | `defaultTimeAdapter`      | Parses time inputs and formats built-in time labels and ranges.           |
+| Prop            | Type                  | Default                   | Description                                                                              |
+| --------------- | --------------------- | ------------------------- | ---------------------------------------------------------------------------------------- |
+| `items`         | `TimetableItem[]`     | —                         | `{ id, column, start, end, order? }` plus custom fields                                  |
+| `columns`       | `ColumnDef[]`         | —                         | `{ id, label?, width?, minWidth?, pinned?: ColumnPin, children? }`                       |
+| `start` / `end` | `TimeInput`           | —                         | Visible axis range (`end` exclusive)                                                     |
+| `step`          | `number`              | —                         | Row duration in minutes                                                                  |
+| `mode`          | `"start" \| "repeat"` | `"start"`                 | Multi-row item display mode                                                              |
+| `minLines`      | `number`              | `1`                       | Minimum stacked lines per row                                                            |
+| `maxBarLanes`   | `number`              | `Infinity`                | Max duration-bar lanes per column in `"start"` mode (`0` hides bars)                     |
+| `nextDayColumn` | `NextDayColumnOption` | Next group, same position | Function that maps overnight carry-over to a target column. `false` disables carry-over. |
+| `now`           | `TimeInput \| null`   | —                         | Highlights the row containing this time                                                  |
+| `nowIndicator`  | `"row" \| "line"`     | `"row"`                   | Highlights row background (`"row"`) or draws proportional line (`"line"`)                |
+| `timeAdapter`   | `TimeAdapter`         | `defaultTimeAdapter`      | Parses time inputs and formats built-in time labels and ranges.                          |
 
 For members and recipes, see [Time formatting and `TimeAdapter`](#time-formatting-and-timeadapter).
 
@@ -574,13 +576,15 @@ for (const p of layout.placements) {
 
 - Observed HTML attributes: `start`, `end`, `step`, `mode`, `min-lines`, `max-bar-lanes`, `now`, `now-indicator`, `virtualize`, `virtualize-threshold`, `find-in-page`, `pinned-top-label`, `column-footer-label`, `time-column-label`, `resizable-columns`, `collapse-empty-ranges`, `collapsed-group-ids`, `default-collapsed-group-ids`, `responsive`, `dir`, `aria-label`
 - The group ID attributes accept comma-separated values. Set `collapsedGroupIds` or `defaultCollapsedGroupIds` to an array in JavaScript.
-- JS properties: `items`, `columns`, `backgroundRanges`, `pinnedTopItems`, `selectedIds`, `activeItemId`, `messages`, `timeAdapter`, `resizeEdges`, `nextDayColumn`, `externalDropDuration`, `pinnedTopDropDuration`, `isCellDisabled`, `cellClassName`, `itemClassName`, `getItemText`, `getCellLabel`, `getDragMessage`
+- JS properties: `items`, `columns`, `backgroundRanges`, `pinnedTopItems`, `selectedIds`, `activeItemId`, `messages`, `timeAdapter`, `resizeEdges`, `nextDayColumn`, `externalDropDuration`, `pinnedTopDropDuration`, `isCellDisabled`, `cellClassName`, `itemClassName`, `getItemText`, `pinnedTopItemClassName`, `getPinnedTopItemText`, `getCellLabel`, `getDragMessage`
 - Guard callback properties: `canDragItem`, `canDropItem`, `canDropItems`, `canReorderItem`, `canMoveToPinnedTop`, `canScheduleFromPinnedTop`, `canMovePinnedTopItem`, `canSelectRange`, `canDropExternal`, `canReorderColumn`
 - Boolean attributes (`find-in-page`, `resizable-columns`) are on when present and off when set to `"false"`.
 
+`pinnedTopItemClassName(item)` returns an optional CSS class for the pinned card. `getPinnedTopItemText(item)` supplies its drag announcement label and defaults to the item’s string `title` or its `id`. Use `renderPinnedTopItem` to customize visible card content.
+
 ### Event map
 
-Each interaction is available as a callback property and as a bubbling, composed `CustomEvent`. Registering a listener, such as `addEventListener("et-item-move", ...)`, is enough to enable that editing feature.
+Each interaction is available as a callback property and as a bubbling, composed `CustomEvent`. To activate an event-driven feature, set its callback property or register a listener directly on `<elastic-timetable>`, for example with `timetable.addEventListener("et-item-move", ...)`. Activate the feature this way before handling its events through ancestor delegation.
 
 `event.detail` is the same object the callback receives. Callbacks with several arguments are wrapped as follows; every other event passes the callback's event or cell object as is.
 
@@ -589,35 +593,40 @@ Each interaction is available as a callback property and as a bubbling, composed
 | `et-item-click`, `et-item-double-click`, `et-item-context-menu` | `{ item, placement, info }` |
 | `et-item-hover`                                                 | `{ item, placement }`       |
 | `et-header-click`                                               | `{ cell, info }`            |
+| `et-pinned-top-item-click`, `et-pinned-top-item-double-click`   | `{ item, info }`            |
+| `et-pinned-top-cell-click`                                      | `LeafColumn`                |
 | `et-selection-change`                                           | `SelectionChangeEvent`      |
 | `et-collapsed-range-toggle`                                     | `{ range, expanded }`       |
 | `et-collapsed-group-ids-change`                                 | `{ ids }`                   |
 
 The `ElasticTimetableEventMap` type maps each event name to its `CustomEvent` type.
 
-| Event                           | Callback property           |
-| ------------------------------- | --------------------------- |
-| `et-item-click`                 | `onItemClick`               |
-| `et-item-double-click`          | `onItemDoubleClick`         |
-| `et-item-context-menu`          | `onItemContextMenu`         |
-| `et-item-hover`                 | `onItemHover`               |
-| `et-cell-click`                 | `onCellClick`               |
-| `et-cell-double-click`          | `onCellDoubleClick`         |
-| `et-header-click`               | `onHeaderClick`             |
-| `et-item-move`                  | `onItemMove`                |
-| `et-items-move`                 | `onItemsMove`               |
-| `et-item-resize`                | `onItemResize`              |
-| `et-item-reorder`               | `onItemReorder`             |
-| `et-range-select`               | `onRangeSelect`             |
-| `et-external-drop`              | `onExternalDrop`            |
-| `et-selection-change`           | `onSelectionChange`         |
-| `et-column-resize`              | `onColumnResize`            |
-| `et-column-reorder`             | `onColumnReorder`           |
-| `et-item-move-to-pinned-top`    | `onItemMoveToPinnedTop`     |
-| `et-pinned-top-item-schedule`   | `onPinnedTopItemSchedule`   |
-| `et-pinned-top-item-move`       | `onPinnedTopItemMove`       |
-| `et-collapsed-range-toggle`     | `onCollapsedRangeToggle`    |
-| `et-collapsed-group-ids-change` | `onCollapsedGroupIdsChange` |
+| Event                             | Callback property            |
+| --------------------------------- | ---------------------------- |
+| `et-item-click`                   | `onItemClick`                |
+| `et-item-double-click`            | `onItemDoubleClick`          |
+| `et-item-context-menu`            | `onItemContextMenu`          |
+| `et-item-hover`                   | `onItemHover`                |
+| `et-cell-click`                   | `onCellClick`                |
+| `et-cell-double-click`            | `onCellDoubleClick`          |
+| `et-header-click`                 | `onHeaderClick`              |
+| `et-item-move`                    | `onItemMove`                 |
+| `et-items-move`                   | `onItemsMove`                |
+| `et-item-resize`                  | `onItemResize`               |
+| `et-item-reorder`                 | `onItemReorder`              |
+| `et-range-select`                 | `onRangeSelect`              |
+| `et-external-drop`                | `onExternalDrop`             |
+| `et-selection-change`             | `onSelectionChange`          |
+| `et-column-resize`                | `onColumnResize`             |
+| `et-column-reorder`               | `onColumnReorder`            |
+| `et-item-move-to-pinned-top`      | `onItemMoveToPinnedTop`      |
+| `et-pinned-top-item-click`        | `onPinnedTopItemClick`       |
+| `et-pinned-top-item-double-click` | `onPinnedTopItemDoubleClick` |
+| `et-pinned-top-cell-click`        | `onPinnedTopCellClick`       |
+| `et-pinned-top-item-schedule`     | `onPinnedTopItemSchedule`    |
+| `et-pinned-top-item-move`         | `onPinnedTopItemMove`        |
+| `et-collapsed-range-toggle`       | `onCollapsedRangeToggle`     |
+| `et-collapsed-group-ids-change`   | `onCollapsedGroupIdsChange`  |
 
 ### Renderers
 
@@ -660,9 +669,9 @@ All three are defined on [`LayoutOptions`](/api/#layoutoptions) and passed throu
 
 ## `responsive` preset
 
-| Prop         | Type                          | Default | Description                                                                                                                                                                  |
-| ------------ | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `responsive` | `"none" ∣ "snap" ∣ "compact"` | —       | Mobile/responsive display preset. `"snap"` snaps columns while scrolling, `"compact"` tightens mobile spacing. Adds `.et--snap-columns` / `.et--compact-mobile` CSS classes. |
+`responsive="snap"` adds `.et--snap-columns`, which sets `scroll-snap-align: start` on headers and cells. Put `.et-snap-scroller` on the horizontal scroll wrapper, as in the usage example, to apply `overflow-x: auto` and `scroll-snap-type: x mandatory`.
+
+`responsive="compact"` adds `.et--compact-mobile` alongside the snap class. At viewport widths up to 640px, it uses smaller defaults for the time-axis width, minimum column width, cell padding, and font size.
 
 ## `findAvailableSlots` API
 
@@ -679,6 +688,7 @@ export interface FindAvailableSlotsOptions<T extends TimetableItem = TimetableIt
   readonly step: number;
   readonly duration: number;
   readonly columnIds?: readonly string[];
+  readonly nextDayColumn?: NextDayColumnOption;
   readonly backgroundRanges?: readonly BackgroundRange[];
   readonly blockedKinds?: readonly BackgroundRangeKind[];
   readonly isCellDisabled?: (column: LeafColumn, rowMinutes: number) => boolean;
@@ -694,6 +704,12 @@ export interface FindAvailableSlotsOptions<T extends TimetableItem = TimetableIt
 ```
 
 Returns `AvailableSlot[]` where each slot has `columnId`, `start`, `end`, `startLabel`, `endLabel`. Buffers from items are respected when `includeBuffers: true` (default). `requestBufferBefore` / `requestBufferAfter` shift the requested slot window. `maxOverlap` caps concurrent overlap count. `after` offsets the start of the search axis.
+
+By default, `findAvailableSlots` accounts for overnight carry-over into the leaf at the same position in the next outermost group. Set `nextDayColumn` to a `(columnId) => string | undefined` function to supply your own target column IDs, or use `false` to disable carry-over. Return `undefined` from the function to skip carry-over for that column.
+
+## `findOverlappingItems` API
+
+`findOverlappingItems(items, candidate, options?)` returns items that overlap the candidate interval. Supply the same mapping function as `FindOverlappingOptions.nextDayColumn` to check items carried into the candidate’s column. Omitting the option or setting it to `false` checks only the candidate’s own column. Pass both `axisStart` and `axisEnd` to normalize times against the timetable axis.
 
 ## Export to iCalendar (`exportToIcs`)
 
@@ -714,10 +730,17 @@ export interface ExportIcsOptions<T extends TimetableItem = TimetableItem> {
   readonly getLocation?: (item: T, column: LeafColumn) => string | undefined;
   readonly includeBuffers?: boolean;
   readonly parseTime?: (input: TimeInput) => number;
+  readonly axisStart?: TimeInput;
+  readonly axisEnd?: TimeInput;
+  readonly getUid?: (item: T, column: LeafColumn, startDate: string) => string;
 }
 ```
 
-Exports an RFC 5545 `VCALENDAR` string. When `includeBuffers: true` (default), adds `X-ET-BUFFER-BEFORE` and `X-ET-BUFFER-AFTER` property lines per event. Uses `prodId` of `"-//elastic-timetable//EN"` by default; `date` defaults to `"1970-01-01"`. Summary falls back to `item.id`; description/location use custom getters or the column label.
+Exports an RFC 5545 `VCALENDAR` string. The default date is `"1970-01-01"`. Set `date` to a `YYYY-MM-DD` string or a function that returns one per column. `DTSTART` and `DTEND` use floating time without a `TZID` or UTC `Z` suffix. Zero-duration events omit `DTEND`. Long lines fold at UTF-8 character boundaries using CRLF and a space. Each line is at most 75 octets, including the leading space on a continuation line.
+
+With `axisStart` and `axisEnd`, an item shifts forward one day if it starts before the axis start or ends after the axis end. An end earlier than its start is treated as crossing midnight. `getUid(item, column, startDate)` supplies a custom UID and receives the adjusted start date in `YYYYMMDD` format. The default UID appends `@elastic-timetable` to the escaped item ID.
+
+`prodId` defaults to `"-//elastic-timetable//EN"`. The summary defaults to the item ID and the location defaults to the column label. `includeBuffers` defaults to `true` and exports positive finite buffers as `X-ET-BUFFER-BEFORE` and `X-ET-BUFFER-AFTER`.
 
 ## Export to CSV (`exportToCsv`)
 
@@ -735,10 +758,15 @@ export interface ExportCsvOptions<T extends TimetableItem = TimetableItem> {
   readonly extraColumns?: readonly CsvExtraColumn<T>[];
   readonly parseTime?: (input: TimeInput) => number;
   readonly formatTime?: (minutes: number) => string;
+  readonly sanitizeFormulas?: boolean;
+  readonly axisStart?: TimeInput;
+  readonly axisEnd?: TimeInput;
 }
 ```
 
 Exports RFC 4180 CSV with CRLF line endings. Column order: `id`, `columnId`, `column`, `start`, `end`, `duration`, `bufferBefore`, `bufferAfter`, `groupId`, `order`, then any extra columns. `bufferBefore` / `bufferAfter` / `groupId` are always included (empty string when not set).
+
+`sanitizeFormulas` defaults to `true` and prefixes a single quote to string headers and values that start with `=`, `+`, `-`, `@`, a tab, or a carriage return. `axisStart` and `axisEnd` normalize overnight times the same way as iCalendar export. `formatTime` receives the adjusted minute values.
 
 ### Renderers
 

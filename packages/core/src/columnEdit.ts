@@ -62,13 +62,17 @@ export function computeResizedWidth(
   return clampColumnWidth(startWidth + (isRtl ? -deltaX : deltaX), minWidth, maxWidth);
 }
 
-/** Immutably updates the target leaf column's `width` inside a possibly nested column tree. */
+/** Immutably updates the target column node's `width` inside a possibly nested column tree. */
 export function applyColumnResize(
   columns: readonly ColumnDef[],
   event: Pick<ColumnResizeEvent, "columnId" | "width">,
 ): ColumnDef[] {
   let changed = false;
   const next = columns.map((col) => {
+    if (col.id === event.columnId) {
+      changed = true;
+      return { ...col, width: event.width };
+    }
     if (col.children && col.children.length > 0) {
       const children = applyColumnResize(col.children, event);
       if (children !== col.children) {
@@ -76,10 +80,6 @@ export function applyColumnResize(
         return { ...col, children };
       }
       return col;
-    }
-    if (col.id === event.columnId) {
-      changed = true;
-      return { ...col, width: event.width };
     }
     return col;
   });
@@ -165,20 +165,20 @@ function reorderLevel(nodes: readonly ColumnDef[], orderedIds: readonly string[]
   const idSet = new Set(orderedIds);
   const byId = new Map<string, ColumnDef>();
   for (const node of nodes) {
-    if (idSet.has(node.id) && !(node.children && node.children.length > 0)) {
+    if (idSet.has(node.id)) {
       byId.set(node.id, node);
     }
   }
   if (byId.size !== orderedIds.length) return [...nodes];
   let cursor = 0;
   return nodes.map((node) => {
-    if (!idSet.has(node.id) || (node.children && node.children.length > 0)) return node;
+    if (!idSet.has(node.id)) return node;
     const replacementId = orderedIds[cursor++];
     return (replacementId !== undefined ? byId.get(replacementId) : undefined) ?? node;
   });
 }
 
-/** Immutably reorders only the targeted sibling leaf slots while preserving groups and other pin sides. */
+/** Immutably reorders the targeted sibling slots, moving any collapsed group with its subtree. */
 export function applyColumnReorder(
   columns: readonly ColumnDef[],
   event: Pick<ColumnReorderEvent, "parentId" | "orderedIds">,

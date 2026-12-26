@@ -2,7 +2,7 @@
  * Pure helpers for declarative background time ranges, collapsible empty/non-working intervals,
  * and proportional current-time indicator placement.
  */
-import { formatMinutes, toMinutes } from "./time.js";
+import { formatMinutes, normalizeTimeInterval, toMinutes } from "./time.js";
 import type { LeafColumn, Row, TimeInput, TimetableLayout } from "./types.js";
 import { type CellInfo, findRowForTime } from "./view.js";
 
@@ -107,16 +107,14 @@ export function resolveBackgroundRanges(
   const axisEnd = lastRow.end;
   const rowCount = layout.rows.length;
   const step = layout.step;
-  const colById = new Map(layout.columns.map((c) => [c.id, c]));
+  const colById = new Map<string, LeafColumn>();
+  for (const col of layout.columns) {
+    colById.set(col.id, col);
+    for (const childId of col.collapsedChildIds ?? []) colById.set(childId, col);
+  }
 
   for (const [index, range] of ranges.entries()) {
-    let s = parseTime(range.start);
-    let e = parseTime(range.end);
-    if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
-      s += MINUTES_PER_DAY;
-      e += MINUTES_PER_DAY;
-    }
-    if (e < s && typeof range.end !== "number") e += MINUTES_PER_DAY;
+    const [s, e] = normalizeTimeInterval(range.start, range.end, axisStart, axisEnd, parseTime);
     if (e <= s) continue;
 
     const clippedStart = Math.max(axisStart, s);
@@ -134,8 +132,8 @@ export function resolveBackgroundRanges(
       const col = colById.get(range.column);
       targetCols = col ? [col] : [];
     } else {
-      const ids = new Set(range.column);
-      targetCols = layout.columns.filter((c) => ids.has(c.id));
+      const targets = new Set(range.column.map((id) => colById.get(id)));
+      targetCols = layout.columns.filter((c) => targets.has(c));
     }
     if (targetCols.length === 0) continue;
 
@@ -218,11 +216,9 @@ export function computeCollapsedRanges(
 
   const occupiedRows = new Set<number>();
   for (const p of layout.placements) {
-    if (p.kind === "card") {
-      occupiedRows.add(p.row);
-    } else {
-      for (let r = p.rowStart; r <= p.rowEnd; r++) occupiedRows.add(r);
-    }
+    if (p.kind !== "card") continue;
+    const lastRow = layout.mode === "repeat" ? p.row : p.row + p.rowSpan - 1;
+    for (let r = p.row; r <= lastRow; r++) occupiedRows.add(r);
   }
   if (options.nowRow !== undefined && options.nowRow >= 0) occupiedRows.add(options.nowRow);
 

@@ -1,8 +1,8 @@
 import { flattenColumns } from "./columns.js";
-import { normalizeItemMinutes } from "./layout.js";
+import { carryOverInterval, normalizeItemMinutes, resolveNextDayColumn } from "./layout.js";
 import type { BackgroundRange, BackgroundRangeKind } from "./ranges.js";
-import { formatMinutes, toMinutes } from "./time.js";
-import type { ColumnDef, LeafColumn, TimeInput, TimetableItem } from "./types.js";
+import { formatMinutes, normalizeTimeInterval, toMinutes } from "./time.js";
+import type { ColumnDef, LeafColumn, NextDayColumnOption, TimeInput, TimetableItem } from "./types.js";
 
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -22,6 +22,7 @@ export interface FindAvailableSlotsOptions<T extends TimetableItem = TimetableIt
   readonly step: number;
   readonly duration: number;
   readonly columnIds?: readonly string[];
+  readonly nextDayColumn?: NextDayColumnOption;
   readonly backgroundRanges?: readonly BackgroundRange[];
   readonly blockedKinds?: readonly BackgroundRangeKind[];
   readonly isCellDisabled?: (column: LeafColumn, rowMinutes: number) => boolean;
@@ -54,6 +55,25 @@ function overlaps(interval: Interval, start: number, end: number): boolean {
   return interval.start < end && interval.end > start;
 }
 
+function exceedsOverlapLimit(items: readonly Interval[], start: number, end: number, limit: number): boolean {
+  if (limit === Infinity) return false;
+  if (limit === 0) return items.some((item) => overlaps(item, start, end));
+
+  const points: { time: number; delta: number }[] = [];
+  for (const item of items) {
+    if (!overlaps(item, start, end)) continue;
+    points.push({ time: Math.max(start, item.start), delta: 1 }, { time: Math.min(end, item.end), delta: -1 });
+  }
+  // End points sort before starts at the same time so touching intervals never overlap.
+  points.sort((a, b) => a.time - b.time || a.delta - b.delta);
+  let count = 0;
+  for (const point of points) {
+    count += point.delta;
+    if (count > limit) return true;
+  }
+  return false;
+}
+
 /** Finds contiguous, conflict-free slots of `duration` minutes on the timetable axis. */
 export function findAvailableSlots<T extends TimetableItem>(options: FindAvailableSlotsOptions<T>): AvailableSlot[] {
   const { duration, step } = options;
@@ -84,11 +104,12 @@ export function findAvailableSlots<T extends TimetableItem>(options: FindAvailab
 
   const { leaves } = flattenColumns(options.columns);
   const selectedIds = options.columnIds ? new Set(options.columnIds) : undefined;
-  const columns = selectedIds ? leaves.filter((column) => selectedIds.has(column.id)) : leaves;
-  if (columns.length === 0) return [];
+  const allStates: ColumnAvailability[] = leaves.map((column) => ({ column, items: [], blocked: [] }));
+  const states = selectedIds ? allStates.filter(({ column }) => selectedIds.has(column.id)) : allStates;
+  if (states.length === 0) return [];
 
-  const states: ColumnAvailability[] = columns.map((column) => ({ column, items: [], blocked: [] }));
-  const availability = new Map(states.map((state) => [state.column.id, state]));
+  const availability = new Map(allStates.map((state) => [state.column.id, state]));
+  const nextDayOf = resolveNextDayColumn(leaves, options.nextDayColumn);
   const includeBuffers = options.includeBuffers ?? true;
 
   for (const item of options.items) {
@@ -98,7 +119,15 @@ export function findAvailableSlots<T extends TimetableItem>(options: FindAvailab
     const before = includeBuffers ? positiveBuffer(item.bufferBefore) : 0;
     const after = includeBuffers ? positiveBuffer(item.bufferAfter) : 0;
     const interval = { start: s - before, end: e + after };
-    if (interval.end > interval.start) state.items.push(interval);
+    if (interval.end <= interval.start) continue;
+    state.items.push(interval);
+    const carried = carryOverInterval(interval.start, interval.end, axisStart);
+    if (carried) {
+      const nextId = nextDayOf(item.column);
+      if (nextId !== undefined) {
+        availability.get(nextId)?.items.push({ start: carried[0], end: carried[1] });
+      }
+    }
   }
 
   const blockedKinds = new Set(options.blockedKinds ?? ["blocked"]);
@@ -106,13 +135,7 @@ export function findAvailableSlots<T extends TimetableItem>(options: FindAvailab
     const kind = range.kind ?? "custom";
     const blocked = range.disabled ?? blockedKinds.has(kind);
     if (!blocked) continue;
-    let s = parseTime(range.start);
-    let e = parseTime(range.end);
-    if (s < axisStart && s + MINUTES_PER_DAY < axisEnd) {
-      s += MINUTES_PER_DAY;
-      e += MINUTES_PER_DAY;
-    }
-    if (e < s) e += MINUTES_PER_DAY;
+    const [s, e] = normalizeTimeInterval(range.start, range.end, axisStart, axisEnd, parseTime);
     if (e <= s) continue;
 
     let targets: ColumnAvailability[];
@@ -159,13 +182,7 @@ export function findAvailableSlots<T extends TimetableItem>(options: FindAvailab
       const { column } = state;
       if (state.blocked.some((range) => overlaps(range, requestStart, requestEnd))) continue;
 
-      let overlapCount = 0;
-      for (const item of state.items) {
-        if (!overlaps(item, requestStart, requestEnd)) continue;
-        overlapCount++;
-        if (overlapCount > maxOverlap) break;
-      }
-      if (overlapCount > maxOverlap) continue;
+      if (exceedsOverlapLimit(state.items, requestStart, requestEnd, maxOverlap)) continue;
 
       if (options.isCellDisabled) {
         const firstRow = Math.max(0, Math.floor((requestStart - axisStart) / step));
